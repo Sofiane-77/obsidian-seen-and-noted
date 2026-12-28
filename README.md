@@ -102,11 +102,18 @@ The order of the tabs and of the sheet, the names of the statuses, the meaning o
 
 ## Get started
 
-1. **Install it.** Seen & Noted is not in the Obsidian catalogue yet. Download the zip whose name starts with `seen-and-noted` from the [latest release](https://github.com/Sofiane-77/obsidian-seen-and-noted/releases/latest) (not "Source code") and unzip it in `.obsidian/plugins` in your vault. You get a `seen-and-noted` folder. Then turn the plugin on in Settings → Community plugins.
+1. **Install it.** Open [Seen & Noted in the Obsidian directory](https://community.obsidian.md/plugins/seen-and-noted), click "Add to Obsidian", then install it and turn it on. To install it by hand, see below.
 2. **Get a free TMDB key** in the [settings of your TMDB account](https://www.themoviedb.org/settings/api) and paste it in the settings of the plugin.
 3. **Add a first film** or [import your history](docs/import.md).
 
 Libraries made with [Movie and TV show tracker](https://github.com/Shreshth-mehra/Obsidian-TV-Tracker) open as they are: the property names are the same. The settings page can copy your key and folders.
+
+<details>
+<summary><b>Install by hand</b></summary>
+
+Download the zip whose name starts with `seen-and-noted` from the [latest release](https://github.com/Sofiane-77/obsidian-seen-and-noted/releases/latest) (not "Source code") and unzip it in `.obsidian/plugins` in your vault. You get a `seen-and-noted` folder. Then turn the plugin on in Settings → Community plugins.
+
+</details>
 
 ## Everything it does
 
