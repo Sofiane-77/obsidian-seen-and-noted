@@ -1,6 +1,6 @@
 name: Release
 
-# git tag -a 1.0.0 && git push origin 1.0.0: the message of the tag becomes the release notes
+# git tag -a 1.0.0 && git push origin 1.0.0: publishes the release, with the message of the tag as notes
 on:
   push:
     tags: ['[0-9]+.[0-9]+.[0-9]+']
@@ -44,6 +44,6 @@ jobs:
           fi
         env:
           GH_TOKEN: ${{ github.token }}
-      - run: gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css "seen-and-noted-$GITHUB_REF_NAME.zip" --draft --title "$GITHUB_REF_NAME" --notes-from-tag
+      - run: gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css "seen-and-noted-$GITHUB_REF_NAME.zip" --title "$GITHUB_REF_NAME" --notes-from-tag
         env:
           GH_TOKEN: ${{ github.token }}
