@@ -1,0 +1,23 @@
+# Network use
+
+[Back to the README](../README.md)
+
+The plugin contacts TMDB (`api.themoviedb.org` and `image.tmdb.org`), with your own free API key. Once you have chosen your platforms, it checks your watchlist there once a day; this can be turned off. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming platforms come from JustWatch.
+
+If you add an [OMDb](https://www.omdbapi.com/apikey.aspx) key, the IMDb identifier of a title is sent to `www.omdbapi.com` when you open its sheet, to show the ratings of other sites. Without this key, OMDb is never contacted: the IMDb identifier is sent to `v3-cinemeta.strem.io` instead, the public catalogue of Stremio, for the IMDb rating alone. It is not an official source of IMDb and may stop working. Turn off “IMDb, Rotten Tomatoes, Metacritic” in the features and neither is contacted. Its content is under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) and it is not affiliated with IMDb.
+
+“Something like…” sends TMDB the numbers of the titles you start from and your wishes (genre, decade, length, rating), only when you use it.
+
+The lists of films in cinemas and coming soon also send TMDB the country chosen in the settings. Turn off "Right now" in the features and none of these lists is asked for.
+
+A trailer opened in Obsidian is played by YouTube (`www.youtube-nocookie.com`). Nothing is asked to YouTube before you click. You can choose to open trailers in your browser instead.
+
+When a sheet opens, the TMDB number of the title is sent to `query.wikidata.org`, for its awards and the book it comes from. Turn off “Awards” and “The book behind it” in the features and this request is never made. [Wikidata](https://www.wikidata.org/) is in the public domain.
+
+“Find quotes”, on the sheet of a title, sends its TMDB number to `query.wikidata.org`, then asks `fr.wikiquote.org` and `en.wikiquote.org` for its page. Nothing is sent before you click. The quotes come from [Wikiquote](https://www.wikiquote.org/), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+If you import from SensCritique with your username, this name is sent to `apollo.senscritique.com` to read your public collection. Nothing is sent before you click. The name is not kept. This is the address the site itself uses, not an official API: it may stop working. Seen & Noted is not affiliated with SensCritique.
+
+If you connect a Jellyfin server, Seen & Noted contacts that address and no other: to read what you have and what you watched, during an import, when a sheet opens, when “Jellyfin” is chosen in “What to watch” or once a day if you asked to be told what is new. Your password is used once and not kept. The server gives an access instead, kept with your other keys and cancelled when you disconnect. Nothing is changed on the server. Seen & Noted is not affiliated with Jellyfin.
+
+If you connect Stremio, Seen & Noted asks `link.stremio.com` for a code. Once you have accepted it, it reads your library on `api.strem.io` and the list of episodes of your shows on `v3-cinemeta.strem.io`. If you connect Nuvio, it does the same with `api.nuvio.tv`. Your password is never asked: the access they give is kept with your other keys and deleted when you disconnect. Nothing is changed in your account. These services are read during an import and once a day if you turned on "Tell me what is new on my services". These are not official APIs: they may stop working. Seen & Noted is not affiliated with Stremio or Nuvio.

@@ -1,0 +1,1206 @@
+import { Notice, parseFrontMatterAliases, Plugin, requestUrl, requireApiVersion, type EventRef, type Menu, type RequestUrlParam, type TFile } from 'obsidian';
+import { platformNames } from './domain/names';
+import { findBookNote } from './domain/bookNote';
+import { isValidDate, parseDate, toLocalDate } from './domain/dates';
+import { changeEpisodeDate, episodeDateProperties, newEpisodeDates, type WatchedEpisode } from './domain/episodeDates';
+import { countSeen, formatSeen, hasAired, joinEpisodes, parseSeen, readSeen, skippedProperty, showStatus, withEpisodes, type Episode, type SeenEpisodes } from './domain/episodes';
+import { toDates, toText, STOPPED_STATUSES, WATCHED_STATUSES, type Frontmatter, type Media, type MediaType } from './domain/media';
+import { detailsTitle, handProperties, originCountries, newNoteProperties, refreshChanges, tmdbTitle, type ByHand, type TmdbDetails, type UserChoices } from './domain/properties';
+import { normalize } from './domain/search';
+import { NotedTitles } from './noted';
+import { linesOf, onlyNew, parseRun, readRuns } from './domain/runs';
+import { restartProperties } from './domain/restart';
+import { withSeed, NO_ALIKE, type AlikeSeed } from './domain/alike';
+import { titleOfLink } from './domain/titleLink';
+import { episodeNoteProperties, type EpisodeNote } from './domain/episodeNotes';
+import { parseViewings, viewingProperties, type Viewing } from './domain/viewings';
+import { defaultLanguage, formatDate, formatNumber, nameStatuses, statusLabel, t } from './i18n';
+import { Library, type CreatedNote, type UndoEntry } from './library';
+import { writeInDailyNote, type SeenTitle } from './dailyNote';
+import { Changes } from './changes';
+import { Availability, type Arrival } from './availability';
+import { EpisodePages } from './episodePages';
+import { Lists } from './lists';
+import { Themes } from './themes';
+import { runPool } from './pool';
+import { Posters } from './posters';
+import { followedNews, type FollowedNews } from './followed';
+import { releases, type Schedule } from './schedule';
+import { matchTitles, writeMatches, type ImportOptions, type ImportReport, type MatchResult } from './importer';
+import type { ImportedTitle } from './domain/imports';
+import { quoteBlock } from './domain/importPreview';
+import { hasFeature, type Feature } from './domain/features';
+import { UserError } from './userError';
+import { withoutRefused, withRefused, type Refused } from './domain/refused';
+import { isPlanDone, NO_PLAN } from './domain/plan';
+import { seasonNews, stillWanted, withoutSkipped, type RefreshPreview, type SeasonNews } from './domain/refreshPreview';
+import { readSaved } from './domain/savedSettings';
+import { fillKeys, forgetKeys, toSave, type SecretStore } from './domain/secretKeys';
+import { episodeCode } from './domain/schedule';
+import { fillGaps, replaceChanges } from './domain/health';
+import { noteFileName } from './domain/filename';
+import { ratingMeaning } from './domain/rating';
+import { DEFAULT_SETTINGS, type SeenAndNotedSettings } from './settings';
+import { JellyfinClient, JellyfinError, type HttpSend } from './jellyfin';
+import { AutoSync, SERVICES, SERVICE_NAMES, type News, type Service } from './autoSync';
+import { PlayerError, type Pairing } from './pairing';
+import { NuvioClient, readSession } from './nuvio';
+import { StremioClient } from './stremio';
+import { itemOf, pageUrl, type HomeTitle } from './domain/jellyfin';
+import { CinemetaClient } from './cinemeta';
+import { OmdbClient, OmdbError } from './omdb';
+import { SensCritiqueClient, SensCritiqueError } from './sensCritique';
+import { WikidataClient } from './wikidata';
+import { WikiquoteClient, WikiquoteError } from './wikiquote';
+import { TmdbClient, TmdbError, type HttpGet, type HttpResponse, type SearchResult } from './tmdb';
+import { AddModal } from './ui/addModal';
+import { BASES_VIEW, createBase, registerBases } from './ui/basesView';
+import { Suggestions } from './suggestions';
+import { openGames, shownGames } from './ui/games/games';
+import { EpisodeLinkModal } from './ui/episodeLink';
+import { CalendarModal } from './ui/calendarModal';
+import { ExportModal } from './ui/exportModal';
+import { GuessDatesModal } from './ui/bulkModals';
+import { RefreshModal } from './ui/refreshModal';
+import { HealthModal } from './ui/healthModal';
+import { InsertQuoteModal } from './ui/insertQuote';
+import { ImportModal } from './ui/importModal';
+import { PasteListModal } from './ui/shareListModals';
+import { SeenAndNotedSettingTab } from './ui/settingsTab';
+import { RateModal } from './ui/rateModal';
+import { SheetModal, type Page } from './ui/sheet';
+import { RecapModal } from './ui/recapModal';
+import type { Source } from './ui/tonightTab';
+import { TemplateModal } from './ui/templateModal';
+import { LibraryView, VIEW_TYPE } from './ui/view';
+import { Widget, WidgetPicker } from './ui/widget';
+
+export interface Progress {
+	update: (done: number, total: number) => void;
+	isCancelled: () => boolean;
+}
+
+// A server at home does not answer from elsewhere, and Obsidian would wait for minutes
+const ANSWER_LIMIT = 30_000;
+async function withLimit<T>(answer: Promise<T>): Promise<T> {
+	let timer = 0;
+	const limit = new Promise<never>((_, reject) => { timer = window.setTimeout(() => reject(new Error('No answer')), ANSWER_LIMIT); });
+	try {
+		return await Promise.race([answer, limit]);
+	} finally {
+		window.clearTimeout(timer);
+	}
+}
+
+export default class SeenAndNotedPlugin extends Plugin {
+	settings: SeenAndNotedSettings = { ...DEFAULT_SETTINGS };
+	library!: Library;
+	posters!: Posters;
+	tmdb!: TmdbClient;
+	availability!: Availability;
+	lists!: Lists;
+	readonly noted = new NotedTitles(this);
+	themes!: Themes;
+	episodePages!: EpisodePages;
+	omdb!: OmdbClient;
+	cinemeta!: CinemetaClient;
+	sensCritique!: SensCritiqueClient;
+	jellyfin!: JellyfinClient;
+	stremio!: StremioClient;
+	nuvio!: NuvioClient;
+	autoSync!: AutoSync;
+	wikiquote!: WikiquoteClient;
+	wikidata!: WikidataClient;
+	suggestions!: Suggestions;
+	changes!: Changes;
+	// The settings on the disk could not be read: nothing is written over them
+	private isDamaged = false;
+	private damagedNotice: Notice | null = null;
+	private isBusy = false;
+	// Said once until Obsidian is opened again
+	private readonly toldLost = new Set<string>();
+	private isUnloaded = false;
+
+	async onload(): Promise<void> {
+		const saved = readSaved(DEFAULT_SETTINGS, await this.loadData().catch(() => undefined) as unknown);
+		this.settings = saved.settings;
+		this.isDamaged = saved.isDamaged;
+		fillKeys(this.settings, this.secrets());
+		this.changes = new Changes(this);
+		const folder = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
+		this.sentPath = `${folder}/exports.json`;
+		this.library = new Library(this.app, () => this.settings, `${folder}/undo.json`);
+		this.lists = new Lists(this.app, this.library, () => this.settings);
+		this.episodePages = new EpisodePages(this.app, this.library, () => this.settings);
+		this.availability = new Availability(this, `${folder}/availability.json`);
+		this.posters = new Posters(this.app, this.library, () => this.settings);
+		this.tmdb = new TmdbClient(async (url, headers) => {
+			const response = await requestUrl({ url, headers, throw: false });
+			// The body of an error is not always JSON
+			return { status: response.status, headers: response.headers, json: response.status < 300 ? response.json as unknown : null };
+		}, () => ({ apiKey: this.settings.apiKey, language: this.language(), latinTitles: this.shows('latinTitles'), sagaNumbers: this.wantsSagaNumbers() }));
+
+		const send = async (request: RequestUrlParam): Promise<HttpResponse> => {
+			const response = await requestUrl({ ...request, throw: false });
+			let json: unknown = null;
+			try {
+				json = response.json as unknown;
+			} catch {
+				// An error page
+			}
+			return { status: response.status, headers: response.headers, json };
+		};
+		const get: HttpGet = (url, headers) => send({ url, headers });
+		nameStatuses(() => this.settings.statusNames);
+		this.suggestions = new Suggestions(this);
+		this.cinemeta = new CinemetaClient(get);
+		this.omdb = new OmdbClient(get, () => this.settings.omdbKey);
+		this.sensCritique = new SensCritiqueClient((url, body, headers) => send({ url, method: 'POST', contentType: 'application/json', body, headers }));
+		const sendJson: HttpSend = ({ body, ...request }) => withLimit(send({ ...request, ...(body ? { body, contentType: 'application/json' } : {}) }));
+		this.jellyfin = new JellyfinClient(sendJson, () => {
+			const { jellyfin: account, jellyfinToken: token } = this.settings;
+			return account && token ? { account, token } : null;
+		}, this.manifest.version);
+		this.stremio = new StremioClient(sendJson, () => this.settings.stremioToken);
+		this.nuvio = new NuvioClient(sendJson, () => {
+			const { nuvio: account, nuvioToken } = this.settings;
+			const session = readSession(nuvioToken);
+			return account && session ? { account, session } : null;
+		}, async session => {
+			this.settings.nuvioToken = JSON.stringify(session);
+			await this.keepSettings();
+		});
+		this.autoSync = new AutoSync(this, `${folder}/sync.json`);
+		this.wikiquote = new WikiquoteClient(get);
+		this.wikidata = new WikidataClient(get, () => this.language());
+
+		this.themes = new Themes(this);
+		if (this.isDamaged) this.app.workspace.onLayoutReady(() => this.warnDamaged());
+		this.themes.start();
+		this.registerView(VIEW_TYPE, leaf => new LibraryView(leaf, this));
+		this.addSettingTab(new SeenAndNotedSettingTab(this));
+		this.addRibbonIcon('clapperboard', t('open'), () => void this.openLibrary());
+		this.addCommand({ id: 'open', name: t('open'), callback: () => void this.openLibrary() });
+		this.addCommand({ id: 'add', name: t('add'), callback: () => this.openAdd() });
+		this.addCommand({ id: 'add-by-hand', name: t('byHand'), checkCallback: isCheck => this.ifShown('byHand', isCheck, () => new AddModal(this, '', null, false, true).open()) });
+		this.addCommand({ id: 'fill-dates', name: t('guessDates'), callback: () => new GuessDatesModal(this).open() });
+		this.addCommand({ id: 'refresh', name: t('refresh'), callback: () => new RefreshModal(this).open() });
+		this.addCommand({ id: 'download-posters', name: t('downloadPosters'), callback: () => void this.downloadPosters() });
+		this.addCommand({ id: 'check-library', name: t('health'), checkCallback: isCheck => this.ifShown('health', isCheck, () => this.openHealth()) });
+		this.addCommand({ id: 'year-in-review', name: t('recap'), checkCallback: isCheck => this.ifShown('recap', isCheck, () => this.openRecap()) });
+		this.addCommand({ id: 'check-platforms', name: t('checkPlatforms'), callback: () => void this.checkPlatforms(true) });
+		this.addCommand({
+			id: 'check-services', name: t('checkServices'),
+			checkCallback: isCheck => {
+				if (this.connected().length === 0) return false;
+				if (!isCheck) void this.checkServices(true);
+				return true;
+			},
+		});
+		this.addCommand({ id: 'template', name: t('template'), callback: () => new TemplateModal(this).open() });
+		this.addCommand({ id: 'journal', name: t('openJournal'), checkCallback: isCheck => this.ifShown('journal', isCheck, () => void this.openJournal()) });
+		this.addCommand({ id: 'rate-seen', name: t('rateSeen'), checkCallback: isCheck => this.ifShown('rateQueue', isCheck, () => this.openRating()) });
+		this.addCommand({ id: 'undo', name: t('undo'), callback: () => void this.undo() });
+
+		this.addCommand({ id: 'import', name: t('importLibrary'), callback: () => new ImportModal(this).open() });
+		this.addCommand({ id: 'export', name: t('export'), callback: () => new ExportModal(this).open() });
+		this.addCommand({ id: 'calendar', name: t('calendar'), checkCallback: isCheck => this.ifShown('calendar', isCheck, () => new CalendarModal(this).open()) });
+		this.addCommand({ id: 'duel', name: t('features.games'), checkCallback: isCheck => this.ifShown(shownGames(this)[0] ?? 'duel', isCheck, () => openGames(this)) });
+		this.addCommand({ id: 'paste-list', name: t('pasteList'), checkCallback: isCheck => this.ifShown('shareLists', isCheck, () => new PasteListModal(this, path => void this.openList(path)).open()) });
+		this.addCommand({ id: 'add-many', name: t('addMany'), checkCallback: isCheck => this.ifShown('addMany', isCheck, () => this.openAddMany()) });
+		this.addCommand({
+			id: 'insert-episode', name: t('insertEpisode'),
+			editorCheckCallback: (isCheck, editor, { file }) => this.ifShown('episodePages', isCheck, () => new EpisodeLinkModal(this, editor, file?.path ?? '').open()),
+		});
+		this.addCommand({ id: 'insert-quote', name: t('insertQuote'), editorCheckCallback: (isCheck, editor, { file }) => this.ifShown('insertQuote', isCheck, () => new InsertQuoteModal(this, editor, file?.path ?? '').open()) });
+		this.addCommand({ id: 'open-note-sheet', name: t('openSheetOfNote'), checkCallback: isCheck => this.withOpenNote(isCheck, media => this.openSheet({ kind: 'media', path: media.path })) });
+		this.addCommand({ id: 'refresh-note', name: t('refreshNote'), checkCallback: isCheck => this.withOpenNote(isCheck, media => void this.run(() => this.refreshNote(media)), true) });
+		this.registerEvent(this.app.workspace.on('file-menu', (menu, file) => {
+			const media = this.shows('noteMenu') ? this.library.at(file.path) : undefined;
+			if (media) menu.addItem(item => item.setSection('open').setTitle(t('openSheetMenu')).setIcon('clapperboard').onClick(() => this.openSheet({ kind: 'media', path: media.path })));
+		}));
+		this.receiveTitles();
+		this.addCommand({ id: 'create-base', name: t('createBase'), callback: () => void this.run(() => createBase(this)) });
+		this.addCommand({ id: 'insert-widget', name: t('insertWidget'), editorCallback: (editor, { file }) => new WidgetPicker(this, editor, file?.path ?? '').open() });
+		this.registerMarkdownCodeBlockProcessor('seen-and-noted', (source, element, context) => {
+			context.addChild(new Widget(element, this, source, context.sourcePath));
+		});
+		registerBases(this, BASES_VIEW);
+
+		const onChange = (path: string) => {
+			if (this.library.contains(path) || path.startsWith(`${this.posters.folder()}/`)) this.library.invalidate();
+		};
+		// A list can be anywhere, and may just have stopped being one
+		const listPaths = new Set<string>();
+		const onListChange = (path: string, file: unknown) => {
+			const isList = this.lists.isList(file);
+			if (isList || listPaths.has(path)) this.library.invalidate();
+			if (isList) listPaths.add(path);
+			else listPaths.delete(path);
+		};
+		this.registerEvent(this.app.metadataCache.on('changed', file => { onChange(file.path); onListChange(file.path, file); }));
+		this.app.workspace.onLayoutReady(() => {
+			this.library.invalidate();
+			// Once a day, after the start of Obsidian has calmed down
+			const start = window.setTimeout(() => void this.checkDaily(), 10_000);
+			this.register(() => window.clearTimeout(start));
+			this.registerInterval(window.setInterval(() => void this.checkDaily(), 60 * 60 * 1000));
+			this.registerEvent(this.app.vault.on('create', file => onChange(file.path)));
+			this.app.vault.getMarkdownFiles().filter(file => this.lists.isList(file)).forEach(({ path }) => listPaths.add(path));
+			this.registerEvent(this.app.vault.on('delete', file => { onChange(file.path); onListChange(file.path, null); }));
+			this.registerEvent(this.app.vault.on('rename', (file, oldPath) => { onChange(file.path); onChange(oldPath); onListChange(oldPath, null); onListChange(file.path, file); }));
+		});
+	}
+
+	// "Share" of a phone, obsidian://seen-and-noted?open=movie-949 and obsidian://seen-and-noted?add=… for shortcuts and bookmarks
+	private receiveTitles(): void {
+		this.registerObsidianProtocolHandler(this.manifest.id, ({ add, open }) => {
+			const title = titleOfLink(open);
+			// A link can be what starts Obsidian
+			if (title) this.app.workspace.onLayoutReady(() => { if (this.library.find(title.type, title.id) || this.hasKey()) this.openSheet({ kind: 'title', ...title }); });
+			else if (add) this.openAdd(add, true);
+			else void this.openLibrary();
+		});
+		// Used by the daily notes of Obsidian, but missing from its public types
+		const workspace = this.app.workspace as unknown as { on(name: 'receive-text-menu', callback: (menu: Menu, text: string) => void): EventRef };
+		this.registerEvent(workspace.on('receive-text-menu', (menu, text) => {
+			if (!this.shows('share')) return;
+			menu.addItem(item => item.setSection('options').setTitle(t('addShared')).setIcon('clapperboard').onClick(() => this.openAdd(text.trim(), true)));
+		}));
+	}
+
+	// Another device changed them, through a sync. Without this, the next save here would erase its changes.
+	async onExternalSettingsChange(): Promise<void> {
+		const data = await this.loadData().catch(() => undefined) as unknown;
+		const { settings, isDamaged } = readSaved(DEFAULT_SETTINGS, data);
+		// Missing or half written: what is known here is better
+		if (isDamaged || data === null) return;
+		this.isDamaged = false;
+		this.damagedNotice?.hide();
+		fillKeys(settings, this.secrets(), this.settings);
+		// The same object: windows already open use it
+		Object.assign(this.settings, settings);
+		this.themes.apply();
+		this.library.invalidate();
+	}
+
+	onunload(): void {
+		this.isUnloaded = true;
+		this.changes.hide();
+		this.damagedNotice?.hide();
+		this.themes.stop();
+		this.library.dispose();
+	}
+
+	shows(feature: Feature): boolean {
+		return hasFeature(this.settings.hiddenFeatures, feature);
+	}
+
+	// A command of a hidden feature is not in the palette
+	private ifShown(feature: Feature, isCheck: boolean, action: () => void): boolean {
+		if (!this.shows(feature)) return false;
+		if (!isCheck) action();
+		return true;
+	}
+
+	// Only in the palette when the note on screen is a title
+	private withOpenNote(isCheck: boolean, action: (media: Media) => void, needsTmdb = false): boolean {
+		const media = this.library.at(this.app.workspace.getActiveFile()?.path ?? '');
+		if (!media || (needsTmdb && media.tmdbId === null)) return false;
+		if (!isCheck) action(media);
+		return true;
+	}
+
+	private async writeSettings(): Promise<void> {
+		if (this.isDamaged) return this.warnDamaged();
+		await this.saveData(toSave(this.settings, this.secrets()));
+	}
+
+	// Since Obsidian 1.11.4
+	secrets(): SecretStore | null {
+		return requireApiVersion('1.11.4') ? this.app.secretStorage : null;
+	}
+
+	async moveKeys(isSecret: boolean): Promise<void> {
+		this.settings.secretKeys = isSecret;
+		await this.keepSettings();
+		if (!isSecret && !this.isDamaged) forgetKeys(this.secrets());
+	}
+
+	async connectJellyfin(address: string, name: string, password: string): Promise<void> {
+		const { account, token } = await this.jellyfin.connect(address, name, password);
+		this.settings.jellyfin = account;
+		this.settings.jellyfinToken = token;
+		this.jellyfin.forget();
+		await this.autoSync.forget('jellyfin');
+		await this.saveSettings();
+	}
+
+	async disconnectJellyfin(): Promise<void> {
+		const goodbye = this.jellyfin.disconnect();
+		this.settings.jellyfin = null;
+		this.settings.jellyfinToken = '';
+		this.settings.jellyfinTonight = false;
+		await this.saveSettings();
+		await goodbye;
+	}
+
+	usesJellyfin(): boolean {
+		return this.uses('jellyfin');
+	}
+
+	uses(service: Service): boolean {
+		return this.shows(service) && this[service].isConnected();
+	}
+
+	connected(): Service[] {
+		return SERVICE_NAMES.filter(service => this.uses(service));
+	}
+
+	// The access is kept as soon as the code is accepted
+	async pair(player: 'stremio' | 'nuvio'): Promise<Pairing<true>> {
+		const keep = async () => {
+			await this.autoSync.forget(player);
+			await this.saveSettings();
+			return true as const;
+		};
+		if (player === 'stremio') {
+			const pairing = await this.stremio.pair();
+			return { ...pairing, check: async () => {
+				const token = await pairing.check();
+				if (!token) return null;
+				this.settings.stremioToken = token;
+				return keep();
+			} };
+		}
+		const pairing = await this.nuvio.pair();
+		return { ...pairing, check: async () => {
+			const accepted = await pairing.check();
+			if (!accepted) return null;
+			this.settings.nuvio = accepted.account;
+			this.settings.nuvioToken = JSON.stringify(accepted.session);
+			return keep();
+		} };
+	}
+
+	async disconnect(service: Service): Promise<void> {
+		if (service === 'jellyfin') return this.disconnectJellyfin();
+		const goodbye = service === 'nuvio' ? this.nuvio.disconnect() : null;
+		if (service === 'nuvio') Object.assign(this.settings, { nuvio: null, nuvioToken: '' });
+		else this.settings.stremioToken = '';
+		await this.saveSettings();
+		await goodbye;
+	}
+
+	// Its page on the server of the user, when it is there
+	async jellyfinPage(title: HomeTitle): Promise<string | null> {
+		const { jellyfin } = this.settings;
+		if (!this.usesJellyfin() || !jellyfin) return null;
+		const id = itemOf(await this.jellyfin.titles(), title);
+		return id === undefined ? null : pageUrl(jellyfin, id);
+	}
+
+	// Often a sync that has not finished: trying again is enough
+	private warnDamaged(): void {
+		if (this.isUnloaded || this.damagedNotice?.messageEl.isConnected) return;
+		const notice = this.damagedNotice = new Notice(createFragment(fragment => {
+			fragment.append(t('damaged'));
+			const actions = fragment.createDiv({ cls: 'seen-and-noted-notice-actions' });
+			actions.createEl('button', { text: t('tryAgain'), attr: { type: 'button' } }).addEventListener('click', () => {
+				notice.hide();
+				void this.onExternalSettingsChange().then(() => {
+					if (this.isDamaged) this.warnDamaged();
+					else new Notice(t('damagedFixed'));
+				});
+			});
+			actions.createEl('button', { text: t('newSettings'), attr: { type: 'button' } }).addEventListener('click', () => {
+				notice.hide();
+				void this.run(() => this.startAgain());
+			});
+		}), 0);
+	}
+
+	// The damaged file is kept next to the new one: a key can still be read in it
+	private async startAgain(): Promise<void> {
+		const { adapter } = this.app.vault;
+		const folder = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
+		const copy = `${folder}/data-damaged.json`;
+		if (await adapter.exists(`${folder}/data.json`)) await adapter.write(copy, await adapter.read(`${folder}/data.json`));
+		this.isDamaged = false;
+		await this.saveSettings();
+		new Notice(t('damagedKept', { path: copy }), 10000);
+	}
+
+	async saveSettings(): Promise<void> {
+		await this.writeSettings();
+		this.library.invalidate();
+	}
+
+	// For a choice that changes nothing else on screen
+	async keepSettings(): Promise<void> {
+		await this.writeSettings();
+	}
+
+	language(): string {
+		return this.settings.language || defaultLanguage();
+	}
+
+	// Chosen before some names were shown as one
+	myPlatforms(): string[] {
+		return platformNames(this.settings.platforms, this.settings);
+	}
+
+	async openLibrary(): Promise<void> {
+		const { workspace } = this.app;
+		const leaf = workspace.getLeavesOfType(VIEW_TYPE)[0] ?? workspace.getLeaf('tab');
+		await leaf.setViewState({ type: VIEW_TYPE, active: true });
+		await workspace.revealLeaf(leaf);
+	}
+
+	// The lines already sent to other sites
+	sentPath = '';
+
+	private hasKey(): boolean {
+		if (this.settings.apiKey) return true;
+		new Notice(t('error.missing-key'));
+		this.openSettings();
+		return false;
+	}
+
+	openAdd(query = '', isShared = false): void {
+		if (this.hasKey()) new AddModal(this, query, null, isShared).open();
+	}
+
+	openAddMany(text = ''): void {
+		if (this.hasKey()) new PasteListModal(this, path => void this.openList(path), 'add', text).open();
+	}
+
+	openRecap(year: number | null = null): void {
+		new RecapModal(this, year).open();
+	}
+
+	openRating(): void {
+		new RateModal(this).open();
+	}
+
+	async openJournal(): Promise<void> {
+		await this.openLibrary();
+		const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
+		if (view instanceof LibraryView) view.openTab('journal');
+	}
+
+	async openTonight(source: Source | null = null): Promise<void> {
+		await this.openLibrary();
+		const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
+		if (view instanceof LibraryView) view.openTonight(source);
+	}
+
+	openHealth(): void {
+		new HealthModal(this).open();
+	}
+
+	// Not in the public API, but every plugin with a "settings" button relies on it
+	openSettings(): void {
+		const { setting } = this.app as unknown as { setting?: { open(): void; openTabById(id: string): void } };
+		setting?.open();
+		setting?.openTabById(this.manifest.id);
+	}
+
+	async openNote(media: Media, inNewTab: boolean): Promise<void> {
+		const file = this.library.file(media);
+		if (file) await this.app.workspace.getLeaf(inNewTab ? 'tab' : false).openFile(file);
+	}
+
+	// A note of the user about a book. The film often has the same name: its note does not count.
+	bookNote(title: string, authors: string[]): TFile | null {
+		const { metadataCache, vault } = this.app;
+		const films = new Set(this.library.all().map(({ path }) => path));
+		const notes = vault.getMarkdownFiles().filter(({ path }) => !films.has(path)).map(file => {
+			const frontmatter = metadataCache.getFileCache(file)?.frontmatter;
+			return { path: file.path, name: file.basename, aliases: frontmatter ? parseFrontMatterAliases(frontmatter) ?? [] : [] };
+		});
+		const path = findBookNote(title, authors, notes);
+		return path === null ? null : vault.getFileByPath(path);
+	}
+
+	// It costs a request: not when nobody reads it. A template or a file name can use it without the property.
+	private wantsSagaNumbers(): boolean {
+		const { hiddenProperties, templatePath, fileName } = this.settings;
+		return !hiddenProperties.includes('saga_number') || templatePath !== '' || /saga/i.test(fileName);
+	}
+
+	describeError(error: unknown): string {
+		if (error instanceof TmdbError) return t(`error.${error.code}`);
+		if (error instanceof OmdbError) return t(`omdb.${error.code}`);
+		if (error instanceof SensCritiqueError) return t(`senscritique.${error.code}`);
+		if (error instanceof PlayerError) return t(`player.${error.code}`, { name: error.player });
+		if (error instanceof JellyfinError) return t(`jellyfin.${error.code}`);
+		if (error instanceof WikiquoteError) return t(`wikiquote.${error.code}`);
+		if (error instanceof UserError) return error.message;
+		return t('error.unknown', { message: error instanceof Error ? error.message : String(error) });
+	}
+
+	// Shows the errors of a user action. Returns whether it worked.
+	async run(action: () => Promise<unknown>): Promise<boolean> {
+		try {
+			await action();
+			return true;
+		} catch (error) {
+			new Notice(this.describeError(error));
+			return false;
+		}
+	}
+
+	async addTitle(type: MediaType, id: number, choices: UserChoices): Promise<string> {
+		if (this.library.find(type, id)) throw new UserError(t('error.exists'));
+		const details = await this.tmdb.noteDetails(type, id);
+		const properties = newNoteProperties(type, details, choices, this.language(), this.settings.country);
+		const title = await this.saveNew(type, id, properties, choices);
+		if (this.settings.refused.length > 0) await this.takeBack(type, id);
+		return title;
+	}
+
+	// A title that TMDB does not know
+	async addByHand(values: ByHand, choices: UserChoices, image: File | null): Promise<string> {
+		const { type, title, year } = values;
+		if (this.library.all().some(media => media.type === type && normalize(media.title) === normalize(title) && (media.year === null || !year || media.year === Number(year)))) throw new UserError(t('error.exists'));
+		const properties = handProperties(values, choices);
+		if (image) properties['Poster'] = `[[${await this.posters.saveOwn({ type, tmdbId: null }, await image.arrayBuffer())}]]`;
+		return this.saveNew(type, null, properties, choices);
+	}
+
+	private async saveNew(type: MediaType, id: number | null, properties: Frontmatter, choices: UserChoices): Promise<string> {
+		if (choices.planned) properties['planned'] = choices.planned;
+		const [date] = choices.watched;
+		const comment = choices.comment?.trim() ?? '';
+		if (date && (choices.people?.length || choices.place || comment)) Object.assign(properties, viewingProperties([{ date, rating: null, comment, people: choices.people, place: choices.place }], properties));
+		const { file, problem } = await this.library.create(type, id, properties, comment && !date ? quoteBlock(comment) : '');
+		if (problem) new Notice(problem, 10000);
+		if (id === null) {
+			// Chosen by the user: not a title to check
+			this.settings.verified = [...this.settings.verified, `title|${file.path}|${type}|null`];
+			await this.keepSettings();
+		} else if (this.settings.offlinePosters && properties['Poster']) {
+			// The title is saved: a missing poster must not look like a failure
+			await this.posters.download({ path: file.path, type, tmdbId: id, poster: toText(properties['Poster']) } as Media)
+				.catch(error => console.warn('Seen & Noted: poster not saved', error));
+		}
+		const title = toText(properties['Title']);
+		const daily: UndoEntry[] = [];
+		for (const date of choices.watched) daily.push(...await this.writeDaily({ path: file.path, type, tmdbId: id, title, properties }, date));
+		const { vault } = this.app;
+		const content = await vault.read(file);
+		this.changes.record(t('added', { title }), async () => {
+			// Written in since then: it is no longer only a mistake to take back
+			if (!this.library.file(file) || await vault.read(file) !== content) return false;
+			await this.library.trash(file);
+			for (const entry of daily) await this.library.restore(entry);
+			return true;
+		}, { always: true });
+		return title;
+	}
+
+	// The note goes where Obsidian puts what is deleted. Undoing writes it again as it was.
+	async deleteTitle(media: Media): Promise<void> {
+		const file = this.library.file(media);
+		if (!file) return;
+		const content = await this.app.vault.read(file);
+		const { path, stat: { ctime, mtime } } = file;
+		await this.library.trash(file);
+		this.changes.record(t('deleted', { title: media.title }), () => this.library.bringBack(path, content, { ctime, mtime }), { always: true });
+	}
+
+	// The show starts again at its first episode, and what was seen is kept
+	async restartShow(media: Media): Promise<void> {
+		const details = await this.tmdb.details(media.type, media.tmdbId ?? 0);
+		const seasons = (details.seasons ?? []).map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 }));
+		await this.edit(media, t('change.restarted'), current => restartProperties(current, seasons));
+	}
+
+	async removeRun(media: Media, index: number): Promise<void> {
+		await this.edit(media, t('change.runRemoved'), current => {
+			// A line typed by hand that cannot be read stays
+			let place = -1;
+			const lines = linesOf(current['earlier_runs']).filter(line => parseRun(line) === null || ++place !== index);
+			return { earlier_runs: lines.length > 0 ? lines : undefined };
+		});
+	}
+
+	// The titles to start from, in “What to watch”
+	async openAlike(seed: AlikeSeed): Promise<void> {
+		this.settings.alike = withSeed(NO_ALIKE, seed);
+		await this.keepSettings();
+		await this.openTonight('alike');
+	}
+
+	// The viewing is saved: a problem with the daily note must not look like a failure
+	private async writeDaily(seen: SeenTitle, date: string): Promise<UndoEntry[]> {
+		if (!this.settings.dailyNote) return [];
+		try {
+			const entry = await writeInDailyNote(this.app, this.library, this.settings, seen, date);
+			return entry ? [entry] : [];
+		} catch (error) {
+			new Notice(t('dailyFailed', { message: this.describeError(error) }));
+			return [];
+		}
+	}
+
+	// One change by the user, with a way back. "seenOn": also goes in the daily note of that day.
+	async edit(media: Media, what: string, changes: Frontmatter | ((current: Frontmatter) => Frontmatter), { isQuiet = false, seenOn = () => null as string | null } = {}): Promise<UndoEntry | null> {
+		const entry = await this.library.update(media, changes);
+		if (!entry) return null;
+		const file = this.library.file(media);
+		const day = seenOn();
+		const daily = day ? await this.writeDaily({ ...media, properties: this.library.frontmatter(media) }, day) : [];
+		this.changes.record(`${media.title} · ${what}`, async () => {
+			// The note may have been renamed since
+			const isDone = await this.library.restore({ ...entry, path: file?.path ?? entry.path });
+			if (isDone) for (const line of daily) await this.library.restore(line);
+			return isDone === true;
+		}, { isQuiet });
+		return entry;
+	}
+
+	async setRating(media: Media, rating: number | null, isQuiet = false): Promise<void> {
+		await this.edit(media, rating === null ? t('ratingRemoved') : `${formatNumber(rating)} ★`, { Rating: rating ?? 0 }, { isQuiet });
+	}
+
+	async setFavorite(media: Media, isFavorite: boolean): Promise<void> {
+		await this.edit(media, t(isFavorite ? 'change.favorite' : 'change.notFavorite'), { favorite: isFavorite || undefined });
+	}
+
+	// Never proposed again, until it is taken back
+	async refuse(title: Refused): Promise<void> {
+		this.settings.refused = withRefused(this.settings.refused, title);
+		await this.saveSettings();
+		this.changes.record(t('refused', { title: title.title }), async () => {
+			await this.takeBack(title.type, title.id);
+			return true;
+		}, { always: true });
+	}
+
+	async takeBack(type: MediaType, id: number): Promise<void> {
+		this.settings.refused = withoutRefused(this.settings.refused, type, id);
+		await this.saveSettings();
+	}
+
+	async setStatus(media: Media, status: string, watchedOn: string | null): Promise<void> {
+		let isFirst = false;
+		await this.edit(media, statusLabel(status) || '—', current => {
+			// Marking a title of the watchlist as watched is a first viewing. Without a date, the empty
+			// list tells that the creation of the note is not the day it was seen.
+			isFirst = WATCHED_STATUSES.includes(status) && !WATCHED_STATUSES.includes(media.status) && toDates(current['watched']).length === 0;
+			if (!isFirst) return { Status: status };
+			return { Status: status, ...NO_PLAN, ...(watchedOn ? viewingProperties([{ date: watchedOn, rating: null, comment: '', place: this.plannedPlace(current) }], current) : { watched: [] }) };
+		}, { seenOn: () => isFirst ? watchedOn : null });
+	}
+
+	async addViewing(media: Media, date: string): Promise<void> {
+		if (!isValidDate(date)) return;
+		const today = toLocalDate(new Date());
+		if (date > today) throw new UserError(t('futureDate'));
+		let isNew = true;
+		await this.edit(media, t('change.viewingAdded', { date: formatDate(date) }), current => {
+			const viewings = parseViewings(current);
+			const plan = isPlanDone(parseDate(current['planned']), date, today) ? NO_PLAN : null;
+			isNew = !viewings.some(viewing => viewing.date === date);
+			if (!isNew) return plan ?? {};
+			return {
+				...plan,
+				...viewingProperties([...viewings, { date, rating: null, comment: '', place: plan ? this.plannedPlace(current) : '' }], current),
+				...(media.type === 'Movie' && media.status === 'Watchlist' ? { Status: 'Watched' } : {}),
+			};
+		}, { seenOn: () => isNew ? date : null });
+	}
+
+	// Null: no longer planned
+	// place: null leaves it as it is
+	async plan(media: Media, date: string | null, place: string | null = null): Promise<void> {
+		if (date !== null && !isValidDate(date)) return;
+		if (date !== null && date < toLocalDate(new Date())) throw new UserError(t('pastDate'));
+		await this.edit(media, date === null ? t('change.unplanned') : t('change.planned', { date: formatDate(date) }), date === null ? NO_PLAN : { planned: date, ...(place === null ? {} : { planned_at: place || undefined }) });
+	}
+
+	async planPlace(media: Media, place: string): Promise<void> {
+		await this.edit(media, t('change.planPlace'), { planned_at: place || undefined });
+	}
+
+	// The place chosen in advance becomes the one of the viewing
+	private plannedPlace(current: Frontmatter): string {
+		return this.shows('planPlace') && this.shows('company') ? toText(current['planned_at']) : '';
+	}
+
+	async moveViewing(media: Media, from: string, to: string): Promise<void> {
+		if (!isValidDate(to) || from === to) return;
+		if (to > toLocalDate(new Date())) throw new UserError(t('futureDate'));
+		const known = parseViewings(this.library.frontmatter(media));
+		// Only the day of the note was known: this is the first real date
+		if (!known.some(({ date }) => date === from)) return this.addViewing(media, to);
+		if (known.some(({ date }) => date === to)) throw new UserError(t('dateTaken', { title: media.title, date: formatDate(to) }));
+		await this.edit(media, t('change.viewingMoved', { date: formatDate(to) }), current =>
+			viewingProperties(parseViewings(current).map(viewing => viewing.date === from ? { ...viewing, date: to } : viewing), current));
+	}
+
+	pickTitle(onPick: (id: number, title: SearchResult) => void): void {
+		if (this.hasKey()) new AddModal(this, '', { type: null, acceptsKnown: true, onPick }).open();
+	}
+
+	async editViewing(media: Media, date: string, changes: Partial<Omit<Viewing, 'date'>>): Promise<void> {
+		await this.edit(media, t('change.viewing', { date: formatDate(date) }), current => {
+			const viewings = parseViewings(current).map(viewing => viewing.date === date ? { ...viewing, ...changes } : viewing);
+			// The rating of the title is the one of the last viewing
+			const isLast = viewings[viewings.length - 1]?.date === date;
+			return { ...viewingProperties(viewings, current), ...(isLast && changes.rating ? { Rating: changes.rating } : {}) };
+		});
+	}
+
+	async removeViewing(media: Media, date: string): Promise<void> {
+		await this.edit(media, t('change.viewingRemoved', { date: formatDate(date) }), current => viewingProperties(parseViewings(current).filter(viewing => viewing.date !== date), current));
+	}
+
+	async setEpisodes(media: Media, details: TmdbDetails, episodes: Pick<Episode, 'season' | 'number'>[], isSeen: boolean): Promise<void> {
+		const today = toLocalDate(new Date());
+		const changes = await this.episodeChanges(details, episodes, isSeen, today);
+		await this.edit(media, t(isSeen ? 'change.seen' : 'change.unseen', { episodes: this.nameEpisodes(episodes) }), current => ({
+			...changes(current), ...(isSeen && isPlanDone(parseDate(current['planned']), today, today) ? NO_PLAN : {}),
+		}));
+	}
+
+	private nameEpisodes(episodes: Pick<Episode, 'season' | 'number'>[]): string {
+		return episodes.length === 1 ? episodeCode(episodes) : t('episodeTotal', { count: episodes.length });
+	}
+
+	// Null: seen, but nobody knows when
+	async setEpisodeDate(media: Media, episode: Pick<Episode, 'season' | 'number'>, date: string | null): Promise<void> {
+		if (date !== null && !isValidDate(date)) return;
+		if (date !== null && date > toLocalDate(new Date())) throw new UserError(t('futureDate'));
+		await this.edit(media, t('change.episodeDate', { code: episodeCode([episode]) }), current => changeEpisodeDate(current, episode, date));
+	}
+
+	// Someone who rates an episode has seen it
+	async noteEpisode(media: Media, details: TmdbDetails, note: EpisodeNote, isSeen: boolean): Promise<void> {
+		const { season, number } = note;
+		const seen = isSeen || number === null || note.rating === null ? () => ({}) : await this.episodeChanges(details, [{ season, number }], true, toLocalDate(new Date()));
+		const name = number === null ? t('season', { number: season }) : episodeCode([{ season, number }]);
+		await this.edit(media, note.rating === null ? t('change.note', { name }) : `${name} · ${formatNumber(note.rating)} ★`, current => ({ ...seen(current), ...episodeNoteProperties(current, [note]) }));
+	}
+
+	// day: when the user ticked them. Only a single episode was surely watched that day: several at once are a catch-up.
+	async episodeChanges(details: TmdbDetails, all: WatchedEpisode[], isSeen: boolean, day: string | null = null): Promise<(current: Frontmatter) => Frontmatter> {
+		const seasons = (details.seasons ?? []).map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 }));
+		const aired = await this.countAired(details);
+		return current => {
+			const old = readSeen(current, seasons);
+			const episodes = day === null && isSeen ? onlyNew(current, all) : all;
+			const seen = withEpisodes(old, episodes, isSeen);
+			const fresh = episodes.filter(({ season, number }) => !old.get(season)?.has(number));
+			const added = !isSeen || !this.shows('episodeDates') ? [] : day === null ? newEpisodeDates(current, episodes) : fresh.length === 1 ? fresh.map(episode => ({ ...episode, dates: [day] })) : [];
+			const before = this.skipped(current);
+			const skipped = isSeen ? withEpisodes(before, episodes, false) : before;
+			return this.progressChanges(current, details, seen, skipped, aired, isSeen, added);
+		};
+	}
+
+	// Skipped is not seen: neither counted nor waited for
+	async setSkipped(media: Media, details: TmdbDetails, episodes: Pick<Episode, 'season' | 'number'>[], isSkipped: boolean): Promise<void> {
+		const seasons = (details.seasons ?? []).map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 }));
+		const aired = await this.countAired(details);
+		await this.edit(media, t(isSkipped ? 'change.skipped' : 'change.unskipped', { episodes: this.nameEpisodes(episodes) }), current => {
+			const seen = readSeen(current, seasons);
+			return this.progressChanges(current, details, isSkipped ? withEpisodes(seen, episodes, false) : seen, withEpisodes(this.skipped(current), episodes, isSkipped), aired, false);
+		});
+	}
+
+	// None when the feature is off, since there would be no way to change them
+	skipped(current: Frontmatter): SeenEpisodes {
+		return this.shows('skipEpisodes') ? parseSeen(current['skipped_episodes']) : new Map<number, Set<number>>();
+	}
+
+	private progressChanges(current: Frontmatter, details: TmdbDetails, seen: SeenEpisodes, skipped: SeenEpisodes, aired: number, isSeen: boolean, added: WatchedEpisode[] = []): Frontmatter {
+		const count = countSeen(seen);
+		// Started again: without any episode yet, it is still not a title to discover
+		const isAgain = count === 0 && readRuns(current).length > 0;
+		const left = Math.max(aired - countSeen(joinEpisodes(seen, skipped)), 0);
+		return {
+			...(this.shows('skipEpisodes') ? skippedProperty(this.skipped(current), skipped) : {}),
+			...episodeDateProperties(current, seen, added),
+			seen_episodes: formatSeen(seen),
+			episodes_seen: count,
+			total_episodes: details.number_of_episodes ?? current['total_episodes'] ?? 0,
+			// Unticking an episode is not starting again
+			Status: isAgain || (!isSeen && count > 0 && STOPPED_STATUSES.includes(toText(current['Status']))) ? current['Status'] : showStatus(toText(current['Status']), count, left, aired, details.in_production === false),
+		};
+	}
+
+	// Episodes are numbered from 1 in every season
+	async airedEpisodes(details: TmdbDetails): Promise<Pick<Episode, 'season' | 'number'>[]> {
+		let left = await this.countAired(details);
+		return (details.seasons ?? []).filter(({ season_number }) => season_number > 0).sort((a, b) => a.season_number - b.season_number).flatMap(season => {
+			const count = Math.min(left, season.episode_count ?? 0);
+			left -= count;
+			return Array.from({ length: count }, (_, i) => ({ season: season.season_number, number: i + 1 }));
+		});
+	}
+
+	async countAired(details: TmdbDetails): Promise<number> {
+		const today = toLocalDate(new Date());
+		const seasons = (details.seasons ?? []).filter(season => season.season_number > 0 && season.air_date && season.air_date <= today)
+			.sort((a, b) => a.season_number - b.season_number);
+		const last = seasons.pop();
+		if (!last) return 0;
+		// Only the last season can be partly aired
+		const episodes = await this.tmdb.season(details.id, last.season_number);
+		return seasons.reduce((total, season) => total + (season.episode_count ?? 0), 0) + episodes.filter(episode => hasAired(episode, today)).length;
+	}
+
+	async setPoster(media: Media, path: string): Promise<void> {
+		const poster = `https://image.tmdb.org/t/p/original${path}`;
+		await this.edit(media, t('change.poster'), { Poster: poster });
+		if (this.settings.offlinePosters) await this.posters.download({ ...media, poster }).catch(error => console.warn('Seen & Noted: poster not saved', error));
+	}
+
+	async setOwnPoster(media: Media, data: ArrayBuffer): Promise<void> {
+		await this.edit(media, t('change.poster'), { Poster: `[[${await this.posters.saveOwn(media, data)}]]` });
+	}
+
+	// Says what happened, for the commands and the menus
+	async refreshNote(media: Media): Promise<void> {
+		const entry = await this.refreshOne(media);
+		new Notice(t('upToDate'));
+		this.announceSeasons(entry ? [entry] : []);
+	}
+
+	private async refreshOne(media: Media): Promise<UndoEntry | null> {
+		if (media.tmdbId === null) return null;
+		const details = await this.tmdb.noteDetails(media.type, media.tmdbId);
+		const entry = await this.library.update(media, this.refreshed(media, details), true);
+		if (entry) await this.library.saveUndo([entry]);
+		return entry;
+	}
+
+	// The note was about another film: everything from TMDB changes, what the user wrote stays
+	async replaceTitle(media: Media, id: number): Promise<string> {
+		if (this.library.find(media.type, id)) throw new UserError(t('error.exists'));
+		const details = await this.tmdb.noteDetails(media.type, id);
+		const title = detailsTitle(details);
+		const oldName = media.tmdbId === null ? '' : this.library.fileName(media.type, media.tmdbId, this.library.frontmatter(media));
+		const entry = await this.library.update(media, current => replaceChanges(current, media, details, this.language(), this.settings.country));
+		if (!entry) return title;
+
+		const after = this.library.properties().read(entry.after);
+		const poster = toText(after['Poster']);
+		const pairs: [string, string][] = [[media.poster, poster], [media.trailer, toText(after['trailer'])]];
+		entry.links = await this.library.replaceLinks(media.path, pairs.filter(([before, after]) => /^https:/.test(before) && after));
+		// Only the names made by the plugin
+		const name = media.path.split('/').pop() ?? '';
+		const oldNumber = media.tmdbId === null ? null : noteFileName('', media.type, media.tmdbId).slice('Untitled'.length);
+		if (oldNumber !== null && (name === `${oldName}.md` || name.endsWith(`${oldNumber}.md`))) {
+			const newName = this.library.fileName(media.type, id, tmdbTitle(media.type, details, this.language(), this.settings.country));
+			const newPath = `${media.path.slice(0, -name.length)}${newName}.md`;
+			if (await this.library.rename(media.path, newPath)) Object.assign(entry, { path: newPath, oldPath: media.path });
+		}
+		await this.library.saveUndo([entry]);
+		if (this.settings.offlinePosters && poster) {
+			await this.posters.download({ ...media, path: entry.path, tmdbId: id, poster }).catch(error => console.warn('Seen & Noted: poster not saved', error));
+		}
+		return title;
+	}
+
+	async convertNotes(): Promise<number | null> {
+		return this.bulkEntries(this.library.all(), 4, media => this.library.convert(media));
+	}
+
+	// Notes made before Seen & Noted kept the country, or by another plugin
+	async fillCountries(items: Media[]): Promise<number | null> {
+		return this.bulk(items, 4, async media => {
+			const countries = originCountries(await this.tmdb.details(media.type, media.tmdbId ?? 0));
+			return countries ? { origin_country: countries } : {};
+		});
+	}
+
+	async fillAll(items: Media[]): Promise<number | null> {
+		return this.bulk(items, 4, async media => {
+			const details = await this.tmdb.noteDetails(media.type, media.tmdbId ?? 0);
+			return current => fillGaps(current, media, details, this.language(), this.settings.country);
+		});
+	}
+
+	openSheet(page: Page): void {
+		new SheetModal(this, page).open();
+	}
+
+	async searchLibrary(query: string): Promise<void> {
+		await this.openLibrary();
+		const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
+		if (view instanceof LibraryView) view.search(query);
+	}
+
+	// Changes many notes, with progress and undo. Returns the number of changed notes.
+	async bulk(items: Media[], size: number, changesFor: (media: Media) => Promise<Frontmatter | ((current: Frontmatter) => Frontmatter)>, onDone: (entries: UndoEntry[]) => void = () => {}): Promise<number | null> {
+		return this.bulkEntries(items, size, async media => this.library.update(media, await changesFor(media), true), onDone);
+	}
+
+	private async bulkEntries(items: Media[], size: number, change: (media: Media) => Promise<UndoEntry | null>, onDone: (entries: UndoEntry[]) => void = () => {}): Promise<number | null> {
+		return this.exclusive(async progress => {
+			const entries: UndoEntry[] = [];
+			let done = 0;
+			const { failed } = await runPool(items, size, async media => {
+				try {
+					const entry = await change(media);
+					if (entry) entries.push(entry);
+				} finally {
+					progress.update(++done, items.length);
+				}
+			}, progress.isCancelled);
+			await this.library.saveUndo(entries);
+			this.reportFailures(failed);
+			onDone(entries);
+			return entries.length;
+		});
+	}
+
+	private refreshed(media: Media, details: TmdbDetails, skipped = this.settings.refreshSkipped): (current: Frontmatter) => Frontmatter {
+		const options = { language: this.language(), country: this.settings.country, translateTitle: this.settings.translateTitles };
+		return current => withoutSkipped(refreshChanges(current, media.type, details, options), skipped);
+	}
+
+	private announceSeasons(entries: UndoEntry[]): void {
+		const map = this.library.properties();
+		const news = entries.map(({ path, before, after }) => seasonNews(this.library.at(path)?.title ?? '', map.read(before), map.read(after)))
+			.filter((item): item is SeasonNews => item !== null).sort((a, b) => a.title.localeCompare(b.title));
+		if (news.length === 0) return;
+		new Notice(createFragment(fragment => {
+			fragment.createEl('strong', { text: t('newSeasons', { count: news.length }) });
+			news.slice(0, 10).forEach(item => fragment.createDiv({ text: t('seasonChange', { ...item }) }));
+			if (news.length > 10) fragment.createDiv({ text: '…' });
+		}), 20_000);
+	}
+
+	async refreshAll(items: Media[]): Promise<void> {
+		const count = await this.bulk(items, 4, async media => this.refreshed(media, await this.tmdb.noteDetails(media.type, media.tmdbId ?? 0)), entries => this.announceSeasons(entries));
+		if (count !== null) new Notice(t('refreshed', { count }));
+	}
+
+	// Everything an update would change, even what is usually skipped. Nothing is written. Null: stopped.
+	async previewRefresh(items: Media[]): Promise<RefreshPreview[] | null> {
+		return this.exclusive(async progress => {
+			const previews: RefreshPreview[] = [];
+			let done = 0;
+			const { failed } = await runPool(items, 4, async media => {
+				try {
+					const preview = this.library.preview(media, this.refreshed(media, await this.tmdb.noteDetails(media.type, media.tmdbId ?? 0), []));
+					if (Object.keys(preview.after).length > 0) previews.push({ media, ...preview });
+				} finally {
+					progress.update(++done, items.length);
+				}
+			}, progress.isCancelled);
+			if (progress.isCancelled()) return null;
+			this.reportFailures(failed);
+			return previews.sort((a, b) => a.media.title.localeCompare(b.media.title));
+		});
+	}
+
+	async applyRefresh(previews: RefreshPreview[]): Promise<void> {
+		const chosen = new Map(previews.map(preview => [preview.media, preview]));
+		const count = await this.bulk(Array.from(chosen.keys()), 4, async media => {
+			const preview = chosen.get(media);
+			return current => preview ? stillWanted(current, preview, this.settings.refreshSkipped) : {};
+		}, entries => this.announceSeasons(entries));
+		if (count !== null) new Notice(t('refreshed', { count }));
+	}
+
+	async downloadPosters(): Promise<void> {
+		const items = this.library.all().filter(media => this.posters.isMissing(media));
+		if (items.length === 0) {
+			new Notice(t('postersReady'));
+			return;
+		}
+		await this.exclusive(async progress => {
+			await this.library.ensureFolder(this.posters.folder());
+			let count = 0;
+			const { done, failed } = await runPool(items, 4, async media => {
+				try {
+					await this.posters.download(media);
+				} finally {
+					progress.update(++count, items.length);
+				}
+			}, progress.isCancelled);
+			this.reportFailures(failed);
+			new Notice(t('postersDownloaded', { count: done }));
+		});
+	}
+
+	// Null when it was stopped: half a list would look complete
+	async matchTitles(titles: ImportedTitle[]): Promise<MatchResult | null> {
+		return this.exclusive(async progress => {
+			const result = await matchTitles(this, titles, progress);
+			return progress.isCancelled() ? null : result;
+		});
+	}
+
+	async importTitles(titles: ImportedTitle[], options: ImportOptions = {}): Promise<ImportReport | null> {
+		return this.exclusive(async progress => this.writeImport(await matchTitles(this, titles, progress), options, progress));
+	}
+
+	async importMatches(found: MatchResult, options: ImportOptions = {}): Promise<ImportReport | null> {
+		return this.exclusive(progress => this.writeImport(found, options, progress));
+	}
+
+	private async writeImport(found: MatchResult, options: ImportOptions, progress: Progress): Promise<ImportReport> {
+		const entries: UndoEntry[] = [];
+		const created: CreatedNote[] = [];
+		try {
+			return await writeMatches(this, found, options, progress, entries, created);
+		} finally {
+			// Even when it stops halfway
+			await this.library.saveUndo(entries, created, options.isMore);
+		}
+	}
+
+	// In the background, a problem stays silent: the next hour tries again
+	private async checkDaily(): Promise<void> {
+		await this.checkPlatforms(false);
+		if (this.settings.autoSync && this.settings.apiKey && !this.isBusy) await this.checkServices(false);
+	}
+
+	// Only tells what is new: the user chooses what to add
+	async checkServices(isAsked: boolean): Promise<void> {
+		const result = isAsked
+			? await this.exclusive(progress => this.autoSync.check(true, progress))
+			: await this.autoSync.check(false, { update: () => {}, isCancelled: () => this.isUnloaded }).catch(() => null);
+		if (!result || this.isUnloaded) return;
+		const { news, errors } = result;
+		news.forEach(item => this.announceNews(item));
+		if (!isAsked) {
+			// Being away or offline is not worth a word, but an access taken back never comes back by itself
+			const lost = errors.filter(error => (error instanceof PlayerError || error instanceof JellyfinError) && error.code === 'expired').map(error => this.describeError(error));
+			lost.filter(text => !this.toldLost.has(text)).forEach(text => { this.toldLost.add(text); new Notice(text, 10_000); });
+			return;
+		}
+		errors.forEach(error => new Notice(this.describeError(error)));
+		if (news.length === 0 && errors.length === 0) new Notice(t('syncNothing', { names: this.connected().map(service => SERVICES[service]).join(', ') }));
+	}
+
+	private announceNews({ service, found, names, settle }: News): void {
+		const name = SERVICES[service];
+		const notice = new Notice(createFragment(fragment => {
+			fragment.createEl('strong', { text: t('syncNews', { count: names.length, name }) });
+			fragment.createDiv({ text: names.slice(0, 4).join(', ') + (names.length > 4 ? '…' : '') });
+			fragment.createDiv({ cls: 'seen-and-noted-notice-actions' }).createEl('button', { text: t('see'), attr: { type: 'button' } })
+				.addEventListener('click', () => new ImportModal(this, { found, name }).open());
+		}), 30_000);
+		// Seen or closed by the user. One that went away by itself comes back the next day.
+		notice.messageEl.parentElement?.addEventListener('click', () => {
+			notice.hide();
+			void settle();
+		}, { once: true });
+	}
+
+	async checkPlatforms(isAsked: boolean): Promise<void> {
+		try {
+			if (isAsked && this.settings.platforms.length === 0) throw new UserError(t('noPlatforms'));
+			if (!isAsked && !await this.availability.isDue()) return;
+			const found = await this.availability.check(() => this.isUnloaded);
+			if (this.isUnloaded) return;
+			if (found.length > 0) {
+				this.announce(found);
+				this.library.invalidate();
+			} else if (isAsked) new Notice(t('noArrival'));
+		} catch (error) {
+			if (isAsked) new Notice(this.describeError(error));
+		}
+	}
+
+	private announce(found: Arrival[]): void {
+		const titles = found.slice(0, 4).map(({ media, platforms }) => `${media.title} (${platforms.join(', ')})`).join(', ') + (found.length > 4 ? '…' : '');
+		const notice = new Notice(createFragment(fragment => {
+			fragment.append(t('arrived', { titles }));
+			if (!this.shows('upcoming')) return;
+			fragment.createEl('button', { cls: 'seen-and-noted-stop', text: t('see'), attr: { type: 'button' } }).addEventListener('click', () => {
+				notice.hide();
+				void this.openUpcoming();
+			});
+		}), 20_000);
+	}
+
+	private async openUpcoming(): Promise<void> {
+		await this.openLibrary();
+		const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
+		if (view instanceof LibraryView) view.openTab('upcoming');
+	}
+
+	async openList(path: string): Promise<void> {
+		await this.openLibrary();
+		const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
+		if (view instanceof LibraryView) view.openList(path);
+	}
+
+	schedule(): Promise<Schedule> {
+		return releases(this, () => this.isUnloaded);
+	}
+
+	followedNews(): Promise<FollowedNews> {
+		return followedNews(this, () => this.isUnloaded);
+	}
+
+	private async undo(): Promise<void> {
+		const last = this.changes.last();
+		if (last && last.at > await this.library.bulkDate()) return this.changes.undo(last);
+		const count = await this.exclusive(({ update, isCancelled }) => this.library.undo(update, isCancelled));
+		if (count !== null) new Notice(count > 0 ? t('undone', { count }) : t('nothingToUndo'));
+	}
+
+	// Two bulk changes at once would mix up their undo
+	private async exclusive<T>(task: (progress: Progress) => Promise<T>): Promise<T | null> {
+		if (this.isBusy) {
+			new Notice(t('busy'));
+			return null;
+		}
+		this.isBusy = true;
+		const notice = new Notice('…', 0);
+		let isStopped = false;
+		const text = createSpan();
+		const stop = createEl('button', { cls: 'seen-and-noted-stop', text: t('stop'), attr: { type: 'button' } });
+		stop.addEventListener('click', () => { isStopped = true; stop.disabled = true; });
+		try {
+			return await task({
+				update: (done, total) => {
+					text.setText(t('progress', { done, total }));
+					if (text.isConnected) return;
+					notice.setMessage(createFragment(fragment => fragment.append(text, stop)));
+				},
+				isCancelled: () => isStopped || this.isUnloaded,
+			});
+		} catch (error) {
+			new Notice(this.describeError(error));
+			return null;
+		} finally {
+			this.isBusy = false;
+			notice.hide();
+		}
+	}
+
+	private reportFailures(failed: { item: Media; error: unknown }[]): void {
+		if (failed.length === 0) return;
+		const titles = failed.slice(0, 5).map(({ item, error }) => `${item.title} (${this.describeError(error)})`).join(', ');
+		new Notice(t('failed', { count: failed.length, titles: titles + (failed.length > 5 ? '…' : '') }), 15000);
+	}
+
+	// Settings of the plugin this one replaces, when it is installed in the same vault
+	ratingMeaning(rating: number): string {
+		return ratingMeaning(rating, this.settings.ratingMeanings, value => t(`meaning.${value}`));
+	}
+
+	async readTrackerSettings(): Promise<Partial<SeenAndNotedSettings> | null> {
+		const path = `${this.app.vault.configDir}/plugins/tv-tracker/data.json`;
+		try {
+			if (!await this.app.vault.adapter.exists(path)) return null;
+			const data = JSON.parse(await this.app.vault.adapter.read(path)) as Record<string, unknown>;
+			const text = (value: unknown) => typeof value === 'string' && value.trim() ? value.trim() : undefined;
+			const settings = { apiKey: text(data['apiKey']), folder: text(data['movieFolderPath']), posterFolder: text(data['imageFolderPath']), country: text(data['countryAvailableOn']) };
+			return Object.fromEntries(Object.entries(settings).filter(([, value]) => value !== undefined));
+		} catch {
+			return null;
+		}
+	}
+}

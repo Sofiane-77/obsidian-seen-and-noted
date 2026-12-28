@@ -1,0 +1,66 @@
+import { isValidDate } from './dates';
+import { toDates, toList, type Frontmatter, type Media } from './media';
+
+// "watched" stays a plain list of dates, easy to use in Bases. The rating and the comment of a
+// viewing are lines of "watch_notes" that can be read and edited by hand:
+// 2026-12-20 · 4.5/5 · with: Paul, Marie · at: Cinema · Even better the second time
+export interface Viewing {
+	date: string;
+	rating: number | null;
+	comment: string;
+	people?: string[];
+	place?: string;
+}
+
+const NOTE = /^(\d{4}-\d{2}-\d{2})(?:\s*·\s*(\d(?:[.,]5)?)\/5)?(?:\s*·\s*([\s\S]*))?$/;
+
+const COMPANY = /^(with|avec|at|lieu)\s*:\s*([^·]*?)\s*(?:·\s*|$)/i;
+
+// What comes before the comment
+function readCompany(text: string): Pick<Viewing, 'people' | 'place' | 'comment'> {
+	const result: Pick<Viewing, 'people' | 'place' | 'comment'> = { comment: text };
+	for (let match = COMPANY.exec(result.comment); match; match = COMPANY.exec(result.comment)) {
+		if (/^(with|avec)$/i.test(match[1] ?? '')) result.people = toList(match[2]);
+		else result.place = match[2] ?? '';
+		result.comment = result.comment.slice(match[0].length);
+	}
+	return result;
+}
+
+// Who the user was with, for the search and the statistics
+export function withCompany(media: Media, frontmatter: Frontmatter): Media {
+	const company = parseViewings(frontmatter).filter(({ people, place }) => people?.length || place).map(({ date, people, place }) => ({ date, people: people ?? [], place: place ?? '' }));
+	return company.length > 0 ? { ...media, company } : media;
+}
+
+export function parseViewings(frontmatter: Frontmatter): Viewing[] {
+	const viewings = new Map<string, Viewing>(toDates(frontmatter['watched']).map(date => [date, { date, rating: null, comment: '' }]));
+	const notes = Array.isArray(frontmatter['watch_notes']) ? frontmatter['watch_notes'] : [frontmatter['watch_notes']];
+	for (const note of notes) {
+		const match = typeof note === 'string' ? NOTE.exec(note.trim()) : null;
+		// A date removed by hand from "watched" is no longer a viewing
+		const viewing = match?.[1] && isValidDate(match[1]) ? viewings.get(match[1]) : undefined;
+		if (!match || !viewing) continue;
+		const rating = match[2] ? Number(match[2].replace(',', '.')) : null;
+		viewing.rating = rating !== null && rating >= 0.5 && rating <= 5 ? rating : null;
+		Object.assign(viewing, readCompany(match[3]?.trim() ?? ''));
+	}
+	return Array.from(viewings.values()).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// Spaces are tidied, lines and paragraphs stay
+const tidy = (comment: string) => comment.split(/\r\n?|\n/).map(line => line.replace(/\s+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+
+export function viewingProperties(viewings: Viewing[], current: Frontmatter): Frontmatter {
+	const sorted = [...viewings].sort((a, b) => a.date.localeCompare(b.date));
+	const clean = (text: string) => text.replace(/[\s·]+/g, ' ').trim();
+	const notes = sorted.map(({ date, rating, comment, people, place }) => [
+		date, rating === null ? '' : `${rating}/5`,
+		people?.length ? `with: ${people.map(clean).join(', ')}` : '', place && clean(place) ? `at: ${clean(place)}` : '',
+		tidy(comment),
+	].filter(Boolean)).filter(parts => parts.length > 1).map(parts => parts.join(' · '));
+	return {
+		watched: sorted.map(({ date }) => date),
+		...(notes.length > 0 || 'watch_notes' in current ? { watch_notes: notes } : {}),
+	};
+}

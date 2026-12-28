@@ -1,0 +1,46 @@
+import { WATCHED_STATUSES, type Media } from './media';
+import type { Viewing } from './viewings';
+
+export interface ExportedTitle { media: Media; viewings: Viewing[] }
+
+type Cell = string | number | boolean | null;
+
+export function writeCsv(header: string[], rows: Cell[][]): string {
+	const field = (value: Cell) => {
+		const text = value === null ? '' : String(value);
+		return /[",\r\n]/.test(text) || text !== text.trim() ? `"${text.replace(/"/g, '""')}"` : text;
+	};
+	return [header, ...rows].map(row => row.map(field).join(',')).join('\r\n') + '\r\n';
+}
+
+// https://letterboxd.com/about/importing-data/ Films only: Letterboxd does not track shows.
+const LETTERBOXD = ['tmdbID', 'Title', 'Year', 'Directors', 'Rating', 'WatchedDate', 'Rewatch', 'Review'];
+const isFilm = ({ media }: ExportedTitle) => media.type === 'Movie';
+
+export function letterboxdFilms(titles: ExportedTitle[], useEstimated: boolean): string {
+	return writeCsv(LETTERBOXD, titles.filter(title => isFilm(title) && WATCHED_STATUSES.includes(title.media.status)).flatMap(({ media, viewings }) => {
+		const known: Viewing[] = viewings.length > 0 ? viewings : useEstimated && media.isDateEstimated ? media.watched.map(date => ({ date, rating: null, comment: '' })) : [];
+		const film = [media.tmdbId, media.title, media.year, media.directors.join(', ')];
+		// One line per viewing. The rating of the film is the one of the last.
+		const lines: Viewing[] = known.length > 0 ? known : [{ date: '', rating: null, comment: '' }];
+		return lines.map(({ date, rating, comment }, i) => [...film, i === lines.length - 1 ? media.rating ?? rating : rating, date, i > 0, comment]);
+	}));
+}
+
+export function letterboxdWatchlist(titles: ExportedTitle[]): string {
+	return writeCsv(LETTERBOXD.slice(0, 4), titles.filter(title => isFilm(title) && title.media.status === 'Watchlist')
+		.map(({ media }) => [media.tmdbId, media.title, media.year, media.directors.join(', ')]));
+}
+
+// Everything, for a spreadsheet. The mark at the start gives Excel the accents.
+export function fullExport(titles: ExportedTitle[]): string {
+	const header = ['Type', 'Title', 'Original title', 'Year', 'TMDB ID', 'IMDb ID', 'Status', 'Rating', 'Watched', 'Comments', 'With', 'Where', 'Quotes', 'Note created', 'Episodes seen', 'Episodes', 'Genres', 'Directors', 'Writers', 'Cast', 'Runtime', 'Age', 'Saga', 'Number in the saga', 'Network', 'Note'];
+	return '\uFEFF' + writeCsv(header, titles.map(({ media, viewings }) => [
+		media.type, media.title, media.originalTitle, media.year, media.tmdbId, media.imdbId, media.status, media.rating,
+		viewings.map(({ date }) => date).join(', '), viewings.filter(({ comment }) => comment).map(({ date, comment }) => `${date}: ${comment}`).join('\n'),
+		Array.from(new Set(viewings.flatMap(({ people }) => people ?? []))).join(', '), Array.from(new Set(viewings.flatMap(({ place }) => place || []))).join(', '), media.quotes.join('\n'),
+		media.isDateEstimated ? media.watched.join(', ') : '',
+		media.type === 'Series' ? media.episodesSeen : null, media.episodesTotal,
+		media.genres.join(', '), media.directors.join(', '), media.writers.join(', '), media.cast.join(', '), media.runtime, media.age, media.collection, media.sagaNumber, media.networks.join(', '), media.path,
+	]));
+}

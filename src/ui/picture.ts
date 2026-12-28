@@ -1,0 +1,83 @@
+import { Notice, setIcon, type App } from 'obsidian';
+import { hasFormat, lookOf, PICTURE_FORMATS, PICTURE_LAYOUTS, PICTURE_STYLES, STYLE_LOOKS, type Look, type PictureChoices, type PictureFormat, type PictureKind, type PictureLayout } from '../domain/pictures';
+import { t } from '../i18n';
+import type SeenAndNotedPlugin from '../main';
+import { UserError } from '../userError';
+
+function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+	return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG')), 'image/png'));
+}
+
+export async function copyPicture(canvas: HTMLCanvasElement): Promise<void> {
+	const blob = await toBlob(canvas);
+	try {
+		await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+	} catch {
+		// Some phones refuse pictures in the clipboard
+		throw new UserError(t('recapCopyFailed'));
+	}
+	new Notice(t('recapCopied'));
+}
+
+export async function savePicture(app: App, canvas: HTMLCanvasElement, name: string): Promise<void> {
+	const data = await (await toBlob(canvas)).arrayBuffer();
+	// The folder chosen in Obsidian for attachments, under a free name
+	const path = await app.fileManager.getAvailablePathForAttachment(`${name}.png`);
+	await app.vault.createBinary(path, data);
+	new Notice(t('recapSaved', { path }));
+}
+
+const pickOne = <T>(items: readonly T[], current: T): T => {
+	const others = items.filter(item => item !== current);
+	return others[Math.floor(Math.random() * others.length)] ?? current;
+};
+
+// Remembered for the next picture. It changes at once.
+export function renderLooks<K extends PictureKind>(parent: HTMLElement, plugin: SeenAndNotedPlugin, kind: K, draw: (look: Look<K>) => void): () => void {
+	const { settings } = plugin;
+	const layouts: readonly PictureLayout[] = PICTURE_LAYOUTS[kind];
+	const look = () => lookOf(kind, settings.pictures);
+	const redraw = () => draw(look());
+	const options = parent.createDiv({ cls: 'seen-and-noted-looks' });
+	const cards = options.createDiv({ cls: 'seen-and-noted-look-cards', attr: { role: 'group' } });
+	const theme = plugin.themes.palette(parent.ownerDocument);
+	const samples = PICTURE_STYLES.map(style => {
+		const { colors: own, end } = STYLE_LOOKS[style];
+		const colors = style === 'simple' && theme ? theme : own;
+		const card = cards.createEl('button', { cls: 'seen-and-noted-look-card', attr: { type: 'button' } });
+		const sample = card.createDiv({ cls: `seen-and-noted-look-sample is-${style}`, text: 'Aa', attr: { 'aria-hidden': 'true' } });
+		sample.setCssProps({ '--look-start': colors.background, '--look-end': end ?? colors.background, '--look-text': colors.text, '--look-accent': colors.accent });
+		card.createDiv({ text: t(`picture.${style}`) });
+		card.addEventListener('click', () => choose({ style }));
+		return { style, card };
+	});
+	const row = options.createDiv({ cls: 'seen-and-noted-toolbar' });
+	const select = <T extends string>(label: string, names: readonly T[], text: (name: T) => string, onChange: (name: string) => void) => {
+		const element = row.createEl('select', { cls: 'dropdown', attr: { 'aria-label': label } });
+		names.forEach(name => element.createEl('option', { value: name, text: text(name) }));
+		element.addEventListener('change', () => onChange(element.value));
+		return element;
+	};
+	const layout = select(t('pictureLayout'), layouts, name => t(`layout.${name}`), name => choose({ [kind]: name }));
+	const format = select(t('pictureFormat'), PICTURE_FORMATS, name => t(`format.${name}`), name => choose({ format: name }));
+	const random = row.createEl('button', { cls: 'seen-and-noted-pick', attr: { type: 'button' } });
+	setIcon(random.createSpan(), 'dices');
+	random.appendText(t('pictureRandom'));
+	random.addEventListener('click', () => choose({ style: pickOne(PICTURE_STYLES, look().style), [kind]: pickOne(layouts, look().layout) }));
+
+	const update = () => {
+		const now = look();
+		for (const { style, card } of samples) card.setAttribute('aria-pressed', String(style === now.style));
+		layout.value = now.layout;
+		format.value = now.format;
+		Array.from(format.options).forEach(option => { option.disabled = !hasFormat(now.layout, option.value as PictureFormat); });
+	};
+	const choose = (choice: PictureChoices) => {
+		settings.pictures = { ...settings.pictures, ...choice };
+		void plugin.keepSettings();
+		update();
+		redraw();
+	};
+	update();
+	return redraw;
+}

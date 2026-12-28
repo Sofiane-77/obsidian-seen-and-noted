@@ -1,0 +1,44 @@
+{
+	"name": "obsidian-seen-and-noted",
+	"version": "1.0.0",
+	"description": "Track movies, TV shows, series and anime in your notes: watchlist, episode tracker, ratings, reviews and film diary. Posters and release dates from TMDB, stats, imports from Letterboxd, IMDb and Trakt.",
+	"keywords": [
+		"obsidian-plugin",
+		"movies",
+		"movie-tracker",
+		"films",
+		"tv-shows",
+		"tv-tracker",
+		"series",
+		"anime",
+		"episode-tracker",
+		"watchlist",
+		"tmdb",
+		"letterboxd",
+		"imdb",
+		"trakt",
+		"media-library"
+	],
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "node esbuild.config.mjs",
+		"check": "tsc --noEmit",
+		"lint": "eslint src",
+		"test": "vitest run",
+		"build": "npm run check && npm run test && node esbuild.config.mjs production"
+	},
+	"license": "MIT",
+	"devDependencies": {
+		"@types/node": "^26.6.12",
+		"esbuild": "^0.28.2",
+		"eslint": "^9.39.5",
+		"eslint-plugin-obsidianmd": "^0.6.0",
+		"obsidian": "^1.16.0",
+		"playwright-core": "^1.66.1",
+		"typescript": "^5.9.3",
+		"typescript-eslint": "^8.77.0",
+		"vitest": "^5.1.2",
+		"yaml": "^2.9.1"
+	}
+}

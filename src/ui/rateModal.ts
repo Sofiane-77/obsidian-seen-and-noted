@@ -1,0 +1,89 @@
+import { Modal, Platform, Setting } from 'obsidian';
+import { toRate } from '../domain/journal';
+import type { Media } from '../domain/media';
+import { formatDate, t } from '../i18n';
+import type SeenAndNotedPlugin from '../main';
+import { renderDuelSide } from './duelModal';
+import { starInput } from './stars';
+
+// The titles seen without a rating, one after the other
+export class RateModal extends Modal {
+	private queue: Media[] = [];
+	private place = 0;
+	private readonly ratings = new Map<string, number>();
+	private isSaving = false;
+
+	constructor(private readonly plugin: SeenAndNotedPlugin) {
+		super(plugin.app);
+	}
+
+	onOpen(): void {
+		this.modalEl.addClass('seen-and-noted-modal');
+		this.setTitle(t('rateSeen'));
+		this.queue = toRate(this.plugin.library.all());
+		// Shift takes half a star off: 4 and Shift make 3.5
+		for (let star = 1; star <= 5; star++) {
+			this.scope.register([], String(star), event => this.press(event, () => this.rate(star)));
+			this.scope.register(['Shift'], String(star), event => this.press(event, () => this.rate(star - 0.5)));
+		}
+		this.scope.register([], 'ArrowRight', event => this.press(event, () => this.go(1)));
+		this.scope.register([], 'ArrowLeft', event => this.press(event, () => this.go(-1)));
+		this.render();
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+	}
+
+	private press(event: KeyboardEvent, action: () => void): boolean {
+		event.preventDefault();
+		if (!event.repeat) action();
+		return false;
+	}
+
+	private go(step: -1 | 1): void {
+		const next = this.place + step;
+		if (this.isSaving || next < 0 || next > this.queue.length) return;
+		this.place = next;
+		this.render();
+	}
+
+	private rate(rating: number): void {
+		const media = this.queue[this.place];
+		if (!media || this.isSaving) return;
+		this.isSaving = true;
+		void this.plugin.run(() => this.plugin.setRating(media, rating, true)).then(isDone => {
+			this.isSaving = false;
+			if (!isDone) return this.render();
+			this.ratings.set(media.path, rating);
+			this.go(1);
+		});
+	}
+
+	private render(): void {
+		const { contentEl, plugin } = this;
+		const media = this.queue[this.place];
+		contentEl.empty();
+		if (!media) return this.renderEnd();
+		contentEl.createEl('p', { cls: 'seen-and-noted-game-title', text: t('ratePlace', { place: this.place + 1, total: this.queue.length }) });
+		renderDuelSide(contentEl.createDiv({ cls: 'seen-and-noted-duel is-alone' }), plugin, media, () => {
+			this.close();
+			plugin.openSheet({ kind: 'media', path: media.path });
+		}, false);
+		const last = media.watched[media.watched.length - 1];
+		if (last && !media.isDateEstimated) contentEl.createDiv({ cls: 'seen-and-noted-game-line seen-and-noted-muted', text: t('seenOn', { date: formatDate(last) }) });
+		starInput(contentEl.createDiv({ cls: 'seen-and-noted-rerate' }), plugin, this.ratings.get(media.path) ?? null, rating => { if (rating !== null) this.rate(rating); }, true);
+		new Setting(contentEl)
+			.addButton(button => button.setButtonText(t('back')).setDisabled(this.place === 0).onClick(() => this.go(-1)))
+			.addButton(button => button.setButtonText(t('duelSkip')).onClick(() => this.go(1)));
+		if (!Platform.isMobile) contentEl.createDiv({ cls: 'seen-and-noted-game-line seen-and-noted-muted', text: t('rateKeys') });
+	}
+
+	private renderEnd(): void {
+		const { contentEl } = this;
+		contentEl.createEl('p', { cls: 'seen-and-noted-game-title', text: this.queue.length === 0 ? t('rateNothing') : t('rateDone', { count: this.ratings.size }) });
+		const setting = new Setting(contentEl);
+		if (this.queue.length > 0) setting.addButton(button => button.setButtonText(t('back')).onClick(() => this.go(-1)));
+		setting.addButton(button => button.setButtonText(t('close')).setCta().onClick(() => this.close()));
+	}
+}

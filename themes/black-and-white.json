@@ -1,0 +1,25 @@
+{
+	"name": {
+		"en": "Black and white",
+		"fr": "Noir et blanc"
+	},
+	"author": "Sofiane-77",
+	"light": {
+		"background": "#ffffff",
+		"cards": "#eeeeee",
+		"text": "#111111",
+		"muted": "#555555",
+		"accent": "#222222",
+		"stars": "#333333",
+		"charts": "#444444"
+	},
+	"dark": {
+		"background": "#0e0e0e",
+		"cards": "#1c1c1c",
+		"text": "#f5f5f5",
+		"muted": "#a8a8a8",
+		"accent": "#e6e6e6",
+		"stars": "#ffffff",
+		"charts": "#c4c4c4"
+	}
+}

@@ -1,0 +1,193 @@
+import { parseDate } from './dates';
+
+export type MediaType = 'Movie' | 'Series';
+export type Frontmatter = Record<string, unknown>;
+
+// Names used in the notes. They are the ones of the "Movie and TV show tracker" plugin,
+// so a library made with it opens as is and stays readable by it.
+export const STATUSES = ['Watched', 'Watchlist', 'In Progress', 'Paused', 'Complete', 'Incomplete'] as const;
+// The other ones can be hidden: nothing works without these two
+export const NEEDED_STATUSES: readonly string[] = ['Watched', 'Watchlist'];
+export const WATCHED_STATUSES: readonly string[] = ['Watched', 'Complete'];
+// Chosen by the user: importing or removing episodes does not change them
+export const STOPPED_STATUSES: readonly string[] = ['Paused', 'Incomplete'];
+
+// The ones to choose from. A title keeps its own, even hidden since or typed by hand.
+export function shownStatuses(hidden: string[], current?: string): string[] {
+	const shown = STATUSES.filter(status => status === current || NEEDED_STATUSES.includes(status) || !hidden.includes(status));
+	return current === undefined || (shown as string[]).includes(current) ? shown : [...shown, current];
+}
+// In the quick menu, a film is seen or not: the ones made for shows stay in its sheet
+const SHOW_STATUSES: readonly string[] = ['Paused', 'Complete'];
+export function menuStatuses(hidden: string[], { type, status: current }: { type: MediaType; status: string }): string[] {
+	return shownStatuses(hidden, current).filter(status => type === 'Series' || status === current || !SHOW_STATUSES.includes(status));
+}
+export const DEFAULT_TAG = 'tvtracker';
+
+export interface Media {
+	path: string;
+	type: MediaType;
+	tmdbId: number | null;
+	// tt0113277. Often empty in older notes.
+	imdbId: string;
+	title: string;
+	originalTitle: string;
+	// Japanese, Korean… written in our alphabet. Often empty.
+	latinTitle: string;
+	aliases: string[];
+	rating: number | null;
+	// The heart, whatever the rating
+	isFavorite: boolean;
+	status: string;
+	poster: string;
+	genres: string[];
+	cast: string[];
+	directors: string[];
+	writers: string[];
+	companies: string[];
+	providers: string[];
+	// The channel or the platform a show was made for
+	networks: string[];
+	collection: string;
+	// 2: the second film of its saga
+	sagaNumber: number | null;
+	language: string;
+	// Codes of two letters
+	countries: string[];
+	overview: string;
+	trailer: string;
+	runtime: number | null;
+	average: number | null;
+	// From which age. 0: everyone. null: not known.
+	age: number | null;
+	releaseDate: string | null;
+	year: number | null;
+	// Oldest first
+	watched: string[];
+	// The only date is the creation of the note
+	isDateEstimated: boolean;
+	episodesSeen: number;
+	episodesTotal: number | null;
+	// The ones of the earlier runs, when the show was started again
+	episodesBefore: number;
+	// Episodes seen each day, when that is known
+	episodeDays: { date: string; count: number }[];
+	// The day the user means to watch it
+	planned: string | null;
+	// Where: a platform, a cinema, a disc… Empty: not said
+	plannedAt: string;
+	quotes: string[];
+	company: { date: string; people: string[]; place: string }[];
+}
+
+export function toText(value: unknown): string {
+	if (typeof value === 'string') return value.trim();
+	return typeof value === 'number' || typeof value === 'boolean' ? String(value) : '';
+}
+
+export function toNumber(value: unknown): number | null {
+	if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+	if (typeof value !== 'string') return null;
+	const match = /^\s*(-?\d+(?:[.,]\d+)?)/.exec(value);
+	return match?.[1] ? Number(match[1].replace(',', '.')) : null;
+}
+
+// "[[Al Pacino]]" and "[[People/Al Pacino|Al Pacino]]" are Al Pacino
+const unlink = (item: string) => item.trim().replace(/^\[\[(?:[^\]|]*\|)?([^\]]*)\]\]$/, '$1').trim();
+
+// Accepts both real lists and "a, b, c"
+export function toList(value: unknown): string[] {
+	const items = Array.isArray(value) ? value.map(toText) : toText(value).split(',');
+	return Array.from(new Set(items.map(unlink).filter(Boolean)));
+}
+
+export function toDates(value: unknown): string[] {
+	const items = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : [value];
+	const dates = items.map(parseDate).filter((date): date is string => date !== null);
+	return Array.from(new Set(dates)).sort();
+}
+
+export function toTags(value: unknown): string[] {
+	const items = Array.isArray(value) ? value.map(toText) : toText(value).split(/[,\s]+/);
+	return items.map(tag => tag.trim().replace(/^#/, '')).filter(Boolean);
+}
+
+// One line can hold commas: it is one quote
+export function readQuotes({ quotes }: Frontmatter): string[] {
+	return Array.from(new Set((Array.isArray(quotes) ? quotes : [quotes]).map(toText).filter(Boolean)));
+}
+
+function toMediaType(value: unknown): MediaType | null {
+	const type = toText(value).toLowerCase();
+	if (type === 'movie') return 'Movie';
+	return type === 'series' ? 'Series' : null;
+}
+
+// Returns null when the note is not a film or a show
+export function parseMedia(path: string, frontmatter: Frontmatter | undefined): Media | null {
+	if (!frontmatter) return null;
+	const type = toMediaType(frontmatter['Type']);
+	if (!type) return null;
+
+	const id = toNumber(frontmatter['TMDB ID']);
+	const tmdbId = id !== null && Number.isInteger(id) && id > 0 ? id : null;
+	if (tmdbId === null && !toTags(frontmatter['tags']).includes(DEFAULT_TAG)) return null;
+
+	const rating = toNumber(frontmatter['Rating']);
+	const releaseDate = parseDate(frontmatter['release_date']) ?? parseDate(frontmatter['First Air Date']);
+	// Written by hand, often only the year is known
+	const year = /^\d{4}/.exec(releaseDate ?? (toText(frontmatter['release_date']) || toText(frontmatter['First Air Date'])))?.[0];
+	const fileName = path.split('/').pop() ?? path;
+	return {
+		path,
+		type,
+		tmdbId,
+		imdbId: /\btt\d{5,}\b/.exec(toText(frontmatter['imdb_id']))?.[0] ?? '',
+		title: toText(frontmatter['Title']) || fileName.replace(/\.md$/, ''),
+		originalTitle: toText(frontmatter['original_title']),
+		latinTitle: toText(frontmatter['latin_title']),
+		aliases: toList(frontmatter['aliases']),
+		rating: rating !== null && rating > 0 ? Math.min(rating, 5) : null,
+		isFavorite: ['true', 'yes', 'oui'].includes(toText(frontmatter['favorite']).toLowerCase()),
+		status: toText(frontmatter['Status']),
+		poster: toText(frontmatter['Poster']),
+		genres: toList(frontmatter['Genre']),
+		cast: toList(frontmatter['Cast']),
+		directors: toList(frontmatter['Director']),
+		writers: toList(frontmatter['Writer']),
+		companies: toList(frontmatter['production_company']),
+		providers: toList(frontmatter['Available On']),
+		networks: toList(frontmatter['network']),
+		collection: toText(frontmatter['belongs_to_collection']),
+		sagaNumber: toNumber(frontmatter['saga_number']),
+		language: toText(frontmatter['original_language']),
+		countries: toList(frontmatter['origin_country']).map(code => code.toUpperCase()),
+		overview: toText(frontmatter['overview']),
+		trailer: toText(frontmatter['trailer']),
+		runtime: toNumber(frontmatter['Duration']) ?? toNumber(frontmatter['episode_runtime']),
+		average: toNumber(frontmatter['Avg vote']),
+		age: toNumber(frontmatter['age_rating']),
+		releaseDate,
+		year: year ? Number(year) : null,
+		watched: toDates(frontmatter['watched']),
+		isDateEstimated: false,
+		episodesSeen: type === 'Series' ? Math.max(0, toNumber(frontmatter['episodes_seen']) ?? 0) : 0,
+		episodesTotal: type === 'Series' ? toNumber(frontmatter['total_episodes']) : null,
+		episodesBefore: 0,
+		episodeDays: [],
+		planned: parseDate(frontmatter['planned']),
+		plannedAt: toText(frontmatter['planned_at']),
+		quotes: readQuotes(frontmatter),
+		company: [],
+	};
+}
+
+// Every day something of it was watched. A show counts once a day, whatever the number of episodes.
+export function viewingDays({ watched, episodeDays }: Pick<Media, 'watched' | 'episodeDays'>): readonly string[] {
+	return episodeDays.length === 0 ? watched : Array.from(new Set([...watched, ...episodeDays.map(({ date }) => date)])).sort();
+}
+
+// TMDB numbers films and shows separately: the same id can be both
+export function mediaKey(type: MediaType, tmdbId: number): string {
+	return `${type === 'Movie' ? 'movie' : 'tv'}-${tmdbId}`;
+}

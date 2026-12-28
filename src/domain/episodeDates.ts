@@ -1,0 +1,88 @@
+import { isValidDate } from './dates';
+import { formatSeen, parseSeen, withEpisodes, type Episode, type SeenEpisodes } from './episodes';
+import type { Frontmatter } from './media';
+import { linesOf, runsEnd } from './runs';
+
+// Lines of "episode_dates", one per day: a marathon takes a single one.
+// 2026-07-03 · S2E10, S3E1-7
+type EpisodeNumber = Pick<Episode, 'season' | 'number'>;
+export type WatchedEpisode = EpisodeNumber & { dates?: string[] };
+export type EpisodeDates = Map<string, SeenEpisodes>;
+
+const LINE = /^(\d{4}-\d{2}-\d{2})\s*·\s*(.+)$/;
+// More episodes of one show than this on a day: a site filled in afterwards, not a marathon
+const DAY_LIMIT = 12;
+
+function parseLine(line: unknown): { date: string; episodes: SeenEpisodes } | null {
+	const [, date = '', text = ''] = typeof line === 'string' ? LINE.exec(line.trim()) ?? [] : [];
+	const episodes = parseSeen(text);
+	return isValidDate(date) && episodes.size > 0 ? { date, episodes } : null;
+}
+
+const numbersOf = (episodes: SeenEpisodes): EpisodeNumber[] => Array.from(episodes).flatMap(([season, numbers]) => Array.from(numbers, number => ({ season, number })));
+
+export function parseEpisodeDates(value: unknown): EpisodeDates {
+	const dates: EpisodeDates = new Map();
+	for (const line of linesOf(value)) {
+		const parsed = parseLine(line);
+		if (parsed) dates.set(parsed.date, withEpisodes(dates.get(parsed.date) ?? new Map<number, Set<number>>(), numbersOf(parsed.episodes), true));
+	}
+	return dates;
+}
+
+// Oldest first
+export function datesOf(dates: EpisodeDates, { season, number }: EpisodeNumber): string[] {
+	return Array.from(dates).flatMap(([date, episodes]) => episodes.get(season)?.has(number) ? [date] : []).sort();
+}
+
+export function countByDay(dates: EpisodeDates): { date: string; count: number }[] {
+	return Array.from(dates, ([date, episodes]) => ({ date, count: numbersOf(episodes).length })).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// What did not change is left out. Lines written by hand that mean nothing here are kept.
+function toProperty(current: Frontmatter, dates: EpisodeDates): Frontmatter {
+	const format = (all: EpisodeDates) => Array.from(all).filter(([, episodes]) => episodes.size > 0).sort(([a], [b]) => a.localeCompare(b))
+		.map(([date, episodes]) => `${date} · ${formatSeen(episodes).join(', ')}`);
+	const lines = format(dates);
+	if (format(parseEpisodeDates(current['episode_dates'])).join() === lines.join()) return {};
+	return { episode_dates: [...lines, ...linesOf(current['episode_dates']).filter(line => !parseLine(line))] };
+}
+
+// The ones since the show was started again
+export function currentDates(current: Frontmatter): EpisodeDates {
+	const end = runsEnd(current);
+	return new Map(Array.from(parseEpisodeDates(current['episode_dates'])).filter(([date]) => date > end));
+}
+
+// An episode that is not seen any more has no date. The dates of an earlier run stay.
+export function episodeDateProperties(current: Frontmatter, seen: SeenEpisodes, added: WatchedEpisode[]): Frontmatter {
+	const end = runsEnd(current);
+	const dates: EpisodeDates = new Map(Array.from(parseEpisodeDates(current['episode_dates']), ([date, episodes]) =>
+		[date, date <= end ? episodes : withEpisodes(episodes, numbersOf(episodes).filter(({ season, number }) => !seen.get(season)?.has(number)), false)]));
+	for (const episode of added) {
+		for (const date of episode.dates ?? []) dates.set(date, withEpisodes(dates.get(date) ?? new Map<number, Set<number>>(), [episode], true));
+	}
+	return toProperty(current, dates);
+}
+
+// The user corrects the last date of an episode. Null removes it.
+export function changeEpisodeDate(current: Frontmatter, episode: EpisodeNumber, date: string | null): Frontmatter {
+	const dates = parseEpisodeDates(current['episode_dates']);
+	const last = datesOf(currentDates(current), episode).pop();
+	const day = last === undefined ? undefined : dates.get(last);
+	if (last !== undefined && day) dates.set(last, withEpisodes(day, [episode], false));
+	if (date !== null) dates.set(date, withEpisodes(dates.get(date) ?? new Map<number, Set<number>>(), [episode], true));
+	return toProperty(current, dates);
+}
+
+// What an import knows and the note does not. The dates of the note are never replaced.
+export function newEpisodeDates(current: Frontmatter, episodes: WatchedEpisode[]): WatchedEpisode[] {
+	const known = currentDates(current);
+	const perDay = new Map<string, Set<string>>();
+	for (const { season, number, dates = [] } of episodes) for (const date of dates) perDay.set(date, (perDay.get(date) ?? new Set()).add(`${season}-${number}`));
+	return episodes.filter(episode => datesOf(known, episode).length === 0)
+		.map(episode => ({ ...episode, dates: (episode.dates ?? []).filter(date => (perDay.get(date)?.size ?? 0) <= DAY_LIMIT) }))
+		.filter(({ dates }) => dates.length > 0);
+}
+
+export const joinDates = (a: string[] = [], b: string[] = []): string[] => Array.from(new Set([...a, ...b])).sort();

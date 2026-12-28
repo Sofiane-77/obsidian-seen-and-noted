@@ -1,0 +1,244 @@
+import type { Goals } from './domain/goal';
+import { guessCountry } from './domain/countries';
+import type { Service } from './autoSync';
+import type { NuvioAccount } from './domain/nuvio';
+import type { PictureChoices } from './domain/pictures';
+import type { AlikeSearch } from './domain/alike';
+import type { QuoteStyle } from './domain/quote';
+import type { ShownTonight } from './domain/tonight';
+import type { CalendarChoices } from './domain/calendar';
+import type { BingoCard, OwnChallenge } from './domain/bingo';
+import type { Conditions } from './domain/conditions';
+import type { Game } from './domain/features';
+import type { Followed } from './domain/follow';
+import type { PropertyOptions } from './domain/propertyMap';
+import type { Theme } from './domain/theme';
+import type { Refused } from './domain/refused';
+import type { JellyfinAccount } from './domain/jellyfin';
+import type { Sort } from './domain/sort';
+import type { QuoteLanguage } from './domain/wikiquote';
+import type { YearTitleChoice } from './domain/yearTitle';
+
+// What was chosen the last time, so that a game starts in one click
+export interface GameChoice {
+	source?: string;
+	// 0: all the titles
+	count?: number;
+	conditions?: Partial<Conditions>;
+	atOnce?: number;
+	// On the slices of the wheel
+	posters?: boolean;
+	players?: number;
+}
+
+export interface SeenAndNotedSettings extends PropertyOptions {
+	apiKey: string;
+	// Optional, for the ratings of other sites. Empty: OMDb is never contacted
+	omdbKey: string;
+	// Kept by Obsidian on this device, not in the vault
+	secretKeys: boolean;
+	// null: not connected, and no server is ever contacted
+	jellyfin: JellyfinAccount | null;
+	jellyfinToken: string;
+	// Counts as one of the platforms of the user, in "What to watch"
+	jellyfinTonight: boolean;
+	// Empty: not connected
+	stremioToken: string;
+	nuvio: NuvioAccount | null;
+	nuvioToken: string;
+	// Tells once a day what is new on these services. Nothing is added without the user.
+	autoSync: boolean;
+	// Whether what was not watched there goes to the watchlist
+	addUnseen: Record<Service, boolean>;
+	// A film played for less than this was only opened
+	openedMinutes: number;
+	folder: string;
+	posterFolder: string;
+	// Empty: the language of Obsidian
+	language: string;
+	country: string;
+	offlinePosters: boolean;
+	sort: Sort;
+	descending: boolean;
+	posterWidth: number;
+	// Streaming platforms of the user, for "What to watch"
+	platforms: string[];
+	// “HBO Max Amazon Channel” is “HBO Max”
+	mergeChannels: boolean;
+	// Tells when a title of the watchlist arrives on one of them
+	platformAlerts: boolean;
+	// Films to watch this year. 0: no goal
+	goal: number;
+	// The same, year by year, also the one chosen ahead for the next
+	goals: Goals;
+	// What each rating means, when the user changed it: { '3.5': 'Good' }
+	ratingMeanings: Record<string, string>;
+	// Names chosen by the user, by status: { 'Incomplete': 'Dropped for good' }
+	statusNames: Record<string, string>;
+	// Not proposed any more. The titles that have them keep them
+	hiddenStatuses: string[];
+	// Right answers in a row, in “Higher or lower”
+	bestStreak: number;
+	gameChoices: Partial<Record<Game, GameChoice>>;
+	// The card of the month, and what the user changed about it
+	bingo: BingoCard | null;
+	bingoSize: number;
+	bingoOnce: boolean;
+	bingoChallenges: OwnChallenge[];
+	// The picture of favourites. An empty path is an empty place
+	grid: { name: string; size: number; paths: string[] } | null;
+	// What goes in the file for a calendar
+	calendar: CalendarChoices;
+	// Style and layout of the pictures
+	pictures: PictureChoices;
+	// Lists of “Right now” the user does not want
+	hiddenMoment: string[];
+	// Only what was not seen yet in these lists
+	hideSeenMoment: boolean;
+	// The journal: a list or the calendar of a month, without some kinds of titles
+	journalView: 'list' | 'month';
+	monthHidden: string[];
+	weekStart: 'monday' | 'sunday';
+	// Trailers in a window of Obsidian. False: in the browser
+	trailerWindow: boolean;
+	// Left out of the long year in review
+	hiddenRecapBlocks: string[];
+	// The title of each year, when it is not the automatic one
+	yearTitles: Record<string, YearTitleChoice>;
+	// Titles follow the chosen language too. The original one stays in original_title.
+	translateTitles: boolean;
+	// Left alone by an update from TMDB
+	refreshSkipped: string[];
+	// Watched titles without a date count on the day their note was created
+	useCreationDate: boolean;
+	// Writes each viewing in the daily note. Empty line: the default one. Empty heading: end of the note.
+	dailyNote: boolean;
+	dailyLine: string;
+	dailyHeading: string;
+	// Titles confirmed during a check of the library
+	verified: string[];
+	// New notes. Empty: the default ones
+	fileName: string;
+	tags: string;
+	templatePath: string;
+	// Features the user turned off
+	hiddenFeatures: string[];
+	// The same, chosen one by one: kept when a ready-made set takes its place
+	ownFeatures: string[] | null;
+	// The filters of the library stay as the user left them
+	filtersOpen: boolean;
+	// Parts of the statistics folded by the user
+	foldedStats: string[];
+	// Names of tabs and of blocks of the sheet. Empty: the usual order. The first tab is the one that opens.
+	tabOrder: string[];
+	sheetOrder: string[];
+	// Awards written on the sheet, the others being one click away
+	awardsShown: number;
+	// Where to look for quotes. Empty: both, the language of the titles first
+	quoteLanguage: '' | QuoteLanguage;
+	// The way to cut a show, by TMDB id. None: its seasons
+	episodeOrders: Record<string, string>;
+	// Their next titles are in "Coming up"
+	followed: Followed[];
+	// Never proposed again in the new ideas
+	refused: Refused[];
+	// Of the titles written in any note. Empty: the usual ones
+	notedTag: string;
+	// What became of them: a title of the library, or empty when ignored
+	notedAs: Record<string, string>;
+	// The last “Something like…” and the ones to find again
+	alike: AlikeSearch | null;
+	alikeSaved: AlikeSearch[];
+	// The three titles of the last evenings, so that they change
+	tonightShown: ShownTonight[];
+	// How a quote is written in a note
+	quoteStyle: QuoteStyle;
+	// Shows that had ended, looked at once a week: TMDB ids of the ones that come back
+	ended: { checkedOn: string; back: number[] };
+	// "obsidian", the name of a file of themes/, or "custom"
+	theme: string;
+	customTheme: Theme | null;
+}
+
+export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
+	apiKey: '',
+	omdbKey: '',
+	secretKeys: false,
+	jellyfin: null,
+	jellyfinToken: '',
+	jellyfinTonight: false,
+	stremioToken: '',
+	nuvio: null,
+	nuvioToken: '',
+	autoSync: false,
+	addUnseen: { stremio: true, nuvio: true, jellyfin: false },
+	openedMinutes: 5,
+	folder: 'Seen & Noted',
+	posterFolder: '',
+	language: '',
+	country: guessCountry(new Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language),
+	offlinePosters: true,
+	sort: 'watched',
+	descending: true,
+	posterWidth: 150,
+	platforms: [],
+	mergeChannels: true,
+	platformAlerts: true,
+	goal: 0,
+	goals: {},
+	ratingMeanings: {},
+	statusNames: {},
+	hiddenStatuses: [],
+	bestStreak: 0,
+	gameChoices: {},
+	bingo: null,
+	bingoSize: 3,
+	bingoOnce: true,
+	bingoChallenges: [],
+	grid: null,
+	calendar: { films: true, episodes: true, reminder: 'none' },
+	pictures: {},
+	hiddenMoment: [],
+	hideSeenMoment: false,
+	journalView: 'list',
+	monthHidden: [],
+	weekStart: 'monday',
+	trailerWindow: true,
+	hiddenRecapBlocks: [],
+	yearTitles: {},
+	translateTitles: true,
+	refreshSkipped: [],
+	useCreationDate: true,
+	dailyNote: false,
+	dailyLine: '',
+	dailyHeading: '',
+	verified: [],
+	fileName: '',
+	tags: '',
+	templatePath: '',
+	hiddenFeatures: [],
+	ownFeatures: null,
+	filtersOpen: false,
+	foldedStats: [],
+	tabOrder: [],
+	sheetOrder: [],
+	awardsShown: 2,
+	quoteLanguage: '',
+	episodeOrders: {},
+	followed: [],
+	refused: [],
+	notedTag: '',
+	notedAs: {},
+	alike: null,
+	alikeSaved: [],
+	tonightShown: [],
+	quoteStyle: 'block',
+	ended: { checkedOn: '', back: [] },
+	theme: 'obsidian',
+	customTheme: null,
+	propertyOrder: [],
+	propertyNames: {},
+	formerNames: {},
+	hiddenProperties: [],
+	listFormat: 'text',
+};

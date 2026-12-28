@@ -1,0 +1,25 @@
+{
+	"name": {
+		"en": "Film stock",
+		"fr": "Pellicule"
+	},
+	"author": "Sofiane-77",
+	"light": {
+		"background": "#f8f1e4",
+		"cards": "#ecdfc8",
+		"text": "#33261a",
+		"muted": "#6b5742",
+		"accent": "#87450f",
+		"stars": "#9c6400",
+		"charts": "#87450f"
+	},
+	"dark": {
+		"background": "#1b1510",
+		"cards": "#2a2119",
+		"text": "#f3e7d3",
+		"muted": "#b7a48b",
+		"accent": "#e3a35f",
+		"stars": "#f0c052",
+		"charts": "#c98544"
+	}
+}

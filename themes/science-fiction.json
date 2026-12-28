@@ -1,0 +1,25 @@
+{
+	"name": {
+		"en": "Science fiction",
+		"fr": "Science-fiction"
+	},
+	"author": "Sofiane-77",
+	"light": {
+		"background": "#f2faf7",
+		"cards": "#dff0ea",
+		"text": "#0c241d",
+		"muted": "#41635a",
+		"accent": "#0b6b4f",
+		"stars": "#8a6500",
+		"charts": "#0b7a6b"
+	},
+	"dark": {
+		"background": "#07120f",
+		"cards": "#10211c",
+		"text": "#e2f7ef",
+		"muted": "#8fb3a7",
+		"accent": "#4fe0a8",
+		"stars": "#f4d35e",
+		"charts": "#2bb58a"
+	}
+}

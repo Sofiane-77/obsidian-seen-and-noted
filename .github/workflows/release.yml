@@ -1,0 +1,49 @@
+name: Release
+
+# git tag -a 1.0.0 && git push origin 1.0.0: the message of the tag becomes the release notes
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: test "$(node -p "require('./manifest.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm run build
+      # Obsidian downloads the three files, the zip is for those who install by hand
+      - run: |
+          mkdir seen-and-noted
+          cp main.js manifest.json styles.css seen-and-noted/
+          zip -r "seen-and-noted-$GITHUB_REF_NAME.zip" seen-and-noted
+      # Proves that these files were built from this repository
+      - uses: actions/attest@v4
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
+            seen-and-noted-*.zip
+      # The checkout drops the message of the tag
+      - run: git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+      # Running again for the same version replaces its draft, never a published release
+      - run: |
+          if [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then
+            gh release delete "$GITHUB_REF_NAME" --yes
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css "seen-and-noted-$GITHUB_REF_NAME.zip" --draft --title "$GITHUB_REF_NAME" --notes-from-tag
+        env:
+          GH_TOKEN: ${{ github.token }}

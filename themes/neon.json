@@ -1,0 +1,25 @@
+{
+	"name": {
+		"en": "Neon",
+		"fr": "Néon"
+	},
+	"author": "Sofiane-77",
+	"light": {
+		"background": "#faf7ff",
+		"cards": "#eee6fb",
+		"text": "#1f1433",
+		"muted": "#5f5078",
+		"accent": "#a8127f",
+		"stars": "#a65b00",
+		"charts": "#0b7285"
+	},
+	"dark": {
+		"background": "#100b1c",
+		"cards": "#1e1533",
+		"text": "#f3edff",
+		"muted": "#aa9fc6",
+		"accent": "#ff6ac9",
+		"stars": "#ffe066",
+		"charts": "#22c7dd"
+	}
+}

@@ -1,0 +1,59 @@
+import { Notice } from 'obsidian';
+import { t } from './i18n';
+import type SeenAndNotedPlugin from './main';
+
+export interface Change {
+	// “Heat · 4 ★”
+	label: string;
+	at: number;
+	// False: nothing left to put back, the note was changed since or is gone
+	undo: () => Promise<boolean>;
+}
+
+const KEPT = 20;
+const SHOWN = 7000;
+
+// The last things done by hand, one by one. Bulk changes have their own file, which outlives Obsidian.
+export class Changes {
+	private readonly stack: Change[] = [];
+	private notice: Notice | null = null;
+
+	constructor(private readonly plugin: SeenAndNotedPlugin) {}
+
+	last(): Change | undefined {
+		return this.stack[this.stack.length - 1];
+	}
+
+	// quiet: the window has its own way back. always: worth a message even without the button.
+	record(label: string, undo: () => Promise<boolean>, { isQuiet = false, always = false } = {}): void {
+		const change: Change = { label, at: Date.now(), undo };
+		this.stack.push(change);
+		if (this.stack.length > KEPT) this.stack.shift();
+		if (isQuiet) return;
+		const hasButton = this.plugin.shows('undoNotice');
+		if (!hasButton && !always) return;
+		// Only the last one: ticking ten episodes must not fill the screen
+		this.notice?.hide();
+		this.notice = new Notice(hasButton ? createFragment(fragment => {
+			fragment.append(label);
+			fragment.createEl('button', { cls: 'seen-and-noted-stop', text: t('undoButton'), attr: { type: 'button' } })
+				.addEventListener('click', () => void this.undo(change));
+		}) : label, SHOWN);
+	}
+
+	async undo(change = this.last()): Promise<void> {
+		const place = change ? this.stack.indexOf(change) : -1;
+		if (!change || place < 0) return;
+		this.stack.splice(place, 1);
+		this.hide();
+		await this.plugin.run(async () => {
+			const isDone = await change.undo();
+			this.notice = new Notice(t(isDone ? 'undoneOne' : 'undoTooLate', { name: change.label }));
+		});
+	}
+
+	hide(): void {
+		this.notice?.hide();
+		this.notice = null;
+	}
+}

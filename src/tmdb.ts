@@ -1,0 +1,368 @@
+import type { SharedLink } from './domain/sharedLink';
+import type { MediaType } from './domain/media';
+import type { Episode } from './domain/episodes';
+import { readGroups, type EpisodeGroup, type RawGroup } from './domain/episodeOrder';
+import { parseDate } from './domain/dates';
+import { isWriting } from './domain/properties';
+import type { RawTitle, TmdbDetails } from './domain/properties';
+import type { Candidate } from './domain/imports';
+import { releaseDateIn } from './domain/schedule';
+import { normalize } from './domain/search';
+
+const BASE_URL = 'https://api.themoviedb.org/3';
+const CACHE_DURATION = 60 * 60 * 1000;
+const CACHE_SIZE = 200;
+const MAX_ATTEMPTS = 3;
+
+export type TmdbErrorCode = 'missing-key' | 'invalid-key' | 'not-found' | 'offline' | 'unavailable';
+
+export class TmdbError extends Error {
+	constructor(readonly code: TmdbErrorCode, readonly status?: number) {
+		super(`TMDB: ${code}${status ? ` (${status})` : ''}`);
+	}
+}
+
+export interface HttpResponse {
+	status: number;
+	headers: Record<string, string>;
+	json: unknown;
+}
+export type HttpGet = (url: string, headers: Record<string, string>) => Promise<HttpResponse>;
+
+export interface SearchResult {
+	id: number;
+	type: MediaType;
+	title: string;
+	year: string;
+	posterPath: string | null;
+	overview: string;
+	genreIds: number[];
+	average: number | null;
+	votes: number;
+}
+
+// Popular films and shows of the week, films in cinemas and films about to be there
+export type MomentList = 'films' | 'shows' | 'cinema' | 'soon';
+export type DatedResult = SearchResult & { date: string | null };
+
+export interface Person {
+	id: number;
+	name: string;
+	photoPath: string | null;
+	born: string | null;
+	died: string | null;
+	biography: string;
+	credits: (SearchResult & { role: string; isCast: boolean; isSelf: boolean; date: string | null })[];
+}
+
+interface RawPerson {
+	name?: string;
+	profile_path?: string | null;
+	birthday?: string | null;
+	deathday?: string | null;
+	biography?: string;
+	combined_credits?: { cast?: RawTitle[]; crew?: RawTitle[] };
+}
+
+interface RawImages {
+	posters?: { file_path: string; iso_639_1: string | null; vote_average?: number }[];
+}
+
+export function toResult(raw: RawTitle, type?: MediaType): SearchResult {
+	return {
+		id: raw.id,
+		type: type ?? (raw.media_type === 'tv' ? 'Series' : 'Movie'),
+		title: raw.title || raw.name || '',
+		year: (raw.release_date || raw.first_air_date || '').slice(0, 4),
+		posterPath: raw.poster_path ?? null,
+		overview: raw.overview ?? '',
+		genreIds: raw.genre_ids ?? [],
+		average: raw.vote_average ?? null,
+		votes: raw.vote_count ?? 0,
+	};
+}
+
+const isTitle = (raw: RawTitle) => raw.media_type === 'movie' || raw.media_type === 'tv';
+// "Superman (1978)" or "Superman 1978", but not "1984"
+export function splitYear(query: string): { title: string; year: string } | null {
+	const match = /^(.*\S)\s+\(?((?:18|19|20)\d{2})\)?$/.exec(query.trim());
+	return match?.[1] && match[2] ? { title: match[1], year: match[2] } : null;
+}
+const typePath = (type: MediaType) => type === 'Movie' ? 'movie' : 'tv';
+
+// "Self - Host", "Himself (archive footage)": a guest, not a part
+export const isOwnRole = (character: string | undefined): boolean => /^\s*(self|himself|herself|themself|themselves|lui-même|elle-même)(?![\p{L}])/iu.test(character ?? '');
+
+// Japanese, Korean, Cyrillic…
+const isNotLatin = (title: string) => /(?!\p{Script=Latin})\p{L}/u.test(title);
+
+const wait = (duration: number) => new Promise<void>(resolve => window.setTimeout(resolve, duration));
+
+export class TmdbClient {
+	private cache = new Map<string, { expires: number; data: unknown }>();
+
+	constructor(
+		private readonly get: HttpGet,
+		private readonly options: () => { apiKey: string; language: string; latinTitles?: boolean; sagaNumbers?: boolean },
+		private readonly sleep = wait,
+	) {}
+
+	// "Superman 1978": TMDB does not read a year in a name. The full text comes first, for "Blade Runner 2049".
+	async search(query: string): Promise<SearchResult[]> {
+		const ask = async (path: string, text: string, extra: Record<string, string> = {}) =>
+			(await this.fetch<{ results?: RawTitle[] }>(`/search/${path}`, { query: text, language: this.options().language, include_adult: 'false', ...extra })).results ?? [];
+		const dated = splitYear(query);
+		const [all, films, shows] = await Promise.all([
+			ask('multi', query),
+			dated ? ask('movie', dated.title, { year: dated.year }) : [],
+			dated ? ask('tv', dated.title, { first_air_date_year: dated.year }) : [],
+		]);
+		const found = [...all.filter(isTitle).map(raw => toResult(raw)), ...films.map(raw => toResult(raw, 'Movie')), ...shows.map(raw => toResult(raw, 'Series'))];
+		return Array.from(new Map(found.map(result => [`${result.type}-${result.id}`, result])).values());
+	}
+
+	// "isFull" adds what a sheet shows but a note does not keep
+	async details(type: MediaType, id: number, isFull = false): Promise<TmdbDetails> {
+		const { language, latinTitles } = this.options();
+		const path = `/${typePath(type)}/${id}`;
+		const extras = ['credits', 'videos', 'watch/providers', ...(latinTitles ? ['alternative_titles'] : []),
+			// A film has its IMDb number without asking
+			...(type === 'Series' ? ['external_ids', 'content_ratings'] : ['release_dates']),
+			...(isFull ? ['recommendations', ...(type === 'Series' ? ['episode_groups'] : [])] : [])];
+		const details = await this.fetch<TmdbDetails>(path, {
+			language,
+			append_to_response: extras.join(','),
+			include_video_language: Array.from(new Set([language.slice(0, 2), 'en'])).join(','),
+		});
+		// Without a translation, TMDB answers with the original title
+		const title = details.title ?? details.name ?? '';
+		const isUntranslated = title === (details.original_title ?? details.original_name) && isNotLatin(title) && !language.startsWith(details.original_language ?? '-');
+		if ((details.overview && !isUntranslated) || language.startsWith('en')) return details;
+		// Better in English than nothing, or than an alphabet the user may not read
+		const english = await this.fetch<TmdbDetails>(path, { language: 'en-US' });
+		const name = english.title || english.name;
+		return {
+			...details,
+			overview: details.overview || (english.overview ?? ''),
+			...(isUntranslated && name ? (details.title === undefined ? { name } : { title: name }) : {}),
+		};
+	}
+
+	// What a note is made of. The place in a saga needs one more answer, shared by all its films.
+	async noteDetails(type: MediaType, id: number): Promise<TmdbDetails> {
+		const details = await this.details(type, id);
+		const saga = details.belongs_to_collection;
+		if (type !== 'Movie' || !saga || !this.options().sagaNumbers) return details;
+		// A note without its number is better than no note
+		const parts = await this.collection(saga.id).catch(() => []);
+		const place = parts.findIndex(part => part.id === id);
+		// Alone, or without a date: its place is not known yet
+		return parts.length > 1 && parts[place]?.year ? { ...details, saga_number: place + 1 } : details;
+	}
+
+	async season(id: number, season: number, language = this.options().language): Promise<Episode[]> {
+		const data = await this.fetch<{ episodes?: { episode_number: number; name?: string; air_date?: string | null; runtime?: number | null; overview?: string }[] }>(
+			`/tv/${id}/season/${season}`, { language });
+		return (data.episodes ?? []).map(episode => ({
+			season,
+			number: episode.episode_number,
+			name: episode.name ?? '',
+			airDate: parseDate(episode.air_date),
+			runtime: episode.runtime ?? null,
+			overview: episode.overview ?? '',
+		}));
+	}
+
+	async episodeGroups(orderId: string): Promise<EpisodeGroup[]> {
+		const data = await this.fetch<{ groups?: RawGroup[] }>(`/tv/episode_group/${encodeURIComponent(orderId)}`, { language: this.options().language });
+		return readGroups(data.groups);
+	}
+
+	async collection(id: number): Promise<SearchResult[]> {
+		const data = await this.fetch<{ parts?: RawTitle[] }>(`/collection/${id}`, { language: this.options().language });
+		// Films without a date are only announced
+		return [...data.parts ?? []].sort((a, b) => (a.release_date || '9999').localeCompare(b.release_date || '9999')).map(raw => toResult(raw, 'Movie'));
+	}
+
+	// Several pages at once. A page that is not there is empty.
+	private async pages(path: string, params: Record<string, string>, type: MediaType, count: number): Promise<SearchResult[]> {
+		const lists = await Promise.all(Array.from({ length: count }, async (_, i) =>
+			(await this.fetch<{ results?: RawTitle[] }>(path, { ...params, language: this.options().language, page: String(i + 1) })).results ?? []));
+		return Array.from(new Map(lists.flat().map(raw => [raw.id, toResult(raw, type)])).values());
+	}
+
+	async recommendations(type: MediaType, id: number, pages: number): Promise<SearchResult[]> {
+		return this.pages(`/${typePath(type)}/${id}/recommendations`, {}, type, pages);
+	}
+
+	async discover(type: MediaType, params: Record<string, string>, pages: number): Promise<SearchResult[]> {
+		return this.pages(`/discover/${typePath(type)}`, params, type, pages);
+	}
+
+	// The themes of a title: "heist", "detective"…
+	async keywords(type: MediaType, id: number): Promise<number[]> {
+		const data = await this.fetch<{ keywords?: { id: number }[]; results?: { id: number }[] }>(`/${typePath(type)}/${id}/keywords`, {});
+		return (data.keywords ?? data.results ?? []).map(keyword => keyword.id);
+	}
+
+	async filmGenres(): Promise<{ id: number; name: string }[]> {
+		return (await this.fetch<{ genres?: { id: number; name: string }[] }>('/genre/movie/list', { language: this.options().language })).genres ?? [];
+	}
+
+	async moment(list: MomentList, country: string, today: string, pages = list === 'soon' ? 2 : 1): Promise<DatedResult[]> {
+		const path = { films: '/trending/movie/week', shows: '/trending/tv/week', cinema: '/movie/now_playing', soon: '/movie/upcoming' }[list];
+		const isCinema = list === 'cinema' || list === 'soon';
+		const page = async (number: number) => (await this.fetch<{ results?: RawTitle[] }>(path, {
+			language: this.options().language, ...(isCinema && country ? { region: country } : {}), ...(number > 1 ? { page: String(number) } : {}),
+		})).results ?? [];
+		// Many of the "upcoming" films are already out: one page would leave few of them
+		const raws = (await Promise.all(Array.from({ length: pages }, (_, i) => page(i + 1)))).flat();
+		const titles = Array.from(new Map(raws.map(raw => [raw.id, raw])).values())
+			.map(raw => ({ ...toResult(raw, list === 'shows' ? 'Series' : 'Movie'), date: parseDate(raw.release_date || raw.first_air_date) }));
+		if (list !== 'soon') return titles;
+		return titles.filter(({ date }) => date !== null && date > today).sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
+	}
+
+	// Exports of other sites use English titles
+	async candidates(title: string, year: number | null, type: MediaType = 'Movie', language = 'en-US'): Promise<Candidate[]> {
+		const data = await this.fetch<{ results?: RawTitle[] }>(`/search/${typePath(type)}`, { query: title, language, include_adult: 'false', ...(year ? { year: String(year) } : {}) });
+		return (data.results ?? []).map(raw => ({
+			id: raw.id, title: raw.title ?? raw.name ?? '', originalTitle: raw.original_title ?? raw.original_name ?? '',
+			year: (raw.release_date ?? raw.first_air_date ?? '').slice(0, 4), votes: raw.vote_count ?? 0, posterPath: raw.poster_path ?? null,
+		}));
+	}
+
+	async findByImdb(imdbId: string): Promise<{ type: MediaType; id: number } | null> {
+		const data = await this.fetch<{ movie_results?: RawTitle[]; tv_results?: RawTitle[] }>(`/find/${encodeURIComponent(imdbId)}`, { external_source: 'imdb_id' });
+		const [movie] = data.movie_results ?? [];
+		const [show] = data.tv_results ?? [];
+		if (movie) return { type: 'Movie', id: movie.id };
+		return show ? { type: 'Series', id: show.id } : null;
+	}
+
+	async findByTvdb(tvdbId: number): Promise<{ type: MediaType; id: number } | null> {
+		const data = await this.fetch<{ tv_results?: RawTitle[] }>(`/find/${tvdbId}`, { external_source: 'tvdb_id' });
+		const [show] = data.tv_results ?? [];
+		return show ? { type: 'Series', id: show.id } : null;
+	}
+
+	// The title of a shared link, or null
+	async fromLink({ tmdb, imdbId }: SharedLink): Promise<SearchResult | null> {
+		const found = tmdb ?? (imdbId ? await this.findByImdb(imdbId) : null);
+		if (!found) return null;
+		try {
+			return toResult(await this.details(found.type, found.id), found.type);
+		} catch (error) {
+			if (error instanceof TmdbError && error.code === 'not-found') return null;
+			throw error;
+		}
+	}
+
+	// Included in a subscription, in this country
+	async platforms(type: MediaType, id: number, country: string): Promise<string[]> {
+		const data = await this.fetch<NonNullable<TmdbDetails['watch/providers']>>(`/${typePath(type)}/${id}/watch/providers`, {}, false);
+		return (data.results?.[country]?.flatrate ?? []).map(({ provider_name }) => provider_name);
+	}
+
+	async releaseDate(id: number, country: string): Promise<string | null> {
+		const data = await this.fetch<{ results?: Parameters<typeof releaseDateIn>[0] }>(`/movie/${id}/release_dates`, {});
+		return releaseDateIn(data.results ?? [], country);
+	}
+
+	async posters(type: MediaType, id: number): Promise<string[]> {
+		const language = this.options().language.slice(0, 2);
+		const data = await this.fetch<RawImages>(`/${typePath(type)}/${id}/images`, { include_image_language: Array.from(new Set([language, 'en', 'null'])).join(',') });
+		const order = (code: string | null) => code === language ? 0 : code === 'en' ? 1 : 2;
+		return (data.posters ?? []).filter(({ file_path }) => !file_path.endsWith('.svg'))
+			.sort((a, b) => order(a.iso_639_1) - order(b.iso_639_1) || (b.vote_average ?? 0) - (a.vote_average ?? 0))
+			.slice(0, 60).map(({ file_path }) => file_path);
+	}
+
+	async person(id: number): Promise<Person> {
+		const { language } = this.options();
+		const data = await this.fetch<RawPerson>(`/person/${id}`, { language, append_to_response: 'combined_credits' });
+		const credits = new Map<string, Person['credits'][number]>();
+		const add = (raw: RawTitle, isCast: boolean) => {
+			// Talk shows and award ceremonies would hide the real filmography
+			if (!isTitle(raw) || raw.genre_ids?.some(genre => genre === 10767 || genre === 10763)) return;
+			const result = toResult(raw);
+			const key = `${result.type}-${result.id}`;
+			if (!credits.has(key)) credits.set(key, { ...result, role: raw.character || raw.job || '', isCast, isSelf: isCast && isOwnRole(raw.character), date: parseDate(raw.release_date || raw.first_air_date) });
+		};
+		data.combined_credits?.crew?.filter(({ job }) => job === 'Director' || job === 'Creator').forEach(raw => add(raw, false));
+		data.combined_credits?.cast?.forEach(raw => add(raw, true));
+		// Last: someone who also directs or plays is known for that
+		data.combined_credits?.crew?.filter(({ job }) => isWriting(job) && job !== 'Story').forEach(raw => add(raw, false));
+		// The script says more than the idea, when someone did both
+		data.combined_credits?.crew?.filter(({ job }) => job === 'Story').forEach(raw => add(raw, false));
+		return {
+			id,
+			name: data.name ?? '',
+			photoPath: data.profile_path ?? null,
+			born: parseDate(data.birthday),
+			died: parseDate(data.deathday),
+			biography: data.biography ?? '',
+			credits: Array.from(credits.values()).sort((a, b) => b.votes - a.votes),
+		};
+	}
+
+	// "Drama", "Drame" -> "18"
+	async genreKeys(): Promise<Map<string, string>> {
+		const languages = Array.from(new Set(['en-US', this.options().language]));
+		const lists = await Promise.all(languages.flatMap(language => ['movie', 'tv'].map(type =>
+			this.fetch<{ genres?: { id: number; name: string }[] }>(`/genre/${type}/list`, { language }))));
+		return new Map(lists.flatMap(({ genres }) => (genres ?? []).map(({ id, name }): [string, string] => [normalize(name), String(id)])));
+	}
+
+	async checkKey(): Promise<void> {
+		await this.fetch('/configuration', {}, false);
+	}
+
+	private async fetch<T>(path: string, params: Record<string, string>, useCache = true): Promise<T> {
+		const apiKey = this.options().apiKey.trim();
+		if (!apiKey) throw new TmdbError('missing-key');
+
+		const query = new URLSearchParams(params);
+		const cacheKey = `${path}?${query}`;
+		const cached = this.cache.get(cacheKey);
+		if (useCache && cached && cached.expires > Date.now()) return cached.data as T;
+
+		// v4 tokens are JWTs and go in a header, v3 keys go in the URL
+		const headers: Record<string, string> = { Accept: 'application/json' };
+		if (apiKey.startsWith('eyJ')) {
+			headers['Authorization'] = `Bearer ${apiKey}`;
+		} else {
+			query.set('api_key', apiKey);
+		}
+
+		const data = await this.request(`${BASE_URL}${path}?${query}`, headers);
+		this.cache.delete(cacheKey);
+		this.cache.set(cacheKey, { expires: Date.now() + CACHE_DURATION, data });
+		const oldest = this.cache.keys().next().value;
+		if (this.cache.size > CACHE_SIZE && oldest !== undefined) this.cache.delete(oldest);
+		return data as T;
+	}
+
+	// Errors never carry the URL, it may contain the key
+	private async request(url: string, headers: Record<string, string>): Promise<unknown> {
+		for (let attempt = 1; ; attempt++) {
+			let response: HttpResponse | null = null;
+			try {
+				response = await this.get(url, headers);
+			} catch {
+				// No connection
+			}
+			if (response && response.status >= 200 && response.status < 300) return response.json;
+			if (response?.status === 401) throw new TmdbError('invalid-key', 401);
+			if (response?.status === 404) throw new TmdbError('not-found', 404);
+
+			const canRetry = !response || response.status === 429 || response.status >= 500;
+			if (!canRetry || attempt === MAX_ATTEMPTS) {
+				throw response ? new TmdbError('unavailable', response.status) : new TmdbError('offline');
+			}
+			const header = Object.entries(response?.headers ?? {}).find(([name]) => name.toLowerCase() === 'retry-after')?.[1];
+			const seconds = Number(header);
+			await this.sleep(header && Number.isFinite(seconds) ? Math.min(seconds, 30) * 1000 : 500 * 2 ** (attempt - 1));
+		}
+	}
+}

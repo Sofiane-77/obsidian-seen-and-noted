@@ -1,0 +1,104 @@
+# Your notes
+
+[Back to the README](../README.md)
+
+[Widgets](#widgets) · [Lists](#lists) · [Episodes](#episodes) · [Note template](#note-template) · [Properties](#properties)
+
+## Widgets
+
+"Insert a widget in the note" writes one of these blocks for you:
+
+````markdown
+```seen-and-noted
+show: posters
+search: genre:drama rating:>=4
+sort: rating
+limit: 6
+```
+````
+
+- `show`: `posters`, `list`, `card`, `episodes`, `upcoming`, `goal`, `memories` (seen on this day in earlier years; in a daily note, the day of the note), `quote` or `stats`
+- `list`: the name of one of your lists, in its order
+- `figures`: the numbers of `stats`, in your order: `films`, `shows`, `viewings`, `time`, `average`, `left` (what waits in your watchlist)
+- `year`: a year or `this`, for `stats`
+- `search`: same words as in the library
+- `sort`: `watched`, `title`, `rating`, `average`, `release` or `runtime`, then `asc` or `desc` if needed
+- `title`: the title of a `card` or the show of `episodes`. In the note of a film, an empty block is about that film.
+
+`episodes` shows the next episode and the seasons of a show, to tick without leaving the note. It is the same list as on the sheet: ticking here or there does the same thing. Only the block is written in your text. In the note of the show itself, `show: episodes` is enough. Put it in your template and every new show has it.
+
+"Create a base of your library" makes a `.base` file with the poster view. It can be sorted, grouped and filtered like any base.
+
+## Lists
+
+A list is a note with `seen-and-noted: list` in its properties, wherever it is:
+
+```markdown
+---
+seen-and-noted: list
+ranked: true
+---
+Any text you like.
+
+1. [[Heat (TMDB-M949)|Heat]] the best heist
+2. [[Se7en (TMDB-M807)|Se7en]]
+```
+
+A line can also link to TMDB, `[Ran (1985)](https://www.themoviedb.org/movie/11645)`, for a title that is not in your library. It finds your note by itself once you add the title.
+
+"Share the list" copies it as a text to send in any app, without your ratings and comments unless you ask for them. "Paste a list" makes a list from such a text or from any text with one title per line. The titles are added to your library only if you choose so.
+
+Reorder it in the "Lists" tab or by hand. Your text and your comments stay.
+
+The ranking made with duels is such a list, with `duel: Movie` or `duel: Series`. You can rename it and reorder it: the next duels start from your order.
+
+## Episodes
+
+The icon at the end of an episode makes its note (for example `Episodes/Fargo/Fargo S1E3.md`) or opens it. No note is made until you ask. "Insert a link to an episode" does it while you write:
+
+```markdown
+---
+seen-and-noted: episode
+title: A Muddy Road
+show: "[[Fargo (TMDB-TV60622)|Fargo]]"
+show_id: 60622
+season: 1
+episode: 3
+aired: 2014-04-29
+url: https://www.themoviedb.org/tv/60622/season/1/episode/3
+---
+```
+
+You can rename and move it. What you have seen and your ratings stay in the note of the show.
+
+TMDB offers other orders for some shows: "Cut by", above the episodes, changes how they are shown. The note keeps the usual numbers of TMDB, so you can change your mind at any time.
+
+## Note template
+
+Settings → "Note template" changes what new notes look like, with a preview:
+
+- the file name, for example `{{title}} ({{year}})`
+- the properties: leave some out, give them your own names and change their order
+- genres and people as text, lists or links
+- the content, copied from a note of your vault: `## My review`, `{{overview}}`, your own properties…
+
+Older notes keep working with their names. A button can convert them and it can be undone.
+
+## Properties
+
+`watched` is a plain list of dates. Five other properties appear only when needed and stay easy to read and edit:
+
+```yaml
+watch_notes:
+  - 2026-12-20 · 4.5/5 · with: Paul, Marie · at: Cinema · Even better the second time
+quotes:
+  - I'll be back.
+seen_episodes:
+  - S1E1-10
+  - S2E1-5
+episode_dates:
+  - 2026-07-03 · S1E9-10, S2E1-5
+episode_notes:
+  - S1 · 4/5 · Slow start
+  - S1E9 · 5/5
+```

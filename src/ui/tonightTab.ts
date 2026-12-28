@@ -1,0 +1,372 @@
+import { setIcon } from 'obsidian';
+import { findAlike } from '../alike';
+import { ALIKE_WISHES, isEmptySearch, NO_ALIKE, withoutWish } from '../domain/alike';
+import { isForAge } from '../domain/ageRating';
+import { itemOf } from '../domain/jellyfin';
+import { toLocalDate } from '../domain/dates';
+import type { Media } from '../domain/media';
+import { rate, tasteOf } from '../domain/taste';
+import { tonightPicks, withShown } from '../domain/tonight';
+import { ageLabel, formatAgo, formatDate, formatDuration, formatNumber, t, type Key } from '../i18n';
+import type SeenAndNotedPlugin from '../main';
+import type { Idea } from '../suggestions';
+import { AlikeBar } from './alikeBar';
+import { iconButton, quickAddButton, renderPoster, section } from './components';
+import { MomentLists } from './momentLists';
+import { RefreshModal } from './refreshModal';
+import { RefusedModal } from './refusedModal';
+import { openWheel } from './games/games';
+
+export type Source = 'watchlist' | 'discover' | 'alike' | 'moment';
+const SOURCES = { watchlist: 'fromWatchlist', discover: 'discover', alike: 'alike', moment: 'moment' } as const satisfies Record<Source, Key>;
+const SHOWN = 12;
+// Days in the watchlist worth a word
+const LONG_WAIT = 60;
+const DAY = 86_400_000;
+const AGES = [0, 6, 8, 10, 12, 14, 16];
+
+export class TonightTab {
+	private source: Source;
+	private maxRuntime = 0;
+	// null: no limit
+	private maxAge: number | null = null;
+	private request = 0;
+	private shown: Media[] = [];
+	private wheel: HTMLElement | null = null;
+	private pickButton: HTMLButtonElement | null = null;
+	private readonly toolbar: HTMLElement;
+	private readonly alikeBar: AlikeBar;
+	// Titles added meanwhile draw the screen again: that is no reason to ask TMDB again
+	private alikeFound: { key: string; ideas: Idea[] } | null = null;
+	private readonly platforms: HTMLElement;
+	private readonly list: HTMLElement;
+	private readonly moment: MomentLists;
+
+	constructor(private readonly plugin: SeenAndNotedPlugin, parent: HTMLElement) {
+		this.source = this.usualSource();
+		this.toolbar = parent.createDiv({ cls: 'seen-and-noted-toolbar' });
+		this.alikeBar = new AlikeBar(plugin, parent.createDiv({ cls: 'seen-and-noted-alike' }), () => void this.renderIdeas());
+		this.platforms = parent.createDiv({ cls: 'seen-and-noted-chips' });
+		this.list = parent.createDiv();
+		this.moment = new MomentLists(plugin, this.list);
+		this.refresh();
+	}
+
+	destroy(): void {
+		this.request++;
+		this.moment.stop();
+	}
+
+	refresh(): void {
+		if ((this.source === 'moment' || this.source === 'alike') && !this.plugin.shows(this.source)) this.source = this.usualSource();
+		this.renderToolbar();
+		void this.renderIdeas();
+	}
+
+	open(source: Source): void {
+		this.source = source;
+		this.refresh();
+	}
+
+	private usualSource(): Source {
+		if (this.watchlist().length > 0) return 'watchlist';
+		// New ideas come from the ratings: without any, there is nothing to show there
+		return this.plugin.shows('moment') && this.plugin.library.all().every(({ rating }) => rating === null) ? 'moment' : 'discover';
+	}
+
+	private show(source: Source): void {
+		if (source === this.source) return;
+		this.source = source;
+		this.refresh();
+		this.toolbar.querySelector<HTMLElement>('.seen-and-noted-segments .is-active')?.focus();
+	}
+
+	private watchlist(): Media[] {
+		return this.plugin.library.all().filter(({ status }) => status === 'Watchlist');
+	}
+
+	private renderToolbar(): void {
+		const { settings, library } = this.plugin;
+		this.toolbar.empty();
+		this.wheel = null;
+		const tabs = this.toolbar.createDiv({ cls: 'seen-and-noted-segments' });
+		for (const source of Object.keys(SOURCES) as Source[]) {
+			if ((source === 'moment' || source === 'alike') && !this.plugin.shows(source)) continue;
+			const button = tabs.createEl('button', { text: t(SOURCES[source]), attr: { type: 'button', 'aria-pressed': String(this.source === source) } });
+			button.toggleClass('is-active', this.source === source);
+			// A second click goes back to the first screen
+			button.addEventListener('click', () => this.show(this.source === source ? this.usualSource() : source));
+		}
+		this.platforms.empty();
+		this.pickButton = null;
+		if (this.source === 'alike') this.alikeBar.render();
+		else this.alikeBar.hide();
+		// Lists of TMDB: the length and the platforms are not in them
+		if (this.source === 'moment') {
+			if (library.all().length === 0) return;
+			const seen = this.toolbar.createEl('button', { text: t('hideSeenMoment'), attr: { type: 'button', 'aria-pressed': String(settings.hideSeenMoment) } });
+			seen.toggleClass('mod-cta', settings.hideSeenMoment);
+			seen.addEventListener('click', () => {
+				settings.hideSeenMoment = !settings.hideSeenMoment;
+				seen.toggleClass('mod-cta', settings.hideSeenMoment);
+				seen.setAttribute('aria-pressed', String(settings.hideSeenMoment));
+				void this.plugin.keepSettings();
+				void this.renderIdeas();
+			});
+			return;
+		}
+		// "Something like…" has its own, among the other wishes
+		if (this.source !== 'alike') {
+			const select = this.toolbar.createEl('select', { cls: 'dropdown', attr: { 'aria-label': t('sort.runtime') } });
+			[0, 90, 120, 150].forEach(minutes => select.createEl('option', { value: String(minutes), text: minutes === 0 ? t('anyLength') : t('lessThan', { time: formatDuration(minutes) }) }));
+			select.value = String(this.maxRuntime);
+			select.addEventListener('change', () => { this.maxRuntime = Number(select.value); void this.renderIdeas(); });
+		}
+
+		if (this.plugin.shows('ageRating')) {
+			const ages = this.toolbar.createEl('select', { cls: 'dropdown', attr: { 'aria-label': t('feature.ageRating') } });
+			ages.createEl('option', { value: '', text: t('anyAge') });
+			AGES.forEach(age => ages.createEl('option', { value: String(age), text: ageLabel(age) }));
+			ages.value = this.maxAge === null ? '' : String(this.maxAge);
+			ages.addEventListener('change', () => { this.maxAge = ages.value === '' ? null : Number(ages.value); void this.renderIdeas(); });
+		} else this.maxAge = null;
+
+		// Two ways to let chance decide, together and apart from the filters
+		const actions = this.toolbar.createDiv({ cls: 'seen-and-noted-tonight-actions' });
+		const pick = actions.createEl('button', { cls: 'mod-cta seen-and-noted-pick', attr: { type: 'button' } });
+		setIcon(pick.createSpan(), 'dices');
+		pick.appendText(t('pickForMe'));
+		pick.addEventListener('click', () => this.pick());
+		this.pickButton = pick;
+		if (this.source === 'discover') {
+			actions.createEl('button', { text: t('otherIdeas'), attr: { type: 'button' } }).addEventListener('click', () => { this.plugin.suggestions.renew(); void this.renderIdeas(); });
+			const { length: count } = settings.refused;
+			if (count > 0 && this.plugin.shows('refuse')) actions.createEl('button', { cls: 'seen-and-noted-link', text: t('refusedCount', { count }), attr: { type: 'button' } }).addEventListener('click', () => new RefusedModal(this.plugin).open());
+		}
+
+		if (this.plugin.shows('wheel')) {
+			this.wheel = createEl('button', { text: t('wheelWithThese'), attr: { type: 'button' } });
+			pick.after(this.wheel);
+			this.wheel.addEventListener('click', () => openWheel(this.plugin, this.shown));
+		}
+		this.setShown([]);
+
+		const counts = new Map<string, number>();
+		library.all().forEach(({ providers }) => providers.forEach(name => counts.set(name, (counts.get(name) ?? 0) + 1)));
+		const mine = this.plugin.myPlatforms();
+		mine.forEach(name => counts.set(name, counts.get(name) ?? 0));
+		const hasHome = this.plugin.usesJellyfin();
+		if (counts.size === 0 && !hasHome) return;
+		this.platforms.createSpan({ cls: 'seen-and-noted-muted', text: t('myPlatforms') });
+		for (const name of Array.from(counts.keys()).sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0)).slice(0, 12)) {
+			const isOn = mine.includes(name);
+			const chip = this.platforms.createEl('button', { text: name, attr: { type: 'button', 'aria-pressed': String(isOn) } });
+			chip.toggleClass('is-active', isOn);
+			chip.addEventListener('click', () => {
+				settings.platforms = isOn ? mine.filter(other => other !== name) : [...mine, name];
+				void this.plugin.saveSettings();
+				this.refresh();
+			});
+		}
+		if (!hasHome) return;
+		const isOn = settings.jellyfinTonight;
+		const chip = this.platforms.createEl('button', { text: 'Jellyfin', attr: { type: 'button', 'aria-pressed': String(isOn) } });
+		chip.toggleClass('is-active', isOn);
+		chip.addEventListener('click', () => {
+			settings.jellyfinTonight = !isOn;
+			void this.plugin.keepSettings();
+			this.refresh();
+		});
+	}
+
+	// The wheel turns with what is on the screen, and needs two titles
+	private setShown(titles: Media[]): void {
+		this.shown = titles;
+		this.wheel?.toggle(titles.length > 1);
+		if (this.pickButton) this.pickButton.disabled = titles.length === 0;
+	}
+
+	private async renderIdeas(): Promise<void> {
+		const request = ++this.request;
+		this.setShown([]);
+		if (this.source === 'moment') return this.moment.refresh();
+		this.moment.stop();
+		const mine = this.plugin.myPlatforms();
+		let ideas: Idea[];
+		let home: Map<string, string> | null = null;
+		let homeProblem = '';
+		const search = this.alikeBar.search;
+		if (this.source === 'alike' && isEmptySearch(search)) {
+			this.list.empty();
+			this.list.createDiv({ cls: 'seen-and-noted-empty', text: t('alikeStart') });
+			return;
+		}
+		if (this.plugin.usesJellyfin() && this.plugin.settings.jellyfinTonight) {
+			if (this.list.childElementCount === 0) this.list.setText(t('loading'));
+			try {
+				home = await this.plugin.jellyfin.titles();
+			} catch (error) {
+				homeProblem = this.plugin.describeError(error);
+			}
+			if (request !== this.request) return;
+		}
+		const isHome = ({ page, media }: Idea) => home !== null && (media ? itemOf(home, media) : page.kind === 'title' ? itemOf(home, { type: page.type, tmdbId: page.id }) : undefined) !== undefined;
+		const maxRuntime = this.source === 'alike' ? 0 : this.maxRuntime;
+		const accepts = (idea: Idea) =>
+			(maxRuntime === 0 || (idea.runtime !== null && idea.runtime < maxRuntime)) &&
+			(this.maxAge === null || isForAge(idea.media?.age, this.maxAge)) &&
+			((mine.length === 0 && home === null && !homeProblem) || idea.providers.some(name => mine.includes(name)) || isHome(idea));
+		try {
+			if (this.source === 'watchlist') {
+				ideas = await this.fromWatchlist();
+			} else if (this.source === 'alike') {
+				const key = JSON.stringify([search, mine, this.maxAge, home !== null, homeProblem]);
+				if (this.alikeFound?.key !== key) {
+					this.setShown([]);
+					this.list.setText(t('alikeSearching'));
+					const found = await findAlike(this.plugin, search, accepts, () => request !== this.request);
+					if (request !== this.request) return;
+					this.alikeFound = { key, ideas: found };
+				}
+				ideas = this.alikeFound.ideas;
+			} else {
+				if (!this.plugin.suggestions.isReady()) this.list.setText(t('loading'));
+				ideas = await this.plugin.suggestions.get();
+			}
+		} catch (error) {
+			if (request === this.request) this.list.setText(this.plugin.describeError(error));
+			return;
+		}
+		if (request !== this.request) return;
+
+		// A title added from the sheet is no longer a new idea. Something close can already be in the watchlist.
+		const isNew = ({ page }: Idea) => {
+			if (page.kind !== 'title') return true;
+			const media = this.plugin.library.find(page.type, page.id);
+			return (!media || (this.source === 'alike' && media.status === 'Watchlist')) && !this.plugin.suggestions.isRefused(page.type, page.id);
+		};
+		const all = (this.source === 'watchlist' ? ideas : ideas.filter(isNew)).filter(accepts).map(idea => isHome(idea) ? { ...idea, providers: ['Jellyfin', ...idea.providers] } : idea);
+		const picks = this.source === 'watchlist' && this.plugin.shows('dailyPicks') ? this.dailyPicks(all) : [];
+		const matching = [...picks, ...all.filter(idea => !picks.some(({ media }) => media === idea.media))].slice(0, SHOWN);
+
+		this.list.empty();
+		if (homeProblem) this.list.createEl('p', { cls: 'seen-and-noted-muted', text: homeProblem });
+		if (matching.length === 0) {
+			// Notes made before this property do not have it
+			const lacksAges = this.maxAge !== null && ideas.length > 0 && ideas.every(({ media }) => (media?.age ?? null) === null);
+			if (homeProblem && mine.length === 0) return;
+			const text = lacksAges ? t('noAges') : this.source === 'alike' ? t('alikeNothing') : ideas.length > 0 ? t('nothingTonight') : t(this.source === 'watchlist' ? 'emptyWatchlist' : 'needRatings');
+			const empty = this.list.createDiv({ cls: 'seen-and-noted-empty' });
+			empty.createEl('p', { text });
+			if (this.source === 'alike') {
+				const chips = empty.createDiv({ cls: 'seen-and-noted-chips' });
+				ALIKE_WISHES.filter(wish => search[wish] !== NO_ALIKE[wish]).forEach(wish => chips.createEl('button', { text: t('alikeDrop', { wish: this.alikeBar.wishLabel(search, wish) }), attr: { type: 'button' } })
+					.addEventListener('click', () => this.alikeBar.set(withoutWish(search, wish))));
+			}
+			if (lacksAges) empty.createEl('button', { text: t('refresh'), attr: { type: 'button' } }).addEventListener('click', () => new RefreshModal(this.plugin).open());
+			if (this.source === 'watchlist' && ideas.length === 0) {
+				empty.createEl('button', { text: t('seeNewIdeas'), attr: { type: 'button' } }).addEventListener('click', () => this.show('discover'));
+			}
+			if (this.source === 'discover' && ideas.length === 0 && this.plugin.shows('moment')) {
+				empty.createEl('button', { text: t('seeMoment'), attr: { type: 'button' } }).addEventListener('click', () => this.show('moment'));
+			}
+			return;
+		}
+		this.setShown(matching.flatMap(({ media }) => media ?? []));
+		if (picks.length > 0) {
+			const tonight = section(this.list, t('picksTonight'), t('picksHelp')).createDiv({ cls: 'seen-and-noted-ideas is-tonight' });
+			for (const idea of picks) void this.addBackdrop(this.renderIdea(tonight, idea), idea);
+		}
+		const rest = matching.slice(picks.length);
+		if (rest.length === 0) return;
+		const grid = (picks.length > 0 ? section(this.list, t('picksRest')) : this.list).createDiv({ cls: 'seen-and-noted-ideas' });
+		rest.forEach(idea => this.renderIdea(grid, idea));
+	}
+
+	// Three of the watchlist, others tomorrow
+	private dailyPicks(ideas: Idea[]): Idea[] {
+		const { settings, library } = this.plugin;
+		const today = toLocalDate(new Date());
+		const items = ideas.flatMap(idea => idea.media ? [{
+			idea, id: idea.media.path, score: idea.score, runtime: idea.runtime, genres: idea.media.genres, planned: idea.media.planned,
+			waited: Math.floor((Date.now() - (library.createdAt(idea.media) ?? Date.now())) / DAY),
+		}] : []);
+		const picks = tonightPicks(items, today, settings.tonightShown);
+		// A look at the short films only is not the choice of the day
+		const isUsual = this.maxRuntime === 0 && this.maxAge === null;
+		if (picks.length > 0 && isUsual && !settings.tonightShown.some(({ date }) => date === today)) {
+			settings.tonightShown = withShown(settings.tonightShown, today, picks.map(({ id }) => id));
+			void this.plugin.keepSettings();
+		}
+		return picks.map(({ idea, waited }) => waited < LONG_WAIT ? idea : { ...idea, reasons: [...idea.reasons.slice(0, 1), { kind: 'waiting' as const, name: formatAgo(waited) }] });
+	}
+
+	// The scene behind the three of the evening. Offline, the poster is enough.
+	private async addBackdrop(card: HTMLElement, { media }: Idea): Promise<void> {
+		if (!media || media.tmdbId === null || !this.plugin.shows('backdrop')) return;
+		const details = await this.plugin.tmdb.details(media.type, media.tmdbId).catch(() => null);
+		if (!details?.backdrop_path || !card.isConnected) return;
+		const image = createEl('img', { attr: { alt: '', decoding: 'async' } });
+		image.addEventListener('load', () => {
+			const holder = createDiv({ cls: 'seen-and-noted-idea-backdrop' });
+			holder.append(image);
+			card.prepend(holder);
+			card.addClass('has-backdrop');
+		}, { once: true });
+		image.src = `https://image.tmdb.org/t/p/w780${details.backdrop_path}`;
+	}
+
+	private renderIdea(parent: HTMLElement, idea: Idea): HTMLElement {
+		const { page } = idea;
+		const holder = parent.createDiv({ cls: 'seen-and-noted-idea-holder' });
+		const card = holder.createEl('button', { cls: 'seen-and-noted-idea', attr: { type: 'button' } });
+		renderPoster(card, idea.poster, idea.title);
+		const text = card.createDiv({ cls: 'seen-and-noted-result-text' });
+		text.createDiv({ cls: 'seen-and-noted-card-title', text: idea.title });
+		text.createDiv({ cls: 'seen-and-noted-facts', text: [idea.year, idea.runtime ? formatDuration(idea.runtime) : ''].filter(Boolean).join(' · ') });
+		text.createDiv({ cls: 'seen-and-noted-score', text: `≈ ${formatNumber(idea.score)} ★`, attr: { 'aria-label': t('predicted', { rating: formatNumber(idea.score) }) } });
+		if (idea.reasons.length > 0) text.createDiv({ cls: 'seen-and-noted-reason', text: idea.reasons.map(({ kind, name }) => t(`reason.${kind}`, { name })).join(', ') });
+		if (idea.media?.planned) text.createDiv({ cls: 'seen-and-noted-reason', text: t('plannedFor', { date: formatDate(idea.media.planned) }) });
+		if (idea.providers.length > 0) text.createDiv({ cls: 'seen-and-noted-facts', text: idea.providers.slice(0, 3).join(', ') });
+		card.addEventListener('click', () => this.plugin.openSheet(page));
+		if (page.kind !== 'title') return card;
+		if (this.plugin.library.find(page.type, page.id)) {
+			text.createDiv({ cls: 'seen-and-noted-facts', text: t('alikeWaiting') });
+			return card;
+		}
+		if (this.plugin.shows('quickAdd')) {
+			holder.addClass('can-add');
+			quickAddButton(holder, this.plugin, { type: page.type, id: page.id, title: idea.title });
+		}
+		if (!this.plugin.shows('refuse')) return card;
+		holder.addClass('can-refuse');
+		iconButton(holder, 'x', t('refuseTitle', { title: idea.title }), () => void this.plugin.run(() => this.plugin.refuse({ type: page.type, id: page.id, title: idea.title })));
+		return card;
+	}
+
+	private pick(): void {
+		const cards = Array.from(this.list.querySelectorAll<HTMLElement>('.seen-and-noted-idea'));
+		const card = cards[Math.floor(Math.random() * cards.length)];
+		cards.forEach(other => other.toggleClass('is-picked', other === card));
+		card?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+		card?.focus({ preventScroll: true });
+	}
+
+	// Notes are enough for the watchlist: this works offline
+	private async fromWatchlist(): Promise<Idea[]> {
+		const items = this.watchlist();
+		if (items.length === 0) return [];
+		const key = await this.plugin.suggestions.genreKey();
+		const taste = tasteOf(this.plugin.library.all(), key);
+		return items.map(media => ({
+			media,
+			page: { kind: 'media' as const, path: media.path },
+			title: media.title,
+			year: media.year ? String(media.year) : '',
+			poster: this.plugin.posters.source(media, 'w185'),
+			runtime: media.runtime,
+			providers: media.providers,
+			...rate({ ...media, similarTo: [] }, taste, key),
+		})).sort((a, b) => b.score - a.score);
+	}
+}

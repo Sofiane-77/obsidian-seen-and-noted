@@ -1,0 +1,287 @@
+import type { UserChoices } from './domain/properties';
+import { newNoteProperties } from './domain/properties';
+import { quoteBlock } from './domain/importPreview';
+import { hasViewings, importChanges, mergeTitles, plannedProperties, newTitle, pickMatch, simplify, withoutEpisodeDates, type EpisodeName, type ImportedTitle } from './domain/imports';
+import { episodeKeys } from './domain/netflix';
+import { episodesUpTo, type Episode } from './domain/episodes';
+import { joinDates, type WatchedEpisode } from './domain/episodeDates';
+import { episodeNoteProperties } from './domain/episodeNotes';
+import { mediaKey, STOPPED_STATUSES, type Media, type Frontmatter, type MediaType } from './domain/media';
+import { viewingProperties } from './domain/viewings';
+import type { CreatedNote, UndoEntry } from './library';
+import type SeenAndNotedPlugin from './main';
+import type { Progress } from './main';
+import { runPool } from './pool';
+import { TmdbError } from './tmdb';
+
+// Episodes known by their name only, that TMDB calls something else
+export interface LostEpisodes {
+	path: string;
+	title: string;
+	names: EpisodeName[];
+}
+
+export interface ImportReport {
+	created: number;
+	updated: number;
+	notFound: ImportedTitle[];
+	failed: { title: string; error: unknown }[];
+	lostEpisodes: LostEpisodes[];
+	isStopped: boolean;
+	// Where each title is, by its key
+	paths: Map<string, Pick<Media, 'path' | 'title'>>;
+}
+
+export interface ImportOptions {
+	// Comments without a viewing go in the text of the note
+	writesComments?: boolean;
+	// Undone together with the previous import
+	isMore?: boolean;
+}
+
+// Some files only have ids
+export const nameOf = ({ title, imdbId, tmdbId, tvdbId }: ImportedTitle) => title || imdbId || (tmdbId ? `TMDB ${tmdbId}` : `TVDB ${tvdbId}`);
+
+export interface Match { type: MediaType; id: number; title: ImportedTitle }
+export interface MatchResult { matches: Map<string, Match>; notFound: ImportedTitle[]; failed: ImportReport['failed'] }
+
+export async function findOnTmdb(plugin: SeenAndNotedPlugin, title: ImportedTitle): Promise<{ type: MediaType; id: number } | null> {
+	if (title.tmdbId !== null && title.type) return { type: title.type, id: title.tmdbId };
+	const known = title.imdbId ? plugin.library.all().find(({ imdbId, tmdbId }) => tmdbId !== null && imdbId === title.imdbId) : undefined;
+	if (known?.tmdbId) return { type: known.type, id: known.tmdbId };
+	const byImdb = title.imdbId ? await plugin.tmdb.findByImdb(title.imdbId) : null;
+	if (byImdb) return byImdb;
+	const byTvdb = title.tvdbId !== null && title.type !== 'Movie' ? await plugin.tmdb.findByTvdb(title.tvdbId) : null;
+	if (byTvdb) return byTvdb;
+	// An export of IMDb has titles that TMDB lacks: a namesake would be wrong
+	if (title.imdbId || !title.title) return null;
+	const names: [string, string][] = [[title.title, title.language || 'en-US']];
+	if (title.original && simplify(title.original) !== simplify(title.title)) names.unshift([title.original, 'en-US']);
+	if (title.isNetflix && !plugin.language().startsWith('en')) names.push([title.title, plugin.language()]);
+	const pick = async (name: string, language: string, type: MediaType, year: number | null) => pickMatch(await plugin.tmdb.candidates(name, year, type, language), name, title.year);
+	const find = async (type: MediaType) => {
+		for (const [name, language] of names) {
+			// The two sites can disagree by a year
+			const id = await pick(name, language, type, title.year) ?? (title.year === null ? null : await pick(name, language, type, null));
+			if (id !== null) return id;
+		}
+		return null;
+	};
+	const found: { type: MediaType; id: number }[] = [];
+	for (const type of title.type ? [title.type] : title.maybeEpisode ? ['Movie'] as const : ['Movie', 'Series'] as const) {
+		const id = await find(type);
+		if (id !== null) found.push({ type, id });
+	}
+	// A film and a show with the same name: the user decides
+	return found.length === 1 ? found[0] ?? null : null;
+}
+
+// A list that already exists is left alone
+async function createLists(plugin: SeenAndNotedPlugin, matches: Map<string, Match>, paths: Map<string, Pick<Media, 'path' | 'title'>>, created: CreatedNote[]): Promise<void> {
+	const lists = new Map<string, { position: number; media: Pick<Media, 'path' | 'title'> }[]>();
+	for (const [key, { title }] of matches) {
+		const media = paths.get(key);
+		if (media) for (const { name, position } of title.lists) lists.set(name, [...(lists.get(name) ?? []), { position, media }]);
+	}
+	for (const [name, items] of lists) {
+		if (await plugin.lists.find(name)) continue;
+		try {
+			const path = await plugin.lists.create(name, false, items.sort((a, b) => a.position - b.position).map(({ media }) => media));
+			const file = plugin.library.file({ path });
+			if (file) created.push({ path, mtime: file.stat.mtime });
+		} catch (error) {
+			// The titles are imported: a name already taken must not stop anything
+			console.warn('Seen & Noted: list not created', error);
+		}
+	}
+}
+
+// The season of the file first, then the others: Netflix does not always cut a show like TMDB
+export async function findEpisodes(plugin: SeenAndNotedPlugin, id: number, names: EpisodeName[]): Promise<{ found: WatchedEpisode[]; lost: EpisodeName[] }> {
+	const numbers = ((await plugin.tmdb.details('Series', id)).seasons ?? []).map(season => season.season_number).sort((a, b) => (a || Infinity) - (b || Infinity));
+	const found: WatchedEpisode[] = [];
+	// The file is in the language of its site: English when it is not the one of the library
+	const languages = plugin.language().startsWith('en') ? [plugin.language()] : [plugin.language(), 'en-US'];
+	const same = (episodes: Episode[], name: string): Episode[] => {
+		const keys = episodeKeys(name);
+		const [full] = keys;
+		const exact = episodes.filter(episode => simplify(episode.name) === full);
+		return exact.length > 0 ? exact : episodes.filter(episode => episodeKeys(episode.name).some(key => keys.includes(key)));
+	};
+	const keep = ({ season, number }: Episode, dates: string[] | undefined) => { found.push({ season, number, ...(dates ? { dates } : {}) }); return false; };
+	let lost = names;
+	for (const language of languages) {
+		const left: EpisodeName[] = [];
+		for (const number of new Set(lost.map(({ season }) => season))) {
+			const wanted = lost.filter(({ season }) => season === number);
+			const episodes = number !== null && numbers.includes(number) ? await plugin.tmdb.season(id, number, language) : [];
+			left.push(...wanted.filter(({ name, dates }) => {
+				const [episode] = same(episodes, name);
+				return episode ? keep(episode, dates) : true;
+			}));
+		}
+		lost = left;
+		if (lost.length === 0) return { found, lost };
+	}
+	for (const language of languages) {
+		const all: Episode[] = [];
+		for (const number of numbers) all.push(...await plugin.tmdb.season(id, number, language));
+		lost = lost.filter(({ name, dates }) => {
+			const episodes = same(all, name);
+			// Two episodes with this name in two seasons: nobody can tell
+			return episodes.length === 1 && episodes[0] ? keep(episodes[0], dates) : true;
+		});
+		if (lost.length === 0) break;
+	}
+	return { found, lost };
+}
+
+const SAMPLE = 8;
+
+// Several shows can have the same name: the one with these episodes is the right one
+async function findShow(plugin: SeenAndNotedPlugin, show: string, names: EpisodeName[]): Promise<number | null> {
+	const expected = simplify(show);
+	const candidates = new Map<number, number>();
+	for (const language of new Set(['en-US', plugin.language()])) {
+		for (const { id, title, originalTitle, votes } of await plugin.tmdb.candidates(show, null, 'Series', language)) {
+			if ([title, originalTitle].some(name => simplify(name) === expected)) candidates.set(id, votes);
+		}
+	}
+	const scores: { id: number; count: number }[] = [];
+	for (const [id] of Array.from(candidates).sort(([, a], [, b]) => b - a).slice(0, 3)) {
+		scores.push({ id, count: (await findEpisodes(plugin, id, names.slice(0, SAMPLE))).found.length });
+	}
+	const [best, second] = scores.sort((a, b) => b.count - a.count);
+	return best && best.count > 0 && best.count > (second?.count ?? 0) ? best.id : null;
+}
+
+// What a line without a season becomes once it is known to be an episode
+function toEpisode(title: ImportedTitle): ImportedTitle {
+	if (!title.maybeEpisode) return title;
+	const { show, name } = title.maybeEpisode;
+	return newTitle({ type: 'Series', title: show, status: 'In Progress', isNetflix: true, episodeNames: [{ season: null, name, dates: title.viewings.map(({ date }) => date) }], markedOn: title.viewings[title.viewings.length - 1]?.date ?? null });
+}
+
+const isMissing = (error: unknown) => error instanceof TmdbError && error.code === 'not-found';
+
+// Nothing is written here. Two lines can be the same film.
+export async function matchTitles(plugin: SeenAndNotedPlugin, lines: ImportedTitle[], progress: Progress): Promise<MatchResult> {
+	const titles = plugin.shows('episodeDates') ? lines : lines.map(withoutEpisodeDates);
+	const result: MatchResult = { matches: new Map(), notFound: [], failed: [] };
+	const shows = new Map<string, ImportedTitle[]>();
+	let done = 0;
+	const { failed } = await runPool(titles, 4, async title => {
+		try {
+			const match = await findOnTmdb(plugin, title);
+			if (match) addMatch(result.matches, { ...match, title });
+			else if (title.maybeEpisode || (title.type === 'Series' && title.episodeNames.length > 0)) {
+				const key = simplify(title.maybeEpisode?.show ?? title.title);
+				shows.set(key, [...(shows.get(key) ?? []), title]);
+			} else result.notFound.push(title);
+		} finally {
+			progress.update(++done, titles.length + shows.size);
+		}
+	}, progress.isCancelled);
+	const groups = await runPool(Array.from(shows.values()), 4, async lines => {
+		const [first] = lines;
+		if (!first) return;
+		try {
+			const title = lines.map(toEpisode).reduce(mergeTitles);
+			const id = await findShow(plugin, title.title, title.episodeNames);
+			if (id !== null) addMatch(result.matches, { type: 'Series', id, title });
+			// Once for the whole show. A single line keeps its words: it can be a film.
+			else result.notFound.push(lines.length > 1 ? title : first);
+		} finally {
+			progress.update(++done, titles.length + shows.size);
+		}
+	}, progress.isCancelled);
+	for (const { item, error } of [...failed, ...groups.failed.flatMap(({ item, error }) => item.map(title => ({ item: title, error })))]) {
+		// Removed from TMDB: look for it by hand, like a title without a match
+		if (isMissing(error)) result.notFound.push(item);
+		else result.failed.push({ title: nameOf(item), error });
+	}
+	return result;
+}
+
+export function addMatch(matches: Map<string, Match>, { type, id, title: line }: Match): void {
+	const title = type === 'Series' ? toEpisode(line) : line;
+	const key = mediaKey(type, id);
+	const known = matches.get(key);
+	const merged = known ? mergeTitles(known.title, title) : title;
+	// The type was not known before TMDB answered
+	const isWhole = merged.isWatched && merged.episodes.length + merged.episodeNotes.length + merged.episodeNames.length === 0 && !merged.seenUpTo;
+	const status = type === 'Series' ? (merged.status || (!isWhole ? '' : merged.isNetflix ? 'In Progress' : 'Complete')).replace('Watched', 'Complete') : merged.status.replace('Complete', 'Watched');
+	matches.set(key, { type, id, title: { ...merged, status } });
+}
+
+export async function writeMatches(plugin: SeenAndNotedPlugin, { matches, notFound, failed }: MatchResult, options: ImportOptions, progress: Progress, entries: UndoEntry[], created: CreatedNote[]): Promise<ImportReport> {
+	const { library, tmdb, settings } = plugin;
+	const report: ImportReport = { created: 0, updated: 0, notFound: [...notFound], failed: [...failed], lostEpisodes: [], isStopped: false, paths: new Map() };
+	const { paths } = report;
+	let done = 0;
+	const write = await runPool(Array.from(matches.values()), 4, async ({ type, id, title }) => {
+		try {
+			const existing = library.find(type, id);
+			let episodes = type === 'Series' ? title.episodes : [];
+			let lost: EpisodeName[] = [];
+			if (type === 'Series' && title.episodeNames.length > 0) {
+				const names = new Map<string, EpisodeName>();
+				for (const name of title.episodeNames) {
+					const key = `${name.season}-${simplify(name.name)}`;
+					names.set(key, { ...name, dates: joinDates(names.get(key)?.dates, name.dates) });
+				}
+				const named = await findEpisodes(plugin, id, Array.from(names.values()));
+				({ lost } = named);
+				episodes = [...episodes, ...named.found];
+			}
+			if (type === 'Series' && title.seenUpTo && episodes.length === 0) {
+				const seasons = (await tmdb.details(type, id)).seasons ?? [];
+				episodes = episodesUpTo(seasons.map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })), title.seenUpTo);
+			}
+			// Seen until the end, without the detail
+			if (type === 'Series' && title.status === 'Complete' && episodes.length === 0) episodes = await plugin.airedEpisodes(await tmdb.details(type, id));
+			// The episodes seen decide the status, unless the user stopped watching or made a break
+			const stopped: Frontmatter = STOPPED_STATUSES.includes(title.status) ? { Status: title.status } : {};
+			const comment = options.writesComments ? title.comment.trim() : '';
+			if (existing) {
+				paths.set(mediaKey(type, id), existing);
+				const withEpisodes = episodes.length > 0 ? await plugin.episodeChanges(await tmdb.details(type, id), episodes, true) : () => ({});
+				const entry = await library.update(existing, current => {
+					const changes = importChanges(current, type, title);
+					const all = { ...changes, ...withEpisodes({ ...current, ...changes }) };
+					return changes['Status'] ? { ...all, ...stopped } : all;
+				}, true);
+				const added = comment ? await library.appendQuote(existing.path, comment) : '';
+				if (lost.length > 0) report.lostEpisodes.push({ path: existing.path, title: existing.title, names: lost });
+				if (!entry && !added) return;
+				entries.push({ ...entry ?? { path: existing.path, before: {}, after: {} }, ...(added ? { added } : {}) });
+				report.updated++;
+				return;
+			}
+			const details = await tmdb.noteDetails(type, id);
+			const choices: UserChoices = { status: title.status || (title.isWatched ? 'Watched' : 'Watchlist'), rating: title.rating, watched: [] };
+			const properties: Frontmatter = newNoteProperties(type, details, choices, plugin.language(), settings.country);
+			if (hasViewings(type, title)) Object.assign(properties, viewingProperties(title.viewings, properties));
+			if (title.planned) Object.assign(properties, plannedProperties(title.planned));
+			if (type === 'Series') Object.assign(properties, episodeNoteProperties(properties, title.episodeNotes));
+			if (episodes.length > 0) Object.assign(properties, (await plugin.episodeChanges(details, episodes, true))(properties), stopped);
+			const { file } = await library.create(type, id, properties, comment ? quoteBlock(comment) : '');
+			created.push({ path: file.path, mtime: file.stat.mtime });
+			const name = String(properties['Title']);
+			paths.set(mediaKey(type, id), { path: file.path, title: name });
+			if (lost.length > 0) report.lostEpisodes.push({ path: file.path, title: name, names: lost });
+			report.created++;
+		} finally {
+			progress.update(++done, matches.size);
+		}
+	}, progress.isCancelled);
+
+	if (!progress.isCancelled()) await createLists(plugin, matches, paths, created);
+
+	for (const { item, error } of write.failed) {
+		if (isMissing(error)) report.notFound.push(item.title);
+		else report.failed.push({ title: nameOf(item.title), error });
+	}
+	report.isStopped = progress.isCancelled();
+	return report;
+}

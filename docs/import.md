@@ -1,0 +1,58 @@
+# Import and export
+
+[Back to the README](../README.md)
+
+## Import
+
+Run "Import from a site or another plugin" and drop the file there, as it is (`.zip`) or the files inside. Seen & Noted recognises where it comes from. The window shows what it found before anything is written. "Import everything" does just that, "Choose the titles" lists what is new and what would be completed, to untick what you do not want.
+
+Titles you already have are only completed. A title without a sure match is listed instead of guessed: click it to choose the right one, its rating, dates and comment follow. Netflix episodes that TMDB calls something else are listed by show. Comments without a date can go in the text of the notes, if you ask for it. "Undo the last change" takes the whole import back.
+
+| Your films are on | The file to use |
+|---|---|
+| Letterboxd, Trakt, IMDb, TV Time, Simkl, Netflix, Criticker, MovieLens, Rate Your Music, iCheckMovies, Filmtipset, Sofa Time, Cinemaniac, Yamtrack | their own export |
+| SensCritique | nothing: type your username in the window. Your collection must be public. |
+| Stremio, Nuvio | nothing: accept the code shown in the window on their site. |
+| Jellyfin | nothing: type the address of your server, your username and your password. |
+| AlloCiné, Prime Video, MUBI, Must, JustWatch, Plex, Rotten Tomatoes, FilmAffinity, Listal, Filmweb, ČSFD, Filmow, Cineplayers, Moviepilot, Douban | the file written by a free tool, linked in the window. These tools are made by other people. |
+| Notion | ••• › Export › "Markdown & CSV", then the `.zip` as it is. The table is read. The text inside each page is not. |
+| A spreadsheet of yours | the Excel file (`.xlsx`) as it is or a `.csv`, with a `Title` column. If it has several sheets, choose the ones to read. Your file is never changed. The year, rating (numbers, `4/5` or stars), date watched, status, type, review and a TMDB or IMDb link are read too, under their usual names in English or French. For any other name, say what the column has before you import. |
+
+Any file made for the import of Letterboxd works, whatever the tool. When a file does not say it, the window asks what its ratings are out of and whether its titles were seen.
+
+From Netflix, "Download all" at the bottom of "Viewing activity" gives titles and dates. Your thumbs are only in the `.zip` you get by [asking for all your data](https://www.netflix.com/account/getmyinfo), which can take 30 days. Drop it as it is: old stars become ratings and you choose what a thumb is worth or leave these titles without a rating. Netflix gives the names of the episodes, rarely their numbers and sometimes forgets the season. Seen & Noted looks for them on TMDB, in the other seasons too. What it cannot find is listed at the end. Prime Video has no ratings.
+
+From TV Time, choose the `.zip` you get when you ask for your data. Films, episodes, shows stopped or kept for later are read. Its reactions are not ratings and are left out, like its comments and lists. When more than five films were ticked on the same day, that day is not taken for a viewing unless you ask for it. From Simkl, the `.zip` gives more than the `.csv`, which only knows the last episode of each show.
+
+The same window lists the films and shows saved in the vault by Media DB, Marathoner, Media Tracker, WatchDeck, WatchLog, MediaVault, Reel, Reel Calendar, CineVault, IMDb Importer, MovieLog, Watch Sync and Obsidianz Кинотека, even when these plugins are turned off. Their notes and files are only read: Seen & Noted creates its own notes, with the status, ratings, dates, episodes and lists it finds. The text written in the body of their notes is not copied, except the reviews of Reel, CineVault, MovieLog and Obsidianz Кинотека. Ratings out of 10 or 100 become stars; check the scale shown in the window, some plugins do not say which one they use.
+
+From Stremio come the films and episodes you have seen and the titles of your library, which go to your watchlist. A film started for less than five minutes was only opened: it does not count as watched. You can change this limit. Stremio only keeps the date of the last episode played of a show. When its list of episodes does not match, the show is added as in progress and nothing is ticked.
+
+Nuvio works the same way, with a date for each episode. It is experimental: if something is wrong, open an issue.
+
+From Watch Sync, the notes are recognised by their link to Stremio or Nuvio or by the settings of the plugin, whatever names you gave to the properties. Episodes ticked in the text of the note are read.
+
+From Jellyfin, films and episodes come with the date they were last watched. Jellyfin also gives a date to what you tick by hand: when several titles were ticked within a minute, their date is left out. What you have not seen and a list of your favourites are added only if you ask for it. Do it again whenever you like: only what is new is added.
+
+### Being told what is new
+
+Settings → "Tell me what is new on my services", off by default. Once a day, Seen & Noted looks at what you watched on the services you are connected to and says for example "3 updates from Jellyfin". Click to choose what to add. Nothing is written without you and what you left out is not offered again, unless something changes. "Look for what is new on my services now" does it at once and shows everything.
+
+## Export
+
+"Export the library" writes `.csv` files in an `Export` folder next to your notes. Choose where they go:
+
+- Letterboxd: films only, with a line per viewing and another file for the watchlist.
+- Trakt: films, shows and each episode seen.
+- Simkl or TMDB: films and shows. The format only has room for the last episode seen of each show.
+- SensCritique: films and shows with their ratings. It does not take dates.
+- Yamtrack: films, shows and each episode seen.
+- Everything, for a spreadsheet. Seen & Noted can read this one again.
+
+From the second export on, you can send only what is new since the last one. What you removed from your library stays on the site.
+
+An older export is never replaced.
+
+## Add from a phone
+
+Share a film from another app, choose Obsidian, then "Add to Seen & Noted". A TMDB or IMDb link opens the form of that title. Letterboxd, JustWatch and Trakt links or plain text start a search. For shortcuts and bookmarks, `obsidian://seen-and-noted?add=` followed by the encoded link or title does the same.

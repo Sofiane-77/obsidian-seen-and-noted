@@ -1,0 +1,25 @@
+{
+	"name": {
+		"en": "Dark theater",
+		"fr": "Salle obscure"
+	},
+	"author": "Sofiane-77",
+	"light": {
+		"background": "#fbf6f1",
+		"cards": "#f1e7de",
+		"text": "#2b1a17",
+		"muted": "#6d5149",
+		"accent": "#a3182c",
+		"stars": "#a86a00",
+		"charts": "#a3182c"
+	},
+	"dark": {
+		"background": "#140f10",
+		"cards": "#231819",
+		"text": "#f6ece4",
+		"muted": "#b8a39b",
+		"accent": "#f2707c",
+		"stars": "#e9b44c",
+		"charts": "#d8434f"
+	}
+}

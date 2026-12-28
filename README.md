@@ -1,0 +1,275 @@
+# Seen & Noted
+
+**Every film and show you watch, kept in your own notes.**
+
+A movie and TV show tracker for [Obsidian](https://obsidian.md): films, series and anime, with a watchlist, an episode tracker, ratings, stats and a diary of what you watch.
+
+<p align="center"><img src="docs/images/library.webp" alt="The library: posters with ratings and viewing dates, search and filters" width="100%"></p>
+
+- **It is yours.** Each title is a normal note that stays readable without the plugin. No hidden database and no subscription.
+- **It fits you.** Every tab, game and detail can be turned off. Keep a small tracker or use it all.
+- **Bring your history.** Import from about thirty places, like Letterboxd, IMDb, Trakt, TV Time or Netflix.
+
+[Get started](#get-started) · [Everything it does](#everything-it-does) · [Questions](#questions) · [Privacy](#your-data) · [Guides](#guides)
+
+## A page for every title
+
+The cast, the saga with what you have not seen yet, the awards, the trailer and where to stream it. Your ratings, dates and thoughts are next to them. The page even takes the colour of the poster.
+
+<p align="center"><img src="docs/images/sheet.webp" alt="The sheet of The Fellowship of the Ring: awards, rating, viewings, cast and saga" width="620"></p>
+
+## Never lose your place in a show
+
+One click for the next episode, a season or everything up to where you are. The status of the show follows by itself.
+
+<p align="center"><img src="docs/images/episodes.webp" alt="The sheet of Breaking Bad: progress of each season and the next episode" width="620"></p>
+
+## Find something for tonight
+
+Three titles from your watchlist every day, picked from what you rate well, with the reason. Tell it how long you have and which platforms you pay for.
+
+<p align="center"><img src="docs/images/tonight.webp" alt="Three titles for tonight and the rest of the watchlist, with the reason for each one" width="100%"></p>
+
+Still cannot decide? Spin the wheel.
+
+<p align="center"><img src="docs/images/wheel.webp" alt="The wheel with the posters of the watchlist" width="460"></p>
+
+## Your year, ready to share
+
+Your films, your hours, your favourites and the people you watched the most, in one picture. Nine styles, several layouts, square or story.
+
+<p align="center">
+<img src="docs/images/year-gala.webp" alt="Year in review in the gala style" width="32%">
+<img src="docs/images/year-neon.webp" alt="Year in review in the neon style" width="32%">
+<img src="docs/images/year-newspaper.webp" alt="Year in review in the newspaper style" width="32%">
+</p>
+
+There is also a [long version](docs/images/year-in-review.webp) with a map of the countries your films come from, genres, decades and records.
+
+## Look back
+
+Every viewing on a calendar of posters. Drag one to change its day.
+
+<p align="center"><img src="docs/images/journal.webp" alt="The journal as a month of posters" width="100%"></p>
+
+Your goal, your habits and your tastes. Click any line to see the titles behind it.
+
+<p align="center"><img src="docs/images/statistics.webp" alt="Statistics: goal of the year, days, months and ratings" width="100%"></p>
+
+## At home in your notes
+
+Put your last films, a list, your numbers or the next episodes in any note.
+
+<p align="center"><img src="docs/images/widgets.webp" alt="A note with numbers and the posters of the last films" width="100%"></p>
+
+You can also write `Heat (1995) #to-watch` while taking notes: the title will be waiting for you in the add window.
+
+## On your phone
+
+The same library in your pocket. Tick the episode you just finished, find something for tonight or share a link to add a title.
+
+<p align="center">
+<img src="docs/images/phone-library.webp" alt="The library on a phone: two posters per row" width="24%">
+<img src="docs/images/phone-sheet.webp" alt="The sheet of a film on a phone" width="24%">
+<img src="docs/images/phone-episodes.webp" alt="The episodes of Breaking Bad on a phone, with the next one to tick" width="24%">
+<img src="docs/images/phone-tonight.webp" alt="Ideas for tonight on a phone" width="24%">
+</p>
+
+## Bring your history
+
+Drop the file a site gives you, as it is. You see what was found before anything is written and one click takes it all back.
+
+<p align="center"><img src="docs/images/import.webp" alt="The import window: the sites and plugins it can read" width="560"></p>
+
+The [import guide](docs/import.md) says which file to use for each site. You can leave as easily: [export](docs/import.md#export) to Letterboxd, Trakt, Simkl and others or to a plain `.csv` file.
+
+## Make it yours
+
+Want a small tracker? Choose "Essentials". Want it all? "Everything". Or go through the switches one by one. Turning something off never removes anything from your notes.
+
+<p align="center"><img src="docs/images/features.webp" alt="The Features window: every part of the plugin has its switch" width="480"></p>
+
+It follows the colours of your vault. Prefer something else? There are five themes, each in light and dark. You can also pick your own colours.
+
+<p align="center">
+<img src="docs/images/theme-dark-theater.webp" alt="The Dark theater theme" width="49%">
+<img src="docs/images/theme-film-stock.webp" alt="The Film stock theme, in light" width="49%">
+<img src="docs/images/theme-neon.webp" alt="The Neon theme" width="49%">
+<img src="docs/images/theme-science-fiction.webp" alt="The Science fiction theme" width="49%">
+</p>
+
+The order of the tabs and of the sheet, the names of the statuses, the meaning of each rating and [what new notes look like](docs/notes.md#note-template) can be changed too. Made a nice theme? [Add it](themes/README.md): it is one small file.
+
+## Get started
+
+1. **Install it.** Seen & Noted is not in the Obsidian catalogue yet. Download the zip whose name starts with `seen-and-noted` from the [latest release](https://github.com/Sofiane-77/obsidian-seen-and-noted/releases/latest) (not "Source code") and unzip it in `.obsidian/plugins` in your vault. You get a `seen-and-noted` folder. Then turn the plugin on in Settings → Community plugins.
+2. **Get a free TMDB key** in the [settings of your TMDB account](https://www.themoviedb.org/settings/api) and paste it in the settings of the plugin.
+3. **Add a first film** or [import your history](docs/import.md).
+
+Libraries made with [Movie and TV show tracker](https://github.com/Shreshth-mehra/Obsidian-TV-Tracker) open as they are: the property names are the same. The settings page can copy your key and folders.
+
+## Everything it does
+
+<details>
+<summary><b>Add and import</b></summary>
+
+- Add movies and shows from TMDB, in your language, with rating, status and viewing dates.
+- Write `Heat (1995) #to-watch` in any note and the add window proposes it. You choose the tag and your notes are only read.
+- Add by hand what TMDB does not know, like a short film. You can link it to TMDB later.
+- Add several titles at once: paste one title per line, check what was found and add them, with or without making a list.
+- Share a TMDB or IMDb link from your phone to Obsidian or paste it in the search, to add a title. An IMDb number (`tt0113277`) works too.
+- Start from what is popular this week, in cinemas or coming soon. One click adds a title to your watchlist.
+- Import your history from about thirty sites without linking an account (except to read Stremio, Nuvio or your own Jellyfin server): Letterboxd, Trakt, IMDb, TV Time, Simkl, Netflix, SensCritique, AlloCiné… Another tracker plugin works too: Media DB, Marathoner, Media Tracker, WatchDeck, WatchLog, MediaVault, Reel, Reel Calendar, CineVault, IMDb Importer, IMDb Markdown Importer, MovieLog, Watch Sync or Obsidianz Кинотека.
+- Watch in Stremio? Connect it with a code and import what you have seen, episodes included.
+- Have a Jellyfin server? Import what you watched there, open a title from its sheet and choose tonight's film among the ones you have at home.
+- Export your library for Letterboxd, Trakt, Simkl, TMDB, SensCritique or Yamtrack and everything as a `.csv` file.
+
+</details>
+
+<details>
+<summary><b>The sheet of a title</b></summary>
+
+- Open a full sheet for each title: cast, saga with what you have not seen, similar titles, trailer, other posters.
+- See the IMDb rating on the sheet. Rotten Tomatoes and Metacritic are there too with a free OMDb key (optional).
+- See the awards of a title and the book it comes from, with a link to your note about this book.
+- Know which film of a saga comes first: the number is on the sheet and in the note, to sort a table. For a show, see the channel or platform it was made for.
+- See who wrote a film and rank the writers you watch the most.
+- See from which age a title can be watched and choose what to watch with a child.
+- Open a person to see their filmography, what you have seen and your average rating.
+- Find a Japanese or Korean title in our alphabet: "Shingeki no Kyojin" is on the sheet and the search finds it.
+- Use your own image as a poster.
+- Watch the trailer in Obsidian or in your browser, as you prefer.
+- Read a fact about a title made from your own notes, like "Michael Mann: you saw 2 other titles, rated 4.5 on average".
+- Remove a title from its sheet. Its note goes to the trash and “Undo” brings it back.
+
+</details>
+
+<details>
+<summary><b>Ratings, viewings and memories</b></summary>
+
+- Rate with half stars, with a word for each rating (3 = "Time pass"). Change the words in the settings.
+- Put a heart on the titles you love, whatever their rating, then filter, search or play with them.
+- Rate and comment each viewing and say with whom and where.
+- Keep every viewing of a title, not only the last one.
+- Rate what you have seen without a rating, one title after the other, with the stars or the keys 1 to 5.
+- Keep the lines you like and show one a day in a note.
+- Remember what you saw on this day in earlier years.
+- See what you wrote about a title in your other notes, put one of your quotes where you are writing or paste a link to a sheet (`obsidian://seen-and-noted?open=movie-949`).
+- Watched titles without a date count on the day their note was created and are marked as such. You can check these dates and write them in the notes.
+- Write what you watch in your daily note, under the heading you want (off by default).
+
+</details>
+
+<details>
+<summary><b>Shows and episodes</b></summary>
+
+- Tick episodes one by one, by season or up to a point. The status of the show follows.
+- Rate and comment seasons and episodes.
+- Keep the day you watched each episode, for your marathons and a fairer year in review. Several episodes ticked at once get no date: that is a catch-up, not a day of viewing.
+- See a show by story arc, in the order of the DVDs or without seasons, when TMDB has such an order. What you have seen stays the same.
+- Skip an episode, like a filler, without counting it as seen.
+- Make a note for an episode and link it from any other note.
+- Watch a show again from the start without losing the dates, ratings and comments of the first time (`earlier_runs` in the note).
+
+</details>
+
+<details>
+<summary><b>What to watch and what comes next</b></summary>
+
+- Get ideas for tonight from your watchlist or from what you like, with the reason, by length and platform.
+- Three titles of your watchlist for tonight, different every day.
+- Something like…: choose one or more titles, add a genre, a decade, a length or a rating and keep the searches you like.
+- Say “not interested” to an idea and never see it again, unless you take it back.
+- Plan a title for tonight, Saturday or any other day. It waits in “Coming up”, goes in your calendar file and leaves once you have watched it.
+- Know what comes next: episodes waiting for you, new episodes and film releases in your country.
+- Follow a director or an actor: their next titles are in “Coming up”, one click away from your watchlist. The ones you like the most are suggested.
+- Get told when a title of your watchlist arrives on one of your streaming platforms.
+- Put the next episodes and releases in your calendar, with a `.ics` file.
+
+</details>
+
+<details>
+<summary><b>Journal, statistics and year in review</b></summary>
+
+- Read your journal: every viewing, day after day, with your ratings and comments. It can also be a calendar of the month in posters, with what you saw, what you planned and what comes out. Drag a poster to change its day.
+- See your statistics by year and set a goal of films for the year. In December, you can already choose the next one: it starts on 1 January and each year keeps its own. Every line opens the matching titles. A calendar shows each day with a title: click one to see what you watched.
+- See how long your watchlist would take at your pace, your longest streak, your busiest day and other little facts.
+- Get your year in review as a picture to share. This picture, the grid of favourites and the tier list come in nine styles (light, film reel, newspaper, gala…), with several layouts and as a square or a story. The long one adds a map of the countries your films come from, genres, decades, days of the week and records, with a sentence under the charts to sum them up. Your year gets a title too, such as “The year of weekends”: pick another one or write yours. It also compares the year with the one before: you choose what goes in.
+
+</details>
+
+<details>
+<summary><b>Lists and games</b></summary>
+
+- Make lists and rankings, in the order you want. Each list is a note with links, readable without the plugin.
+- Rank your films by duels: two posters, you pick one and the ranking builds itself as a normal list.
+- Play with your library, in its own tab. What to watch: a wheel (by genre, length, decade, seen or not…) and the last one left, with your titles or new ideas. Guess: blurred posters and quotes, the person two films share, yes-or-no questions, higher or lower, titles to put in order. Your tastes: your favourite, ranking by duels or blind, rating again. To share: tier list and grid of favourites as pictures.
+- Fill a bingo card each month: it ticks itself with what you watch and you can add your own challenges.
+
+</details>
+
+<details>
+<summary><b>Library and notes</b></summary>
+
+- Browse your library as a grid, with filters by type, status, genre and streaming platform. “Comedy” and “Comédie” count as one genre, “Netflix Standard with Ads” counts as Netflix. Your notes keep their own words.
+- Show posters, lists, a goal or the calendar in any note and use the poster view in Bases.
+- Rename the statuses or hide the ones you do not use, like "Paused" or "Dropped".
+- Update every note from TMDB without touching your ratings, statuses, dates or text. See each change before it is written and leave out what you want. It can be undone. You can also update only the shows that have not ended: Seen & Noted names the ones with new seasons.
+- Reading the note of a film? Its menu opens its sheet and a command updates it.
+- Check the library: wrong films with the same name, duplicates, missing information. Each fix is one click.
+- Save posters in your vault, so the library works offline.
+- Undo what you just did: a button appears after each rating, status, episode or title added.
+- Keep your keys out of the vault if you prefer: Obsidian 1.11.4 or later then stores them on your device.
+
+</details>
+
+## Questions
+
+**What happens to my notes if I stop using it?** They stay as they are: Markdown files with readable properties. Only the [widgets](docs/notes.md#widgets) you put in your notes show as code.
+
+**Do I need an account?** Only a free one on TMDB, for the key. The other services are optional.
+
+**Can I keep my current tracker next to it?** Yes. An import only reads the notes of the other plugin. The exception is Movie and TV show tracker: the two can share the same notes, where a change in one is seen in the other.
+
+**Does it do anime?** Yes, the series and films TMDB knows. There is no import from MyAnimeList or AniList yet.
+
+**Books and games?** No, only what you watch.
+
+**Does it work on a phone?** It is made for it, on tablets too. If something is off on yours, [open an issue](https://github.com/Sofiane-77/obsidian-seen-and-noted/issues).
+
+**In which languages?** The plugin is in English and French. Titles and overviews come in the language you choose, when TMDB has them.
+
+## Your data
+
+Your library stays in your vault. There is no telemetry, no advertising and no server of mine. The plugin only talks to these services:
+
+| Service | What for | When |
+| --- | --- | --- |
+| TMDB | titles, posters, cast, dates, platforms | when you use the plugin and once a day for your platforms, if you chose some |
+| Wikidata | awards and the book behind a film | when a sheet opens, can be turned off |
+| Cinemeta or OMDb | IMDb rating, other ratings with an OMDb key | when a sheet opens, can be turned off |
+| Wikiquote | quotes | when you click "Find quotes" |
+| YouTube | trailers | when you click a trailer |
+| SensCritique | your public collection | when you import it |
+| Stremio, Nuvio, your Jellyfin server | what you watched | only if you connect them |
+
+What is sent to each one and how to turn it off is in [Network use](docs/network.md).
+
+## Guides
+
+- [Import and export](docs/import.md): the file to use for each site, adding a film from a phone
+- [Search](docs/search.md): `year:>=2010 rating:>4 -genre:horror` and the other words
+- [Notes](docs/notes.md): widgets, lists, episodes, template and properties
+- [Make it yours](docs/settings.md): features, order, colours
+- [Network use](docs/network.md)
+- [Add a theme](themes/README.md)
+
+## Contributing
+
+Found a bug or missing something? [Open an issue](https://github.com/Sofiane-77/obsidian-seen-and-noted/issues). To work on the code: `npm install`, then `npm run dev` to rebuild on change or `npm run build` to check, test and build.
+
+## Credits
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming platforms come from JustWatch, awards from [Wikidata](https://www.wikidata.org/) and quotes from [Wikiquote](https://www.wikiquote.org/). Seen & Noted is not affiliated with any of the sites named here.
+
+[MIT License](LICENSE)

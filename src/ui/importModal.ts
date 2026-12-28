@@ -1,0 +1,517 @@
+import { Modal, Setting, type ButtonComponent } from 'obsidian';
+import type { MediaType } from '../domain/media';
+import { readImport, withMarkedDate, type ImportedTitle, type ImportOptions, type TextFile } from '../domain/imports';
+import { OWN_EXPORT, WITH_TOOL, type Site } from '../domain/sites';
+import { readJellyfin, type JellyfinLibrary } from '../domain/jellyfin';
+import type { Thumb, ThumbValues } from '../domain/netflix';
+import { formatNumber, t } from '../i18n';
+import { addMatch, nameOf, type ImportReport, type MatchResult } from '../importer';
+import { readPluginFile, type PluginSource } from '../domain/pluginImports';
+import type SeenAndNotedPlugin from '../main';
+import { readUsername } from '../sensCritique';
+import { findPluginSources } from '../pluginSources';
+import { readZip } from '../zip';
+import { UserError } from '../userError';
+import { AddModal } from './addModal';
+import { readNotes, renderReview } from './importReview';
+import { renderLogin } from './jellyfinLogin';
+import { renderCodeLogin, type Player } from './codeLogin';
+import { COLUMN_CHOICES, isOtherMedia, type ColumnChoice, type TableColumn } from '../domain/table';
+import { readWorkbook, WORKBOOK_PARTS } from '../domain/workbook';
+import { SERVICES, type Service } from '../autoSync';
+import { OPENED_MINUTES, readPlayer, wasOpened, wasSeen, type PlayerTitle } from '../domain/player';
+
+const EXCEL = /\.(xlsx|xlsm|xls|xlsb)$/i;
+
+// A sheet of an Excel file. The user chooses the ones to read.
+interface ImportedFile extends TextFile { sheet?: { name: string; count: number; isRead: boolean } }
+
+async function readExcel(file: File): Promise<ImportedFile[]> {
+	const base = file.name.replace(/\.\w+$/, '');
+	const sheets = await file.arrayBuffer().then(buffer => readZip(buffer, WORKBOOK_PARTS)).then(readWorkbook).catch(() => { throw new UserError(t('excelUnreadable', { name: file.name })); });
+	if (sheets.length === 0) throw new UserError(t('excelEmpty', { name: file.name }));
+	// "To watch" says what its titles are, "Sheet1" says nothing: the name of the file does
+	const nameOfSheet = (name: string) => sheets.length === 1 || /^\p{L}+ ?\d+$/u.test(name) ? base : name;
+	return sheets.map(({ name, csv, count, isGuess }) => {
+		const text = { name: `${nameOfSheet(name).replace(/\//g, '-')}.csv`, text: csv };
+		// The other sheets are often totals or notes
+		const isRead = sheets.length === 1 || (!isGuess && !isOtherMedia(name) && readImport([text]).titles.length > 0);
+		return { ...text, sheet: { name, count, isRead } };
+	});
+}
+
+// The folder tells a file of a zip from a file chosen by the user
+async function readFiles(files: File[]): Promise<ImportedFile[]> {
+	const contents = await Promise.all(files.map(async file => EXCEL.test(file.name) ? readExcel(file) : /\.zip$/i.test(file.name)
+		? (await readZip(await file.arrayBuffer())).map(({ name, text }) => ({ name: `zip/${name}`, text }))
+		: [{ name: file.name, text: await file.text() }]));
+	return contents.flat();
+}
+
+// Counted when the lines of the file do not say it
+type Unsure = 'seen' | 'watchlist';
+
+export class ImportModal extends Modal {
+	// A second file dropped while the first is still being read
+	private reading = 0;
+	private areColumnsOpen = false;
+
+	// news: what was found on a service, to review at once
+	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly news: { found: MatchResult; name: string } | null = null) {
+		super(plugin.app);
+	}
+
+	onOpen(): void {
+		this.modalEl.addClass('seen-and-noted-modal');
+		this.setTitle(this.news ? t('syncTitle', { name: this.news.name }) : t('importLibrary'));
+		if (this.news) this.renderReview(this.news.found, false, new Map(), null);
+		else this.renderStart();
+	}
+
+	onClose(): void {
+		this.reading++;
+		this.contentEl.empty();
+	}
+
+	private renderStart(): void {
+		const { contentEl } = this;
+		contentEl.empty();
+		const drop = contentEl.createEl('label', { cls: 'seen-and-noted-drop' });
+		drop.createEl('strong', { text: t('dropFiles') });
+		drop.createSpan({ cls: 'seen-and-noted-muted', text: t('dropFilesHelp') });
+		const input = drop.createEl('input', { type: 'file', attr: { multiple: true, accept: '.zip,.xlsx,.xlsm,.csv,.json,.txt,.tsv,.xml,.bak', 'aria-label': t('chooseFiles') } });
+		input.addEventListener('change', () => this.receive(Array.from(input.files ?? [])));
+		drop.addEventListener('dragover', event => { event.preventDefault(); drop.addClass('is-over'); });
+		drop.addEventListener('dragleave', () => drop.removeClass('is-over'));
+		drop.addEventListener('drop', event => {
+			event.preventDefault();
+			drop.removeClass('is-over');
+			this.receive(Array.from(event.dataTransfer?.files ?? []));
+		});
+
+		const plugins = contentEl.createDiv();
+		void this.plugin.run(async () => this.renderPlugins(plugins, await findPluginSources(this.plugin)));
+
+		contentEl.createEl('h4', { text: t('importWhere') });
+		const chips = contentEl.createDiv({ cls: 'seen-and-noted-chips' });
+		const help = contentEl.createDiv({ cls: 'seen-and-noted-site-help', attr: { 'aria-live': 'polite' } });
+		const addSite = (parent: HTMLElement, site: Site, text: string, addMore?: (parent: HTMLElement) => void) => {
+			const button = parent.createEl('button', { text: site.name, attr: { type: 'button', 'aria-pressed': 'false' } });
+			button.addEventListener('click', () => {
+				contentEl.querySelectorAll('.seen-and-noted-chips button').forEach(other => {
+					other.toggleClass('is-active', other === button);
+					other.setAttribute('aria-pressed', String(other === button));
+				});
+				help.empty();
+				// What was being read is no longer wanted
+				this.reading++;
+				// Next to what was clicked, even on a small screen
+				parent.after(help);
+				help.createEl('p', { text });
+				if (addMore) return addMore(help);
+				if (site.url) help.createEl('a', { text: t('openPage', { name: new URL(site.url).hostname.replace(/^www\./, '') }), href: site.url });
+				if (site.more) help.createEl('p').createEl('a', { text: t('openAllData'), href: site.more });
+			});
+		};
+		const own: Partial<Record<typeof OWN_EXPORT[number]['id'], (parent: HTMLElement, site: Site) => void>> = {
+			senscritique: (parent, site) => this.renderSensCritique(parent, site),
+			stremio: parent => this.renderPlayer(parent, 'stremio'), nuvio: parent => this.renderPlayer(parent, 'nuvio'), jellyfin: parent => this.renderJellyfin(parent),
+		};
+		for (const site of OWN_EXPORT) {
+			if (site.id in SERVICES && !this.plugin.shows(site.id as Service)) continue;
+			const render = own[site.id];
+			addSite(chips, site, t(`importHelp.${site.id}`), render && (parent => render(parent, site)));
+		}
+		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('importTools') });
+		const tools = contentEl.createDiv({ cls: 'seen-and-noted-chips' });
+		WITH_TOOL.forEach(site => addSite(tools, site, t('importHelpTool', { name: site.name })));
+		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('importOwnTable') });
+	}
+
+	private renderSensCritique(parent: HTMLElement, site: Site): void {
+		const form = parent.createEl('form', { cls: 'seen-and-noted-account' });
+		const input = form.createEl('input', { type: 'text', attr: { placeholder: t('sensCritiqueName'), 'aria-label': t('sensCritiqueName'), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' } });
+		const button = form.createEl('button', { cls: 'mod-cta', text: t('sensCritiqueRead'), attr: { type: 'submit' } });
+		const status = parent.createEl('p', { cls: 'seen-and-noted-muted', text: t('sensCritiqueHelp') });
+		parent.createEl('a', { text: t('sensCritiqueTool'), href: site.url });
+		form.addEventListener('submit', event => {
+			event.preventDefault();
+			const username = readUsername(input.value);
+			if (!username || button.disabled) return input.focus();
+			const reading = ++this.reading;
+			const isCancelled = () => reading !== this.reading;
+			button.disabled = true;
+			status.setText(t('sensCritiqueReading'));
+			void this.plugin.run(async () => {
+				try {
+					const titles = await this.plugin.sensCritique.collection(username, { isCancelled, onProgress: (done, total) => status.setText(t('sensCritiqueProgress', { done, total })) });
+					if (titles && !isCancelled()) this.renderFound(titles, () => {});
+				} catch (error) {
+					if (!isCancelled()) throw error;
+				} finally {
+					button.disabled = false;
+					status.setText(t('sensCritiqueHelp'));
+				}
+			});
+		});
+		input.focus();
+	}
+
+	private renderJellyfin(parent: HTMLElement): void {
+		const { jellyfin } = this.plugin.settings;
+		const place = parent.createDiv();
+		if (!jellyfin || !this.plugin.jellyfin.isConnected()) return renderLogin(place, this.plugin, () => { place.empty(); this.renderJellyfin(place); });
+		place.createEl('p', { cls: 'seen-and-noted-muted', text: t('jellyfinConnected', { server: jellyfin.serverName, name: jellyfin.userName }) });
+		const button = place.createEl('button', { cls: 'mod-cta', text: t('jellyfinRead'), attr: { type: 'button' } });
+		const status = place.createEl('p', { cls: 'seen-and-noted-muted', attr: { role: 'status' } });
+		button.addEventListener('click', () => {
+			const reading = ++this.reading;
+			const isCancelled = () => reading !== this.reading;
+			button.disabled = true;
+			status.setText(t('jellyfinReading'));
+			void (async () => {
+				try {
+					const library = await this.plugin.jellyfin.library({ isCancelled, onProgress: (done, total) => status.setText(t('sensCritiqueProgress', { done, total })) });
+					if (library && !isCancelled()) this.renderLibrary(library, this.plugin.settings.addUnseen.jellyfin, false);
+				} catch (error) {
+					if (!isCancelled()) status.setText(this.plugin.describeError(error));
+				} finally {
+					button.disabled = false;
+				}
+			})();
+		});
+		button.focus();
+	}
+
+	private renderLibrary(library: JellyfinLibrary, withUnseen: boolean, withFavorites: boolean): void {
+		const read = (unseen: boolean, favorites: boolean) => readJellyfin(library, { withUnseen: unseen, favorites: favorites ? t('jellyfinFavorites') : '', language: this.plugin.language() });
+		const titles = read(withUnseen, withFavorites);
+		const unseen = read(true, false).length - read(false, false).length;
+		const favorites = read(withUnseen, true).filter(({ lists }) => lists.length > 0).length;
+		this.renderFound(titles, parent => {
+			const ticked = titles.filter(({ type, isWatched, viewings }) => type === 'Movie' && isWatched && viewings.length === 0).length;
+			if (ticked > 0) parent.createEl('p', { cls: 'seen-and-noted-muted', text: t('jellyfinTicked', { count: ticked }) });
+			if (unseen > 0) {
+				new Setting(parent).setName(t('jellyfinUnseen', { count: unseen })).setDesc(t('jellyfinUnseenDescription'))
+					.addToggle(toggle => toggle.setValue(withUnseen).onChange(value => { this.keepUnseen('jellyfin', value); this.renderLibrary(library, value, withFavorites); }));
+			}
+			if (favorites > 0 && this.plugin.shows('lists')) {
+				new Setting(parent).setName(t('jellyfinFavoritesName', { count: favorites })).setDesc(t('jellyfinFavoritesDescription', { name: t('jellyfinFavorites') }))
+					.addToggle(toggle => toggle.setValue(withFavorites).onChange(value => this.renderLibrary(library, withUnseen, value)));
+			}
+		});
+	}
+
+	// The daily check reads with the same choices
+	private keepUnseen(service: Service, value: boolean): void {
+		const { settings } = this.plugin;
+		settings.addUnseen = { ...settings.addUnseen, [service]: value };
+		void this.plugin.keepSettings();
+	}
+
+	private renderPlayer(parent: HTMLElement, player: Player): void {
+		const { plugin } = this;
+		const name = SERVICES[player];
+		const place = parent.createDiv();
+		if (!plugin[player].isConnected()) return renderCodeLogin(place, plugin, player, () => { place.empty(); this.renderPlayer(place, player); });
+		place.createEl('p', { cls: 'seen-and-noted-muted', text: t('playerConnected', { name }) });
+		const { nuvio } = plugin.settings;
+		if (player === 'nuvio' && nuvio && nuvio.profiles.length > 1) {
+			new Setting(place).setName(t('playerProfile')).addDropdown(dropdown => {
+				nuvio.profiles.forEach(({ index, name }) => { dropdown.addOption(String(index), name || String(index)); });
+				dropdown.setValue(String(nuvio.profile)).onChange(value => { nuvio.profile = Number(value); void plugin.keepSettings(); void plugin.autoSync.forget('nuvio'); });
+			});
+		}
+		const button = place.createEl('button', { cls: 'mod-cta', text: t('jellyfinRead'), attr: { type: 'button' } });
+		const status = place.createEl('p', { cls: 'seen-and-noted-muted', attr: { role: 'status' } });
+		button.addEventListener('click', () => {
+			const reading = ++this.reading;
+			const isCancelled = () => reading !== this.reading;
+			const options = { isCancelled, onProgress: (done: number, total: number) => status.setText(t('sensCritiqueProgress', { done, total })) };
+			button.disabled = true;
+			status.setText(t('jellyfinReading'));
+			void (async () => {
+				try {
+					const titles = player === 'stremio' ? (await plugin.stremio.library(options))?.titles : await plugin.nuvio.library(options);
+					if (titles && !isCancelled()) this.renderPlayed(titles, player);
+				} catch (error) {
+					if (!isCancelled()) status.setText(plugin.describeError(error));
+				} finally {
+					button.disabled = false;
+				}
+			})();
+		});
+		button.focus();
+	}
+
+	private renderPlayed(played: PlayerTitle[], player: Player): void {
+		const { settings } = this.plugin;
+		const name = SERVICES[player];
+		const withUnseen = settings.addUnseen[player];
+		const minutes = settings.openedMinutes;
+		const read = (withUnseen: boolean) => readPlayer(played, { withUnseen, minutes, language: this.plugin.language() });
+		const titles = read(withUnseen);
+		const unseen = read(true).length - read(false).length;
+		const opened = played.filter(title => wasOpened(title, minutes)).length;
+		const undated = titles.filter(({ type, isWatched, viewings }) => type === 'Movie' && isWatched && viewings.length === 0).length;
+		const unreadable = played.filter(title => title.isUnreadable || (title.type === 'Series' && title.isSeen && title.episodes.length === 0)).map(({ title }) => title);
+		this.renderFound(titles, parent => {
+			if (undated > 0) parent.createEl('p', { cls: 'seen-and-noted-muted', text: t('playerUndated', { count: undated }) });
+			if (unreadable.length > 0) parent.createEl('p', { cls: 'seen-and-noted-muted', text: t('playerUnreadable', { count: unreadable.length, name, titles: unreadable.slice(0, 5).join(', ') + (unreadable.length > 5 ? '…' : '') }) });
+			if (player === 'stremio' && played.some(title => title.type === 'Series' && wasSeen(title))) parent.createEl('p', { cls: 'seen-and-noted-muted', text: t('stremioDates') });
+			if (played.some(title => wasOpened(title, Math.max(...OPENED_MINUTES)))) {
+				new Setting(parent).setName(t('openedMinutes')).setDesc(minutes > 0 ? t('openedLeft', { count: opened }) : t('openedKept')).addDropdown(dropdown => {
+					OPENED_MINUTES.forEach(value => { dropdown.addOption(String(value), value === 0 ? t('openedNone') : t('openedOption', { minutes: value })); });
+					dropdown.setValue(String(minutes)).onChange(value => { settings.openedMinutes = Number(value); void this.plugin.keepSettings(); this.renderPlayed(played, player); });
+				});
+			}
+			if (unseen > 0) {
+				new Setting(parent).setName(t('jellyfinUnseen', { count: unseen })).setDesc(t('jellyfinUnseenDescription'))
+					.addToggle(toggle => toggle.setValue(withUnseen).onChange(value => { this.keepUnseen(player, value); this.renderPlayed(played, player); }));
+			}
+		});
+	}
+
+	private receive(files: File[]): void {
+		if (files.length === 0) return;
+		const reading = ++this.reading;
+		void this.plugin.run(async () => {
+			const texts = await readFiles(files);
+			if (reading !== this.reading) return;
+			const source = texts.map(({ name, text }) => /\.json$/i.test(name) ? readPluginFile(text) : null).find(source => source !== null);
+			if (source) return this.renderSource(source, source.scale);
+			this.areColumnsOpen = false;
+			this.renderFiles(texts, {}, 'seen');
+		});
+	}
+
+	private renderPlugins(parent: HTMLElement, sources: PluginSource[]): void {
+		if (sources.length === 0) return;
+		parent.createEl('h4', { text: t('importPlugins') });
+		const list = parent.createDiv({ cls: 'seen-and-noted-chips' });
+		for (const source of sources) {
+			list.createEl('button', { text: `${source.name} · ${t('count', { count: source.count })}`, attr: { type: 'button' } })
+				.addEventListener('click', () => this.renderSource(source, source.scale));
+		}
+		parent.createEl('p', { cls: 'seen-and-noted-muted', text: t('importPluginsHelp') });
+	}
+
+	private renderFiles(files: ImportedFile[], options: ImportOptions, unsure: Unsure): void {
+		const sheets = files.flatMap(({ sheet }) => sheet ?? []);
+		const { titles, ignored, guessedScale, profiles, thumbs, columns } = readImport(files.filter(({ sheet }) => sheet?.isRead !== false), options);
+		// Without titles, the user can still say which column has them
+		const isLost = titles.length === 0 && profiles.length < 2;
+		if (isLost && columns.length === 0 && sheets.length < 2) throw new UserError(t('importUnreadable'));
+		const again = (changes: ImportOptions) => this.renderFiles(files, { ...options, ...changes }, unsure);
+		const count = titles.filter(({ isUnsure }) => isUnsure).length;
+		// The files of a zip that are not about films are not worth a word
+		const refused = ignored.filter(name => !name.startsWith('zip/')).map(name => files.find(file => file.name === name)?.sheet?.name ?? name);
+		this.renderFound(titles.map(title => title.isUnsure && unsure === 'watchlist' ? { ...title, isWatched: false, markedOn: null } : title), parent => {
+			if (sheets.length > 1) this.addSheets(parent, sheets, () => this.renderFiles(files, options, unsure));
+			if (isLost) parent.createEl('p', { text: t(columns.length > 0 ? 'columnsNoTitle' : 'sheetsNoTitle') });
+			else if (refused.length > 0) parent.createEl('p', { cls: 'seen-and-noted-muted', text: t('importIgnored', { names: refused.join(', ') }) });
+			if (columns.length > 0) this.addColumns(parent, columns, isLost, (name, field) => again({ columns: { ...options.columns, [name]: field } }));
+			if (profiles.length > 1) {
+				new Setting(parent).setName(t('importProfile')).setDesc(t('importProfileDescription')).addDropdown(dropdown => {
+					dropdown.addOption('', t('importProfileAll'));
+					profiles.forEach(name => { dropdown.addOption(name, name); });
+					dropdown.setValue(options.profile ?? '').onChange(value => again({ profile: value || undefined }));
+				});
+			}
+			if (thumbs.length > 0) this.addThumbs(parent, thumbs, options.thumbs ?? {}, values => again({ thumbs: values }));
+			if (count > 0) {
+				new Setting(parent).setName(t('importUnsure', { count })).setDesc(t('importUnsureDescription')).addDropdown(dropdown => dropdown
+					.addOption('seen', t('importUnsureSeen')).addOption('watchlist', t('importUnsureWatchlist'))
+					.setValue(unsure).onChange(value => this.renderFiles(files, options, value as Unsure)));
+			}
+			if (guessedScale !== null) this.addScale(parent, t('importFileScale'), options.scale ?? guessedScale, scale => again({ scale }));
+		});
+	}
+
+	private addSheets(parent: HTMLElement, sheets: NonNullable<ImportedFile['sheet']>[], onChange: () => void): void {
+		parent.createEl('p', { cls: 'seen-and-noted-muted', text: t('sheetsHelp') });
+		const chips = parent.createDiv({ cls: 'seen-and-noted-chips seen-and-noted-sheets', attr: { role: 'group', 'aria-label': t('sheetsHelp') } });
+		sheets.forEach((sheet, i) => {
+			const button = chips.createEl('button', { cls: sheet.isRead ? 'is-active' : '', text: `${sheet.name} · ${t('sheetLines', { count: sheet.count })}`, attr: { type: 'button', 'aria-pressed': String(sheet.isRead) } });
+			button.addEventListener('click', () => {
+				sheet.isRead = !sheet.isRead;
+				onChange();
+				// The window was drawn again
+				this.contentEl.querySelectorAll<HTMLElement>('.seen-and-noted-sheets button')[i]?.focus();
+			});
+		});
+	}
+
+	private addColumns(parent: HTMLElement, columns: TableColumn[], isOpen: boolean, onChange: (name: string, field: ColumnChoice | '') => void): void {
+		const unread = columns.filter(({ field }) => !field).map(({ name }) => name);
+		const details = parent.createEl('details', { cls: 'seen-and-noted-file-columns', attr: isOpen || this.areColumnsOpen ? { open: '' } : {} });
+		details.addEventListener('toggle', () => this.areColumnsOpen = details.open);
+		details.createEl('summary', { text: unread.length > 0 ? t('columnsUnread', { count: unread.length, names: unread.slice(0, 5).join(', ') + (unread.length > 5 ? '…' : '') }) : t('columnsRead') });
+		details.createEl('p', { cls: 'seen-and-noted-muted', text: t('columnsHelp') });
+		for (const { name, field, example } of columns) {
+			const setting = new Setting(details).setClass('seen-and-noted-option').setName(name).addDropdown(dropdown => {
+				dropdown.addOption('', t('columnNone'));
+				COLUMN_CHOICES.forEach(choice => { dropdown.addOption(choice, t(`column.${choice}`)); });
+				dropdown.setValue(field).onChange(value => {
+					this.areColumnsOpen = true;
+					onChange(name, value as ColumnChoice | '');
+					// The window was drawn again: the next column is one Tab away
+					Array.from(this.contentEl.querySelectorAll<HTMLElement>('.seen-and-noted-file-columns select')).find(select => select.dataset['column'] === name)?.focus();
+				});
+				dropdown.selectEl.dataset['column'] = name;
+				dropdown.selectEl.setAttribute('aria-label', name);
+			});
+			if (example) setting.setDesc(t('columnExample', { example: example.length > 60 ? `${example.slice(0, 60)}…` : example }));
+		}
+	}
+
+	private addThumbs(parent: HTMLElement, thumbs: Thumb[], values: ThumbValues, onChange: (values: ThumbValues) => void): void {
+		parent.createEl('p', { cls: 'seen-and-noted-muted', text: t('importThumbs') });
+		for (const thumb of thumbs) {
+			new Setting(parent).setName(t(`thumb.${thumb}`)).addDropdown(dropdown => {
+				dropdown.addOption('', t('thumbNone'));
+				for (let rating = 5; rating > 0; rating -= 0.5) dropdown.addOption(String(rating), `${formatNumber(rating)} ★`);
+				dropdown.setValue(String(values[thumb] ?? '')).onChange(value => onChange({ ...values, [thumb]: value ? Number(value) : undefined }));
+			});
+		}
+	}
+
+	private renderSource(source: PluginSource, scale: number): void {
+		const titles = source.read(scale);
+		const hasRatings = titles.some(({ rating, episodeNotes }) => rating !== null || episodeNotes.length > 0);
+		this.renderFound(titles, parent => {
+			if (hasRatings) this.addScale(parent, t('importScale', { name: source.name }), scale, value => this.renderSource(source, value));
+		});
+	}
+
+	private addScale(parent: HTMLElement, name: string, scale: number, onChange: (scale: number) => void): void {
+		new Setting(parent).setName(name).setDesc(t('importScaleDescription')).addDropdown(dropdown => {
+			[5, 10, 100].forEach(value => { dropdown.addOption(String(value), t('importScaleOption', { scale: value })); });
+			dropdown.setValue(String(scale)).onChange(value => onChange(Number(value)));
+		});
+	}
+
+	private renderFound(titles: ImportedTitle[], addChoices: (parent: HTMLElement) => void): void {
+		const { contentEl } = this;
+		contentEl.empty();
+		const watched = titles.filter(({ isWatched }) => isWatched).length;
+		const started = titles.filter(({ status }) => ['In Progress', 'Paused', 'Incomplete'].includes(status)).length;
+		contentEl.createEl('p', { cls: 'seen-and-noted-found', text: t('importFound', { count: titles.length, watched, watchlist: titles.length - watched - started }) });
+		if (started > 0) contentEl.createEl('p', { text: t('importStarted', { count: started }) });
+		const sample = titles.slice(0, 5).map(title => title.year ? `${nameOf(title)} (${title.year})` : nameOf(title)).join(', ');
+		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: titles.length > 5 ? `${sample}…` : sample });
+		addChoices(contentEl);
+		let useMarkedDate = false;
+		const dated = titles.map(withMarkedDate);
+		let writesComments = false;
+		const comments = new Setting(contentEl).setDesc(t('importCommentsDescription')).addToggle(toggle => toggle.onChange(value => writesComments = value));
+		const showComments = () => {
+			const count = (useMarkedDate ? dated : titles).filter(({ comment }) => comment).length;
+			comments.setName(t('importComments', { count }));
+			comments.settingEl.toggleClass('is-hidden', count === 0);
+		};
+		if (dated.some((title, i) => title !== titles[i])) {
+			const setting = new Setting(contentEl).setName(t('useMarkedDate')).setDesc(t('useMarkedDateDescription')).addToggle(toggle => toggle.onChange(value => { useMarkedDate = value; showComments(); }));
+			setting.settingEl.after(comments.settingEl);
+		}
+		showComments();
+		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('importExisting') });
+		const chosen = () => useMarkedDate ? dated : titles;
+		const start = async (task: () => Promise<boolean>) => {
+			buttons.forEach(other => { other.setDisabled(true); });
+			if (!await task()) buttons.forEach(other => { other.setDisabled(false); });
+		};
+		const buttons: ButtonComponent[] = [];
+		new Setting(contentEl)
+			.addButton(button => buttons.push(button.setButtonText(t('importOther')).onClick(() => this.renderStart())))
+			.addButton(button => buttons.push(button.setButtonText(t('reviewOpen')).setDisabled(titles.length === 0).onClick(() => start(async () => {
+				const found = await this.plugin.matchTitles(chosen());
+				// Closed meanwhile: nothing was written, nothing to say
+				const texts = found && writesComments ? await readNotes(this.plugin, found) : new Map<string, string>();
+				if (found && contentEl.isConnected) this.renderReview(found, writesComments, texts, () => this.renderFound(titles, addChoices));
+				return found !== null;
+			}))))
+			.addButton(button => buttons.push(button.setButtonText(t('importEverything')).setCta().setDisabled(titles.length === 0).onClick(() => start(async () => this.finish(await this.plugin.importTitles(chosen(), { writesComments }), writesComments)))));
+	}
+
+	private finish(report: ImportReport | null, writesComments: boolean): boolean {
+		if (!report) return false;
+		// The window may have been closed meanwhile: the result still matters
+		if (!this.contentEl.isConnected) this.open();
+		this.renderReport(report, writesComments);
+		return true;
+	}
+
+	private renderReview(found: MatchResult, writesComments: boolean, texts: Map<string, string>, onBack: (() => void) | null, refused = new Set<string>()): void {
+		const { contentEl } = this;
+		contentEl.empty();
+		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('reviewHelp') });
+		let submit: ButtonComponent | null = null;
+		let count = 0;
+		const show = () => submit?.setButtonText(t('reviewImport', { count })).setDisabled(count === 0);
+		this.renderFailed(found.failed);
+		this.renderUnsure(found.notFound, title => (type, id) => {
+			found.notFound = found.notFound.filter(other => other !== title);
+			addMatch(found.matches, { type, id, title: { ...title, type, tmdbId: id } });
+			this.renderReview(found, writesComments, texts, onBack, refused);
+		});
+		renderReview(contentEl, this.plugin, found, writesComments, texts, refused, value => { count = value; show(); });
+		new Setting(contentEl).setClass('seen-and-noted-review-end')
+			.addButton(button => button.setButtonText(t(onBack ? 'back' : 'close')).onClick(onBack ?? (() => this.close())))
+			.addButton(button => {
+				submit = button.setCta().onClick(async () => {
+					button.setDisabled(true);
+					const matches = new Map(Array.from(found.matches).filter(([key]) => !refused.has(key)));
+					if (!this.finish(await this.plugin.importMatches({ ...found, matches }, { writesComments }), writesComments)) button.setDisabled(false);
+				});
+				show();
+			});
+	}
+
+	private renderFailed(failed: ImportReport['failed']): void {
+		if (failed.length === 0) return;
+		this.contentEl.createEl('p', { text: t('failed', { count: failed.length, titles: failed.slice(0, 5).map(({ title, error }) => `${title} (${this.plugin.describeError(error)})`).join(', ') }) });
+	}
+
+	// What the file knows of the title goes with the one that is chosen
+	private renderUnsure(titles: ImportedTitle[], onPick: (title: ImportedTitle) => (type: MediaType, id: number) => void): void {
+		if (titles.length === 0) return;
+		this.contentEl.createEl('p', { text: t('importNotFound', { count: titles.length }) });
+		const list = this.contentEl.createDiv({ cls: 'seen-and-noted-chips seen-and-noted-not-found' });
+		for (const title of titles) {
+			const name = title.year ? `${nameOf(title)} (${title.year})` : nameOf(title);
+			list.createEl('button', { text: name, attr: { type: 'button' } })
+				.addEventListener('click', () => new AddModal(this.plugin, name, { type: null, acceptsKnown: true, onPick: (id, { type }) => onPick(title)(type, id) }).open());
+		}
+	}
+
+	private renderReport(report: ImportReport, writesComments: boolean): void {
+		const { created, updated, notFound, failed, lostEpisodes, isStopped } = report;
+		const { contentEl } = this;
+		contentEl.empty();
+		contentEl.createEl('p', { cls: 'seen-and-noted-found', text: t('importDone', { created, updated }) });
+		if (isStopped) contentEl.createEl('p', { text: t('importStopped') });
+		this.renderFailed(failed);
+		this.renderUnsure(notFound, title => (type, id) => void this.addPicked(report, title, type, id, writesComments));
+		if (lostEpisodes.length > 0) {
+			contentEl.createEl('p', { text: t('importLostEpisodes', { count: lostEpisodes.reduce((sum, { names }) => sum + names.length, 0) }) });
+			for (const { path, title, names } of lostEpisodes) {
+				const show = contentEl.createEl('details', { cls: 'seen-and-noted-lost' });
+				show.createEl('summary', { text: `${title} · ${names.length}` });
+				const list = show.createEl('ul');
+				names.forEach(({ season, name }) => list.createEl('li', { text: season === null ? name : `${t('season', { number: season })} · ${name}` }));
+				show.createEl('button', { text: t('openPageOf', { title }), attr: { type: 'button' } }).addEventListener('click', () => this.plugin.openSheet({ kind: 'media', path }));
+			}
+		}
+		new Setting(contentEl).addButton(button => button.setButtonText(t('close')).onClick(() => this.close()));
+	}
+
+	private async addPicked(report: ImportReport, title: ImportedTitle, type: MediaType, id: number, writesComments: boolean): Promise<void> {
+		const more = await this.plugin.importTitles([{ ...title, type, tmdbId: id }], { writesComments, isMore: report.created + report.updated > 0 });
+		if (!more) return;
+		this.finish({
+			...report, created: report.created + more.created, updated: report.updated + more.updated,
+			notFound: [...report.notFound.filter(other => other !== title), ...more.notFound], failed: [...report.failed, ...more.failed], lostEpisodes: [...report.lostEpisodes, ...more.lostEpisodes],
+		}, writesComments);
+	}
+}

@@ -1,0 +1,20 @@
+# Search
+
+[Back to the README](../README.md)
+
+Type these in the search of the library or after `search:` in a [widget](notes.md#widgets).
+
+| Search | Finds |
+| --- | --- |
+| `nolan` | the word in titles, genres, people, studios and sagas |
+| `"de niro"` | the exact phrase |
+| `pacino\|"de niro"` | either one |
+| `-genre:horror` | everything but |
+| `year:>=2010 rating:>4 runtime:<120` | numbers |
+| `age:<=10` | what a child of 10 can watch, when the age rating is known |
+| `watched:2026-05` | seen in May 2026 |
+| `watched:>=2026-05` | seen since May 2026 (`>`, `<` and `<=` work too) |
+| `views:>1` | seen more than once |
+| `is:favorite` | with a heart |
+
+Other fields: `title`, `actor`, `director`, `writer`, `studio`, `saga`, `network` (the channel a show was made for), `on` (platform), `with`, `at`, `quote`, `lang`, `country`. French names work too (`est:favori`, `année`, `note`, `durée`, `acteur`, `réal`, `sur`, `vu`…). Accents do not matter.

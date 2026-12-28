@@ -1,0 +1,920 @@
+.seen-and-noted { container-type: inline-size; }
+.seen-and-noted .is-hidden, .seen-and-noted-modal .is-hidden, .seen-and-noted-window .is-hidden { display: none; }
+
+.seen-and-noted-toolbar { display: flex; flex-wrap: wrap; gap: var(--size-4-2); align-items: center; }
+.seen-and-noted-toolbar .seen-and-noted-search { flex: 1 1 240px; min-width: 0; }
+.seen-and-noted-toolbar .dropdown { max-width: 180px; }
+.seen-and-noted-count { margin: var(--size-4-3) 0; color: var(--text-muted); font-size: var(--font-ui-small); }
+
+.seen-and-noted-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--seen-and-noted-poster-width), 45%), 1fr)); gap: var(--size-4-4); }
+.seen-and-noted-empty { grid-column: 1 / -1; padding: var(--size-4-12) 0; text-align: center; color: var(--text-muted); }
+
+button.seen-and-noted-card, button.seen-and-noted-result { display: flex; height: auto; padding: 0; background: none; box-shadow: none; white-space: normal; text-align: start; font-weight: inherit; }
+button.seen-and-noted-card { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: var(--size-4-2); min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 300px; }
+button.seen-and-noted-card:hover .seen-and-noted-poster { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
+button.seen-and-noted-card:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+
+.seen-and-noted-poster { display: flex; align-items: center; justify-content: center; aspect-ratio: 2 / 3; overflow: hidden; border-radius: var(--radius-m); background: var(--background-secondary); color: var(--text-muted); text-align: center; }
+.seen-and-noted-poster img { width: 100%; height: 100%; object-fit: cover; }
+.seen-and-noted-poster > span { padding: var(--size-4-2); }
+
+.seen-and-noted-card-info { min-width: 0; padding: 0 2px 2px; }
+.seen-and-noted-card-title { color: var(--text-normal); font-weight: var(--font-semibold); }
+.seen-and-noted-card .seen-and-noted-card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seen-and-noted-card-line { display: flex; justify-content: space-between; gap: var(--size-4-1); }
+.seen-and-noted-card-line, .seen-and-noted-card-date, .seen-and-noted-facts { color: var(--text-muted); font-size: var(--font-ui-smaller); line-height: 1.5; }
+
+.seen-and-noted-stars { display: inline-flex; align-items: center; color: var(--color-yellow); --icon-size: 12px; }
+.seen-and-noted-stars span { display: inline-flex; }
+.seen-and-noted-stars svg { fill: currentColor; }
+
+.seen-and-noted-star-input { min-width: 0; display: flex; align-items: center; }
+.seen-and-noted-star-input .is-invisible { visibility: hidden; }
+/* A long text is cut: the stars keep their place */
+.setting-item-control:has(> .seen-and-noted-star-input) { min-width: 0; }
+.seen-and-noted-star-input > .clickable-icon { flex: none; }
+.seen-and-noted-star-meaning { min-width: 0; margin-inline-end: var(--size-4-2); overflow: hidden; color: var(--text-muted); font-size: var(--font-ui-small); text-overflow: ellipsis; white-space: nowrap; }
+.seen-and-noted-star { flex: none; position: relative; width: 26px; height: 26px; }
+.seen-and-noted-star button { position: absolute; top: 0; width: 13px; height: 26px; padding: 0; overflow: hidden; background: none; box-shadow: none; border-radius: 0; color: var(--text-faint); --icon-size: 24px; }
+.seen-and-noted-star button svg { position: absolute; top: 1px; flex: none; }
+.seen-and-noted-star .is-left { left: 0; }
+.seen-and-noted-star .is-left svg { left: 1px; }
+.seen-and-noted-star .is-right { right: 0; }
+.seen-and-noted-star .is-right svg { right: 1px; }
+.seen-and-noted-star button.is-on { color: var(--color-yellow); }
+.seen-and-noted-star button.is-on svg { fill: currentColor; }
+
+.modal.seen-and-noted-modal { width: min(760px, 94vw); }
+.seen-and-noted-add-search { width: 100%; margin-bottom: var(--size-4-3); }
+.seen-and-noted-results { display: flex; flex-direction: column; min-height: 200px; }
+button.seen-and-noted-result { align-items: flex-start; justify-content: flex-start; gap: var(--size-4-3); padding: var(--size-4-2); }
+button.seen-and-noted-result:hover, button.seen-and-noted-result:focus-visible { background: var(--background-modifier-hover); }
+.seen-and-noted-result .seen-and-noted-poster { flex: 0 0 54px; border-radius: var(--radius-s); }
+.seen-and-noted-result-text { min-width: 0; }
+.seen-and-noted-result-overview { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+
+.seen-and-noted-days { max-height: 45vh; overflow-y: auto; }
+.seen-and-noted-day { display: flex; gap: var(--size-4-3); padding: var(--size-4-2) 0; border-top: 1px solid var(--background-modifier-border); }
+
+.seen-and-noted-tabs { display: flex; flex-wrap: wrap; gap: 0 var(--size-4-1); margin-bottom: var(--size-4-4); border-bottom: 1px solid var(--background-modifier-border); }
+.seen-and-noted-tabs button { flex: none; background: none; box-shadow: none; border-radius: 0; color: var(--text-muted); border-bottom: 2px solid transparent; }
+.seen-and-noted-tabs button.is-active { color: var(--text-normal); border-bottom-color: var(--interactive-accent); }
+.seen-and-noted-muted { color: var(--text-muted); font-size: var(--font-ui-small); font-weight: var(--font-normal); }
+
+/* Sheets */
+.modal.seen-and-noted-sheet { width: min(960px, 94vw); max-height: 92vh; }
+.seen-and-noted-sheet .modal-header { display: none; }
+.seen-and-noted-header { position: relative; display: flex; align-items: flex-end; gap: var(--size-4-6); min-height: 240px; }
+.seen-and-noted-header.has-backdrop { padding: 130px var(--size-4-4) var(--size-4-4); }
+.seen-and-noted-backdrop { position: absolute; inset: 0; overflow: hidden; border-radius: var(--radius-m) var(--radius-m) 0 0; }
+.seen-and-noted-backdrop img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+.seen-and-noted-backdrop::after { content: ''; position: absolute; inset: 0; }
+/* The text sits on the background colour of the theme, not on the picture */
+.has-backdrop .seen-and-noted-backdrop::after { background: linear-gradient(to top, var(--modal-background) 45%, color-mix(in srgb, var(--modal-background) 88%, transparent) 62%, transparent); }
+.seen-and-noted-header-poster { position: relative; flex: 0 0 170px; }
+.seen-and-noted-header-text { position: relative; flex: 1; min-width: 0; }
+.seen-and-noted-header-text h2 { margin: 0 0 var(--size-4-1); }
+.seen-and-noted-tagline { color: var(--text-muted); font-style: italic; }
+button.seen-and-noted-back { position: absolute; z-index: 1; top: var(--size-4-2); left: var(--size-4-2); }
+.seen-and-noted-sheet > :is(.modal-close-button, .modal-header-button) { z-index: 2; }
+/* Over a picture that can be white or black: always a solid background */
+.seen-and-noted-sheet button.seen-and-noted-back, .seen-and-noted-sheet > :is(.modal-close-button, .modal-header-button) { background: var(--background-primary); color: var(--text-normal); opacity: 1; box-shadow: 0 0 0 1px var(--background-modifier-border), var(--shadow-s); }
+.seen-and-noted-sheet button.seen-and-noted-back:is(:hover, :focus-visible), .seen-and-noted-sheet > :is(.modal-close-button, .modal-header-button):is(:hover, :focus-visible) { background: var(--interactive-accent); color: var(--text-on-accent); }
+.seen-and-noted-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-2); margin-top: var(--size-4-3); }
+button.seen-and-noted-link { height: auto; padding: 0; background: none; box-shadow: none; color: var(--link-color); font-size: inherit; }
+button.seen-and-noted-link:hover { text-decoration: underline; }
+.seen-and-noted-overview { max-width: 75ch; line-height: var(--line-height-normal); }
+.seen-and-noted-overview.is-clamped { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
+
+.seen-and-noted-section { margin-top: var(--size-4-6); min-width: 0; }
+.seen-and-noted-section h3 { display: flex; align-items: baseline; gap: var(--size-4-2); margin: 0 0 var(--size-4-2); font-size: var(--font-ui-medium); }
+.seen-and-noted-opinion { padding: var(--size-4-3) var(--size-4-4); border-radius: var(--radius-m); background: var(--background-secondary); }
+.seen-and-noted-opinion { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); column-gap: var(--size-4-8); }
+.seen-and-noted-opinion > :not(.setting-item), .seen-and-noted-opinion > .setting-item:nth-of-type(3) { grid-column: 1 / -1; }
+.seen-and-noted-opinion .setting-item { padding: var(--size-4-2) 0; background: none; border: 0; align-items: center; }
+.seen-and-noted-viewing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-3); padding: var(--size-4-1) 0; }
+.seen-and-noted-viewing-date { flex: 0 0 110px; }
+.seen-and-noted-viewing textarea { flex: 1 1 160px; min-width: 0; min-height: var(--input-height); max-height: 40vh; padding-block: var(--size-4-1); resize: vertical; field-sizing: content; }
+.seen-and-noted-viewing input { flex: 1 1 160px; min-width: 0; }
+
+.seen-and-noted-strip { display: flex; gap: var(--size-4-3); padding: 3px 3px var(--size-4-2); overflow-x: auto; }
+.seen-and-noted-strip .seen-and-noted-tile { flex: 0 0 110px; }
+.seen-and-noted-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: var(--size-4-4) var(--size-4-3); padding: 3px; }
+button.seen-and-noted-tile { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px; height: auto; min-width: 0; padding: 0; background: none; box-shadow: none; text-align: start; white-space: normal; font-weight: inherit; }
+.seen-and-noted-tile .seen-and-noted-poster { position: relative; margin-bottom: var(--size-4-1); }
+.seen-and-noted-tile:hover .seen-and-noted-poster, .seen-and-noted-tile:focus-visible .seen-and-noted-poster, .seen-and-noted-tile.is-current .seen-and-noted-poster { box-shadow: 0 0 0 2px var(--interactive-accent); }
+.seen-and-noted-tile .seen-and-noted-card-title, .seen-and-noted-tile .seen-and-noted-card-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-ui-small); }
+.seen-and-noted-tile .seen-and-noted-card-line { font-size: var(--font-ui-smaller); }
+.seen-and-noted-badge { position: absolute; inset: auto 0 0 0; display: flex; justify-content: center; padding: 3px; background: var(--background-primary); color: var(--text-normal); font-size: var(--font-ui-smaller); opacity: 0.92; }
+
+/* Episodes */
+.seen-and-noted-next { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-3); margin-bottom: var(--size-4-2); }
+.seen-and-noted-season { border-top: 1px solid var(--background-modifier-border); }
+.seen-and-noted-season summary { display: flex; align-items: center; gap: var(--size-4-3); padding: var(--size-4-2) 0; cursor: pointer; }
+.seen-and-noted-season summary span:first-child { flex: 0 0 90px; }
+.seen-and-noted-season progress { flex: 1; min-width: 0; height: 6px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: var(--background-modifier-border); }
+.seen-and-noted-season progress::-webkit-progress-bar { background: var(--background-modifier-border); }
+.seen-and-noted-season progress::-webkit-progress-value { background: var(--seen-and-noted-charts, var(--interactive-accent)); }
+.seen-and-noted-episode { display: flex; align-items: center; gap: var(--size-4-3); min-height: 32px; }
+.seen-and-noted-episode label { display: flex; flex: 1; align-items: center; min-width: 0; }
+.seen-and-noted-episode.is-future label { color: var(--text-faint); }
+button.seen-and-noted-until { height: 24px; padding: 0 var(--size-4-2); }
+
+/* Statistics: one series each, so one colour */
+.seen-and-noted-figures { display: flex; flex-wrap: wrap; gap: var(--size-4-4) var(--size-4-12); margin: var(--size-4-4) 0; }
+.seen-and-noted-figure { font-size: 1.8em; font-weight: var(--font-semibold); line-height: 1.2; }
+.seen-and-noted-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 0 var(--size-4-12); }
+.seen-and-noted-columns { display: flex; align-items: flex-end; gap: 2px; }
+.seen-and-noted-column, button.seen-and-noted-column { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; height: 150px; min-width: 0; padding: 0; background: none; box-shadow: none; font-weight: inherit; }
+.seen-and-noted-column-bar { width: 100%; max-width: 24px; height: calc(108px * var(--size)); border-radius: 4px 4px 0 0; background: var(--seen-and-noted-charts, var(--interactive-accent)); }
+.seen-and-noted-column-value, .seen-and-noted-column-label { font-size: var(--font-ui-smaller); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.seen-and-noted-column-label { width: 100%; overflow: hidden; border-top: 1px solid var(--background-modifier-border); color: var(--text-muted); text-align: center; }
+.seen-and-noted-ranking button { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 2.5em 3em; align-items: center; gap: var(--size-4-2); width: 100%; height: 28px; padding: 0; background: none; box-shadow: none; text-align: start; font-weight: inherit; }
+.seen-and-noted-ranking-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seen-and-noted-ranking-value { font-variant-numeric: tabular-nums; }
+.seen-and-noted-bar { width: calc(100% * var(--size)); height: 10px; border-radius: 0 4px 4px 0; background: var(--seen-and-noted-charts, var(--interactive-accent)); }
+.seen-and-noted-ranking button:hover, button.seen-and-noted-column:hover { background: var(--background-modifier-hover); }
+
+/* What to watch */
+.seen-and-noted-pick { display: inline-flex; align-items: center; gap: var(--size-4-2); }
+.seen-and-noted-pick span { display: inline-flex; }
+.seen-and-noted-segments, .seen-and-noted-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-1); }
+.seen-and-noted-chips { margin: var(--size-4-3) 0; }
+.seen-and-noted-chips button { height: auto; padding: 2px var(--size-4-3); border-radius: 999px; font-size: var(--font-ui-smaller); }
+/* One or the other: they share a frame */
+.seen-and-noted-segments { gap: 2px; padding: 2px; border-radius: var(--button-radius); background: var(--background-modifier-border); }
+.seen-and-noted-segments button:not(.is-active) { background: transparent; box-shadow: none; color: var(--text-muted); }
+.seen-and-noted-segments button:not(.is-active):hover { color: var(--text-normal); }
+.seen-and-noted-segments button.is-active, .seen-and-noted-chips button.is-active { background: var(--interactive-accent); color: var(--text-on-accent); }
+/* Import */
+.seen-and-noted-drop { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--size-4-1); padding: var(--size-4-8) var(--size-4-4); border: 2px dashed var(--background-modifier-border-hover); border-radius: var(--radius-m); text-align: center; cursor: pointer; }
+.seen-and-noted-drop:hover, .seen-and-noted-drop.is-over, .seen-and-noted-drop:focus-within { border-color: var(--interactive-accent); background: var(--background-secondary); }
+/* Over the whole frame: it stays reachable with the keyboard */
+.seen-and-noted-drop input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.seen-and-noted-site-help:not(:empty) { padding: var(--size-4-3); border-radius: var(--radius-m); background: var(--background-secondary); }
+.seen-and-noted-site-help p { margin: 0 0 var(--size-4-2); }
+.seen-and-noted-account { display: flex; flex-wrap: wrap; gap: var(--size-4-2); margin-bottom: var(--size-4-2); }
+.seen-and-noted-account input { flex: 1 1 14em; }
+/* What an import will write */
+.seen-and-noted-review { margin-bottom: var(--size-4-4); }
+.seen-and-noted-review-head { display: flex; align-items: center; gap: var(--size-4-2); padding: var(--size-4-2); font-weight: var(--font-semibold); }
+.seen-and-noted-review-list { max-height: 34vh; overflow-y: auto; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); }
+.seen-and-noted-review-row { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 var(--size-4-2); padding: var(--size-4-1) var(--size-4-2); }
+.seen-and-noted-review-row:hover { background: var(--background-modifier-hover); }
+.seen-and-noted-review-row .seen-and-noted-muted { grid-column: 2; }
+.seen-and-noted-review-list > button { display: block; margin: var(--size-4-2) auto; }
+.seen-and-noted-review input[type="checkbox"] { flex: none; margin: 0; }
+.seen-and-noted-lost { margin-bottom: var(--size-4-2); }
+.seen-and-noted-lost summary { cursor: pointer; }
+.seen-and-noted-found { font-size: var(--font-ui-large); font-weight: var(--font-semibold); }
+.seen-and-noted-ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: var(--size-4-4); margin-top: var(--size-4-3); }
+button.seen-and-noted-idea { display: flex; align-items: flex-start; justify-content: flex-start; gap: var(--size-4-3); height: auto; padding: var(--size-4-2); background: var(--background-secondary); box-shadow: none; text-align: start; white-space: normal; font-weight: inherit; }
+button.seen-and-noted-idea:hover, button.seen-and-noted-idea.is-picked { box-shadow: 0 0 0 2px var(--interactive-accent); }
+.seen-and-noted-idea .seen-and-noted-poster { flex: 0 0 90px; }
+.seen-and-noted-score { font-weight: var(--font-semibold); }
+.seen-and-noted-reason { font-size: var(--font-ui-smaller); line-height: 1.4; }
+
+@media (max-width: 600px) {
+	/* The title beside the poster, then the details under it, on the whole width */
+	.seen-and-noted-header { display: flow-root; min-height: 0; }
+	.seen-and-noted-header.has-backdrop { padding: 110px var(--size-4-3) var(--size-4-3); }
+	.seen-and-noted-header-poster { z-index: 1; float: inline-start; width: 110px; margin-inline-end: var(--size-4-4); margin-bottom: var(--size-4-2); }
+	.seen-and-noted-header .seen-and-noted-actions { gap: var(--size-4-1); }
+	.seen-and-noted-header .seen-and-noted-actions > button:not(.clickable-icon) { padding-inline: var(--size-4-3); }
+}
+
+/* Calendar, goal and widgets */
+.seen-and-noted-release { display: flex; align-items: center; gap: var(--size-4-3); }
+.seen-and-noted-release .seen-and-noted-result { flex: 1; align-items: center; min-width: 0; }
+.seen-and-noted-release .seen-and-noted-poster { flex-basis: 40px; }
+.seen-and-noted-waiting { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: var(--size-4-1) var(--size-4-6); }
+.seen-and-noted-date { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: var(--size-4-3); padding: var(--size-4-2) 0; border-top: 1px solid var(--background-modifier-border); }
+.seen-and-noted-date h4 { margin: var(--size-4-2) 0; font-size: var(--font-ui-small); }
+.seen-and-noted-date h4::first-letter { text-transform: uppercase; }
+@container (max-width: 480px) { .seen-and-noted-date { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+progress.seen-and-noted-progress { display: block; width: 100%; height: 10px; appearance: none; border: 0; border-radius: 5px; overflow: hidden; background: var(--background-modifier-border); }
+.seen-and-noted-progress::-webkit-progress-bar { background: var(--background-modifier-border); }
+.seen-and-noted-progress::-webkit-progress-value { background: var(--seen-and-noted-charts, var(--interactive-accent)); }
+.seen-and-noted-goal-line { display: flex; justify-content: space-between; margin-top: var(--size-4-1); }
+.seen-and-noted-widget .seen-and-noted-section:first-child { margin-top: 0; }
+.seen-and-noted-widget .seen-and-noted-grid { gap: var(--size-4-3); }
+.seen-and-noted-widget .seen-and-noted-idea { width: 100%; }
+.seen-and-noted-widget h3 .seen-and-noted-link { font-weight: inherit; white-space: normal; text-align: start; }
+.seen-and-noted-season.is-light .seen-and-noted-season-rating { display: none; }
+.seen-and-noted-season.is-light .seen-and-noted-episode label { min-height: 32px; cursor: pointer; }
+.seen-and-noted-season.is-light .seen-and-noted-episode:hover { background: var(--background-modifier-hover); }
+.seen-and-noted-list button { display: grid; grid-template-columns: minmax(0, 1fr) 3em 70px minmax(0, 130px); align-items: center; gap: var(--size-4-2); width: 100%; height: 30px; padding: 0 var(--size-4-1); background: none; box-shadow: none; text-align: start; font-weight: inherit; }
+.seen-and-noted-list button:hover { background: var(--background-modifier-hover); }
+.seen-and-noted-base { padding: var(--size-4-3); overflow-y: auto; height: 100%; }
+.seen-and-noted-not-found { max-height: 40vh; overflow-y: auto; }
+.seen-and-noted-stop { margin-inline-start: var(--size-4-3); }
+@container (max-width: 480px) { .seen-and-noted-tabs button { padding: 0 var(--size-4-2); } }
+
+.seen-and-noted-meanings-row { flex-wrap: wrap; }
+.seen-and-noted-meanings-row > .setting-item-control { display: none; }
+.seen-and-noted-meanings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--size-4-2) var(--size-4-6); width: 100%; padding-top: var(--size-4-3); }
+.seen-and-noted-meanings label { display: flex; align-items: center; gap: var(--size-4-2); }
+.seen-and-noted-meanings span { flex: 0 0 4em; color: var(--text-muted); }
+.seen-and-noted-meanings input { flex: 1; min-width: 0; }
+
+/* Narrow screens: the meaning goes under the stars */
+@media (max-width: 600px) {
+	.setting-item-control > .seen-and-noted-star-input { flex: none; flex-wrap: wrap; width: 160px; }
+	.setting-item-control:has(> .seen-and-noted-star-input) { flex: none; width: auto; }
+	.seen-and-noted-star-meaning { order: 1; flex: 0 0 100%; min-height: 1.4em; margin: 0; white-space: normal; }
+}
+
+/* Check of the library */
+.seen-and-noted-health-progress { min-height: 10px; margin-bottom: var(--size-4-3); color: var(--text-muted); }
+.seen-and-noted-health-row { display: flex; align-items: flex-start; gap: var(--size-4-3); padding: var(--size-4-3) 0; border-top: 1px solid var(--background-modifier-border); }
+.seen-and-noted-health-row .seen-and-noted-poster { flex: 0 0 54px; border-radius: var(--radius-s); }
+.seen-and-noted-health-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.seen-and-noted-health-text .seen-and-noted-link { white-space: normal; text-align: start; font-weight: var(--font-semibold); }
+.seen-and-noted-health-better { display: flex; align-items: center; gap: var(--size-4-3); margin-top: var(--size-4-2); }
+.seen-and-noted-health-better > span { display: flex; color: var(--text-muted); }
+
+/* Note template */
+.seen-and-noted-variables { margin-bottom: var(--size-4-4); }
+.seen-and-noted-variables p { user-select: text; }
+.seen-and-noted-properties { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--size-4-2) var(--size-4-6); }
+.seen-and-noted-property { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; column-gap: var(--size-4-2); }
+.seen-and-noted-property input[type='text'] { width: 100%; min-width: 0; }
+.seen-and-noted-problem { grid-column: 2 / -1; color: var(--text-error); font-size: var(--font-ui-smaller); }
+.seen-and-noted-preview { max-height: 420px; overflow: auto; padding: var(--size-4-3); border-radius: var(--radius-m); background: var(--background-secondary); font-size: var(--font-ui-smaller); white-space: pre-wrap; user-select: text; }
+.seen-and-noted-property input[type='checkbox']:disabled { opacity: 0.4; filter: grayscale(1); cursor: not-allowed; }
+
+/* Year in review */
+.seen-and-noted-recap { display: block; width: 100%; max-width: 540px; height: auto; margin: var(--size-4-4) auto 0; border-radius: var(--radius-m); }
+.seen-and-noted-recap-blocks .seen-and-noted-chips { justify-content: center; }
+.seen-and-noted-recap-title { justify-content: center; margin: var(--size-4-3) 0; }
+.seen-and-noted-recap-title .dropdown { max-width: 100%; }
+.seen-and-noted-recap-title input { flex: 0 1 320px; min-width: 0; }
+.seen-and-noted-recap-undated { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--size-4-2) var(--size-4-4); margin-bottom: var(--size-4-4); padding: var(--size-4-3); border-radius: var(--radius-m); background: var(--background-secondary); }
+
+/* Lists */
+.seen-and-noted-lists { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: var(--size-4-6) var(--size-4-4); margin-top: var(--size-4-4); }
+button.seen-and-noted-list-card { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px; height: auto; padding: 0; background: none; box-shadow: none; text-align: start; white-space: normal; font-weight: inherit; }
+.seen-and-noted-list-posters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; margin-bottom: var(--size-4-1); border-radius: var(--radius-m); }
+.seen-and-noted-list-posters .seen-and-noted-poster { border-radius: 0; font-size: var(--font-ui-smaller); }
+.seen-and-noted-list-card:is(:hover, :focus-visible) .seen-and-noted-list-posters { box-shadow: 0 0 0 2px var(--interactive-accent); }
+.seen-and-noted-list-title { flex: 1 1 160px; min-width: 0; }
+.seen-and-noted-list-title h3 { margin: 0; overflow-wrap: anywhere; }
+.seen-and-noted-list-rows { margin-top: var(--size-4-3); }
+.seen-and-noted-list-row { display: flex; align-items: center; gap: var(--size-4-2); border-top: 1px solid var(--background-modifier-border); }
+.seen-and-noted-list-row .seen-and-noted-result { flex: 1; align-items: center; min-width: 0; }
+.seen-and-noted-list-row .seen-and-noted-result:disabled { cursor: default; opacity: 0.6; }
+.seen-and-noted-list-row .seen-and-noted-poster { flex-basis: 44px; }
+.seen-and-noted-list-row.is-dragged { opacity: 0.4; }
+.seen-and-noted-list-row.is-above { box-shadow: 0 -2px 0 var(--interactive-accent); }
+.seen-and-noted-list-row.is-below { box-shadow: 0 2px 0 var(--interactive-accent); }
+.seen-and-noted-list-arrows { display: flex; }
+.seen-and-noted-list-arrows button:disabled { opacity: 0.25; }
+.seen-and-noted-rank { flex: 0 0 1.6em; color: var(--text-muted); font-size: 1.4em; font-weight: var(--font-semibold); font-variant-numeric: tabular-nums; text-align: end; }
+.seen-and-noted-list-state { flex: none; align-self: center; margin-inline-start: auto; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.seen-and-noted-list-state.is-on { color: var(--text-accent); font-weight: var(--font-semibold); }
+.seen-and-noted-card .seen-and-noted-poster { position: relative; }
+.seen-and-noted-poster-rank { position: absolute; top: var(--size-4-1); left: var(--size-4-1); min-width: 1.8em; padding: 1px 6px; border-radius: var(--radius-s); background: var(--background-primary); color: var(--text-normal); font-weight: var(--font-semibold); text-align: center; box-shadow: 0 0 0 1px var(--background-modifier-border), var(--shadow-s); }
+
+/* Ratings of seasons and episodes */
+.seen-and-noted-season-rating { flex: 0 0 4em; font-size: var(--font-ui-small); font-variant-numeric: tabular-nums; text-align: end; }
+.seen-and-noted-season-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-2); margin-bottom: var(--size-4-1); }
+button.seen-and-noted-rate { flex: none; height: 24px; padding: 0 var(--size-4-2); background: none; box-shadow: none; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+button.seen-and-noted-rate:is(:hover, [aria-expanded='true']) { background: var(--background-modifier-hover); }
+.seen-and-noted-episode-comment { padding: 0 0 var(--size-4-2) var(--size-4-6); color: var(--text-muted); font-size: var(--font-ui-small); overflow-wrap: anywhere; }
+.seen-and-noted-episode-editor { padding: 0 0 var(--size-4-2) var(--size-4-6); }
+/* The word has its own place after the stars: they must not move under the pointer */
+button.seen-and-noted-episode-date { color: var(--text-muted); font-size: var(--font-ui-small); }
+.seen-and-noted-episode-editor input[type='date'] { flex: none; width: auto; }
+.seen-and-noted-episode-editor .seen-and-noted-star-input { flex: 0 1 26em; }
+.seen-and-noted-episode-editor .seen-and-noted-star-meaning { order: 1; flex: 1 1 0; margin: 0 0 0 var(--size-4-1); }
+@media (max-width: 600px) { .seen-and-noted-episode-editor .seen-and-noted-star-meaning { flex: 1 1 0; } }
+
+.seen-and-noted-duel { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); justify-content: center; gap: var(--size-4-6); }
+button.seen-and-noted-duel-side { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px; height: auto; padding: var(--size-4-2); background: none; box-shadow: none; white-space: normal; text-align: center; font-weight: inherit; }
+button.seen-and-noted-duel-side:is(:hover, :focus-visible) { box-shadow: 0 0 0 2px var(--interactive-accent); }
+.seen-and-noted-duel-left { text-align: center; }
+
+.seen-and-noted-company .setting-item-control, .seen-and-noted-add-quote .setting-item-control { flex-wrap: wrap; }
+.seen-and-noted-company input, .seen-and-noted-add-quote input { flex: 1 1 140px; min-width: 0; }
+.seen-and-noted-company-row { padding-inline-start: calc(110px + var(--size-4-3)); }
+.seen-and-noted-quote-text { flex: 1; min-width: 0; margin: 0; padding-inline-start: var(--size-4-3); border-inline-start: 2px solid var(--interactive-accent); font-style: italic; overflow-wrap: anywhere; }
+.seen-and-noted-found-quote { align-items: flex-start; }
+.seen-and-noted-found-quote .seen-and-noted-quote-text > div + div { margin-top: var(--size-4-1); }
+.seen-and-noted-found-quote button.is-active { color: var(--interactive-accent); }
+.seen-and-noted-quote-speaker { display: block; color: var(--text-muted); font-size: var(--font-ui-smaller); font-style: normal; }
+.seen-and-noted-quote-season { margin-bottom: var(--size-4-2); }
+.seen-and-noted-quote-source { margin-top: var(--size-4-2); }
+.seen-and-noted-awards { display: flex; gap: var(--size-4-1); }
+.seen-and-noted-awards > span { display: flex; align-items: center; flex: none; height: 1.5em; --icon-size: 1.1em; }
+.seen-and-noted-awards button.seen-and-noted-link { display: inline; }
+.seen-and-noted-awards-list { margin: 0; padding-inline-start: var(--size-4-5); }
+.seen-and-noted-quote { margin: 0; }
+.seen-and-noted-quote blockquote { margin: 0; padding: 0; border: 0; font-size: 1.2em; font-style: italic; overflow-wrap: anywhere; }
+.seen-and-noted-quote figcaption { display: flex; align-items: center; gap: var(--size-4-2); margin-top: var(--size-4-2); color: var(--text-muted); }
+@media (max-width: 600px) { .seen-and-noted-company-row { padding-inline-start: 0; } }
+.seen-and-noted-opinion :is(.seen-and-noted-add-quote, .seen-and-noted-plan) { grid-column: 1 / -1; }
+.seen-and-noted-opinion .setting-item:is(:has(.seen-and-noted-star-input), .seen-and-noted-add-quote) .setting-item-info { flex: none; }
+
+/* The buttons of the phone app are pills: their corners would cut posters and texts */
+.is-mobile :is(.seen-and-noted, .seen-and-noted-modal) button:is(.seen-and-noted-card, .seen-and-noted-tile, .seen-and-noted-idea, .seen-and-noted-result, .seen-and-noted-list-card, .seen-and-noted-duel-side, .seen-and-noted-column, .seen-and-noted-link, .seen-and-noted-theme-card),
+.is-mobile :is(.seen-and-noted-list, .seen-and-noted-ranking) button { border-radius: var(--radius-s); }
+.seen-and-noted-sheet .modal-content > * { flex-shrink: 0; }
+@media (max-width: 600px) { .is-mobile .setting-item-control > .seen-and-noted-star-input { width: 240px; } }
+.is-phone .seen-and-noted-toolbar .dropdown { max-width: 100%; }
+.seen-and-noted-viewing.is-plain .seen-and-noted-viewing-date { flex: 1; }
+
+.seen-and-noted-episode .clickable-icon { flex: none; }
+.seen-and-noted-episode .has-page { color: var(--text-accent); }
+
+/* Themes: the variables are on the body, for light and dark. Obsidian's own are only changed inside Seen & Noted. */
+.seen-and-noted-theme.theme-light { --seen-and-noted-background: var(--seen-and-noted-light-background); --seen-and-noted-cards: var(--seen-and-noted-light-cards); --seen-and-noted-text: var(--seen-and-noted-light-text); --seen-and-noted-muted: var(--seen-and-noted-light-muted); --seen-and-noted-accent: var(--seen-and-noted-light-accent); --seen-and-noted-stars: var(--seen-and-noted-light-stars); --seen-and-noted-charts: var(--seen-and-noted-light-charts); --seen-and-noted-on-accent: var(--seen-and-noted-light-on-accent); }
+.seen-and-noted-theme.theme-dark { --seen-and-noted-background: var(--seen-and-noted-dark-background); --seen-and-noted-cards: var(--seen-and-noted-dark-cards); --seen-and-noted-text: var(--seen-and-noted-dark-text); --seen-and-noted-muted: var(--seen-and-noted-dark-muted); --seen-and-noted-accent: var(--seen-and-noted-dark-accent); --seen-and-noted-stars: var(--seen-and-noted-dark-stars); --seen-and-noted-charts: var(--seen-and-noted-dark-charts); --seen-and-noted-on-accent: var(--seen-and-noted-dark-on-accent); }
+.seen-and-noted-theme :is(.seen-and-noted, .seen-and-noted-modal, .seen-and-noted-window) {
+	--background-primary: var(--seen-and-noted-background);
+	--background-primary-alt: var(--seen-and-noted-cards);
+	--background-secondary: var(--seen-and-noted-cards);
+	--background-modifier-border: color-mix(in srgb, var(--seen-and-noted-text) 16%, var(--seen-and-noted-background));
+	--background-modifier-border-hover: color-mix(in srgb, var(--seen-and-noted-text) 26%, var(--seen-and-noted-background));
+	--background-modifier-border-focus: var(--seen-and-noted-accent);
+	--background-modifier-hover: color-mix(in srgb, var(--seen-and-noted-text) 9%, transparent);
+	--background-modifier-form-field: var(--seen-and-noted-background);
+	--modal-background: var(--seen-and-noted-background);
+	--setting-items-background: var(--seen-and-noted-cards);
+	--interactive-normal: var(--seen-and-noted-cards);
+	--interactive-hover: color-mix(in srgb, var(--seen-and-noted-text) 9%, var(--seen-and-noted-cards));
+	--dropdown-background: var(--seen-and-noted-cards);
+	--dropdown-background-hover: var(--interactive-hover);
+	--interactive-accent: var(--seen-and-noted-accent);
+	--interactive-accent-hover: color-mix(in srgb, var(--seen-and-noted-accent) 88%, var(--seen-and-noted-text));
+	--text-on-accent: var(--seen-and-noted-on-accent);
+	--text-normal: var(--seen-and-noted-text);
+	--text-muted: var(--seen-and-noted-muted);
+	--text-faint: var(--seen-and-noted-muted);
+	--text-accent: var(--seen-and-noted-accent);
+	--text-accent-hover: var(--interactive-accent-hover);
+	--link-color: var(--seen-and-noted-accent);
+	--icon-color: var(--seen-and-noted-muted);
+	--icon-color-hover: var(--seen-and-noted-text);
+	--input-placeholder-color: var(--seen-and-noted-muted);
+	--checkbox-color: var(--seen-and-noted-accent);
+	--checkbox-color-hover: var(--interactive-accent-hover);
+	--checkbox-marker-color: var(--seen-and-noted-on-accent);
+	--color-yellow: var(--seen-and-noted-stars);
+	background-color: var(--seen-and-noted-background);
+	color: var(--seen-and-noted-text);
+}
+.seen-and-noted-theme .seen-and-noted-widget { padding: var(--size-4-3); border-radius: var(--radius-m); }
+.seen-and-noted-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: var(--size-4-4); margin-bottom: var(--size-4-6); }
+button.seen-and-noted-theme-card { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px; height: auto; padding: 0; background: none; box-shadow: none; text-align: start; white-space: normal; font-weight: inherit; }
+.seen-and-noted-theme-sample { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--size-4-2); margin-bottom: var(--size-4-1); padding: var(--size-4-3); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); background: var(--sample-background, var(--background-primary)); color: var(--sample-text, var(--text-normal)); font-size: var(--font-ui-smaller); line-height: 1.4; }
+.seen-and-noted-theme-card:is(:hover, :focus-visible) .seen-and-noted-theme-sample { box-shadow: 0 0 0 2px var(--background-modifier-border-hover); }
+.seen-and-noted-theme-card[aria-pressed='true'] .seen-and-noted-theme-sample { box-shadow: 0 0 0 3px var(--interactive-accent); }
+.seen-and-noted-theme-poster { border-radius: var(--radius-s); background: linear-gradient(var(--sample-accent, var(--interactive-accent)) 0 30%, var(--sample-cards, var(--background-secondary)) 30%); }
+.seen-and-noted-theme-title { font-weight: var(--font-semibold); }
+.seen-and-noted-theme-muted { color: var(--sample-muted, var(--text-muted)); }
+.seen-and-noted-theme-stars { color: var(--sample-stars, var(--color-yellow)); }
+.seen-and-noted-theme-bar { width: 80%; height: 6px; margin-top: 2px; border-radius: 3px; background: var(--sample-charts, var(--interactive-accent)); }
+.seen-and-noted-theme-warnings { margin: var(--size-4-3) 0; font-size: var(--font-ui-small); }
+.seen-and-noted-theme-warnings > div::before { content: '⚠ '; }
+.seen-and-noted-theme-colors { margin-top: var(--size-4-2); }
+/* As specific as Obsidian's own rules for settings in a window */
+.seen-and-noted-modal .modal-content .seen-and-noted-properties .setting-item:not(.setting-item-heading):nth-child(n) { align-items: center; padding: var(--size-4-2) 0; border: none; }
+.seen-and-noted-modal .modal-content .seen-and-noted-theme-colors .setting-item:not(.setting-item-heading):nth-child(n) { flex-direction: row; }
+.seen-and-noted-modal .modal-content .seen-and-noted-theme-colors .setting-item:not(.setting-item-heading):nth-child(n) .setting-item-control { flex: none; width: auto; margin: 0; }
+.seen-and-noted-modal .modal-content .seen-and-noted-theme-colors .setting-item:not(.setting-item-heading):nth-child(n) .setting-item-info { flex: 1; width: auto; min-width: 0; }
+.is-mobile .seen-and-noted-theme-colors input[type='color'] { width: 44px; }
+.is-mobile .seen-and-noted-theme-colors input[type='color']::-webkit-color-swatch { border: 1px solid var(--background-modifier-border-hover); }
+@media (max-width: 600px) {
+	.seen-and-noted-episode { flex-wrap: wrap; gap: 0 var(--size-4-2); padding: var(--size-4-1) 0; }
+	.seen-and-noted-episode label { flex: 1 0 100%; }
+	.seen-and-noted-episode label + .seen-and-noted-muted { padding-inline-start: var(--size-4-6); }
+	.seen-and-noted-episode label + * { margin-inline-end: auto; }
+}
+.seen-and-noted-other-ratings { display: flex; flex-wrap: wrap; gap: 0 var(--size-4-3); }
+.seen-and-noted-order { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-2); min-width: 0; max-width: 100%; }
+.seen-and-noted-order .dropdown { max-width: 100%; }
+.seen-and-noted-season summary .seen-and-noted-muted { white-space: nowrap; }
+.seen-and-noted-season.is-part summary span:first-child { flex: 0 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.seen-and-noted-season.is-part progress { min-width: 48px; }
+.seen-and-noted-season.is-part .seen-and-noted-season-rating { display: none; }
+.seen-and-noted-code { margin-inline-start: var(--size-4-2); font-size: var(--font-ui-smaller); }
+
+/* Options and places, under the switches of the features */
+.seen-and-noted-modal .modal-content .setting-item.seen-and-noted-option:nth-child(n) { flex-direction: row; align-items: center; padding: var(--size-4-1) 0 var(--size-4-1) var(--size-4-6); border: none; }
+.seen-and-noted-modal .seen-and-noted-option .setting-item-info { flex: 1; width: auto; min-width: 0; }
+.seen-and-noted-modal .seen-and-noted-option .setting-item-control { flex: none; width: auto; margin: 0; }
+.seen-and-noted-modal .seen-and-noted-option .extra-setting-button.is-disabled { opacity: 0.3; pointer-events: none; }
+
+/* Lists sent and received as text */
+.seen-and-noted-share-text { width: 100%; margin: var(--size-4-2) 0; resize: vertical; font-size: var(--font-ui-small); }
+.seen-and-noted-paste-row { min-height: 44px; padding: var(--size-4-1) 0; }
+.seen-and-noted-paste-row .seen-and-noted-result-text { flex: 1; overflow-wrap: anywhere; }
+
+/* The last one standing */
+.seen-and-noted-duel.is-alone { grid-template-columns: minmax(0, 260px); }
+.seen-and-noted-game-title { margin: 0 0 var(--size-4-2); font-size: var(--font-ui-larger); font-weight: var(--font-semibold); text-align: center; }
+
+/* Games */
+.seen-and-noted-game-line, .seen-and-noted-rerate { text-align: center; }
+.seen-and-noted-rerate { display: flex; justify-content: center; margin: var(--size-4-3) 0; font-weight: var(--font-semibold); }
+.seen-and-noted-rerate .seen-and-noted-star-input { flex-wrap: wrap; justify-content: center; width: 100%; }
+.seen-and-noted-rerate .seen-and-noted-star-input > .clickable-icon { display: none; }
+.seen-and-noted-rerate .seen-and-noted-star-meaning { order: 1; flex: 0 0 100%; min-height: 1.5em; margin: var(--size-4-1) 0 0; font-weight: var(--font-normal); white-space: normal; }
+.seen-and-noted-duel.is-alone { grid-template-columns: minmax(0, 220px); }
+.seen-and-noted-higher-answer { margin-top: var(--size-4-1); font-weight: var(--font-semibold); }
+.seen-and-noted-duel.is-answered button.seen-and-noted-duel-side { box-shadow: none; opacity: 1; cursor: default; }
+/* Only the poster fades: the answer of the other one is worth reading */
+.seen-and-noted-duel.is-answered button.seen-and-noted-duel-side:not(.is-best) .seen-and-noted-poster { opacity: 0.45; }
+.seen-and-noted-duel.is-answered button.seen-and-noted-duel-side.is-best { box-shadow: 0 0 0 2px var(--interactive-accent); }
+.seen-and-noted-tiers { display: flex; flex-direction: column; gap: var(--size-2-2); }
+.seen-and-noted-tier { display: flex; min-height: 78px; border-radius: var(--radius-s); overflow: hidden; background: var(--background-secondary); }
+button.seen-and-noted-tier-name { flex: 0 0 52px; height: auto; border-radius: 0; box-shadow: none; color: #1b1b1b; font-size: var(--font-ui-larger); font-weight: var(--font-bold); }
+button.seen-and-noted-tier-name.is-s { background: #ff7f7f; }
+button.seen-and-noted-tier-name.is-a { background: #ffbf7f; }
+button.seen-and-noted-tier-name.is-b { background: #ffe07f; }
+button.seen-and-noted-tier-name.is-c { background: #b9e08a; }
+button.seen-and-noted-tier-name.is-d { background: #8fc3f0; }
+button.seen-and-noted-tier-name:is(:hover, :focus-visible) { filter: brightness(0.92); }
+.seen-and-noted-tier-titles { display: flex; flex: 1; flex-wrap: wrap; align-content: flex-start; gap: var(--size-2-2); min-width: 0; padding: var(--size-2-2); }
+.seen-and-noted-tier-titles.is-waiting { min-height: 78px; }
+button.seen-and-noted-tier-title { flex: none; width: 48px; height: 72px; padding: 0; background: none; box-shadow: none; cursor: grab; white-space: normal; }
+.seen-and-noted-tier-title .seen-and-noted-poster { width: 100%; height: 100%; border-radius: var(--radius-s); font-size: 9px; line-height: 1.1; pointer-events: none; }
+button.seen-and-noted-tier-title:is([aria-pressed='true'], :focus-visible) { box-shadow: 0 0 0 3px var(--interactive-accent); }
+.seen-and-noted-tier-hint { margin: var(--size-4-3) 0 var(--size-4-1); }
+.seen-and-noted-blind { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr); gap: var(--size-4-6); }
+.seen-and-noted-blind-title { text-align: center; }
+.seen-and-noted-blind-places { display: flex; flex-direction: column; gap: var(--size-2-2); }
+.seen-and-noted-blind-places button { justify-content: flex-start; gap: var(--size-4-3); overflow: hidden; }
+.seen-and-noted-blind-places button:disabled { opacity: 1; background: none; box-shadow: none; }
+.seen-and-noted-blind-places button > :last-child { overflow: hidden; text-overflow: ellipsis; }
+.seen-and-noted-guess { display: flex; justify-content: center; margin-bottom: var(--size-4-4); }
+.seen-and-noted-guess .seen-and-noted-poster { width: 200px; }
+.seen-and-noted-guess .is-hidden-title img { filter: blur(var(--seen-and-noted-blur)); transition: filter 600ms; }
+.seen-and-noted-guess-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--size-4-2); }
+.seen-and-noted-guess-choices button { height: auto; min-height: var(--input-height); padding: var(--size-4-2); white-space: normal; }
+.seen-and-noted-tile:disabled { opacity: 0.25; }
+.seen-and-noted-tiles.is-small { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: var(--size-4-3) var(--size-4-2); }
+.seen-and-noted-duel.is-many { grid-template-columns: repeat(auto-fit, minmax(130px, 170px)); gap: var(--size-4-3); }
+.seen-and-noted-duel.is-shown { grid-template-columns: repeat(2, minmax(0, 170px)); margin-bottom: var(--size-4-4); }
+.seen-and-noted-duel.is-shown button.seen-and-noted-duel-side { opacity: 1; box-shadow: none; cursor: default; }
+.seen-and-noted-guess-choices button:disabled { opacity: 0.5; }
+.seen-and-noted-guess-choices button.is-best { opacity: 1; box-shadow: 0 0 0 2px var(--interactive-accent); }
+.seen-and-noted-modal .modal-content .setting-item-heading:nth-child(n) { margin: 0; padding: var(--size-4-3) 0 0; border: none; }
+:is(.seen-and-noted-modal, .seen-and-noted-games-tab) .seen-and-noted-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 0 var(--size-4-8); }
+:is(.seen-and-noted-modal .modal-content, .seen-and-noted-games-tab) .seen-and-noted-games .setting-item:nth-child(n) { flex-direction: row; align-items: center; padding: var(--size-4-1) 0; border: none; }
+:is(.seen-and-noted-modal, .seen-and-noted-games-tab) .seen-and-noted-games .setting-item-info { flex: 1; width: auto; min-width: 0; }
+:is(.seen-and-noted-modal, .seen-and-noted-games-tab) .seen-and-noted-games .setting-item-control { flex: none; flex-direction: column; align-items: stretch; width: auto; margin: 0; gap: var(--size-4-1); }
+.seen-and-noted-conditions-count { display: flex; flex-wrap: wrap; gap: var(--size-4-2); margin: var(--size-4-3) 0; }
+.seen-and-noted-conditions { margin: var(--size-4-2) 0; }
+.seen-and-noted-wheel { position: relative; width: min(440px, calc(100% - 24px), calc(85vh - 260px)); min-width: 220px; margin: var(--size-4-2) auto; padding-top: 10px; overflow: clip; overflow-clip-margin: 12px; }
+.seen-and-noted-wheel svg { display: block; width: 100%; height: auto; will-change: transform; clip-path: circle(49%); }
+/* Does not turn with the wheel */
+.seen-and-noted-wheel::before { content: ''; position: absolute; inset: calc(10px + 2%) 2% 2%; border-radius: 50%; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); }
+.seen-and-noted-wheel text { fill: #1b1b1b; font-size: 7px; font-weight: 600; }
+.seen-and-noted-wheel g { transition: opacity 250ms; }
+.seen-and-noted-wheel svg.is-stopped g:not(.is-winner) { opacity: 0.25; }
+.seen-and-noted-wheel-edge { fill: none; stroke: var(--background-primary); stroke-width: 1.2; }
+.seen-and-noted-wheel-rim { fill: none; stroke: var(--interactive-accent); stroke-width: 3.5; }
+.seen-and-noted-wheel-hub { fill: var(--background-primary); stroke: var(--interactive-accent); stroke-width: 2.5; }
+.seen-and-noted-wheel-arrow { position: absolute; z-index: 1; top: 0; left: calc(50% - 14px); width: 28px; height: 34px; background: var(--text-normal); clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: 50% 0; }
+.seen-and-noted-wheel-title { min-height: 1.5em; margin-top: var(--size-4-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seen-and-noted-tiles.is-order { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.is-order .seen-and-noted-tile { position: relative; }
+.is-order .seen-and-noted-tile[aria-pressed='true'] .seen-and-noted-poster { box-shadow: 0 0 0 3px var(--interactive-accent); }
+.seen-and-noted-order-place { position: absolute; box-shadow: 0 0 0 1px var(--background-modifier-border-hover); top: var(--size-4-1); left: var(--size-4-1); display: grid; place-items: center; min-width: 28px; height: 28px; border-radius: 14px; background: var(--interactive-accent); color: var(--text-on-accent); font-weight: var(--font-bold); }
+.seen-and-noted-order-place:empty { display: none; }
+.seen-and-noted-order-place.is-bad { background: var(--background-primary); color: var(--text-normal); }
+.seen-and-noted-who-status { margin-bottom: var(--size-4-4); padding: var(--size-4-4); border-radius: var(--radius-m); background: var(--background-secondary); text-align: center; }
+.seen-and-noted-who-status p:last-child { margin: 0; color: var(--text-muted); }
+.seen-and-noted-who-questions { display: flex; flex-wrap: wrap; gap: var(--size-4-2); margin-bottom: var(--size-4-4); }
+.seen-and-noted-who-questions button { max-width: 100%; height: auto; min-height: var(--input-height); white-space: normal; text-align: start; }
+button.seen-and-noted-who-more { background: none; box-shadow: none; color: var(--text-muted); }
+.seen-and-noted-who-tiles .seen-and-noted-tile:disabled { filter: grayscale(1); }
+.seen-and-noted-who-tiles .is-last .seen-and-noted-poster { box-shadow: 0 0 0 3px var(--interactive-accent); }
+.seen-and-noted-who-log { margin-top: var(--size-4-3); color: var(--text-muted); }
+.seen-and-noted-favorites, .seen-and-noted-bingo { display: grid; grid-template-columns: repeat(var(--seen-and-noted-grid-size), minmax(0, 1fr)); gap: var(--size-4-2); max-width: 420px; margin: var(--size-4-3) auto; }
+.seen-and-noted-grid-holder { position: relative; }
+button.seen-and-noted-grid-place { display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; padding: 0; overflow: hidden; border-radius: var(--radius-m); box-shadow: none; background: var(--background-secondary); color: var(--text-muted); white-space: normal; }
+.seen-and-noted-grid-place > svg { margin: auto; }
+.seen-and-noted-grid-place .seen-and-noted-poster { width: 100%; height: 100%; pointer-events: none; }
+button.seen-and-noted-grid-place:is(:hover, :focus-visible) { box-shadow: 0 0 0 2px var(--interactive-accent); }
+button.seen-and-noted-grid-remove { position: absolute; top: var(--size-2-2); right: var(--size-2-2); padding: var(--size-2-1); background: var(--background-primary); color: var(--text-normal); opacity: 0; }
+.seen-and-noted-grid-holder:is(:hover, :focus-within) .seen-and-noted-grid-remove, .is-mobile .seen-and-noted-grid-remove { opacity: 1; }
+/* The buttons below stay in sight on a screen of medium height */
+.seen-and-noted-favorites { max-width: clamp(240px, calc((85vh - 310px) / 1.5), 420px); }
+.seen-and-noted-bingo { max-width: clamp(260px, calc(85vh - 290px), 600px); }
+:is(.seen-and-noted-modal, .seen-and-noted-games-tab) .seen-and-noted-games.is-bingo { grid-template-columns: 1fr; }
+.seen-and-noted-games-group { margin-bottom: var(--size-4-2); padding: var(--size-4-2) var(--size-4-3); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-l); background: var(--background-secondary); }
+.seen-and-noted-games-group:last-child { margin-bottom: 0; }
+.seen-and-noted-games-group h3 { display: flex; align-items: center; gap: var(--size-4-2); margin: 0 0 var(--size-4-1); padding-bottom: var(--size-4-1); border-bottom: 1px solid var(--background-modifier-border); color: var(--text-accent); font-size: var(--font-ui-medium); font-weight: var(--font-bold); --icon-size: 18px; }
+.seen-and-noted-games-group h3 span { display: flex; }
+button.seen-and-noted-other-games { display: flex; align-items: center; min-height: 28px; align-self: flex-start; width: fit-content; margin-bottom: var(--size-4-1); font-size: var(--font-ui-small); }
+.seen-and-noted-other-games span { display: flex; }
+button.seen-and-noted-bingo-cell { position: relative; display: grid; place-items: center; width: 100%; height: auto; aspect-ratio: 1; padding: var(--size-4-1); overflow: hidden; border-radius: var(--radius-m); box-shadow: none; background: var(--background-secondary); white-space: normal; }
+button.seen-and-noted-bingo-cell:is(:hover, :focus-visible) { box-shadow: 0 0 0 2px var(--interactive-accent); }
+button.seen-and-noted-bingo-cell.is-line { box-shadow: 0 0 0 3px var(--interactive-accent); }
+.seen-and-noted-bingo-cell .seen-and-noted-poster { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+.seen-and-noted-bingo-cell .seen-and-noted-poster img { filter: brightness(0.35); }
+.seen-and-noted-bingo-text { position: relative; display: flex; flex-direction: column; gap: var(--size-2-2); min-width: 0; max-width: 100%; overflow-wrap: anywhere; font-weight: var(--font-semibold); }
+.seen-and-noted-bingo-title { font-size: var(--font-ui-smaller); font-weight: var(--font-normal); }
+.seen-and-noted-poster + .seen-and-noted-bingo-text { color: #fff; }
+.seen-and-noted-bingo-tick { position: absolute; top: var(--size-4-1); right: var(--size-4-1); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--interactive-accent); color: var(--text-on-accent); --icon-size: 14px; }
+@media (max-width: 500px) {
+	.seen-and-noted-blind { grid-template-columns: minmax(0, 96px) minmax(0, 1fr); gap: var(--size-4-3); }
+	button.seen-and-noted-tier-name { flex-basis: 40px; }
+	.seen-and-noted-modal .setting-item-control { flex-wrap: wrap; }
+	.seen-and-noted-tiles.is-order { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.seen-and-noted-bingo { gap: var(--size-4-1); font-size: var(--font-ui-smaller); }
+	button.seen-and-noted-bingo-cell { font-size: var(--font-ui-smaller); }
+	button.seen-and-noted-bingo-cell.is-ticked { padding-top: 20px; }
+	.seen-and-noted-bingo-tick { top: 2px; right: 2px; width: 16px; height: 16px; --icon-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .seen-and-noted-guess .is-hidden-title img { transition: none; } }
+.seen-and-noted-games-tab .seen-and-noted-games-group { margin-bottom: var(--size-4-4); }
+.seen-and-noted-goal input { width: 90px; }
+.seen-and-noted-games-tab .seen-and-noted-games .setting-item:nth-child(n) { gap: var(--size-4-3); background: none; }
+.seen-and-noted-looks { display: grid; gap: var(--size-4-3); margin-top: var(--size-4-3); }
+.seen-and-noted-looks .seen-and-noted-toolbar { justify-content: center; }
+.seen-and-noted-look-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: var(--size-4-2); }
+button.seen-and-noted-look-card { display: flex; flex-direction: column; gap: 2px; height: auto; padding: 0; background: none; box-shadow: none; color: var(--text-muted); font-size: var(--font-ui-smaller); font-weight: inherit; }
+.seen-and-noted-look-sample { display: flex; align-items: center; justify-content: center; width: 100%; height: 40px; border: 1px solid var(--background-modifier-border); border-bottom: 5px solid var(--look-accent); border-radius: var(--radius-s); background: linear-gradient(160deg, var(--look-start), var(--look-end)); color: var(--look-text); font-size: var(--font-ui-medium); font-weight: var(--font-bold); }
+.seen-and-noted-look-sample:is(.is-paper, .is-journal, .is-gala) { font-family: Cambria, Palatino, 'Palatino Linotype', 'Noto Serif', serif; }
+.seen-and-noted-look-card:is(:hover, :focus-visible) .seen-and-noted-look-sample { box-shadow: 0 0 0 2px var(--background-modifier-border-hover); }
+.seen-and-noted-look-card[aria-pressed='true'] { color: var(--text-normal); font-weight: var(--font-semibold); }
+.seen-and-noted-look-card[aria-pressed='true'] .seen-and-noted-look-sample { box-shadow: 0 0 0 3px var(--interactive-accent); }
+
+/* Names of the statuses */
+.seen-and-noted-status-row .setting-item-control { gap: var(--size-4-3); }
+.seen-and-noted-status-row input[type="text"] { width: 180px; min-width: 0; }
+/* The two that cannot be hidden: their field stays in line with the others */
+.seen-and-noted-status-row .setting-item-control:not(:has(.checkbox-container)) { padding-inline-end: calc(var(--toggle-width, 40px) + var(--size-4-3)); }
+@media (max-width: 600px) {
+	.seen-and-noted-modal .modal-content .setting-item.seen-and-noted-status-row { flex-direction: column; align-items: stretch; gap: var(--size-4-2); }
+	.seen-and-noted-status-row .setting-item-info { margin: 0; }
+	.seen-and-noted-status-row .setting-item-control { flex-wrap: nowrap; width: 100%; }
+	.seen-and-noted-status-row .setting-item-control input[type="text"] { flex: 1; width: auto; }
+	.seen-and-noted-status-row .checkbox-container { flex: none; margin: 0; }
+}
+
+/* Skipped episodes */
+.seen-and-noted-next-buttons { display: flex; gap: var(--size-4-2); }
+.seen-and-noted-episode.is-skipped label { color: var(--text-faint); }
+.seen-and-noted-episode.is-skipped label span { text-decoration: line-through; }
+/* Everything about an episode on one line, under its name */
+@media (max-width: 600px) {
+	.seen-and-noted-episode { column-gap: var(--size-2-1); }
+	.seen-and-noted-episode .clickable-icon { padding: var(--size-2-2); }
+	.seen-and-noted-episode button.seen-and-noted-rate { padding: 0 var(--size-2-2); }
+	.seen-and-noted-episode .seen-and-noted-muted { font-size: var(--font-ui-smaller); }
+}
+
+/* The first screen of a game: Obsidian removes the space around a setting that is alone in its box */
+.seen-and-noted-modal .modal-content .seen-and-noted-game-part .setting-item:nth-child(n) { padding: var(--size-4-3) 0; }
+
+/* In a narrow window */
+@container (max-width: 480px) {
+	.seen-and-noted-ranking button { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 2.5em 3em; }
+	.seen-and-noted-column-label { overflow: visible; font-size: 10px; letter-spacing: -0.02em; }
+}
+@media (max-width: 600px) {
+	/* The date and its buttons, then the stars, then the comment */
+	.seen-and-noted-viewing:has(> .seen-and-noted-viewing-date) { gap: var(--size-4-1) var(--size-4-2); padding: var(--size-4-2) 0; }
+	.seen-and-noted-viewing > .seen-and-noted-viewing-date { order: -2; flex: 1 1 50%; }
+	.seen-and-noted-viewing-date ~ .clickable-icon { order: -1; }
+	.seen-and-noted-viewing-date ~ .seen-and-noted-star-input, .seen-and-noted-viewing-date ~ textarea { flex: 1 1 100%; }
+	.seen-and-noted-bingo-new .setting-item-control input { flex: 1 1 100%; width: 100%; }
+	.seen-and-noted-opinion .setting-item.seen-and-noted-add-quote,
+	.seen-and-noted-template .modal-content > .setting-item:has(.setting-item-control > :is(input, select)) { flex-direction: column; align-items: stretch; gap: var(--size-4-2); }
+	.seen-and-noted-opinion .seen-and-noted-add-quote .setting-item-control { width: 100%; }
+	.seen-and-noted-template .modal-content > .setting-item .setting-item-control { justify-content: flex-start; width: 100%; }
+	.seen-and-noted-template .modal-content > .setting-item .setting-item-control input { flex: 1 1 160px; }
+}
+.seen-and-noted-columns + .seen-and-noted-muted { margin-top: var(--size-4-2); }
+
+/* What was just done, with its way back */
+.seen-and-noted-notice-actions { display: flex; flex-wrap: wrap; gap: var(--size-4-2); margin-top: var(--size-4-2); }
+
+/* The cross of an idea is beside its title, never on the poster */
+.seen-and-noted-idea-holder { display: flex; position: relative; min-width: 0; }
+.seen-and-noted-idea-holder > .seen-and-noted-idea { flex: 1; min-width: 0; }
+.seen-and-noted-idea-holder.can-refuse .seen-and-noted-card-title { padding-inline-end: var(--size-4-8); }
+.seen-and-noted-idea-holder > .clickable-icon { position: absolute; top: var(--size-4-1); inset-inline-end: var(--size-4-1); }
+
+.seen-and-noted-count { display: flex; flex-wrap: wrap; gap: var(--size-4-1) var(--size-4-3); align-items: center; }
+
+/* Journal: the day on the left, once, and what was seen that day on the right */
+.seen-and-noted-journal-day { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--size-4-3); padding: var(--size-4-2) 0; border-top: 1px solid var(--background-modifier-border); }
+.seen-and-noted-day-name { padding-top: var(--size-4-1); text-align: center; font-size: var(--font-ui-smaller); }
+.seen-and-noted-day-number { font-size: var(--font-ui-large); font-weight: var(--font-semibold); line-height: 1.2; }
+.seen-and-noted-journal button.seen-and-noted-result { width: 100%; }
+:is(.seen-and-noted-journal, .seen-and-noted-month-chosen) .seen-and-noted-facts .seen-and-noted-stars { margin-inline-start: var(--size-4-2); vertical-align: middle; }
+.seen-and-noted-journal-comment { display: -webkit-box; overflow: hidden; margin-top: 2px; font-size: var(--font-ui-small); -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.seen-and-noted-journal section h3 { text-transform: capitalize; }
+.seen-and-noted-journal section h3 .seen-and-noted-muted { text-transform: none; }
+.seen-and-noted-more { display: block; margin: var(--size-4-4) auto; }
+
+/* Little facts: the figure first, then what it is */
+.seen-and-noted-facts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: var(--size-4-3); }
+.seen-and-noted-fact { display: block; height: auto; min-width: 0; padding: var(--size-4-3); border-radius: var(--radius-m); background: var(--background-secondary); text-align: start; white-space: normal; overflow-wrap: anywhere; }
+button.seen-and-noted-fact:not(.clickable-icon) { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; background: var(--background-secondary); box-shadow: none; }
+button.seen-and-noted-fact:not(.clickable-icon):hover { background: var(--background-modifier-hover); }
+.seen-and-noted-fact-value { font-size: var(--font-ui-large); font-weight: var(--font-semibold); }
+.seen-and-noted-fact-value::first-letter { text-transform: uppercase; }
+
+/* What an update would change */
+.seen-and-noted-refresh-names label { display: inline-flex; align-items: center; gap: var(--size-4-1); }
+.seen-and-noted-refresh-names input[type="checkbox"] { margin: 0; }
+.seen-and-noted-refresh-names { gap: var(--size-4-2) var(--size-4-4); margin-bottom: var(--size-4-4); }
+.seen-and-noted-refresh-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--size-4-2); padding: var(--size-4-1) var(--size-4-2); }
+.seen-and-noted-refresh-row > input { margin-top: 4px; }
+.seen-and-noted-refresh-row summary { cursor: pointer; }
+.seen-and-noted-refresh-row dl { margin: var(--size-4-2) 0; font-size: var(--font-ui-small); overflow-wrap: anywhere; }
+.seen-and-noted-refresh-row dt { font-weight: var(--font-semibold); }
+.seen-and-noted-refresh-row dd { margin: 0 0 var(--size-4-2); }
+.seen-and-noted-window h3 { margin: var(--size-4-4) 0 var(--size-4-1); font-size: var(--font-ui-medium); }
+
+/* Order of the properties */
+.seen-and-noted-order-names > summary { cursor: var(--cursor-link); padding: var(--size-4-2) 0; font-weight: var(--font-medium); }
+.seen-and-noted-moves { display: grid; margin-top: var(--size-4-2); }
+.seen-and-noted-move { display: flex; align-items: center; gap: var(--size-4-2); padding: 2px var(--size-4-1); border-radius: var(--radius-s); background: var(--background-primary); }
+.seen-and-noted-move:hover { background: var(--background-modifier-hover); }
+.seen-and-noted-move.is-moving { background: var(--background-modifier-hover); box-shadow: 0 0 0 2px var(--interactive-accent); }
+.seen-and-noted-move-handle { display: grid; place-items: center; width: 32px; min-height: 32px; color: var(--text-muted); cursor: grab; touch-action: none; }
+.seen-and-noted-move.is-moving .seen-and-noted-move-handle { cursor: grabbing; }
+.seen-and-noted-move-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.seen-and-noted-move button:disabled { opacity: 0.3; }
+
+/* Jellyfin */
+.seen-and-noted-login { display: grid; gap: var(--size-4-3); max-width: 420px; margin-bottom: var(--size-4-3); }
+.seen-and-noted-login label { display: grid; gap: var(--size-4-1); }
+.seen-and-noted-login input { width: 100%; }
+.seen-and-noted-login button { justify-self: start; }
+.seen-and-noted-login .seen-and-noted-problem:empty { display: none; }
+.seen-and-noted-home { display: contents; }
+
+/* Code of Stremio and Nuvio */
+.seen-and-noted-pairing { display: grid; justify-items: start; gap: var(--size-4-2); }
+.seen-and-noted-pairing p { margin: 0; }
+.seen-and-noted-pairing .seen-and-noted-problem:empty { display: none; }
+.seen-and-noted-pairing-code { font-size: 2em; letter-spacing: 0.2em; font-family: var(--font-monospace); user-select: all; }
+
+/* In a note, a line is a box, a name and one button: it stays on one line, even on a phone */
+.seen-and-noted-season.is-light .seen-and-noted-episode { flex-wrap: nowrap; padding: 0; }
+.seen-and-noted-season.is-light .seen-and-noted-episode label { flex: 1 1 0; }
+.seen-and-noted-season.is-light .seen-and-noted-episode > .seen-and-noted-muted { flex: none; padding: 0; margin: 0; }
+
+/* Comment of the form, button of the base */
+.seen-and-noted-add-comment textarea { width: 100%; min-width: 14em; resize: vertical; }
+@media (max-width: 600px) { .seen-and-noted-add-comment textarea { min-width: 0; } }
+.seen-and-noted-base-bar { display: flex; justify-content: flex-end; margin-bottom: var(--size-4-3); }
+
+/* What is popular right now */
+.seen-and-noted-tile-holder { position: relative; flex: 0 0 110px; min-width: 0; }
+.seen-and-noted-tile-holder > .seen-and-noted-tile { width: 100%; }
+.seen-and-noted-tile-holder > .clickable-icon { position: absolute; top: 4px; inset-inline-end: 4px; width: 28px; height: 28px; padding: 0; border-radius: 50%; background: var(--background-primary); color: var(--text-normal); box-shadow: var(--shadow-s); }
+.seen-and-noted-tile-holder > .clickable-icon:hover { background: var(--interactive-accent); color: var(--text-on-accent); }
+.is-mobile .seen-and-noted-tile-holder > .clickable-icon { width: 36px; height: 36px; }
+
+/* One square a day */
+.seen-and-noted-days-holder { --day: 13px; --gap: 3px; display: grid; grid-template-columns: auto minmax(0, max-content); gap: var(--size-4-2); }
+.seen-and-noted-days-names { display: grid; grid-template-rows: repeat(7, var(--day)); gap: var(--gap); padding-top: 20px; color: var(--text-muted); font-size: 10px; line-height: var(--day); }
+.seen-and-noted-days-scroll { overflow-x: auto; padding-bottom: var(--size-4-1); }
+.seen-and-noted-days-months, .seen-and-noted-days { display: grid; grid-template-columns: repeat(var(--weeks), var(--day)); gap: var(--gap); width: max-content; padding: 0 2px; }
+.seen-and-noted-days-months { height: 18px; color: var(--text-muted); font-size: 10px; line-height: 16px; }
+.seen-and-noted-days-months > span { grid-row: 1; grid-column: var(--week) / span 3; white-space: nowrap; }
+.seen-and-noted-days { grid-template-rows: repeat(7, var(--day)); grid-auto-flow: column; padding-block: 2px; }
+.seen-and-noted-days-holder .seen-and-noted-day { width: var(--day); height: var(--day); min-width: 0; min-height: 0; padding: 0; border: none; border-radius: 3px; box-shadow: none; background: var(--background-modifier-border); }
+.seen-and-noted-days-holder .seen-and-noted-day[data-level='1'] { background: color-mix(in srgb, var(--seen-and-noted-charts, var(--interactive-accent)) 45%, var(--background-primary)); }
+.seen-and-noted-days-holder .seen-and-noted-day[data-level='2'] { background: color-mix(in srgb, var(--seen-and-noted-charts, var(--interactive-accent)) 72%, var(--background-primary)); }
+.seen-and-noted-days-holder .seen-and-noted-day[data-level='3'] { background: var(--seen-and-noted-charts, var(--interactive-accent)); }
+.seen-and-noted-days-holder button.seen-and-noted-day:is(:hover, :focus-visible) { box-shadow: 0 0 0 1px var(--background-primary), 0 0 0 2px var(--text-muted); }
+.seen-and-noted-days-holder button.seen-and-noted-day.is-active { box-shadow: 0 0 0 1px var(--background-primary), 0 0 0 3px var(--text-normal); }
+.seen-and-noted-days-legend { grid-column: 2; display: flex; align-items: center; justify-content: flex-end; gap: var(--gap); font-size: var(--font-ui-smaller); }
+.seen-and-noted-days-legend .seen-and-noted-day:first-of-type { margin-inline-start: 4px; }
+.seen-and-noted-days-legend .seen-and-noted-day:last-of-type { margin-inline-end: 4px; }
+.seen-and-noted-day-detail h4 { margin: var(--size-4-3) 0 var(--size-4-2); }
+/* A finger needs more room than a mouse */
+.is-mobile .seen-and-noted-days-holder { --day: 22px; --gap: 4px; }
+
+.seen-and-noted-trailer iframe { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 70vh; border: 0; border-radius: var(--radius-m); background: #000; }
+.seen-and-noted-trailer .seen-and-noted-next { margin: var(--size-4-3) 0 0; }
+.modal.seen-and-noted-modal.seen-and-noted-trailer { width: min(960px, 94vw); }
+
+.seen-and-noted-title-fact { display: flex; align-items: center; gap: var(--size-4-1); margin-top: var(--size-4-2); }
+.seen-and-noted-title-fact > span:first-child { display: flex; flex: none; --icon-size: 14px; }
+.seen-and-noted-title-fact .clickable-icon { flex: none; padding: 2px; --icon-size: 14px; }
+
+.seen-and-noted-section h3 > .seen-and-noted-country { margin-inline-start: var(--size-4-3); max-width: 220px; font-size: var(--font-ui-small); font-weight: var(--font-normal); }
+.seen-and-noted-file-columns { margin-block: var(--size-4-2); }
+.seen-and-noted-file-columns > summary { cursor: var(--cursor-link); padding: var(--size-4-1) 0; overflow-wrap: anywhere; }
+.seen-and-noted-modal .modal-content .seen-and-noted-file-columns .setting-item.seen-and-noted-option:nth-child(n) { padding-inline-start: 0; }
+.seen-and-noted-file-columns .setting-item-name, .seen-and-noted-file-columns .setting-item-description { overflow-wrap: anywhere; }
+
+/* Several titles at once */
+.seen-and-noted-poster-heart { position: absolute; top: var(--size-4-1); inset-inline-start: var(--size-4-1); display: flex; padding: 4px; border-radius: 999px; background: var(--background-primary); color: var(--text-error); --icon-size: 14px; }
+.seen-and-noted-poster-heart ~ .seen-and-noted-poster-mark { max-width: calc(100% - 3.4em); }
+.seen-and-noted-poster-heart svg, .seen-and-noted-heart.is-active svg { fill: currentColor; }
+.seen-and-noted-heart.is-active { color: var(--text-error); }
+.seen-and-noted-filters button.is-active { background: var(--interactive-accent); color: var(--text-on-accent); }
+.seen-and-noted-filters button.is-active svg { fill: currentColor; }
+.seen-and-noted-figures .seen-and-noted-figure { white-space: nowrap; }
+.seen-and-noted-widget .seen-and-noted-figure { font-size: 1.4em; }
+.seen-and-noted-noted { display: grid; gap: var(--size-4-1); margin-bottom: var(--size-4-2); }
+button.seen-and-noted-by-hand { display: block; margin-top: var(--size-4-3); }
+button.seen-and-noted-add-many { display: block; margin-bottom: var(--size-4-3); }
+.seen-and-noted-paste-row .seen-and-noted-list-state { display: flex; align-items: center; gap: var(--size-4-1); }
+
+/* Something like…: chips with their own cross, then the wishes */
+.seen-and-noted-alike:not(:empty) { margin: var(--size-4-3) 0; padding: var(--size-4-3); border-radius: var(--radius-m); background: var(--background-secondary); }
+.seen-and-noted-alike .seen-and-noted-chips { margin: 0 0 var(--size-4-3); gap: var(--size-4-2); }
+.seen-and-noted-chip { display: inline-flex; max-width: 100%; border-radius: 999px; background: var(--interactive-normal); }
+.seen-and-noted-chip.is-active { background: var(--interactive-accent); }
+.seen-and-noted-chips .seen-and-noted-chip button { min-width: 0; background: none; box-shadow: none; }
+.seen-and-noted-chips .seen-and-noted-chip button:first-child { display: block; max-width: 340px; overflow: hidden; padding-inline-end: var(--size-4-1); text-overflow: ellipsis; white-space: nowrap; }
+.seen-and-noted-chips .seen-and-noted-chip .seen-and-noted-chip-remove { flex: none; padding-inline: var(--size-4-1) var(--size-4-2); }
+.seen-and-noted-chip.is-active button { color: var(--text-on-accent); }
+.seen-and-noted-alike .dropdown.is-chosen { box-shadow: 0 0 0 1px var(--interactive-accent); }
+.seen-and-noted-empty .seen-and-noted-chips { justify-content: center; }
+
+/* Add in one click */
+.seen-and-noted-result-holder { display: flex; align-items: center; min-width: 0; }
+.seen-and-noted-result-holder > .seen-and-noted-result { flex: 1; min-width: 0; }
+.seen-and-noted-result-holder > .seen-and-noted-quick-add { flex: none; margin-inline-start: var(--size-4-1); }
+.seen-and-noted-idea-holder.can-add .seen-and-noted-card-title { padding-inline-end: var(--size-4-8); }
+.seen-and-noted-idea-holder.can-add.can-refuse .seen-and-noted-card-title { padding-inline-end: 64px; }
+.seen-and-noted-idea-holder.can-add.can-refuse > .seen-and-noted-quick-add { inset-inline-end: 34px; }
+
+/* On the sheet */
+.seen-and-noted-run { gap: var(--size-4-2); }
+.seen-and-noted-mentions { display: grid; gap: var(--size-4-2); justify-items: start; }
+button.seen-and-noted-mention { display: block; width: 100%; height: auto; padding: var(--size-4-2) var(--size-4-3); border-inline-start: 3px solid var(--background-modifier-border-hover); border-radius: 0 var(--radius-s) var(--radius-s) 0; background: none; box-shadow: none; text-align: start; white-space: normal; font-weight: inherit; }
+button.seen-and-noted-mention:hover { background: var(--background-modifier-hover); }
+.seen-and-noted-mention-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; color: var(--text-muted); font-size: var(--font-ui-small); overflow-wrap: anywhere; }
+.seen-and-noted-releases { display: flex; flex-wrap: wrap; gap: var(--size-4-3) var(--size-4-8); margin: 0; }
+.seen-and-noted-releases dt { color: var(--text-muted); font-size: var(--font-ui-smaller); font-weight: var(--font-normal); }
+.seen-and-noted-releases dd { margin: 0; }
+.seen-and-noted-own-roles > summary { margin-bottom: var(--size-4-2); cursor: pointer; font-weight: var(--font-semibold); }
+
+/* Calendar of the month */
+.seen-and-noted-month-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-2); margin: var(--size-4-4) 0 var(--size-4-2); }
+.seen-and-noted-month-head h3 { min-width: 9.5em; margin: 0; text-align: center; font-size: var(--font-ui-larger); }
+.seen-and-noted-month-head h3::first-letter, .seen-and-noted-month-chosen h3::first-letter { text-transform: uppercase; }
+.seen-and-noted-month-head .seen-and-noted-chips { margin: 0 0 0 auto; }
+.seen-and-noted-month-head .seen-and-noted-chips button { gap: var(--size-4-1); --icon-size: 13px; }
+.seen-and-noted-month-head .seen-and-noted-chips button span { display: flex; }
+.seen-and-noted-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); overflow: hidden; background: var(--background-modifier-border); }
+.seen-and-noted-month > * { background: var(--background-primary); }
+.seen-and-noted-month-name { padding: var(--size-4-1); text-align: center; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.seen-and-noted-month-day { position: relative; min-width: 0; min-height: 104px; padding: 2px; cursor: pointer; }
+.seen-and-noted-month-day.is-empty { background: var(--background-secondary); cursor: default; }
+.seen-and-noted-month-day.is-over { background: var(--background-modifier-hover); box-shadow: inset 0 0 0 2px var(--interactive-accent); }
+.seen-and-noted-month-day.is-chosen { box-shadow: inset 0 0 0 1px var(--interactive-accent); }
+.seen-and-noted-month-day button.seen-and-noted-month-number { min-width: 24px; height: 24px; padding: 0 var(--size-4-1); border-radius: 12px; background: none; box-shadow: none; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.seen-and-noted-month-day.is-today button.seen-and-noted-month-number { background: var(--interactive-accent); color: var(--text-on-accent); font-weight: var(--font-semibold); }
+.seen-and-noted-month-day > .seen-and-noted-month-add { position: absolute; top: 2px; inset-inline-end: 2px; padding: 3px; opacity: 0; --icon-size: 15px; }
+.seen-and-noted-month-day:hover > .seen-and-noted-month-add, .seen-and-noted-month-day > .seen-and-noted-month-add:focus-visible { opacity: 1; }
+.seen-and-noted-month-items { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px; }
+.seen-and-noted-month-items button { position: relative; flex: 0 1 46px; height: auto; min-width: 0; padding: 0; background: none; box-shadow: none; white-space: normal; }
+.seen-and-noted-month-item .seen-and-noted-poster { width: 100%; border-radius: var(--radius-s); font-size: 9px; line-height: 1.1; overflow-wrap: anywhere; }
+.seen-and-noted-month-item .seen-and-noted-poster > span { padding: 2px; }
+.seen-and-noted-month-item[draggable='true'] { cursor: grab; }
+.seen-and-noted-month-item.is-dragged { opacity: 0.4; }
+.seen-and-noted-month-item:is(:hover, :focus-visible) .seen-and-noted-poster { box-shadow: 0 0 0 2px var(--interactive-accent); }
+.seen-and-noted-month-item.is-planned .seen-and-noted-poster { outline: 2px dashed var(--interactive-accent); outline-offset: -2px; }
+.seen-and-noted-month-item.is-release .seen-and-noted-poster img { opacity: 0.6; }
+.seen-and-noted-month-mark { position: absolute; top: 2px; inset-inline-end: 2px; display: flex; padding: 2px; border-radius: 50%; background: var(--background-primary); color: var(--text-normal); --icon-size: 11px; }
+.seen-and-noted-month-items button.seen-and-noted-month-more { align-self: stretch; min-height: 34px; border-radius: var(--radius-s); background: var(--background-secondary); color: var(--text-muted); }
+.seen-and-noted-month-dots { display: none; justify-content: center; gap: 3px; }
+.seen-and-noted-month-dots span { width: 7px; height: 7px; border: 1.5px solid var(--interactive-accent); border-radius: 50%; }
+.seen-and-noted-month-dots .is-seen { background: var(--interactive-accent); }
+.seen-and-noted-month-dots .is-release { border-color: var(--text-muted); }
+.seen-and-noted-month-chosen .seen-and-noted-result { width: 100%; }
+.seen-and-noted-month-chosen > .seen-and-noted-pick { margin-top: var(--size-4-2); }
+/* No room for posters: a touch shows the day under the calendar */
+@container (max-width: 620px) {
+	.seen-and-noted-month-day { display: flex; flex-direction: column; align-items: center; min-height: 48px; }
+	.seen-and-noted-month-day > .seen-and-noted-month-add, .seen-and-noted-month-items { display: none; }
+	.seen-and-noted-month-day button.seen-and-noted-month-number::after { content: ''; position: absolute; inset: 0; }
+	.seen-and-noted-month-dots { display: flex; }
+	.seen-and-noted-month-head .seen-and-noted-chips { margin: 0; }
+}
+
+/* Beside the title of a part */
+.seen-and-noted-section h3 > .seen-and-noted-heading-button { height: auto; padding: 3px var(--size-4-2); font-size: var(--font-ui-smaller); font-weight: var(--font-normal); --icon-size: 14px; }
+.seen-and-noted-section h3 > :not(.seen-and-noted-heading-button) + .seen-and-noted-heading-button, .seen-and-noted-section h3 > .seen-and-noted-heading-button:first-child { margin-inline-start: auto; }
+.seen-and-noted-section h3:has(> .seen-and-noted-heading-button) { flex-wrap: wrap; align-items: center; }
+button.seen-and-noted-whole { margin: var(--size-4-2) 0; }
+
+/* The filters of the library, under their button */
+.seen-and-noted-filters { margin-top: var(--size-4-2); }
+.seen-and-noted-filter-chips { margin: var(--size-4-2) 0 0; }
+.seen-and-noted-filter-chips button { --icon-size: 12px; gap: var(--size-4-1); }
+.seen-and-noted-toolbar .seen-and-noted-pick { --icon-size: 16px; }
+
+.seen-and-noted-tonight-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-2); }
+
+/* Parts of the statistics */
+.seen-and-noted-section h3 > button.seen-and-noted-fold { display: flex; flex: 1; align-items: baseline; justify-content: flex-start; gap: var(--size-4-2); height: auto; min-width: 0; padding: 2px 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: start; white-space: normal; }
+.seen-and-noted-fold > span:first-child { flex: none; max-width: 100%; }
+.seen-and-noted-fold-icon { display: inline-flex; align-self: center; margin-inline-start: auto; color: var(--text-faint); --icon-size: 16px; }
+.seen-and-noted-fold:hover .seen-and-noted-fold-icon { color: var(--text-normal); }
+.seen-and-noted-section.is-folded .seen-and-noted-fold-icon { transform: rotate(-90deg); }
+.seen-and-noted-section.is-folded > :not(h3) { display: none; }
+.seen-and-noted-section.is-folded h3 { margin: 0; }
+.seen-and-noted-section.is-folded { margin-top: var(--size-4-3); padding-bottom: var(--size-4-2); border-bottom: 1px solid var(--background-modifier-border); }
+.seen-and-noted-toolbar .seen-and-noted-fold-all { margin-inline-start: auto; }
+
+/* The window of the features */
+.seen-and-noted-presets { width: fit-content; max-width: 100%; margin-bottom: var(--size-4-2); }
+.seen-and-noted-feature-group { border-top: 1px solid var(--background-modifier-border); }
+.seen-and-noted-feature-group > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--size-4-3); padding: var(--size-4-3) 0; cursor: pointer; font-weight: var(--font-semibold); }
+.seen-and-noted-feature-group > summary::before { content: ''; flex: none; width: 7px; height: 7px; margin-inline: 3px; border: solid var(--text-muted); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.seen-and-noted-feature-group[open] > summary::before { transform: rotate(45deg); }
+.seen-and-noted-feature-group > summary > span:first-child { flex: 1; }
+.seen-and-noted-feature-group > summary > .seen-and-noted-muted { font-size: var(--font-ui-small); font-weight: var(--font-normal); font-variant-numeric: tabular-nums; }
+.seen-and-noted-feature-group > div { padding-bottom: var(--size-4-3); }
+
+@container (max-width: 480px) {
+	.seen-and-noted-toolbar .seen-and-noted-search { flex: 1 1 140px; }
+	.seen-and-noted-toolbar:has(> .seen-and-noted-search) > .dropdown { flex: 1 1 100px; min-width: 0; }
+	.seen-and-noted-filters .dropdown { flex: 1 1 40%; max-width: none; min-width: 0; }
+	/* Four choices: two by two rather than one alone on its line */
+	.seen-and-noted-segments:has(> :nth-child(4):last-child) { display: grid; grid-template-columns: auto auto; width: 100%; border-radius: min(var(--button-radius), 24px); }
+	.seen-and-noted-segments:has(> :nth-child(4):last-child) button { padding-inline: var(--size-4-2); }
+	/* One line that slides */
+	.seen-and-noted-tabs { --fade: 24px; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+	.seen-and-noted-tabs::-webkit-scrollbar { display: none; }
+	.seen-and-noted-tabs.has-after { mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent); }
+	.seen-and-noted-tabs.has-before { mask-image: linear-gradient(to right, transparent, #000 var(--fade)); }
+	.seen-and-noted-tabs.has-before.has-after { mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent); }
+}
+
+/* The colour of the poster, a light touch of it. The texts keep their contrast. */
+.modal.seen-and-noted-sheet { transition: background-color 0.3s; }
+.modal.seen-and-noted-sheet.has-tint { --modal-background: color-mix(in srgb, var(--seen-and-noted-tint) 7%, var(--background-primary)); background-color: var(--modal-background); }
+.theme-dark .modal.seen-and-noted-sheet.has-tint { --modal-background: color-mix(in srgb, var(--seen-and-noted-tint) 11%, var(--background-primary)); }
+.has-tint .seen-and-noted-opinion { background: color-mix(in srgb, var(--background-primary) 60%, transparent); }
+.seen-and-noted-pills { display: flex; flex-wrap: wrap; gap: var(--size-4-1); margin: var(--size-4-2) 0; }
+.seen-and-noted-pills span { padding: 1px var(--size-4-2); border-radius: 999px; background: color-mix(in srgb, var(--text-normal) 9%, transparent); color: var(--text-normal); font-size: var(--font-ui-smaller); line-height: 1.6; }
+
+/* Statistics */
+.seen-and-noted-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 45%), 1fr)); gap: var(--size-4-3); margin-bottom: 0; }
+@container (max-width: 480px) {
+	.seen-and-noted-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.seen-and-noted-figures > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+.seen-and-noted-figures > div { padding: var(--size-4-3) var(--size-4-4); border-radius: var(--radius-m); background: var(--background-secondary); }
+.seen-and-noted-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 0 var(--size-4-12); }
+.seen-and-noted-pair > .seen-and-noted-section.is-folded { align-self: start; }
+.seen-and-noted-column:not(.is-most) .seen-and-noted-column-bar { opacity: 0.55; }
+.seen-and-noted-column.is-most .seen-and-noted-column-value { font-weight: var(--font-bold); }
+
+/* On the posters of the library. The image grows inside its frame: nothing moves around it. */
+@media (prefers-reduced-motion: no-preference) {
+	.seen-and-noted-card.has-motion .seen-and-noted-poster img { transition: transform 0.25s ease-out; }
+	.seen-and-noted-card.has-motion:is(:hover, :focus-visible) .seen-and-noted-poster img { transform: scale(1.05); }
+}
+.seen-and-noted-poster-mark { position: absolute; top: var(--size-4-1); inset-inline-end: var(--size-4-1); max-width: calc(100% - 2 * var(--size-4-1)); overflow: hidden; padding: 1px var(--size-4-2); border-radius: 999px; background: var(--background-primary); color: var(--text-normal); font-size: var(--font-ui-smaller); text-overflow: ellipsis; white-space: nowrap; box-shadow: 0 0 0 1px var(--background-modifier-border), var(--shadow-s); }
+.seen-and-noted-poster-rank ~ .seen-and-noted-poster-mark { max-width: calc(100% - 3.4em); }
+.seen-and-noted-poster-progress { position: absolute; inset: auto 0 0 0; height: 5px; background: color-mix(in srgb, #000 55%, transparent); }
+.seen-and-noted-poster-progress::after { content: ''; display: block; width: calc(100% * var(--size)); height: 100%; background: var(--interactive-accent); }
+
+/* Lists: posters like cards in a hand */
+.seen-and-noted-list-posters { display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; padding: 0; background: var(--background-secondary); }
+.seen-and-noted-list-posters .seen-and-noted-poster { flex: none; height: 74%; margin-inline: -4%; border-radius: var(--radius-s); box-shadow: 0 1px 6px rgb(0 0 0 / 35%); transform: translateY(calc(var(--turn) * var(--turn) * 2px)) rotate(calc(var(--turn) * 5deg)); transition: transform 0.2s ease-out; }
+.seen-and-noted-list-card:is(:hover, :focus-visible) .seen-and-noted-poster { transform: translateX(calc(var(--turn) * 6px)) translateY(calc(var(--turn) * var(--turn) * 2px)) rotate(calc(var(--turn) * 7deg)); }
+@media (prefers-reduced-motion: reduce) { .seen-and-noted-list-posters .seen-and-noted-poster { transition: none; } }
+.seen-and-noted-list-nothing { color: var(--text-faint); --icon-size: 32px; }
+.seen-and-noted-list-progress { height: 4px; margin-bottom: var(--size-4-1); border-radius: 2px; overflow: hidden; background: var(--background-modifier-border); }
+.seen-and-noted-list-progress::after { content: ''; display: block; width: calc(100% * var(--size)); height: 100%; background: var(--seen-and-noted-charts, var(--interactive-accent)); }
+
+/* Coming up */
+.seen-and-noted-coming { grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: var(--size-4-3); }
+.seen-and-noted-coming .seen-and-noted-release { padding: var(--size-4-1); border-radius: var(--radius-m); background: var(--background-secondary); }
+.seen-and-noted-coming .seen-and-noted-poster { flex-basis: 56px; }
+.seen-and-noted-when { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 2px; }
+.seen-and-noted-soon { padding: 0 var(--size-4-2); border-radius: 999px; background: var(--interactive-accent); color: var(--text-on-accent); font-size: var(--font-ui-smaller); line-height: 1.6; }
+
+/* Games: a card each */
+:is(.seen-and-noted-modal, .seen-and-noted-games-tab) .seen-and-noted-games { grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: var(--size-4-2); }
+:is(.seen-and-noted-modal, .seen-and-noted-games-tab) .seen-and-noted-game-card { display: flex; align-items: flex-start; justify-content: flex-start; gap: var(--size-4-3); height: auto; min-width: 0; padding: var(--size-4-3); border-radius: var(--radius-m); background: var(--background-primary); box-shadow: 0 0 0 1px var(--background-modifier-border); text-align: start; white-space: normal; font-weight: inherit; }
+button.seen-and-noted-game-card:is(:hover, :focus-visible) { box-shadow: 0 0 0 2px var(--interactive-accent); }
+.seen-and-noted-game-icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-m); background: color-mix(in srgb, var(--interactive-accent) 14%, transparent); color: var(--text-accent); --icon-size: 20px; }
+.seen-and-noted-game-text { flex: 1; min-width: 0; }
+.seen-and-noted-game-text .seen-and-noted-card-title { font-size: var(--font-ui-small); }
+.seen-and-noted-game-ways { display: flex; flex-wrap: wrap; gap: var(--size-4-1); margin-top: var(--size-4-2); }
+.seen-and-noted-games-group h3 { border-bottom: 0; }
+.is-mobile .seen-and-noted-game-card { border-radius: var(--radius-m); }
+
+/* Tonight: three titles, each with its scene */
+.seen-and-noted-ideas.is-tonight .seen-and-noted-idea { position: relative; align-items: flex-end; overflow: hidden; padding: var(--size-4-3); }
+.is-tonight .seen-and-noted-idea.has-backdrop { padding-top: 96px; }
+.seen-and-noted-idea-backdrop { position: absolute; inset: 0; }
+.seen-and-noted-idea-backdrop img { width: 100%; height: 190px; object-fit: cover; }
+.seen-and-noted-idea-backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent, var(--background-secondary) 150px); }
+.is-tonight .seen-and-noted-idea > :is(.seen-and-noted-poster, .seen-and-noted-result-text) { position: relative; }
+
+/* Links have the size of the small texts, except inside a sentence or a title */
+button.seen-and-noted-link { font-size: var(--font-ui-small); }
+:is(h3, .seen-and-noted-facts, .seen-and-noted-awards, .seen-and-noted-chips, .seen-and-noted-quote, .seen-and-noted-health-text) button.seen-and-noted-link { font-size: inherit; }
+.seen-and-noted-goal-next { margin-top: var(--size-4-2); padding-top: var(--size-4-2); border-top: 1px solid var(--background-modifier-border); }

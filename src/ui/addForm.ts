@@ -1,0 +1,51 @@
+import { Setting } from 'obsidian';
+import { toLocalDate } from '../domain/dates';
+import { shownStatuses, toList, WATCHED_STATUSES, type MediaType } from '../domain/media';
+import type { UserChoices } from '../domain/properties';
+import { statusLabel, t } from '../i18n';
+import type SeenAndNotedPlugin from '../main';
+import { UserError } from '../userError';
+import { companyInputs } from './nameSuggest';
+import { starInput } from './stars';
+
+export function renderAddForm(parent: HTMLElement, plugin: SeenAndNotedPlugin, type: MediaType, onSave: (choices: UserChoices) => Promise<unknown>, onBack: () => void, onAdded: () => void): void {
+	const today = toLocalDate(new Date());
+	const statuses = shownStatuses(plugin.settings.hiddenStatuses);
+	const usual = type === 'Movie' ? 'Watched' : 'In Progress';
+	let status = statuses.includes(usual) ? usual : 'Watchlist';
+	let rating: number | null = null;
+
+	new Setting(parent).setName(t('status')).addDropdown(dropdown => {
+		statuses.forEach(value => { dropdown.addOption(value, statusLabel(value)); });
+		dropdown.setValue(status).onChange(value => { status = value; toggle(); });
+	});
+	starInput(new Setting(parent).setName(t('rating')).controlEl, plugin, rating, value => rating = value, true);
+	const dateSetting = new Setting(parent).setName(t('viewingDate')).setDesc(t('noDate'));
+	const date = dateSetting.controlEl.createEl('input', { type: 'date', value: today, attr: { max: today, 'aria-label': t('viewingDate') } });
+	const companySetting = new Setting(parent).setName(t('company')).setClass('seen-and-noted-company');
+	const company = companyInputs(companySetting.controlEl, plugin, [], '');
+	const commentSetting = new Setting(parent).setName(t('comment')).setClass('seen-and-noted-add-comment');
+	const comment = commentSetting.controlEl.createEl('textarea', { placeholder: t('commentIdea'), attr: { rows: '2', 'aria-label': t('comment') } });
+	commentSetting.settingEl.toggle(plugin.shows('viewingNotes'));
+	const toggle = () => {
+		const isSeen = WATCHED_STATUSES.includes(status);
+		commentSetting.setDesc(isSeen && date.value ? '' : t('commentInText'));
+		dateSetting.settingEl.toggle(isSeen);
+		companySetting.settingEl.toggle(isSeen && plugin.shows('company'));
+	};
+	date.addEventListener('input', toggle);
+	toggle();
+
+	new Setting(parent)
+		.addButton(button => button.setButtonText(t('back')).onClick(onBack))
+		.addButton(button => button.setButtonText(t('save')).setCta().onClick(async () => {
+			button.setDisabled(true);
+			const isAdded = await plugin.run(async () => {
+				if (date.value > today) throw new UserError(t('futureDate'));
+				const watched = WATCHED_STATUSES.includes(status) && date.value ? [date.value] : [];
+				await onSave({ status, rating, watched, people: toList(company.people.value), place: company.place.value.trim(), comment: comment.value });
+			});
+			if (isAdded) onAdded();
+			else button.setDisabled(false);
+		}));
+}

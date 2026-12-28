@@ -1,0 +1,145 @@
+import { toLocalDate } from './domain/dates';
+import { hash } from './domain/exportDiff';
+import type { ImportedTitle } from './domain/imports';
+import { previewImport } from './domain/importPreview';
+import { readJellyfin } from './domain/jellyfin';
+import { readPlayer } from './domain/player';
+import { matchTitles, nameOf, type MatchResult } from './importer';
+import { JellyfinError, type ReadingOptions } from './jellyfin';
+import type SeenAndNotedPlugin from './main';
+import type { Progress } from './main';
+import { PlayerError } from './pairing';
+
+export const SERVICES = { stremio: 'Stremio', nuvio: 'Nuvio', jellyfin: 'Jellyfin' } as const;
+export type Service = keyof typeof SERVICES;
+export const SERVICE_NAMES = Object.keys(SERVICES) as Service[];
+
+interface Memory {
+	// Day of the last answer
+	date: string;
+	since: number;
+	// The choices these titles were read with
+	choices: string;
+	// What the user was already told, by title
+	known: Record<string, string>;
+}
+type State = Partial<Record<Service, Memory>>;
+
+export interface News {
+	service: Service;
+	found: MatchResult;
+	names: string[];
+	// The user has seen it: not to be told again
+	settle: () => Promise<void>;
+}
+
+const keyOf = ({ type, imdbId, tmdbId, title, year }: ImportedTitle) => imdbId || `${type ?? ''}-${tmdbId ?? `${title}-${year ?? ''}`}`;
+const hashOf = ({ language: _, ...title }: ImportedTitle) => hash(JSON.stringify(title));
+
+// Looks at the services the user is connected to and tells what is new. Its memory is a file of the plugin: it never writes a note.
+export class AutoSync {
+	private state: State | null = null;
+	private running = false;
+
+	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly path: string) {}
+
+	private async load(): Promise<State> {
+		if (this.state) return this.state;
+		const { adapter } = this.plugin.app.vault;
+		let saved: State | null = null;
+		try {
+			if (await adapter.exists(this.path)) saved = JSON.parse(await adapter.read(this.path)) as State | null;
+		} catch {
+			// Unreadable: start again
+		}
+		return this.state ??= saved ?? {};
+	}
+
+	private async save(service: Service, memory: Memory | undefined): Promise<void> {
+		const state = await this.load();
+		if (memory) state[service] = memory;
+		else delete state[service];
+		await this.plugin.app.vault.adapter.write(this.path, JSON.stringify(state));
+	}
+
+	// Another account: nothing was said about it yet
+	async forget(service: Service): Promise<void> {
+		if ((await this.load())[service]) await this.save(service, undefined);
+	}
+
+	private async read(service: Service, options: ReadingOptions, since: number): Promise<{ titles: ImportedTitle[]; newest: number } | null> {
+		const { plugin } = this;
+		const { addUnseen, openedMinutes } = plugin.settings;
+		const choices = { withUnseen: addUnseen[service], minutes: openedMinutes, language: plugin.language() };
+		if (service === 'jellyfin') {
+			const library = await plugin.jellyfin.library(options);
+			return library && { titles: readJellyfin(library, { ...choices, favorites: '' }), newest: 0 };
+		}
+		if (service === 'nuvio') {
+			const titles = await plugin.nuvio.library(options);
+			return titles && { titles: readPlayer(titles, choices), newest: 0 };
+		}
+		const reading = await plugin.stremio.library({ ...options, since });
+		return reading && { titles: readPlayer(reading.titles, choices), newest: reading.newest };
+	}
+
+	private async look(service: Service, progress: Progress, isAsked: boolean): Promise<News | null> {
+		const { plugin } = this;
+		const { settings } = plugin;
+		const choices = `${settings.addUnseen[service]}-${settings.openedMinutes}`;
+		const before = (await this.load())[service];
+		const today = toLocalDate(new Date());
+		if (!isAsked && before?.date === today) return null;
+		const isSame = !isAsked && before?.choices === choices;
+		const reading = await this.read(service, { isCancelled: progress.isCancelled }, isSame ? before.since : 0).catch((error: unknown) => {
+			if ((error instanceof PlayerError || error instanceof JellyfinError) && error.code === 'empty') return { titles: [], newest: 0 };
+			throw error;
+		});
+		if (!reading || !plugin.uses(service)) return null;
+		const told = before?.known ?? {};
+		const titles = isAsked ? reading.titles : reading.titles.filter(title => told[keyOf(title)] !== hashOf(title));
+		const found = await matchTitles(plugin, titles, progress);
+		const [failed] = found.failed;
+		if (failed) throw failed.error;
+		if (progress.isCancelled()) return null;
+		for (const [key, { type, id, title }] of found.matches) {
+			const known = plugin.library.find(type, id);
+			if (previewImport(known ? plugin.library.frontmatter(known) : null, type, title, false).kind === 'same') found.matches.delete(key);
+		}
+		const settle = async () => {
+			// Everything has just been read: what is gone is forgotten
+			const known = isSame ? { ...told } : {};
+			for (const title of reading.titles) known[keyOf(title)] = hashOf(title);
+			await this.save(service, { date: today, since: reading.newest, choices, known });
+		};
+		if (found.matches.size === 0) {
+			await settle();
+			return null;
+		}
+		await this.save(service, { date: today, since: before?.since ?? 0, choices: before?.choices ?? '', known: told });
+		const names = Array.from(found.matches.values(), ({ type, id, title }) => plugin.library.find(type, id)?.title ?? nameOf(title));
+		return { service, found, names, settle };
+	}
+
+	// A service that does not answer does not stop the others. It is asked again an hour later.
+	async check(isAsked: boolean, progress: Progress): Promise<{ news: News[]; errors: unknown[] }> {
+		const news: News[] = [];
+		const errors: unknown[] = [];
+		if (this.running) return { news, errors };
+		this.running = true;
+		try {
+			for (const service of SERVICE_NAMES.filter(name => this.plugin.uses(name))) {
+				if (progress.isCancelled()) break;
+				try {
+					const item = await this.look(service, progress, isAsked);
+					if (item) news.push(item);
+				} catch (error) {
+					errors.push(error);
+				}
+			}
+		} finally {
+			this.running = false;
+		}
+		return { news, errors };
+	}
+}
