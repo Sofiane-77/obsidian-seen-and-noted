@@ -11,7 +11,7 @@ import { findMentions } from '../mentions';
 import { platformNames, sagaName } from '../domain/names';
 import { jobOf, toggleFollowed } from '../domain/follow';
 import { inOrder, SHEET_BLOCKS, type SheetBlock } from '../domain/order';
-import { parseViewings, type Viewing } from '../domain/viewings';
+import { hasOwnRating, parseViewings, type Viewing } from '../domain/viewings';
 import { formatDate, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, statusLabel, t, ageLabel, countryLabel } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { isImdbId, OmdbError } from '../omdb';
@@ -568,7 +568,7 @@ export class SheetModal extends Modal {
 			const row = element.createDiv({ cls: 'seen-and-noted-viewing' });
 			const date = formatDate(viewing.date);
 			row.createSpan({ cls: 'seen-and-noted-viewing-date', text: date });
-			if (plugin.shows('viewingNotes')) this.renderViewingNote(row, media, viewing, date);
+			if (plugin.shows('viewingNotes')) this.renderViewingNote(row, media, viewing, date, hasOwnRating(viewing, viewings));
 			else row.addClass('is-plain');
 			const people = viewing.people ?? [];
 			const place = viewing.place ?? '';
@@ -625,10 +625,10 @@ export class SheetModal extends Modal {
 		field?.focus();
 	}
 
-	private renderViewingNote(row: HTMLElement, media: Media, viewing: Viewing, date: string): void {
+	private renderViewingNote(row: HTMLElement, media: Media, viewing: Viewing, date: string, isRated: boolean): void {
 		const { plugin } = this;
-		starInput(row, plugin, viewing.rating, rating => void plugin.run(() => plugin.editViewing(media, viewing.date, { rating })));
-		const comment = row.createEl('textarea', { cls: 'seen-and-noted-comment', text: viewing.comment, placeholder: t('comment'), attr: { rows: '1', 'aria-label': `${t('comment')} ${date}`, 'data-field': `comment-${viewing.date}` } });
+		if (isRated) starInput(row, plugin, viewing.rating, rating => void plugin.run(() => plugin.editViewing(media, viewing.date, { rating })), false, rating => t('ratingThatDay', { rating }));
+		const comment = row.createEl('textarea', { cls: 'seen-and-noted-comment', text: viewing.comment, attr: { rows: '1', placeholder: t('comment'), 'aria-label': `${t('comment')} ${date}`, 'data-field': `comment-${viewing.date}` } });
 		comment.addEventListener('change', () => void plugin.run(() => plugin.editViewing(media, viewing.date, { comment: comment.value })));
 	}
 

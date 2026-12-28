@@ -236,7 +236,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 
 **Do I need an account?** Only a free one on TMDB, for the key. The other services are optional.
 
-**Can I keep my current tracker next to it?** Yes. An import only reads the notes of the other plugin. The exception is Movie and TV show tracker: the two can share the same notes, where a change in one is seen in the other.
+**Can I keep my current tracker next to it?** Yes. An import only reads the notes of the other plugin and never changes them. With [Movie and TV show tracker](https://github.com/Shreshth-mehra/Obsidian-TV-Tracker), you don't even need to import: both plugins can use the same notes, so a rating you change in one also changes in the other.
 
 **Does it do anime?** Yes, the series and films TMDB knows. There is no import from MyAnimeList or AniList yet.
 

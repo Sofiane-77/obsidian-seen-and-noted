@@ -87,7 +87,7 @@ export class PasteListModal extends Modal {
 		this.modalEl.addClass('seen-and-noted-modal');
 		this.setTitle(title);
 		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t(isAdding ? 'addManyHelp' : 'pasteListHelp') });
-		const area = contentEl.createEl('textarea', { cls: 'seen-and-noted-share-text', placeholder: t(isAdding ? 'addManyExample' : 'pasteListExample'), attr: { rows: '10', 'aria-label': title } });
+		const area = contentEl.createEl('textarea', { cls: 'seen-and-noted-share-text', attr: { rows: '10', placeholder: t(isAdding ? 'addManyExample' : 'pasteListExample'), 'aria-label': title } });
 		area.value = this.text;
 		new Setting(contentEl).addButton(button => button.setButtonText(t('continue')).setCta().onClick(() => {
 			const list = parseSharedList(area.value, isAdding);

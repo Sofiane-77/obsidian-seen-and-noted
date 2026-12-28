@@ -25,7 +25,7 @@ export function renderAddForm(parent: HTMLElement, plugin: SeenAndNotedPlugin, t
 	const companySetting = new Setting(parent).setName(t('company')).setClass('seen-and-noted-company');
 	const company = companyInputs(companySetting.controlEl, plugin, [], '');
 	const commentSetting = new Setting(parent).setName(t('comment')).setClass('seen-and-noted-add-comment');
-	const comment = commentSetting.controlEl.createEl('textarea', { placeholder: t('commentIdea'), attr: { rows: '2', 'aria-label': t('comment') } });
+	const comment = commentSetting.controlEl.createEl('textarea', { attr: { rows: '2', placeholder: t('commentIdea'), 'aria-label': t('comment') } });
 	commentSetting.settingEl.toggle(plugin.shows('viewingNotes'));
 	const toggle = () => {
 		const isSeen = WATCHED_STATUSES.includes(status);

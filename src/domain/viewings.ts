@@ -51,6 +51,16 @@ export function parseViewings(frontmatter: Frontmatter): Viewing[] {
 // Spaces are tidied, lines and paragraphs stay
 const tidy = (comment: string) => comment.split(/\r\n?|\n/).map(line => line.replace(/\s+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 
+// Seen once, the rating of the title says it all. One already written is still shown.
+export const hasOwnRating = (viewing: Viewing, viewings: readonly Viewing[]) => viewings.length > 1 || viewing.rating !== null;
+
+// The rating of the title follows its last viewing: before a newer one, it goes to the one it was given for
+export function keepRating(viewings: Viewing[], next: string, rating: number | null): Viewing[] {
+	const last = viewings[viewings.length - 1];
+	const isKept = last && last.date < next && last.rating === null && rating !== null && rating >= 0.5 && rating <= 5 && Number.isInteger(rating * 2);
+	return isKept ? [...viewings.slice(0, -1), { ...last, rating }] : viewings;
+}
+
 export function viewingProperties(viewings: Viewing[], current: Frontmatter): Frontmatter {
 	const sorted = [...viewings].sort((a, b) => a.date.localeCompare(b.date));
 	const clean = (text: string) => text.replace(/[\s·]+/g, ' ').trim();

@@ -17,7 +17,7 @@ export function renderStars(parent: HTMLElement, plugin: SeenAndNotedPlugin, rat
 
 // Five stars cut in halves: left half = 3.5, right half = 4. The meaning of the rating is written
 // beside them when there is room, in the tooltips everywhere.
-export function starInput(parent: HTMLElement, plugin: SeenAndNotedPlugin, initial: number | null, onChange: (rating: number | null) => void, showMeaning = false): void {
+export function starInput(parent: HTMLElement, plugin: SeenAndNotedPlugin, initial: number | null, onChange: (rating: number | null) => void, showMeaning = false, label = (text: string) => text): void {
 	const element = parent.createDiv({ cls: 'seen-and-noted-star-input' });
 	const meaning = showMeaning && plugin.shows('meanings') ? element.createSpan({ cls: 'seen-and-noted-star-meaning' }) : null;
 	const buttons: { button: HTMLElement; value: number }[] = [];
@@ -39,7 +39,7 @@ export function starInput(parent: HTMLElement, plugin: SeenAndNotedPlugin, initi
 	for (let star = 1; star <= 5; star++) {
 		const holder = element.createSpan({ cls: 'seen-and-noted-star' });
 		for (const value of [star - 0.5, star]) {
-			const button = holder.createEl('button', { cls: value === star ? 'is-right' : 'is-left', attr: { type: 'button', 'aria-label': describe(plugin, value) } });
+			const button = holder.createEl('button', { cls: value === star ? 'is-right' : 'is-left', attr: { type: 'button', 'aria-label': label(describe(plugin, value)) } });
 			setIcon(button, 'star');
 			button.addEventListener('mouseenter', () => paint(value));
 			button.addEventListener('focus', () => paint(value));

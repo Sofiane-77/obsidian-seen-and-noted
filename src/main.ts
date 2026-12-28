@@ -4,7 +4,7 @@ import { findBookNote } from './domain/bookNote';
 import { isValidDate, parseDate, toLocalDate } from './domain/dates';
 import { changeEpisodeDate, episodeDateProperties, newEpisodeDates, type WatchedEpisode } from './domain/episodeDates';
 import { countSeen, formatSeen, hasAired, joinEpisodes, parseSeen, readSeen, skippedProperty, showStatus, withEpisodes, type Episode, type SeenEpisodes } from './domain/episodes';
-import { toDates, toText, STOPPED_STATUSES, WATCHED_STATUSES, type Frontmatter, type Media, type MediaType } from './domain/media';
+import { toDates, toNumber, toText, STOPPED_STATUSES, WATCHED_STATUSES, type Frontmatter, type Media, type MediaType } from './domain/media';
 import { detailsTitle, handProperties, originCountries, newNoteProperties, refreshChanges, tmdbTitle, type ByHand, type TmdbDetails, type UserChoices } from './domain/properties';
 import { normalize } from './domain/search';
 import { NotedTitles } from './noted';
@@ -13,7 +13,7 @@ import { restartProperties } from './domain/restart';
 import { withSeed, NO_ALIKE, type AlikeSeed } from './domain/alike';
 import { titleOfLink } from './domain/titleLink';
 import { episodeNoteProperties, type EpisodeNote } from './domain/episodeNotes';
-import { parseViewings, viewingProperties, type Viewing } from './domain/viewings';
+import { keepRating, parseViewings, viewingProperties, type Viewing } from './domain/viewings';
 import { defaultLanguage, formatDate, formatNumber, nameStatuses, statusLabel, t } from './i18n';
 import { Library, type CreatedNote, type UndoEntry } from './library';
 import { writeInDailyNote, type SeenTitle } from './dailyNote';
@@ -707,7 +707,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 			if (!isNew) return plan ?? {};
 			return {
 				...plan,
-				...viewingProperties([...viewings, { date, rating: null, comment: '', place: plan ? this.plannedPlace(current) : '' }], current),
+				...viewingProperties([...(this.shows('viewingNotes') ? keepRating(viewings, date, toNumber(current['Rating'])) : viewings), { date, rating: null, comment: '', place: plan ? this.plannedPlace(current) : '' }], current),
 				...(media.type === 'Movie' && media.status === 'Watchlist' ? { Status: 'Watched' } : {}),
 			};
 		}, { seenOn: () => isNew ? date : null });
