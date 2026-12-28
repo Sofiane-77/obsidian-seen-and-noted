@@ -118,7 +118,7 @@ Libraries made with [Movie and TV show tracker](https://github.com/Shreshth-mehr
 - Add by hand what TMDB does not know, like a short film. You can link it to TMDB later.
 - Add several titles at once: paste one title per line, check what was found and add them, with or without making a list.
 - Share a TMDB or IMDb link from your phone to Obsidian or paste it in the search, to add a title. An IMDb number (`tt0113277`) works too.
-- Start from what is popular this week, in cinemas or coming soon. One click adds a title to your watchlist.
+- Start from what is popular this week, in cinemas or out soon. One click adds a title to your watchlist.
 - Import your history from about thirty sites without linking an account (except to read Stremio, Nuvio or your own Jellyfin server): Letterboxd, Trakt, IMDb, TV Time, Simkl, Netflix, SensCritique, AlloCiné… Another tracker plugin works too: Media DB, Marathoner, Media Tracker, WatchDeck, WatchLog, MediaVault, Reel, Reel Calendar, CineVault, IMDb Importer, IMDb Markdown Importer, MovieLog, Watch Sync or Obsidianz Кинотека.
 - Watch in Stremio? Connect it with a code and import what you have seen, episodes included.
 - Have a Jellyfin server? Import what you watched there, open a title from its sheet and choose tonight's film among the ones you have at home.
