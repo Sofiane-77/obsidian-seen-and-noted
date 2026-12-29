@@ -2,12 +2,13 @@ import { Modal, Notice, setIcon, type EventRef } from 'obsidian';
 import { toLocalDate } from '../domain/dates';
 import { findDuplicates, findGaps, findSuspicion, seenTooEarly, type Gap, type Suspicion } from '../domain/health';
 import type { Media } from '../domain/media';
-import { formatDate, ratingNumber, statusLabel, t } from '../i18n';
+import { formatDate, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { runPool } from '../pool';
 import { TmdbError } from '../tmdb';
 import { AddModal } from './addModal';
 import { renderPoster, section } from './components';
+import { MergeModal, noteFacts } from './mergeModal';
 
 // Nothing is changed without a click. What the user confirms is not shown again.
 export class HealthModal extends Modal {
@@ -123,11 +124,13 @@ export class HealthModal extends Modal {
 		}
 		if (duplicates.length > 0) {
 			const parent = section(this.list, t('healthDuplicates'), String(duplicates.length));
-			for (const media of duplicates.flat()) {
-				const facts = [media.path, statusLabel(media.status), media.rating === null ? '' : t('stars', { rating: ratingNumber(media.rating) }), media.isDateEstimated ? '' : media.watched.map(formatDate).join(', ')];
-				const actions = this.renderRow(parent, media, facts.filter(Boolean).join(' · '));
-				this.button(actions, t('openNote'), () => plugin.openNote(media, true));
-				this.trashButton(actions, media);
+			for (const group of duplicates) {
+				for (const media of group) {
+					const actions = this.renderRow(parent, media, noteFacts(media));
+					this.button(actions, t('openNote'), () => plugin.openNote(media, true));
+					this.trashButton(actions, media);
+				}
+				this.button(parent.createDiv({ cls: 'seen-and-noted-actions seen-and-noted-health-merge' }), t('mergeThese', { count: group.length }), () => new MergeModal(plugin, group).open(), true);
 			}
 		}
 		if (incomplete.length > 0) {

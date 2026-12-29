@@ -86,3 +86,10 @@ export function newEpisodeDates(current: Frontmatter, episodes: WatchedEpisode[]
 }
 
 export const joinDates = (a: string[] = [], b: string[] = []): string[] => Array.from(new Set([...a, ...b])).sort();
+
+// Two notes about the same show: every day of both
+export function mergeEpisodeDates(current: Frontmatter, other: Frontmatter): Frontmatter {
+	const dates = parseEpisodeDates(current['episode_dates']);
+	for (const [date, episodes] of parseEpisodeDates(other['episode_dates'])) dates.set(date, withEpisodes(dates.get(date) ?? new Map<number, Set<number>>(), numbersOf(episodes), true));
+	return toProperty(current, dates);
+}

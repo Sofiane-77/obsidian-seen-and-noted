@@ -229,7 +229,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Rename the statuses or hide the ones you do not use, like "Paused" or "Dropped".
 - Update every note from TMDB without touching your ratings, statuses, dates or text. See each change before it is written and leave out what you want. It can be undone. You can also update only the shows that have not ended: Seen & Noted names the ones with new seasons.
 - Reading the note of a movie? Its menu opens its sheet and a command updates it.
-- Check the library: wrong movies with the same name, duplicates, missing information. Each fix is one click.
+- Check the library: wrong movies with the same name, duplicates, missing information. Two notes about the same title can be merged: the dates, episodes, quotes and text of both end up in one.
 - Save posters in your vault, so the library works offline. Banners too, if you want, in their own folder or in the same one.
 - Undo what you just did: a button appears after each rating, status, episode or title added.
 - Keep your keys out of the vault if you prefer: Obsidian 1.11.4 or later then stores them on your device.

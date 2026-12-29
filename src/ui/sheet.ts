@@ -970,7 +970,7 @@ export class SheetModal extends Modal {
 			loading.remove();
 			renderPoster(header.createDiv({ cls: 'seen-and-noted-header-poster' }), person.photoPath && `${IMAGE}/w342${person.photoPath}`, person.name);
 			const text = header.createDiv({ cls: 'seen-and-noted-header-text' });
-			text.createEl('h2', { text: person.name });
+			text.createEl('h2', { cls: 'seen-and-noted-person-name', text: person.name });
 			this.renderFacts(text, [person.born && t('born', { date: formatDate(person.born) }), person.died && t('died', { date: formatDate(person.died) })]);
 			const summary = text.createDiv({ cls: 'seen-and-noted-facts' });
 			const isFollowed = () => plugin.settings.followed.some(followed => followed.id === id);

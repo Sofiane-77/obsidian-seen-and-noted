@@ -268,6 +268,13 @@ progress.seen-and-noted-progress { display: block; width: 100%; height: 10px; ap
 .seen-and-noted-health-row .seen-and-noted-poster { flex: 0 0 54px; border-radius: var(--radius-s); }
 .seen-and-noted-health-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .seen-and-noted-health-text .seen-and-noted-link { white-space: normal; text-align: start; font-weight: var(--font-semibold); }
+.seen-and-noted-health-merge { margin-bottom: var(--size-4-4); }
+.seen-and-noted-merge-choice { display: flex; align-items: center; gap: var(--size-4-3); padding: var(--size-4-2) 0; cursor: pointer; }
+.seen-and-noted-merge-choice > input { flex: none; margin: 0; }
+.seen-and-noted-merge-choice .seen-and-noted-poster { flex: 0 0 44px; border-radius: var(--radius-s); }
+.seen-and-noted-merge-result dl { margin: var(--size-4-2) 0; font-size: var(--font-ui-small); overflow-wrap: anywhere; }
+.seen-and-noted-merge-result dt { font-weight: var(--font-semibold); }
+.seen-and-noted-merge-result dd { margin: 0 0 var(--size-4-2); }
 .seen-and-noted-health-better { display: flex; align-items: center; gap: var(--size-4-3); margin-top: var(--size-4-2); }
 .seen-and-noted-health-better > span { display: flex; color: var(--text-muted); }
 
@@ -571,11 +578,17 @@ button.seen-and-noted-bingo-cell.is-line { box-shadow: 0 0 0 3px var(--interacti
 @media (max-width: 500px) {
 	.seen-and-noted-blind { grid-template-columns: minmax(0, 96px) minmax(0, 1fr); gap: var(--size-4-3); }
 	button.seen-and-noted-tier-name { flex-basis: 40px; }
+	/* The posters to place are seen with the letters */
+	:is(.seen-and-noted-tier, .seen-and-noted-tier-titles.is-waiting) { min-height: 58px; }
+	button.seen-and-noted-tier-title { width: 36px; height: 54px; }
 	.seen-and-noted-modal .setting-item-control { flex-wrap: wrap; }
 	.seen-and-noted-tiles.is-order { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 	.seen-and-noted-bingo { gap: var(--size-4-1); font-size: var(--font-ui-smaller); }
 	button.seen-and-noted-bingo-cell { font-size: var(--font-ui-smaller); }
 	button.seen-and-noted-bingo-cell.is-ticked { padding-top: 20px; }
+	/* The poster already says it */
+	.seen-and-noted-bingo-title { display: none; }
+	.seen-and-noted-modal .seen-and-noted-tile .seen-and-noted-card-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; }
 	.seen-and-noted-bingo-tick { top: 2px; right: 2px; width: 16px; height: 16px; --icon-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { .seen-and-noted-guess .is-hidden-title img { transition: none; } }
@@ -1123,6 +1136,13 @@ button.seen-and-noted-row:is(:hover, :focus-visible) { background: var(--backgro
 /* The name of a list on its line, all its buttons on the next one */
 @container (max-width: 560px) { .seen-and-noted-toolbar > .seen-and-noted-list-title { flex-basis: calc(100% - 72px); } }
 
+/* A comment takes the whole width: the arrows go below */
+@container (max-width: 560px) {
+	.seen-and-noted-list-row:has(.seen-and-noted-result-text > :nth-child(3)) { flex-wrap: wrap; padding-bottom: var(--size-4-1); }
+	.seen-and-noted-list-row:has(.seen-and-noted-result-text > :nth-child(3)) .seen-and-noted-result { flex-basis: calc(100% - 48px); }
+	.seen-and-noted-list-row:has(.seen-and-noted-result-text > :nth-child(3)) .seen-and-noted-list-arrows { margin-inline-start: auto; }
+}
+
 /* A link lines up with the text above it on a touch screen too */
 .is-mobile :is(.seen-and-noted, .seen-and-noted-modal) button.seen-and-noted-link { padding-inline: 0; }
 
@@ -1133,3 +1153,6 @@ button.seen-and-noted-row:is(:hover, :focus-visible) { background: var(--backgro
 .seen-and-noted-tmdb img { display: block; width: 108px; height: auto; }
 .setting-item-description > ul.seen-and-noted-credits { margin: var(--size-4-1) 0 0; padding-inline-start: 0; list-style: none; }
 ul.seen-and-noted-credits > li { margin: 0; }
+
+/* No banner above: the cross is next to the name */
+.is-phone .seen-and-noted-person-name { padding-inline-end: var(--size-4-8); overflow-wrap: anywhere; }

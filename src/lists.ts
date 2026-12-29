@@ -165,6 +165,15 @@ export class Lists {
 		await this.change(path, items => items.filter(({ link }) => this.target(link, path) !== media.path));
 	}
 
+	// Two lines about the same title after a merge: the second goes, unless something is written there
+	async removeTwins(path: string, media: Pick<Media, 'path'>): Promise<void> {
+		await this.change(path, items => {
+			const twins = items.filter(({ link }) => this.target(link, path) === media.path);
+			const left = items.filter(item => item === twins[0] || !twins.includes(item) || item.comment !== '' || item.below.length > 0);
+			return left.length < items.length ? left : null;
+		});
+	}
+
 	// The note can have changed since it was drawn: the line must still be the same
 	async remove(path: string, index: number, text: string): Promise<void> {
 		await this.change(path, items => items[index]?.text === text ? items.filter((_, i) => i !== index) : null);

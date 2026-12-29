@@ -8,12 +8,12 @@ import type SeenAndNotedPlugin from '../main';
 const PAGE = 100;
 const LONGEST = 240;
 
-function propertyLabel(name: string): string {
+export function propertyLabel(name: string): string {
 	if (name === 'aliases') return t('otherTitles');
 	return isFrench() ? PROPERTIES.find(property => property.name === name)?.french ?? name : name;
 }
 
-function valueText(value: unknown): string {
+export function valueText(value: unknown): string {
 	const text = Array.isArray(value) ? value.map(toText).join(', ') : typeof value === 'number' ? formatNumber(value, 3) : toText(value);
 	return text.length > LONGEST ? `${text.slice(0, LONGEST).trimEnd()}…` : text || '—';
 }

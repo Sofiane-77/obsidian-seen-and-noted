@@ -144,6 +144,16 @@ export class PropertyMap {
 		return result;
 	}
 
+	// Only the names of the plugin, without the ones they have in the note
+	readOnly(raw: Frontmatter): Frontmatter {
+		const result = this.read(raw);
+		for (const { name } of PROPERTIES) {
+			const key = this.keyIn(raw, name);
+			if (key !== null && key !== name) delete result[key];
+		}
+		return result;
+	}
+
 	// A note keeps its own names and its own way to write lists
 	write(raw: Frontmatter, changes: Frontmatter): Frontmatter {
 		const result: Frontmatter = {};

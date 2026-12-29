@@ -136,7 +136,7 @@ function toMediaType(value: unknown): MediaType | null {
 }
 
 // Returns null when the note is not a film or a show
-const isYes = (value: unknown) => ['true', 'yes', 'oui'].includes(toText(value).toLowerCase());
+export const isYes = (value: unknown) => ['true', 'yes', 'oui'].includes(toText(value).toLowerCase());
 
 export function parseMedia(path: string, frontmatter: Frontmatter | undefined): Media | null {
 	if (!frontmatter) return null;

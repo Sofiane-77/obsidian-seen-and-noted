@@ -24,6 +24,6 @@ describe('the two kinds of English', () => {
 		expect(t('add')).toBe('Ajouter un film ou une série');
 	});
 	it('leaves the name of the other plugin alone', () => {
-		expect(toBritish(en.importSettings)).toBe('Settings of "Movie and TV show tracker"');
+		expect(toBritish(en.importSettings)).toBe('Settings of “Movie and TV show tracker”');
 	});
 });
