@@ -10,7 +10,8 @@ import { readPluginFile, type PluginSource } from '../domain/pluginImports';
 import type SeenAndNotedPlugin from '../main';
 import { readUsername } from '../sensCritique';
 import { findPluginSources } from '../pluginSources';
-import { readZip } from '../zip';
+import { isMalXml } from '../domain/anime';
+import { gunzip, readZip } from '../zip';
 import { UserError } from '../userError';
 import { AddModal } from './addModal';
 import { readNotes, renderReview } from './importReview';
@@ -44,6 +45,7 @@ async function readExcel(file: File): Promise<ImportedFile[]> {
 async function readFiles(files: File[]): Promise<ImportedFile[]> {
 	const contents = await Promise.all(files.map(async file => EXCEL.test(file.name) ? readExcel(file) : /\.zip$/i.test(file.name)
 		? (await readZip(await file.arrayBuffer())).map(({ name, text }) => ({ name: `zip/${name}`, text }))
+		: /\.gz$/i.test(file.name) ? [{ name: file.name.replace(/\.gz$/i, ''), text: await gunzip(file) }]
 		: [{ name: file.name, text: await file.text() }]));
 	return contents.flat();
 }
@@ -79,7 +81,7 @@ export class ImportModal extends Modal {
 		const drop = contentEl.createEl('label', { cls: 'seen-and-noted-drop' });
 		drop.createEl('strong', { text: t('dropFiles') });
 		drop.createSpan({ cls: 'seen-and-noted-muted', text: t('dropFilesHelp') });
-		const input = drop.createEl('input', { type: 'file', attr: { multiple: true, accept: '.zip,.xlsx,.xlsm,.csv,.json,.txt,.tsv,.xml,.bak', 'aria-label': t('chooseFiles') } });
+		const input = drop.createEl('input', { type: 'file', attr: { multiple: true, accept: '.zip,.xlsx,.xlsm,.csv,.json,.txt,.tsv,.xml,.gz,.bak', 'aria-label': t('chooseFiles') } });
 		input.addEventListener('change', () => this.receive(Array.from(input.files ?? [])));
 		drop.addEventListener('dragover', event => { event.preventDefault(); drop.addClass('is-over'); });
 		drop.addEventListener('dragleave', () => drop.removeClass('is-over'));
@@ -281,7 +283,8 @@ export class ImportModal extends Modal {
 			const source = texts.map(({ name, text }) => /\.json$/i.test(name) ? readPluginFile(text) : null).find(source => source !== null);
 			if (source) return this.renderSource(source, source.scale);
 			this.areColumnsOpen = false;
-			this.renderFiles(texts, {}, 'seen');
+			const animeList = texts.some(({ text }) => isMalXml(text)) ? await this.plugin.animeList.load() : undefined;
+			if (reading === this.reading) this.renderFiles(texts, { animeList }, 'seen');
 		});
 	}
 
@@ -298,7 +301,7 @@ export class ImportModal extends Modal {
 
 	private renderFiles(files: ImportedFile[], options: ImportOptions, unsure: Unsure): void {
 		const sheets = files.flatMap(({ sheet }) => sheet ?? []);
-		const { titles, ignored, guessedScale, profiles, thumbs, columns } = readImport(files.filter(({ sheet }) => sheet?.isRead !== false), options);
+		const { titles, ignored, guessedScale, profiles, thumbs, columns, averaged } = readImport(files.filter(({ sheet }) => sheet?.isRead !== false), options);
 		// Without titles, the user can still say which column has them
 		const isLost = titles.length === 0 && profiles.length < 2;
 		if (isLost && columns.length === 0 && sheets.length < 2) throw new UserError(t('importUnreadable'));
@@ -319,6 +322,10 @@ export class ImportModal extends Modal {
 				});
 			}
 			if (thumbs.length > 0) this.addThumbs(parent, thumbs, options.thumbs ?? {}, values => again({ thumbs: values }));
+			if (averaged > 0) {
+				new Setting(parent).setName(t('importAverage', { count: averaged })).setDesc(t('importAverageDescription'))
+					.addToggle(toggle => toggle.setValue(options.ratesShow !== false).onChange(ratesShow => again({ ratesShow })));
+			}
 			if (count > 0) {
 				new Setting(parent).setName(t('importUnsure', { count })).setDesc(t('importUnsureDescription')).addDropdown(dropdown => dropdown
 					.addOption('seen', t('importUnsureSeen')).addOption('watchlist', t('importUnsureWatchlist'))

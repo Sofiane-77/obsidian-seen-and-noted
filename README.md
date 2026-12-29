@@ -126,7 +126,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Add several titles at once: paste one title per line, check what was found and add them, with or without making a list.
 - Share a TMDB or IMDb link from your phone to Obsidian or paste it in the search, to add a title. An IMDb number (`tt0113277`) works too.
 - Start from what is popular this week, in cinemas or out soon. One click adds a title to your watchlist.
-- Import your history from about thirty sites without linking an account (except to read Stremio, Nuvio or your own Jellyfin server): Letterboxd, Trakt, IMDb, TV Time, Simkl, Netflix, SensCritique, AlloCiné… Another tracker plugin works too: Media DB, Marathoner, Media Tracker, WatchDeck, WatchLog, MediaVault, Reel, Reel Calendar, CineVault, IMDb Importer, IMDb Markdown Importer, MovieLog, Watch Sync or Obsidianz Кинотека.
+- Import your history from more than thirty sites without linking an account (except to read Stremio, Nuvio or your own Jellyfin server): Letterboxd, Trakt, IMDb, TV Time, Simkl, Netflix, SensCritique, AlloCiné… Another tracker plugin works too: Media DB, Marathoner, Media Tracker, WatchDeck, WatchLog, MediaVault, Reel, Reel Calendar, CineVault, IMDb Importer, IMDb Markdown Importer, MovieLog, Watch Sync or Obsidianz Кинотека.
 - Watch in Stremio? Connect it with a code and import what you have seen, episodes included.
 - Have a Jellyfin server? Import what you watched there, open a title from its sheet and choose tonight's film among the ones you have at home.
 - Export your library for Letterboxd, Trakt, Simkl, TMDB, SensCritique or Yamtrack and everything as a `.csv` file.
@@ -244,7 +244,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 
 **Can I keep my current tracker next to it?** Yes. An import only reads the notes of the other plugin and never changes them. With [Movie and TV show tracker](https://github.com/Shreshth-mehra/Obsidian-TV-Tracker), you don't even need to import: both plugins can use the same notes, so a rating you change in one also changes in the other.
 
-**Does it do anime?** Yes, the series and films TMDB knows. There is no import from MyAnimeList or AniList yet.
+**Does it do anime?** Yes, the series and films TMDB knows. Your list comes from MyAnimeList with its own export or from AniList, Kitsu and Anime-Planet with a free tool. [Seasons are gathered into one show](docs/import.md#anime).
 
 **Books and games?** No, only what you watch.
 
@@ -264,6 +264,7 @@ Your library stays in your vault. There is no telemetry, no advertising and no s
 | Wikiquote | quotes | when you click "Find quotes" |
 | YouTube | trailers | when you click a trailer |
 | SensCritique | your public collection | when you import it |
+| GitHub | a public list that links MyAnimeList to TMDB, nothing about you is sent | when you import an anime list |
 | Stremio, Nuvio, your Jellyfin server | what you watched | only if you connect them |
 
 What is sent to each one and how to turn it off is in [Network use](docs/network.md).
@@ -283,6 +284,6 @@ Found a bug or missing something? [Open an issue](https://github.com/Sofiane-77/
 
 ## Credits
 
-This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming platforms come from JustWatch, awards from [Wikidata](https://www.wikidata.org/) and quotes from [Wikiquote](https://www.wikiquote.org/). Seen & Noted is not affiliated with any of the sites named here.
+This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming platforms come from JustWatch, awards from [Wikidata](https://www.wikidata.org/) and quotes from [Wikiquote](https://www.wikiquote.org/). The link between MyAnimeList and TMDB comes from [anime-lists](https://github.com/Fribb/anime-lists) (ODbL). Seen & Noted is not affiliated with any of the sites named here.
 
 [MIT License](LICENSE)

@@ -11,6 +11,8 @@ Ratings are kept as they are: 8.7 out of 10 stays 8.7, even if you rate with sta
 | Your films are on | The file to use |
 |---|---|
 | Letterboxd, Trakt, IMDb, TV Time, Simkl, Netflix, Criticker, MovieLens, Rate Your Music, iCheckMovies, Filmtipset, Sofa Time, Cinemaniac, Yamtrack | their own export |
+| MyAnimeList | its own export, the `.xml.gz` as it is |
+| AniList, Kitsu, Anime-Planet | the file a free tool writes in the format of MyAnimeList, linked in the window. It is made by someone else. |
 | SensCritique | nothing: type your username in the window. Your collection must be public. |
 | Stremio, Nuvio | nothing: accept the code shown in the window on their site. |
 | Jellyfin | nothing: type the address of your server, your username and your password. |
@@ -33,6 +35,14 @@ Nuvio works the same way, with a date for each episode. It is experimental: if s
 From Watch Sync, the notes are recognised by their link to Stremio or Nuvio or by the settings of the plugin, whatever names you gave to the properties. Episodes ticked in the text of the note are read.
 
 From Jellyfin, films and episodes come with the date they were last watched. Jellyfin also gives a date to what you tick by hand: when several titles were ticked within a minute, their date is left out. What you have not seen and a list of your favourites are added only if you ask for it. Do it again whenever you like: only what is new is added.
+
+### Anime
+
+MyAnimeList and the sites like it have one title per season, TMDB has one per show. Seen & Noted puts them together: the episodes you have seen go to the right season, with the day you started and the day you finished. Films stay films.
+
+Each season keeps its rating and the show gets their average. You can turn this average off in the window. The status is the one of the last season you started. How many times you watched a show again is not read.
+
+The link between both sites comes from [anime-lists](https://github.com/Fribb/anime-lists), a list kept by volunteers. A title it does not know is looked for by its name; without a sure match, you choose. Episodes that TMDB does not have are listed at the end.
 
 ### Being told what is new
 

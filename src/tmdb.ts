@@ -13,6 +13,8 @@ const BASE_URL = 'https://api.themoviedb.org/3';
 const CACHE_DURATION = 60 * 60 * 1000;
 const CACHE_SIZE = 200;
 const MAX_ATTEMPTS = 3;
+// The genre, for films and shows
+const ANIMATION = 16;
 
 export type TmdbErrorCode = 'missing-key' | 'invalid-key' | 'not-found' | 'offline' | 'unavailable';
 
@@ -231,6 +233,7 @@ export class TmdbClient {
 		return (data.results ?? []).map(raw => ({
 			id: raw.id, title: raw.title ?? raw.name ?? '', originalTitle: raw.original_title ?? raw.original_name ?? '',
 			year: (raw.release_date ?? raw.first_air_date ?? '').slice(0, 4), votes: raw.vote_count ?? 0, posterPath: raw.poster_path ?? null,
+			isAnimated: raw.genre_ids?.includes(ANIMATION) ?? false,
 		}));
 	}
 

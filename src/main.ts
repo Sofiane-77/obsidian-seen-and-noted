@@ -53,6 +53,7 @@ import { OmdbClient, OmdbError } from './omdb';
 import { SensCritiqueClient, SensCritiqueError } from './sensCritique';
 import { WikidataClient } from './wikidata';
 import { WikiquoteClient, WikiquoteError } from './wikiquote';
+import { AnimeListClient } from './animeList';
 import { TmdbClient, TmdbError, type HttpGet, type HttpResponse, type SearchResult } from './tmdb';
 import { AddModal } from './ui/addModal';
 import { BASES_VIEW, createBase, registerBases } from './ui/basesView';
@@ -104,6 +105,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	themes!: Themes;
 	episodePages!: EpisodePages;
 	omdb!: OmdbClient;
+	animeList!: AnimeListClient;
 	cinemeta!: CinemetaClient;
 	sensCritique!: SensCritiqueClient;
 	jellyfin!: JellyfinClient;
@@ -156,6 +158,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		useScale(() => this.settings.ratingScale);
 		this.suggestions = new Suggestions(this);
 		this.cinemeta = new CinemetaClient(get);
+		this.animeList = new AnimeListClient(get);
 		this.omdb = new OmdbClient(get, () => this.settings.omdbKey);
 		this.sensCritique = new SensCritiqueClient((url, body, headers) => send({ url, method: 'POST', contentType: 'application/json', body, headers }));
 		const sendJson: HttpSend = ({ body, ...request }) => withLimit(send({ ...request, ...(body ? { body, contentType: 'application/json' } : {}) }));

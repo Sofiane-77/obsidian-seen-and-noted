@@ -2,6 +2,19 @@ import type { TextFile } from './domain/imports';
 
 const MAX_SIZE = 300 * 1024 * 1024;
 
+// The exports of MyAnimeList: one compressed file, without the list of a zip
+export async function gunzip(file: Blob): Promise<string> {
+	const reader = file.stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+	const parts: BlobPart[] = [];
+	let left = MAX_SIZE;
+	for (let next = await reader.read(); !next.done; next = await reader.read()) {
+		left -= next.value.byteLength;
+		if (left < 0) throw new Error('File too large');
+		parts.push(next.value);
+	}
+	return new Blob(parts).text();
+}
+
 const TEXT_FILES = /\.(csv|json|tsv|txt|xml|bak)$/i;
 
 // Reads the text files of a zip archive, with what the browser already knows how to do

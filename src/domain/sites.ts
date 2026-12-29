@@ -16,6 +16,7 @@ export const OWN_EXPORT = [
 	{ id: 'nuvio', name: 'Nuvio', url: 'https://nuvio.tv/' },
 	// Read from the server of the user
 	{ id: 'jellyfin', name: 'Jellyfin', url: 'https://jellyfin.org/' },
+	{ id: 'myanimelist', name: 'MyAnimeList', url: 'https://myanimelist.net/panel.php?go=export' },
 	{ id: 'criticker', name: 'Criticker', url: 'https://www.criticker.com/resource/ratings/conv.php?type=csv' },
 	{ id: 'movielens', name: 'MovieLens', url: 'https://movielens.org/profile/settings/import-export' },
 	{ id: 'rym', name: 'Rate Your Music', url: 'https://rateyourmusic.com/' },
@@ -29,6 +30,10 @@ export const OWN_EXPORT = [
 
 // Someone made a tool that writes the file. FilmAffinity and Listal: RatS saves a .json that Seen & Noted reads
 export const WITH_TOOL: readonly Site[] = [
+	// They write the file of MyAnimeList. The API of AniList is not for other trackers.
+	{ id: 'anilist', name: 'AniList', url: 'https://malscraper.azurewebsites.net/' },
+	{ id: 'kitsu', name: 'Kitsu', url: 'https://malscraper.azurewebsites.net/' },
+	{ id: 'animeplanet', name: 'Anime-Planet', url: 'https://malscraper.azurewebsites.net/' },
 	{ id: 'allocine', name: 'AlloCiné', url: 'https://github.com/poudlardo/allocine2letterboxd' },
 	{ id: 'prime', name: 'Prime Video', url: 'https://github.com/twocaretcat/watch-history-exporter-for-amazon-prime-video' },
 	{ id: 'mubi', name: 'MUBI', url: 'https://github.com/bartkl/mubi2letterboxd' },

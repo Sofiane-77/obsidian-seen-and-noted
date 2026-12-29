@@ -1,3 +1,4 @@
+import { isMalXml, readMal, type AnimeList, type EpisodePart } from './anime';
 import { parseCsv } from './csv';
 import { parseDate, toLocalDate } from './dates';
 import { toNumber, toText, type Frontmatter, type MediaType } from './media';
@@ -39,6 +40,8 @@ export interface ImportedTitle {
 	markedOn: string | null;
 	episodes: WatchedEpisode[];
 	seenUpTo: SeenUpTo | null;
+	// From the anime sites: placed once the seasons of TMDB are known
+	parts: EpisodePart[];
 	episodeNames: EpisodeName[];
 	// Ratings of episodes and seasons
 	episodeNotes: EpisodeNote[];
@@ -55,12 +58,14 @@ export interface ImportedTitle {
 	maybeEpisode: { show: string; name: string } | null;
 	// Dated by an app: a film seen after midnight, or noted the day after, is the same viewing
 	isFromPlayer: boolean;
+	// Named in Japanese with our letters, which TMDB only knows as another title
+	isAnime: boolean;
 }
 
 export type Json = Record<string, unknown>;
 
 export function newTitle(values: Partial<ImportedTitle>): ImportedTitle {
-	return { type: null, title: '', original: '', language: '', year: null, tmdbId: null, tvdbId: null, imdbId: '', rating: null, isWatched: false, viewings: [], markedOn: null, episodes: [], seenUpTo: null, episodeNames: [], episodeNotes: [], comment: '', isUnsure: false, status: '', lists: [], isNetflix: false, maybeEpisode: null, isFromPlayer: false, ...values };
+	return { type: null, title: '', original: '', language: '', year: null, tmdbId: null, tvdbId: null, imdbId: '', rating: null, isWatched: false, viewings: [], markedOn: null, episodes: [], seenUpTo: null, parts: [], episodeNames: [], episodeNotes: [], comment: '', isUnsure: false, status: '', lists: [], isNetflix: false, maybeEpisode: null, isFromPlayer: false, isAnime: false, ...values };
 }
 
 // Out of 5, exactly: 8.7 out of 10 is 4.35
@@ -115,6 +120,7 @@ export function mergeTitles(a: ImportedTitle, b: ImportedTitle): ImportedTitle {
 		markedOn: a.markedOn ?? b.markedOn,
 		episodes: Array.from(episodes.values()),
 		seenUpTo: a.seenUpTo ?? b.seenUpTo,
+		parts: [...a.parts, ...b.parts],
 		episodeNames: [...a.episodeNames, ...b.episodeNames],
 		episodeNotes: Array.from(notes.values()),
 		status: (a.status === 'Watchlist' ? b.status : '') || a.status || b.status,
@@ -122,6 +128,7 @@ export function mergeTitles(a: ImportedTitle, b: ImportedTitle): ImportedTitle {
 		isNetflix: a.isNetflix || b.isNetflix,
 		maybeEpisode: a.maybeEpisode ?? b.maybeEpisode,
 		isFromPlayer: a.isFromPlayer && b.isFromPlayer,
+		isAnime: a.isAnime || b.isAnime,
 	};
 }
 
@@ -226,6 +233,10 @@ export interface ImportOptions {
 	thumbs?: ThumbValues;
 	// Columns the user explained
 	columns?: ChosenColumns;
+	// Where the titles of MyAnimeList are on TMDB
+	animeList?: AnimeList;
+	// Its seasons are rated one by one: the show gets their average
+	ratesShow?: boolean;
 }
 export interface ImportResult {
 	titles: ImportedTitle[];
@@ -235,8 +246,10 @@ export interface ImportResult {
 	thumbs: Thumb[];
 	// Of the tables that are not from a known site
 	columns: TableColumn[];
+	// Shows with several ratings, one for each season
+	averaged: number;
 }
-interface Reading { titles: ImportedTitle[]; guessedScale?: number | null; profiles?: string[]; thumbs?: Thumb[]; columns?: TableColumn[] }
+interface Reading { averaged?: number; titles: ImportedTitle[]; guessedScale?: number | null; profiles?: string[]; thumbs?: Thumb[]; columns?: TableColumn[] }
 
 // isKnownOnly: a zip is full of side files, and a guess would find films in them
 function readFile({ name, text }: TextFile, options: ImportOptions, days: Map<string, string>, isKnownOnly: boolean): Reading {
@@ -244,6 +257,7 @@ function readFile({ name, text }: TextFile, options: ImportOptions, days: Map<st
 	// Likes, personal lists and deleted entries have the same columns as the films seen
 	if (/(^|\/)(likes|lists|deleted|orphaned)\//.test(path)) return { titles: [] };
 	const isWatchlist = path.includes('watchlist');
+	if (isMalXml(text)) return readMal(text, options.animeList ?? new Map<number, never>(), options.ratesShow);
 	if (isCritickerXml(text)) return { titles: readCritickerXml(text) };
 	let rows: Row[];
 	if (/^\uFEFF?\s*[[{]/.test(text)) {
@@ -281,7 +295,7 @@ function keyOf(title: ImportedTitle): string {
 // The files of one export complete each other. Unknown files are returned, never fatal.
 export function readImport(files: TextFile[], options: ImportOptions = {}): ImportResult {
 	const titles = new Map<string, ImportedTitle>();
-	const result: ImportResult = { titles: [], ignored: [], guessedScale: null, profiles: [], thumbs: [], columns: [] };
+	const result: ImportResult = { titles: [], ignored: [], guessedScale: null, profiles: [], thumbs: [], columns: [], averaged: 0 };
 	const add = (found: ImportedTitle[]) => {
 		for (const title of found.filter(hasIdentity)) {
 			const key = keyOf(title);
@@ -291,8 +305,9 @@ export function readImport(files: TextFile[], options: ImportOptions = {}): Impo
 	};
 	const attempt = (name: string, read: () => Reading): boolean => {
 		try {
-			const { titles: found, guessedScale, profiles, thumbs = [], columns = [] } = read();
+			const { titles: found, guessedScale, profiles, thumbs = [], columns = [], averaged = 0 } = read();
 			add(found);
+			result.averaged += averaged;
 			result.guessedScale ??= guessedScale ?? null;
 			result.profiles = Array.from(new Set([...result.profiles, ...profiles ?? []]));
 			result.thumbs = Array.from(new Set([...result.thumbs, ...thumbs]));
@@ -371,6 +386,7 @@ export interface Candidate {
 	year: string;
 	votes: number;
 	posterPath?: string | null;
+	isAnimated?: boolean;
 }
 
 export const simplify = (title: string) => normalize(title).replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, '');
