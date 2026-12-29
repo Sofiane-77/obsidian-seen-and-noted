@@ -15,7 +15,10 @@ export class WikiquoteError extends Error {
 
 export interface QuotePage { language: QuoteLanguage; url: string; quotes: FoundQuote[]; seasons: SeasonPage[] }
 
-export const pageUrl = (language: QuoteLanguage, page: string) => `https://${language}.wikiquote.org/wiki/${encodeURIComponent(page.replace(/ /g, '_'))}`;
+// The title of the page in each language, readable here or not
+export type QuotePages = Record<string, string>;
+
+export const pageUrl = (language: string, page: string) => `https://${language}.wikiquote.org/wiki/${encodeURIComponent(page.replace(/ /g, '_'))}`;
 
 export class WikiquoteClient {
 	private readonly cache = new Map<string, unknown>();
@@ -23,18 +26,14 @@ export class WikiquoteClient {
 	constructor(private readonly get: HttpGet) {}
 
 	// Wikidata knows the page of a TMDB number: no confusion between two films with the same title
-	async find(type: MediaType, tmdbId: number): Promise<Partial<Record<QuoteLanguage, string>>> {
+	async find(type: MediaType, tmdbId: number): Promise<QuotePages> {
 		return this.remember(`${type}|${tmdbId}`, async () => {
-			const about = (language: QuoteLanguage) => `OPTIONAL{?${language} schema:about ?item; schema:isPartOf <https://${language}.wikiquote.org/>.}`;
-			const query = `SELECT ?fr ?en WHERE{?item wdt:${tmdbProperty(type)} "${Math.trunc(tmdbId)}". ${about('fr')} ${about('en')}} LIMIT 5`;
-			const json = await this.request(`${WIKIDATA_URL}?${new URLSearchParams({ format: 'json', query })}`) as { results?: { bindings?: Partial<Record<QuoteLanguage, { value?: unknown }>>[] } } | null;
-			const pages: Partial<Record<QuoteLanguage, string>> = {};
-			for (const binding of json?.results?.bindings ?? []) {
-				for (const language of ['fr', 'en'] as const) {
-					const url = binding[language]?.value;
-					const name = typeof url === 'string' ? /\/wiki\/(.+)$/.exec(url)?.[1] : undefined;
-					if (name) pages[language] ??= decodeURIComponent(name).replace(/_/g, ' ');
-				}
+			const query = `SELECT ?page WHERE{?item wdt:${tmdbProperty(type)} "${Math.trunc(tmdbId)}". ?page schema:about ?item; schema:isPartOf ?site. ?site wikibase:wikiGroup "wikiquote".} LIMIT 200`;
+			const json = await this.request(`${WIKIDATA_URL}?${new URLSearchParams({ format: 'json', query })}`) as { results?: { bindings?: { page?: { value?: unknown } }[] } } | null;
+			const pages: QuotePages = {};
+			for (const { page } of json?.results?.bindings ?? []) {
+				const [, language, name] = typeof page?.value === 'string' ? /^https:\/\/([a-z-]+)\.wikiquote\.org\/wiki\/(.+)$/.exec(page.value) ?? [] : [];
+				if (language && name) pages[language] ??= decodeURIComponent(name).replace(/_/g, ' ');
 			}
 			return pages;
 		});

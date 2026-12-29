@@ -165,6 +165,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Rate what you have seen without a rating, one title after the other, with the stars or the keys 1 to 5.
 - Keep the lines you like and show one a day in a note.
 - Remember what you saw on this day in earlier years.
+- Find quotes on Wikiquote in English, French, German, Spanish, Italian, Polish, Turkish or Russian, when the title has a page there. Only the ones you choose go in your note.
 - See what you wrote about a title in your other notes, put one of your quotes where you are writing or paste a link to a sheet (`obsidian://seen-and-noted?open=movie-949`).
 - Watched titles without a date count on the day their note was created and are marked as such. You can check these dates and write them in the notes.
 - Write what you watch in your daily note, under the heading you want (off by default).

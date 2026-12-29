@@ -211,14 +211,17 @@ export const en = {
 	nextQuote: 'Another quote',
 	findQuotes: 'Find quotes',
 	findQuotesFor: 'The quotes Wikiquote has for “{title}”. Only the ones you choose go in your note.',
-	filterQuotes: 'A word you remember or a character',
+	filterQuotes: 'A word or a character',
 	findingQuotes: 'Searching…',
 	noQuoteFound: 'Wikiquote has no quote for this title.',
 	noQuoteMatch: 'No quote with these words.',
 	pickSeason: 'Choose a season',
 	quoteSource: 'Page on Wikiquote',
-	'quotes.fr': 'In French',
-	'quotes.en': 'In English',
+	quoteLanguageShown: 'Language',
+	quotesIn: 'In {language}',
+	noQuoteHere: 'No quote to show here, but Wikiquote has a page in another language.',
+	noQuoteIn: 'Wikiquote has no quote in {language} for this title.',
+	quotesElsewhere: 'Read it on Wikiquote in {count} other {count:language|languages}',
 	'wikiquote.limit': 'Too many searches on Wikiquote. Try again in a few minutes.',
 	'wikiquote.offline': 'No connection to Wikiquote.',
 	'wikiquote.unavailable': 'Wikiquote is not responding properly. Try again later.',
@@ -621,7 +624,8 @@ export const en = {
 	awardsShown: 'Awards on the sheet',
 	awardsShownHelp: 'The others are one click away.',
 	quoteLanguage: 'Language of the quotes',
-	quoteLanguageBoth: 'French and English',
+	quoteLanguageHelp: 'The one shown first. Automatic: the language of the titles.',
+	quoteLanguageAuto: 'Automatic',
 	tabOrder: 'Order of the tabs',
 	tabOrderHelp: 'The first one is the one you see when you open Seen & Noted.',
 	sheetOrder: 'Order of the sheet',
@@ -2024,14 +2028,17 @@ const fr: Record<Key, string> = {
 	nextQuote: 'Une autre citation',
 	findQuotes: 'Trouver des citations',
 	findQuotesFor: 'Les citations de « {title} » sur Wikiquote. Seules celles que tu choisis vont dans ta note.',
-	filterQuotes: 'Un mot dont tu te souviens ou un personnage',
+	filterQuotes: 'Un mot ou un personnage',
 	findingQuotes: 'Recherche en cours…',
 	noQuoteFound: 'Wikiquote n’a pas de citation pour ce titre.',
 	noQuoteMatch: 'Aucune citation avec ces mots.',
 	pickSeason: 'Choisir une saison',
 	quoteSource: 'Page sur Wikiquote',
-	'quotes.fr': 'En français',
-	'quotes.en': 'En anglais',
+	quoteLanguageShown: 'Langue',
+	quotesIn: 'En {language}',
+	noQuoteHere: 'Pas de citation à montrer ici, mais Wikiquote a une page dans une autre langue.',
+	noQuoteIn: 'Wikiquote n’a pas de citation en {language} pour ce titre.',
+	quotesElsewhere: 'À lire sur Wikiquote dans {count} {count:autre langue|autres langues}',
 	'wikiquote.limit': 'Trop de recherches sur Wikiquote. Réessaie dans quelques minutes.',
 	'wikiquote.offline': 'Pas de connexion à Wikiquote.',
 	'wikiquote.unavailable': 'Wikiquote ne répond pas correctement. Réessaie plus tard.',
@@ -2434,7 +2441,8 @@ const fr: Record<Key, string> = {
 	awardsShown: 'Récompenses sur la fiche',
 	awardsShownHelp: 'Les autres sont à un clic.',
 	quoteLanguage: 'Langue des citations',
-	quoteLanguageBoth: 'Français et anglais',
+	quoteLanguageHelp: 'Celle qui s’ouvre en premier. Automatique : celle des titres.',
+	quoteLanguageAuto: 'Automatique',
 	tabOrder: 'Ordre des onglets',
 	tabOrderHelp: 'Le premier est celui que tu vois en ouvrant Seen & Noted.',
 	sheetOrder: 'Ordre de la fiche',
@@ -3690,6 +3698,16 @@ export const ageLabel = (age: number) => age <= 0 ? t('everyone') : t('fromAge',
 export function languageLabel(code: string): string {
 	try {
 		return new Intl.DisplayNames([getLanguage()], { type: 'language' }).of(code) ?? code;
+	} catch {
+		return code;
+	}
+}
+
+// "Français", "Italiano": the way its speakers write it
+export function ownLanguageName(code: string): string {
+	try {
+		const name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code;
+		return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
 	} catch {
 		return code;
 	}

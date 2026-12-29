@@ -64,6 +64,38 @@ describe('English pages', () => {
 	});
 });
 
+describe('the other languages', () => {
+	const lines = (page: string, language: 'de' | 'es' | 'it' | 'pl' | 'tr' | 'ru') => readQuotePage(page, language).map(quote => quote.lines.map(({ speaker, text }) => `${speaker}> ${text}`));
+	it('reads Italian: the name after the line, a dialogue in one bullet', () => {
+		const page = "==Frasi==\n*Io [[ricordare|ricordo]]. ('''Ringo''')\n*Pensate ai bambini! ('''Helen''' in ''[[X (settima stagione)#Y|Y]]'')\n==Dialoghi==\n*'''Jules''': Come sono?<br/> '''Vincent''' {{NDR|ride, [[a|b]]}}: Che vuoi sapere?\n==Citazioni su ''X''==\n*Un capolavoro.\n==Altri progetti==\n*Y";
+		expect(lines(page, 'it')).toEqual([['Ringo> Io ricordo.'], ['Helen> Pensate ai bambini!'], ['Jules> Come sono?', 'Vincent> Che vuoi sapere?']]);
+	});
+	it('reads Polish without the original and the explanations', () => {
+		const page = "==Wypowiedzi postaci==\n===Neo===\n* Wow.\n** ''Whoa.'' (ang.)\n** '''Opis''': po skoku.\n==Dialogi==\n: '''Neo''': Co to?\n: '''Tank''': Broń.\n:* Opis: w programie.\n==O filmie==\n* Nudny.\n==Zobacz też==\n* [[Matrix]]";
+		expect(lines(page, 'pl')).toEqual([['Neo> Wow.'], ['Neo> Co to?', 'Tank> Broń.']]);
+	});
+	it('reads German without the facts and the English line', () => {
+		expect(lines('== Filminfo ==\n* Genre: Drama\n== Zitate ==\n{| \n| Danke\n|}\n=== Tyler ===\n* "Alles was du besitzt."\n:» \'\'"The things you own."\'\'\n== Weblink ==\n* Mehr', 'de')).toEqual([['Tyler> Alles was du besitzt.']]);
+	});
+	it('reads Spanish: the name under the line, the translation, a dialogue', () => {
+		const page = "==Citas==\n* \"Tiempos difíciles.\"\n* \"La vida.\"\n**''Hipólito''\n*\"''Voilà.''\n**Traducción: \"Verá.\"\n**''Raymond''\n*\"- Está enamorada.\n:- ¿Desde cuándo?\"\n== Referencias ==\n* X";
+		expect(lines(page, 'es')).toEqual([['> Tiempos difíciles.'], ['Hipólito> La vida.'], ['Raymond> Verá.'], ['> Está enamorada.', '> ¿Desde cuándo?']]);
+	});
+	it('reads Turkish, also a list without headings', () => {
+		expect(lines("== Neo ==\n*Vay.\n==Diyaloglar==\n:'''Neo:''' Evet?\n:'''Trinity''': Hayır.\n== Oyuncular ==\n* Keanu", 'tr')).toEqual([['Neo> Vay.'], ['Neo> Evet?', 'Trinity> Hayır.']]);
+		expect(lines('{{Film|a=\n*Oyuncu\n}}\n* Bir daha çal.\n* [[Öp beni.]]', 'tr')).toEqual([['> Bir daha çal.'], ['> Öp beni.']]);
+		expect(lines('== Sahneler ==\n* [[X/1. sezon|1. sezon]]', 'tr')).toEqual([]);
+	});
+	it('reads the templates and the lists of Russian', () => {
+		const page = "== Нео ==\n{{q|Проснись.<ref>X</ref>|Оригинал=Wake up.}}\n== Цитаты ==\n{{Q|'''Уолт''': Да!<br>'''Джесси''' [''кричит'']: Да, сука! ({{lang-en|Yeah}})|Комментарий=3 серия}}\n{{Q|Цитата=Нет.|Автор=Гус}}\n{{Q|— Ты?<br />— Я.}}\n== Диалоги ==\n* Беги.\n== О фильме ==\n* Шедевр.";
+		expect(lines(page, 'ru')).toEqual([['Нео> Проснись.'], ['Уолт> Да!', 'Джесси> Да, сука!'], ['Гус> Нет.'], ['> Ты?', '> Я.'], ['> Беги.']]);
+	});
+	it('finds their seasons, not the links to an episode', () => {
+		expect(readSeasonPages('[[I Simpson (settima stagione)#Tanto Apu|Tanto Apu]] [[I Simpson (settima stagione)|Settima stagione]] [[X (1. sezon)|1. sezon]] [[Игра (сезон 2)]] [[Gra (serial 2)]]').map(({ label }) => label))
+			.toEqual(['Settima stagione', '1. sezon', 'сезон 2']);
+	});
+});
+
 it('cleans the text, and keeps the cuts', () => {
 	expect(cleanWikitext("A&nbsp;[...] '''b'''<ref>c</ref> &#233;<!-- d --> [https://example.org e] {{e|e}}")).toBe('A [...] b é e e');
 });
@@ -91,10 +123,13 @@ function setup(answers: (Partial<HttpResponse> | Error)[]) {
 }
 
 describe('Wikiquote', () => {
-	const found = { json: { results: { bindings: [{ fr: { value: 'https://fr.wikiquote.org/wiki/Le_Fabuleux_Destin_d%27Am%C3%A9lie_Poulain' } }] } } };
+	const found = { json: { results: { bindings: [
+		{ page: { value: 'https://fr.wikiquote.org/wiki/Le_Fabuleux_Destin_d%27Am%C3%A9lie_Poulain' } },
+		{ page: { value: 'https://pt.wikiquote.org/wiki/Am%C3%A9lie' } }, { page: { value: 'https://example.org/wiki/X' } }, {},
+	] } } };
 	it('finds the page with the TMDB number, once', async () => {
 		const { client, urls } = setup([found]);
-		expect(await client.find('Movie', 194)).toEqual({ fr: "Le Fabuleux Destin d'Amélie Poulain" });
+		expect(await client.find('Movie', 194)).toEqual({ fr: "Le Fabuleux Destin d'Amélie Poulain", pt: 'Amélie' });
 		await client.find('Movie', 194);
 		expect(urls).toHaveLength(1);
 		expect(urls[0]?.searchParams.get('query')).toContain('wdt:P4947 "194"');

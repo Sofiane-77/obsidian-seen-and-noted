@@ -14,7 +14,7 @@ A trailer opened in Obsidian is played by YouTube (`www.youtube-nocookie.com`). 
 
 When a sheet opens, the TMDB number of the title is sent to `query.wikidata.org`, for its awards and the book it comes from. Turn off “Awards” and “The book behind it” in the features and this request is never made. [Wikidata](https://www.wikidata.org/) is in the public domain.
 
-“Find quotes”, on the sheet of a title, sends its TMDB number to `query.wikidata.org`, then asks `fr.wikiquote.org` and `en.wikiquote.org` for its page. Nothing is sent before you click. The quotes come from [Wikiquote](https://www.wikiquote.org/), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+“Find quotes”, on the sheet of a title, sends its TMDB number to `query.wikidata.org`, then asks the Wikiquote of the language on screen for its page, for example `fr.wikiquote.org` or `it.wikiquote.org`. Another language is only asked when you choose it or when the first one has nothing. Nothing is sent before you click. The quotes come from [Wikiquote](https://www.wikiquote.org/), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 If you import from SensCritique with your username, this name is sent to `apollo.senscritique.com` to read your public collection. Nothing is sent before you click. The name is not kept. This is the address the site itself uses, not an official API: it may stop working. Seen & Noted is not affiliated with SensCritique.
 

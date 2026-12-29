@@ -387,6 +387,11 @@ button.seen-and-noted-duel-side:is(:hover, :focus-visible) { box-shadow: 0 0 0 2
 .seen-and-noted-quote-speaker { display: block; color: var(--text-muted); font-size: var(--font-ui-smaller); font-style: normal; }
 .seen-and-noted-quote-season { margin-bottom: var(--size-4-2); }
 .seen-and-noted-quote-source { margin-top: var(--size-4-2); }
+.seen-and-noted-quote-language { display: flex; align-items: center; gap: var(--size-4-2); margin-bottom: var(--size-4-2); }
+.seen-and-noted-quote-others { margin-top: var(--size-4-4); }
+.seen-and-noted-quote-links { display: flex; flex-wrap: wrap; gap: var(--size-4-1) var(--size-4-3); }
+.is-phone .seen-and-noted-quote-links { gap: var(--size-4-2) var(--size-4-4); }
+.seen-and-noted-quote-others > summary { cursor: var(--cursor-link); padding: var(--size-4-1) 0; color: var(--text-muted); }
 .seen-and-noted-awards { display: flex; gap: var(--size-4-1); }
 .seen-and-noted-awards > span { display: flex; align-items: center; flex: none; height: 1.5em; --icon-size: 1.1em; }
 .seen-and-noted-awards button.seen-and-noted-link { display: inline; }

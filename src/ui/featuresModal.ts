@@ -2,9 +2,9 @@ import { Modal, Setting } from 'obsidian';
 import { canShowStats, FEATURE_GROUPS, hasFeature, missingFor, NOT_ESSENTIAL, presetOf, setFeature, statsFeature, type Feature, type FeatureGroup, type Preset } from '../domain/features';
 import { inOrder, move, SHEET_BLOCKS, STATS_BLOCKS, TABS, type SheetBlock, type StatsBlock, type TabName } from '../domain/order';
 import { QUOTE_STYLES, type QuoteStyle } from '../domain/quote';
-import type { QuoteLanguage } from '../domain/wikiquote';
+import { QUOTE_LANGUAGES, type QuoteLanguage } from '../domain/wikiquote';
 import { normalize } from '../domain/search';
-import { t, weekdayName } from '../i18n';
+import { ownLanguageName, t, weekdayName } from '../i18n';
 import { MOMENT_LISTS } from '../moment';
 import type SeenAndNotedPlugin from '../main';
 import { statsBlockName } from './statsNames';
@@ -211,9 +211,11 @@ export class FeaturesModal extends Modal {
 				dropdown.setValue(settings.quoteStyle).onChange(value => { settings.quoteStyle = value as QuoteStyle; this.keep(); });
 			});
 		} else if (feature === 'quoteSearch') {
-			new Setting(this.list).setClass('seen-and-noted-option').setName(t('quoteLanguage')).addDropdown(dropdown => dropdown
-				.addOption('', t('quoteLanguageBoth')).addOption('fr', 'Français').addOption('en', 'English')
-				.setValue(settings.quoteLanguage).onChange(value => { settings.quoteLanguage = value as '' | QuoteLanguage; this.keep(); }));
+			new Setting(this.list).setClass('seen-and-noted-option').setName(t('quoteLanguage')).setDesc(t('quoteLanguageHelp')).addDropdown(dropdown => {
+				dropdown.addOption('', t('quoteLanguageAuto'));
+				QUOTE_LANGUAGES.forEach(code => { dropdown.addOption(code, ownLanguageName(code)); });
+				dropdown.setValue(settings.quoteLanguage).onChange(value => { settings.quoteLanguage = value as '' | QuoteLanguage; this.keep(); });
+			});
 		}
 	}
 
