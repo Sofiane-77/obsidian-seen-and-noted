@@ -1,18 +1,19 @@
 import { Menu, Modal, Notice, setIcon, Setting, type EventRef } from 'obsidian';
+import { FeaturesModal } from './featuresModal';
 import { toLocalDate } from '../domain/dates';
 import { parseMedia, readQuotes, shownStatuses, toList, toText, type Media, type MediaType } from '../domain/media';
 import { latinTitle } from '../domain/latinTitle';
-import { posterUrl } from '../domain/poster';
 import { ageRating } from '../domain/ageRating';
 import { detailsTitle, handProgress, imdbIdOf, networksOf, tmdbProperties, writersOf, type TmdbDetails } from '../domain/properties';
 import type { HomeTitle } from '../domain/jellyfin';
+import { isSeen } from '../domain/stats';
 import { boxOffice, releaseDays } from '../domain/releases';
 import { findMentions } from '../mentions';
 import { platformNames, sagaName } from '../domain/names';
 import { jobOf, toggleFollowed } from '../domain/follow';
 import { inOrder, SHEET_BLOCKS, type SheetBlock } from '../domain/order';
 import { hasOwnRating, parseViewings, type Viewing } from '../domain/viewings';
-import { formatDate, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, statusLabel, t, ageLabel, countryLabel } from '../i18n';
+import { ageLabel, countryLabel, formatDate, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, ratingText, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { isImdbId, OmdbError } from '../omdb';
 import { toResult, type SearchResult } from '../tmdb';
@@ -37,10 +38,26 @@ export type Page =
 
 const IMAGE = 'https://image.tmdb.org/t/p';
 const MENTIONS = 5;
+// A little under the top, where faces are
+const BANNER_POSITION = 20;
+const CREDITS = 60;
+const CAST = 20;
+
+// Where the user was on a page, to find it again with "back"
+interface Place {
+	scroll: number;
+	strips: number[];
+	// Parts of a filmography the user unfolded
+	opened: Set<string>;
+}
+// The end of a page can take this long to arrive
+const SETTLE = 5000;
 
 // One window for titles and people: links open in it and "back" goes through the history
 export class SheetModal extends Modal {
-	private readonly history: Page[] = [];
+	private readonly history: { page: Page; place: Place }[] = [];
+	private opened = new Set<string>();
+	private stopReturning: () => void = () => {};
 	private event: EventRef | null = null;
 	// Answers for a page that was left are ignored
 	private visit = 0;
@@ -49,42 +66,136 @@ export class SheetModal extends Modal {
 	// The field for a quote was asked for
 	private isQuoteShown = false;
 	private onLibraryChange: () => void = () => {};
+	// The window to choose a poster or a banner stays open: it follows the note
+	private paintPictures: (media: Media) => void = () => {};
+	private backButton: HTMLElement | null = null;
 	// From the note, or from TMDB for the notes made before
 	private imdbId = '';
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private page: Page) {
+	private pager: HTMLElement | null = null;
+
+	constructor(private readonly plugin: SeenAndNotedPlugin, private page: Page, private readonly around: string[] = []) {
 		super(plugin.app);
 	}
 
 	onOpen(): void {
 		this.modalEl.addClass('seen-and-noted-modal', 'seen-and-noted-sheet');
+		this.modalEl.style.setProperty('--seen-and-noted-banner', `${this.plugin.settings.bannerHeight}px`);
+		// Outside of what scrolls, like the close button: both stay within reach
+		this.backButton = iconButton(this.modalEl, 'arrow-left', t('back'), () => {
+			const previous = this.history.pop();
+			if (previous) this.show(previous.page, previous.place);
+		});
+		this.backButton.addClass('seen-and-noted-back');
+		this.contentEl.before(this.backButton);
+		if (this.around.length > 1) {
+			this.pager = createDiv({ cls: 'seen-and-noted-pager' });
+			this.contentEl.before(this.pager);
+			for (const [key, step] of [['ArrowLeft', -1], ['ArrowRight', 1]] as const) this.scope.register([], key, event => {
+				// The arrows already do something there
+				if ((event.target as Element | null)?.closest('input, textarea, select, [contenteditable], .seen-and-noted-strip')) return;
+				if (this.pager?.isShown()) this.turn(step);
+			});
+		}
 		this.event = this.plugin.library.on('changed', () => this.onLibraryChange());
 		this.show(this.page);
 	}
 
 	onClose(): void {
 		this.visit++;
+		this.stopReturning();
 		if (this.event) this.plugin.library.offref(this.event);
 		this.contentEl.empty();
 	}
 
 	private go(page: Page): void {
-		this.history.push(this.page);
+		this.history.push({ page: this.page, place: this.place() });
 		this.show(page);
+	}
+
+	private place(): Place {
+		return { scroll: this.contentEl.scrollTop, strips: this.strips().map(({ scrollLeft }) => scrollLeft), opened: this.opened };
+	}
+
+	// The title before or after this one, in the order of the screen it was opened from
+	private neighbour(step: -1 | 1): Media | null {
+		if (this.page.kind !== 'media') return null;
+		const place = this.around.indexOf(this.page.path);
+		if (place < 0) return null;
+		for (let i = place + step; i >= 0 && i < this.around.length; i += step) {
+			const media = this.plugin.library.at(this.around[i] ?? '');
+			if (media) return media;
+		}
+		return null;
+	}
+
+	private turn(step: -1 | 1): void {
+		const media = this.neighbour(step);
+		if (!media) return;
+		const hadFocus = this.pager?.contains(this.pager.doc.activeElement);
+		this.show({ kind: 'media', path: media.path });
+		if (hadFocus) (this.pager?.querySelector<HTMLElement>(`[data-step="${step}"]:not(:disabled)`) ?? this.pager?.querySelector<HTMLElement>('button:not(:disabled)'))?.focus();
+	}
+
+	private renderPager(): void {
+		const { pager, page } = this;
+		if (!pager) return;
+		pager.empty();
+		pager.toggle(this.plugin.shows('neighbours') && page.kind === 'media' && this.around.includes(page.path));
+		for (const [step, icon, key] of [[-1, 'chevron-left', 'previousTitle'], [1, 'chevron-right', 'followingTitle']] as const) {
+			const media = this.neighbour(step);
+			const button = iconButton(pager, icon, media ? t(key, { title: media.title }) : '', () => this.turn(step));
+			button.dataset['step'] = String(step);
+			button.disabled = !media;
+		}
 	}
 
 	private openTitle = (title: SearchResult) => this.go({ kind: 'title', type: title.type, id: title.id });
 
-	private show(page: Page): void {
+	private strips(): HTMLElement[] {
+		return Array.from(this.contentEl.querySelectorAll<HTMLElement>('.seen-and-noted-strip'));
+	}
+
+	// The page fills up little by little: the place is found again at each step, until the user moves
+	private returnTo({ scroll, strips }: Place): void {
+		const { contentEl, modalEl } = this;
+		const move = () => {
+			contentEl.scrollTop = scroll;
+			this.strips().forEach((strip, i) => { strip.scrollLeft = strips[i] ?? 0; });
+		};
+		const observer = new MutationObserver(move);
+		const moves = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+		const timer = window.setTimeout(() => this.stopReturning(), SETTLE);
+		this.stopReturning = () => {
+			this.stopReturning = () => {};
+			observer.disconnect();
+			window.clearTimeout(timer);
+			moves.forEach(name => modalEl.removeEventListener(name, this.onMove));
+		};
+		moves.forEach(name => modalEl.addEventListener(name, this.onMove, { passive: true }));
+		observer.observe(contentEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+		move();
+	}
+
+	private onMove = () => this.stopReturning();
+
+	private show(page: Page, place?: Place): void {
+		this.stopReturning();
+		this.opened = place?.opened ?? new Set();
 		this.page = page;
 		this.visit++;
+		this.backButton?.toggle(this.history.length > 0);
+		this.renderPager();
 		this.companyShown.clear();
 		this.isQuoteShown = false;
 		this.setTint(null);
 		this.onLibraryChange = () => {};
+		this.paintPictures = () => {};
+		this.placeBanner(null);
 		this.contentEl.empty();
 		this.modalEl.scrollTop = 0;
 		this.contentEl.scrollTop = 0;
+		if (place) this.returnTo(place);
 		if (page.kind === 'person') {
 			void this.showPerson(page.id);
 			return;
@@ -93,6 +204,10 @@ export class SheetModal extends Modal {
 		if (media) this.showMedia(media);
 		else if (page.kind === 'title') void this.showPreview(page.type, page.id);
 		else this.close();
+	}
+
+	private placeBanner(position: number | null): void {
+		this.modalEl.style.setProperty('--seen-and-noted-banner-at', `${position ?? BANNER_POSITION}%`);
 	}
 
 	private setTint(tint: string | null): void {
@@ -107,32 +222,36 @@ export class SheetModal extends Modal {
 		if (visit === this.visit) this.setTint(tint);
 	}
 
-	private renderBack(parent: HTMLElement): void {
-		if (this.history.length === 0) return;
-		iconButton(parent, 'arrow-left', t('back'), () => {
-			const previous = this.history.pop();
-			if (previous) this.show(previous);
-		}).addClass('seen-and-noted-back');
-	}
-
 	// ---------- Titles
 
-	private renderHeader(title: string, poster: string | null): { header: HTMLElement; text: HTMLElement; setBackdrop: (path?: string | null) => void } {
+	private renderHeader(title: string, poster: string | null): { header: HTMLElement; text: HTMLElement; setBackdrop: (source: string | null) => void } {
 		this.setTitle('');
 		const header = this.contentEl.createDiv({ cls: 'seen-and-noted-header' });
 		const backdrop = header.createDiv({ cls: 'seen-and-noted-backdrop' });
-		this.renderBack(header);
 		const posterSlot = header.createDiv({ cls: 'seen-and-noted-header-poster' });
 		renderPoster(posterSlot, poster, title);
 		const text = header.createDiv({ cls: 'seen-and-noted-header-text' });
 		text.createEl('h2', { text: title });
+		let wanted: string | null = null;
 		return {
 			header: posterSlot, text,
-			setBackdrop: path => {
-				if (!path || !this.plugin.shows('backdrop')) return;
-				const image = backdrop.createEl('img', { attr: { src: `${IMAGE}/w1280${path}`, alt: '' } });
-				image.addEventListener('load', () => header.addClass('has-backdrop'), { once: true });
-				image.addEventListener('error', () => image.remove(), { once: true });
+			setBackdrop: source => {
+				if (source === wanted || !this.plugin.shows('backdrop')) return;
+				wanted = source;
+				if (!source) {
+					backdrop.empty();
+					header.removeClass('has-backdrop');
+					return;
+				}
+				// The one before stays until the new one is there
+				const image = createEl('img', { attr: { alt: '' } });
+				image.addEventListener('load', () => {
+					if (source !== wanted) return;
+					backdrop.empty();
+					backdrop.append(image);
+					header.addClass('has-backdrop');
+				}, { once: true });
+				image.src = source;
 			},
 		};
 	}
@@ -164,6 +283,7 @@ export class SheetModal extends Modal {
 		renderTitleFact(text, plugin, media);
 		const actions = text.createDiv({ cls: 'seen-and-noted-actions' });
 		let showHeart = (_media: Media) => {};
+		let showRewatch = (_media: Media) => {};
 		void this.renderHome(actions, media);
 		if (plugin.shows('trailer') && /^https:\/\//.test(media.trailer)) {
 			actions.createEl('button', { text: t('trailer'), attr: { type: 'button' } }).addEventListener('click', () => openTrailer(plugin, media.title, media.trailer));
@@ -173,8 +293,9 @@ export class SheetModal extends Modal {
 			void plugin.openNote(media, true);
 		});
 		if (plugin.shows('lists')) actions.createEl('button', { text: t('addToList'), attr: { type: 'button' } }).addEventListener('click', () => new ListPicker(plugin, current).open());
+		const icons = actions.createDiv({ cls: 'seen-and-noted-action-icons' });
 		if (plugin.shows('heart')) {
-			const heart = iconButton(actions, 'heart', '', () => void plugin.run(() => plugin.setFavorite(current, !current.isFavorite)));
+			const heart = iconButton(icons, 'heart', '', () => void plugin.run(() => plugin.setFavorite(current, !current.isFavorite)));
 			heart.addClass('seen-and-noted-heart');
 			showHeart = ({ isFavorite }) => {
 				heart.toggleClass('is-active', isFavorite);
@@ -183,11 +304,24 @@ export class SheetModal extends Modal {
 			};
 			showHeart(media);
 		}
+		if (plugin.shows('rewatch')) {
+			const button = iconButton(icons, 'repeat', '', () => void plugin.run(() => plugin.setRewatch(current, !current.isRewatch)));
+			button.addClass('seen-and-noted-rewatch');
+			showRewatch = updated => {
+				// What was never seen is in the watchlist
+				button.toggle(updated.isRewatch || isSeen(updated));
+				button.toggleClass('is-active', updated.isRewatch);
+				button.setAttribute('aria-pressed', String(updated.isRewatch));
+				button.setAttribute('aria-label', t(updated.isRewatch ? 'rewatchRemove' : 'rewatchAdd'));
+			};
+			showRewatch(media);
+		}
 		{
-			const more = iconButton(actions, 'more-horizontal', t('moreActions'), () => {
+			const more = iconButton(icons, 'more-horizontal', t('moreActions'), () => {
 				const { left, bottom } = more.getBoundingClientRect();
 				this.moreActions(current, picker).showAtPosition({ x: left, y: bottom }, more.doc);
 			});
+			more.addClass('seen-and-noted-more-actions');
 		}
 
 		const picker = this.contentEl.createDiv();
@@ -199,6 +333,12 @@ export class SheetModal extends Modal {
 		const message = this.contentEl.createDiv();
 
 		let current = media;
+		let usualBanner: string | null = null;
+		const showBanner = () => {
+			this.placeBanner(current.bannerPosition);
+			setBackdrop(plugin.posters.banner(current, 'w1280') ?? usualBanner);
+		};
+		showBanner();
 		let episodes: EpisodesSection | null = null;
 		let state = this.stateOf(media);
 		this.onLibraryChange = () => {
@@ -217,7 +357,10 @@ export class SheetModal extends Modal {
 				renderPoster(header, plugin.posters.source(updated, 'w500'), updated.title);
 				void this.loadTint(plugin.posters.source(updated, 'w185'), () => plugin.posters.bitmap(updated, 'w185'));
 			}
+			showBanner();
+			this.paintPictures(updated);
 			showHeart(updated);
+			showRewatch(updated);
 			this.renderOpinion(opinion, updated);
 			if (updated.tmdbId === null) this.renderHandEpisodes(blocks.episodes, updated);
 			episodes?.update(updated);
@@ -227,7 +370,8 @@ export class SheetModal extends Modal {
 		message.createDiv({ cls: 'seen-and-noted-muted', text: t('loading') });
 		void plugin.tmdb.details(media.type, media.tmdbId, true).then(details => {
 			if (visit !== this.visit) return;
-			setBackdrop(details.backdrop_path);
+			usualBanner = details.backdrop_path ? `${IMAGE}/w1280${details.backdrop_path}` : null;
+			showBanner();
 			this.imdbId = imdbIdOf(details) || this.imdbId;
 			// Notes made before this property, until they are updated
 			if (!media.latinTitle) {
@@ -243,7 +387,7 @@ export class SheetModal extends Modal {
 			if (media.networks.length === 0 && media.type === 'Series') this.renderNetworks(network, networksOf(details));
 			void this.renderOtherRatings(otherRatings, media.type, details);
 			message.empty();
-			if (media.type === 'Series') episodes = new EpisodesSection(blocks.episodes, plugin, current, details, () => this.close());
+			if (media.type === 'Series') episodes = new EpisodesSection(blocks.episodes, plugin, current, details, () => this.close(), null, this.opened);
 			this.renderOnline(blocks, media.type, details, visit);
 		}).catch(error => {
 			if (visit === this.visit) this.renderOffline(blocks.cast, message, media, error);
@@ -257,9 +401,18 @@ export class SheetModal extends Modal {
 		const { tmdbId } = media;
 		if (tmdbId !== null) this.linkedActions(media, picker, tmdbId, add);
 		else {
-			if (plugin.shows('ownPoster')) add('image', t('changePoster'), () => void this.pickPoster(media, picker));
+			if (plugin.shows('ownPoster')) {
+				add('image', t('changePoster'), () => void this.pickPicture(media, picker, 'poster'));
+				if (plugin.shows('backdrop')) add('wallpaper', t('changeBanner'), () => void this.pickPicture(media, picker, 'banner'));
+			}
 			add('search', t('findOnTmdb'), () => this.replaceBy(media));
 		}
+		menu.addSeparator();
+		add('settings-2', t('customizeSheet'), () => new FeaturesModal(plugin, hasChanged => {
+			if (!hasChanged) return;
+			this.show(this.page, this.place());
+			this.contentEl.querySelector<HTMLElement>('.seen-and-noted-more-actions')?.focus({ preventScroll: true });
+		}, 'sheet').open());
 		if (plugin.shows('deleteTitle')) {
 			menu.addSeparator();
 			add('trash-2', t('deleteTitle'), () => void plugin.run(() => plugin.deleteTitle(media)));
@@ -298,7 +451,8 @@ export class SheetModal extends Modal {
 		const { plugin } = this;
 		if (media.type === 'Series' && media.episodesSeen > 0 && plugin.shows('restartShow')) add('rotate-ccw', t('restartShow'), () => void plugin.run(() => plugin.restartShow(media)));
 		if (plugin.shows('titleLinks')) add('link', t('copyLink'), () => void copyTitleLink(plugin, media.type, tmdbId, media.title));
-		add('image', t('changePoster'), () => void this.pickPoster(media, picker));
+		add('image', t('changePoster'), () => void this.pickPicture(media, picker, 'poster'));
+		if (plugin.shows('backdrop')) add('wallpaper', t('changeBanner'), () => void this.pickPicture(media, picker, 'banner'));
 		add('refresh-cw', t('refreshOne'), () => void plugin.run(() => plugin.refreshNote(media)));
 		add('replace', t('wrongTitle'), () => this.replaceBy(media));
 		add('external-link', t('seeOnTmdb'), () => window.open(`https://www.themoviedb.org/${media.type === 'Movie' ? 'movie' : 'tv'}/${tmdbId}`));
@@ -314,9 +468,8 @@ export class SheetModal extends Modal {
 	private async showPreview(type: MediaType, id: number): Promise<void> {
 		const { plugin } = this;
 		const visit = this.visit;
-		const loading = this.contentEl.createDiv();
+		const loading = this.contentEl.createDiv({ cls: 'seen-and-noted-sheet-loading' });
 		this.setTitle('');
-		this.renderBack(loading);
 		loading.createDiv({ cls: 'seen-and-noted-muted', text: t('loading') });
 		let details: TmdbDetails;
 		try {
@@ -330,7 +483,7 @@ export class SheetModal extends Modal {
 
 		const properties = tmdbProperties(type, details, plugin.language(), plugin.settings.country);
 		const { text, setBackdrop } = this.renderHeader(detailsTitle(details), details.poster_path ? `${IMAGE}/w500${details.poster_path}` : null);
-		setBackdrop(details.backdrop_path);
+		setBackdrop(details.backdrop_path ? `${IMAGE}/w1280${details.backdrop_path}` : null);
 		const small = details.poster_path ? `${IMAGE}/w185${details.poster_path}` : null;
 		void this.loadTint(small, () => plugin.posters.remoteBitmap(small ?? ''));
 		this.renderOriginalTitle(text, detailsTitle(details), toText(properties['original_title']), toText(properties['latin_title']));
@@ -553,7 +706,7 @@ export class SheetModal extends Modal {
 			dropdown.setValue(media.status).onChange(status => void plugin.run(() => plugin.setStatus(media, status, null)));
 			dropdown.selectEl.dataset['field'] = 'status';
 		});
-		starInput(new Setting(element).setName(t('rating')).controlEl, plugin, media.rating, value => void plugin.run(() => plugin.setRating(media, value)), true);
+		if (plugin.shows('ratings')) starInput(new Setting(element).setName(t('rating')).controlEl, plugin, media.rating, value => void plugin.run(() => plugin.setRating(media, value)), true, undefined, 'rating');
 
 		const viewings = parseViewings(plugin.library.frontmatter(media)).reverse();
 		const today = toLocalDate(new Date());
@@ -627,7 +780,7 @@ export class SheetModal extends Modal {
 
 	private renderViewingNote(row: HTMLElement, media: Media, viewing: Viewing, date: string, isRated: boolean): void {
 		const { plugin } = this;
-		if (isRated) starInput(row, plugin, viewing.rating, rating => void plugin.run(() => plugin.editViewing(media, viewing.date, { rating })), false, rating => t('ratingThatDay', { rating }));
+		if (isRated && plugin.shows('ratings')) starInput(row, plugin, viewing.rating, rating => void plugin.run(() => plugin.editViewing(media, viewing.date, { rating })), false, rating => t('ratingThatDay', { rating }), `rating-${viewing.date}`);
 		const comment = row.createEl('textarea', { cls: 'seen-and-noted-comment', text: viewing.comment, attr: { rows: '1', placeholder: t('comment'), 'aria-label': `${t('comment')} ${date}`, 'data-field': `comment-${viewing.date}` } });
 		comment.addEventListener('change', () => void plugin.run(() => plugin.editViewing(media, viewing.date, { comment: comment.value })));
 	}
@@ -654,15 +807,27 @@ export class SheetModal extends Modal {
 
 	private renderOnline(blocks: Record<SheetBlock, HTMLElement>, type: MediaType, details: TmdbDetails, visit: number): void {
 		this.renderReleases(blocks.facts, type, details);
-		const cast = (details.credits?.cast ?? []).slice(0, 20);
+		const cast = details.credits?.cast ?? [];
 		if (cast.length > 0 && this.plugin.shows('cast')) {
 			const strip = section(blocks.cast, t('cast')).createDiv({ cls: 'seen-and-noted-strip' });
-			for (const member of cast) {
+			const { opened } = this;
+			const add = (member: typeof cast[number]) => {
 				const person = strip.createEl('button', { cls: 'seen-and-noted-tile seen-and-noted-person', attr: { type: 'button' } });
 				renderPoster(person, member.profile_path ? `${IMAGE}/w185${member.profile_path}` : null, member.name);
 				person.createDiv({ cls: 'seen-and-noted-card-title', text: member.name, attr: { title: member.name } });
 				if (member.character) person.createDiv({ cls: 'seen-and-noted-card-line', text: member.character, attr: { title: member.character } });
 				person.addEventListener('click', () => this.go({ kind: 'person', id: member.id }));
+				return person;
+			};
+			cast.slice(0, opened.has('cast') ? cast.length : CAST).forEach(add);
+			if (cast.length > CAST && !opened.has('cast')) {
+				const more = strip.createEl('button', { cls: 'seen-and-noted-tile is-others', text: t('castOthers', { count: cast.length - CAST }), attr: { type: 'button' } });
+				more.addEventListener('click', () => {
+					opened.add('cast');
+					more.remove();
+					// The keyboard goes on from the first one that was hidden
+					cast.slice(CAST).map(add)[0]?.focus({ preventScroll: true });
+				});
 			}
 		}
 
@@ -696,33 +861,82 @@ export class SheetModal extends Modal {
 		message.createDiv({ cls: 'seen-and-noted-muted', text: t('onlineUnavailable', { reason: this.plugin.describeError(error) }) });
 	}
 
-	private async pickPoster(media: Media, parent: HTMLElement): Promise<void> {
-		if (parent.hasChildNodes()) return parent.empty();
-		const element = section(parent, t('changePoster'));
+	private async pickPicture(media: Media, parent: HTMLElement, kind: 'poster' | 'banner'): Promise<void> {
+		const { plugin, visit } = this;
+		const isOpen = parent.dataset['kind'] === kind && parent.hasChildNodes();
+		const close = () => {
+			parent.empty();
+			this.paintPictures = () => {};
+		};
+		close();
+		if (isOpen) return;
+		parent.dataset['kind'] = kind;
+		const isBanner = kind === 'banner';
+		const label = t(isBanner ? 'changeBanner' : 'changePoster');
+		const element = section(parent, label);
+		const line = element.createDiv({ cls: 'seen-and-noted-next' });
 		// Works offline too
-		if (this.plugin.shows('ownPoster')) this.renderOwnPoster(element, media, parent);
-		if (media.tmdbId === null) return;
+		if (plugin.shows('ownPoster')) this.renderOwnPicture(line, media, kind);
+		const paints: ((media: Media) => void)[] = [];
+		if (isBanner) {
+			const reset = line.createEl('button', { text: t(media.tmdbId === null ? 'bannerRemove' : 'bannerReset'), attr: { type: 'button' } });
+			reset.addEventListener('click', () => void plugin.run(() => plugin.setBanner(media, null)));
+			paints.push(({ banner }) => reset.toggle(banner !== ''));
+			paints.push(this.renderPosition(element, media));
+		}
+		line.createEl('button', { cls: 'seen-and-noted-done', text: t('picturesDone'), attr: { type: 'button' } }).addEventListener('click', close);
+
+		let shown = media;
+		const paint = (updated: Media) => {
+			shown = updated;
+			paints.forEach(show => show(updated));
+		};
+		this.paintPictures = paint;
+		paint(media);
+		const id = media.tmdbId;
+		if (id === null) return;
 		const list = element.createDiv({ cls: 'seen-and-noted-strip', text: t('loading') });
-		const isDone = await this.plugin.run(async () => {
-			const posters = await this.plugin.tmdb.posters(media.type, media.tmdbId ?? 0);
+		const isDone = await plugin.run(async () => {
+			const usual = isBanner ? (await plugin.tmdb.details(media.type, id, true)).backdrop_path : null;
+			const pictures = await plugin.tmdb.pictures(media.type, id, isBanner ? 'backdrops' : 'posters');
+			// Closed or left while waiting
+			if (visit !== this.visit || !list.isConnected) return;
 			list.empty();
-			if (posters.length === 0) list.setText(t('noPoster'));
-			posters.forEach((path, i) => {
-				const tile = list.createEl('button', { cls: 'seen-and-noted-tile', attr: { type: 'button', 'aria-label': `${t('changePoster')} ${i + 1}` } });
-				renderPoster(tile, `${IMAGE}/w185${path}`, '');
-				tile.toggleClass('is-current', posterUrl(media.poster, 'w500').endsWith(path));
-				tile.addEventListener('click', () => {
-					parent.empty();
-					void this.plugin.run(() => this.plugin.setPoster(media, path));
+			if (pictures.length === 0) list.setText(t(isBanner ? 'noBanner' : 'noPoster'));
+			const tiles = pictures.map((path, i) => {
+				const tile = list.createEl('button', { cls: 'seen-and-noted-tile', attr: { type: 'button', 'aria-label': `${label} ${i + 1}` } });
+				tile.toggleClass('is-wide', isBanner);
+				renderPoster(tile, `${IMAGE}/${isBanner ? 'w300' : 'w185'}${path}`, '');
+				tile.addEventListener('click', () => void plugin.run(() => isBanner ? plugin.setBanner(media, path === usual ? null : path) : plugin.setPoster(media, path)));
+				return { tile, path };
+			});
+			paints.push(({ poster, banner }) => {
+				const chosen = isBanner ? banner || usual || '' : poster;
+				tiles.forEach(({ tile, path }) => {
+					tile.toggleClass('is-current', chosen.endsWith(path));
+					tile.setAttribute('aria-pressed', String(chosen.endsWith(path)));
 				});
 			});
+			paint(shown);
 		});
 		if (!isDone) list.remove();
 	}
 
-	private renderOwnPoster(parent: HTMLElement, media: Media, picker: HTMLElement): void {
-		const input = parent.createEl('input', { type: 'file', cls: 'is-hidden', attr: { accept: 'image/*' } });
-		const line = parent.createDiv({ cls: 'seen-and-noted-next' });
+	// Moves under the eyes of the user, written once the slider is let go
+	private renderPosition(parent: HTMLElement, media: Media): (media: Media) => void {
+		const { plugin } = this;
+		const line = parent.createDiv({ cls: 'seen-and-noted-position' });
+		line.createSpan({ text: t('bannerPosition') });
+		line.createSpan({ cls: 'seen-and-noted-muted', text: t('bannerTop') });
+		const slider = line.createEl('input', { type: 'range', attr: { min: 0, max: 100, step: 5, 'aria-label': t('bannerPosition') } });
+		line.createSpan({ cls: 'seen-and-noted-muted', text: t('bannerBottom') });
+		slider.addEventListener('input', () => this.placeBanner(Number(slider.value)));
+		slider.addEventListener('change', () => void plugin.run(() => plugin.setBannerPosition(media, Number(slider.value))));
+		return ({ bannerPosition }) => { slider.value = String(bannerPosition ?? BANNER_POSITION); };
+	}
+
+	private renderOwnPicture(line: HTMLElement, media: Media, kind: 'poster' | 'banner'): void {
+		const input = line.createEl('input', { type: 'file', cls: 'is-hidden', attr: { accept: 'image/*' } });
 		const button = line.createEl('button', { text: t('ownPosterChoose'), attr: { type: 'button' } });
 		button.addEventListener('click', () => input.click());
 		line.createSpan({ cls: 'seen-and-noted-muted', text: t('ownPosterHelp') });
@@ -730,13 +944,16 @@ export class SheetModal extends Modal {
 			const [file] = Array.from(input.files ?? []);
 			if (!file) return;
 			button.disabled = true;
-			void this.plugin.run(async () => this.plugin.setOwnPoster(media, await file.arrayBuffer())).then(isSaved => {
+			void this.plugin.run(async () => {
+				const data = await file.arrayBuffer();
+				await (kind === 'banner' ? this.plugin.setOwnBanner(media, data) : this.plugin.setOwnPoster(media, data));
+			}).then(() => {
 				button.disabled = false;
 				input.value = '';
-				if (isSaved) picker.empty();
 			});
 		});
 	}
+
 
 	// ---------- People
 
@@ -745,7 +962,6 @@ export class SheetModal extends Modal {
 		const visit = this.visit;
 		this.setTitle('');
 		const header = contentEl.createDiv({ cls: 'seen-and-noted-header is-person' });
-		this.renderBack(header);
 		const loading = contentEl.createDiv({ cls: 'seen-and-noted-muted', text: t('loading') });
 		try {
 			const person = await plugin.tmdb.person(id);
@@ -772,31 +988,42 @@ export class SheetModal extends Modal {
 			if (person.biography) contentEl.createEl('p', { cls: 'seen-and-noted-overview is-clamped', text: person.biography });
 
 			const list = contentEl.createDiv();
-			let isOwnOpen = false;
+			const { opened } = this;
 			const render = () => {
 				const known = person.credits.flatMap(credit => plugin.library.find(credit.type, credit.id) ?? []);
 				const seen = known.filter(({ status }) => status !== 'Watchlist');
 				const ratings = seen.flatMap(({ rating }) => rating === null ? [] : [rating]);
 				summary.setText([t('personSeen', { count: seen.length }),
-					ratings.length > 0 ? t('personAverage', { rating: formatNumber(ratings.reduce((a, b) => a + b, 0) / ratings.length) }) : ''].filter(Boolean).join(' · '));
+					ratings.length > 0 ? t('personAverage', { rating: ratingText(ratings.reduce((a, b) => a + b, 0) / ratings.length) }) : ''].filter(Boolean).join(' · '));
 				list.empty();
 				// Seen first, then the best known
 				const isKnown = (credit: SearchResult) => plugin.library.find(credit.type, credit.id) ? 0 : 1;
-				const tiles = (parent: HTMLElement, credits: typeof person.credits) => {
-					const grid = parent.createDiv({ cls: 'seen-and-noted-tiles' });
-					[...credits].sort((a, b) => isKnown(a) - isKnown(b)).slice(0, 60)
+				const tiles = (parent: HTMLElement, credits: typeof person.credits, part: string) => {
+					const shown = opened.has(part) ? credits.length : CREDITS;
+					const grid = parent.createDiv({ cls: 'seen-and-noted-tiles', attr: { 'data-part': part } });
+					[...credits].sort((a, b) => isKnown(a) - isKnown(b)).slice(0, shown)
 						.forEach(credit => renderTile(grid, plugin, credit, [credit.year, (credit.isCast ? credit.role : t(`job.${jobOf(credit.role)}`)) || typeLabel(credit)].filter(Boolean).join(' · '), () => this.openTitle(credit)));
+					if (credits.length <= shown) return;
+					const more = parent.createEl('button', { cls: 'seen-and-noted-more', text: t('showOthers', { count: credits.length - shown }), attr: { type: 'button' } });
+					more.addEventListener('click', () => {
+						opened.add(part);
+						const { scrollTop } = contentEl;
+						render();
+						contentEl.scrollTop = scrollTop;
+						// The keyboard goes on from the first one that was hidden
+						list.querySelectorAll<HTMLElement>(`[data-part="${part}"] button`)[shown]?.focus({ preventScroll: true });
+					});
 				};
 				// Talk shows and documentaries would hide the films. Someone who only does that has nothing to hide.
 				const own = plugin.shows('selfRoles') ? person.credits.filter(({ isSelf }) => isSelf) : [];
 				const parts = person.credits.filter(credit => !own.includes(credit));
-				tiles(section(list, t('filmography'), String((parts.length > 0 ? parts : own).length)), parts.length > 0 ? parts : own);
+				tiles(section(list, t('filmography'), String((parts.length > 0 ? parts : own).length)), parts.length > 0 ? parts : own, 'parts');
 				if (parts.length === 0 || own.length === 0) return;
 				const others = list.createEl('details', { cls: 'seen-and-noted-section seen-and-noted-own-roles' });
-				others.open = isOwnOpen;
-				others.addEventListener('toggle', () => { isOwnOpen = others.open; });
+				others.open = opened.has('ownRoles');
+				others.addEventListener('toggle', () => { opened[others.open ? 'add' : 'delete']('ownRoles'); });
 				others.createEl('summary', { text: `${t('ownRoles')} (${own.length})` });
-				tiles(others, own);
+				tiles(others, own, 'own');
 			};
 			render();
 			this.onLibraryChange = render;

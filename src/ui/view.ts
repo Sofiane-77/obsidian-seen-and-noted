@@ -16,6 +16,8 @@ export const VIEW_TYPE = 'seen-and-noted-library';
 export class LibraryView extends ItemView {
 	private tabs = new Map<TabName, { button: HTMLElement; panel: HTMLElement; content: LibraryTab | TonightTab | UpcomingTab | JournalTab | ListsTab | GamesTab | StatsTab | null }>();
 	private current: TabName = 'library';
+	// They share what scrolls
+	private readonly tops = new Map<TabName, number>();
 	private bar: HTMLElement | null = null;
 
 	constructor(leaf: WorkspaceLeaf, private readonly plugin: SeenAndNotedPlugin) {
@@ -117,6 +119,7 @@ export class LibraryView extends ItemView {
 	search(query: string): void {
 		this.show('library');
 		this.libraryTab()?.search(query);
+		this.contentEl.scrollTop = 0;
 	}
 
 	private libraryTab(): LibraryTab | null {
@@ -125,6 +128,8 @@ export class LibraryView extends ItemView {
 	}
 
 	private show(name: TabName): void {
+		const isOther = name !== this.current;
+		if (isOther) this.tops.set(this.current, this.contentEl.scrollTop);
 		this.current = name;
 		for (const [other, { button, panel }] of this.tabs) {
 			button.toggleClass('is-active', other === name);
@@ -134,7 +139,6 @@ export class LibraryView extends ItemView {
 		const tab = this.tabs.get(name);
 		if (!tab) return;
 		tab.button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-		this.centerTab();
 		// A hidden tab is not updated: do it when it comes back
 		if (tab.content) tab.content.refresh();
 		else if (name === 'library') tab.content = new LibraryTab(this.plugin, tab.panel);
@@ -144,5 +148,8 @@ export class LibraryView extends ItemView {
 		else if (name === 'lists') tab.content = new ListsTab(this.plugin, tab.panel);
 		else if (name === 'games') tab.content = new GamesTab(this.plugin, tab.panel);
 		else tab.content = new StatsTab(this.plugin, tab.panel);
+		// Once filled: a scrollbar makes the row of tabs narrower
+		this.centerTab();
+		if (isOther) this.contentEl.scrollTop = this.tops.get(name) ?? 0;
 	}
 }

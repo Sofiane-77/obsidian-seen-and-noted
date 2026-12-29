@@ -44,7 +44,7 @@ export class BingoModal extends Modal {
 
 	private pool(): string[] {
 		const { plugin } = this;
-		return challengePool(plugin.library.all(), plugin.settings.bingoChallenges, plugin.shows('company'));
+		return challengePool(plugin.library.all(), plugin.settings.bingoChallenges, plugin.shows('company'), Math.random, plugin.shows('ratings'));
 	}
 
 	// A new month starts a new card

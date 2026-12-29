@@ -1,4 +1,4 @@
-import { toList, parseMedia, type Media, type MediaType } from './domain/media';
+import { toList, parseMedia, WATCHED_STATUSES, type Media, type MediaType } from './domain/media';
 import { platformNames, withShownNames } from './domain/names';
 import { tmdbProperties } from './domain/properties';
 import { isRefused } from './domain/refused';
@@ -31,6 +31,10 @@ const LASTS = 60 * 60 * 1000;
 const IDEA = 'tmdb:';
 
 // The page of a title, with or without a note
+// Whether the library says what the user likes: their ratings or, without them, what they have seen
+export const hasTaste = (plugin: SeenAndNotedPlugin) => plugin.library.all().some(({ rating, status, isFavorite, tmdbId }) =>
+	tmdbId !== null && (plugin.shows('ratings') ? rating !== null : isFavorite || WATCHED_STATUSES.includes(status)));
+
 export function pageOf({ path, type, tmdbId }: Media): Page {
 	return path.startsWith(IDEA) && tmdbId !== null ? { kind: 'title', type, id: tmdbId } : { kind: 'media', path };
 }
@@ -92,7 +96,11 @@ export class Suggestions {
 	private async discover(isCancelled: () => boolean): Promise<Idea[]> {
 		const { library, tmdb } = this.plugin;
 		const taste = tasteOf(library.all());
-		const liked = library.all().filter(media => media.tmdbId !== null && media.rating !== null && media.rating >= Math.max(3, taste.mean));
+		const known = library.all().filter(({ tmdbId }) => tmdbId !== null);
+		// Without ratings, the favourites say what the user likes, else what they have seen
+		const favourites = known.filter(({ isFavorite }) => isFavorite);
+		const liked = this.plugin.shows('ratings') ? known.filter(({ rating }) => rating !== null && rating >= Math.max(3, taste.mean))
+			: favourites.length > 0 ? favourites : known.filter(({ status }) => WATCHED_STATUSES.includes(status));
 		if (liked.length === 0) return [];
 		// A different draw each time, the best rated first in line
 		const seeds = liked.map(media => ({ media, order: (media.rating ?? 0) + Math.random() * 2 })).sort((a, b) => b.order - a.order).slice(0, SEEDS).map(({ media }) => media);

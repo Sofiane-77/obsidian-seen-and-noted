@@ -2,7 +2,7 @@ import { mediaKey, type Media } from './media';
 
 const TMDB_IMAGE = /^https:\/\/image\.tmdb\.org\/t\/p\/[^/]+\/([\w-]+)\.(jpg|jpeg|png|webp|svg)$/i;
 
-export function posterUrl(poster: string, size: 'w185' | 'w342' | 'w500' | 'original'): string {
+export function posterUrl(poster: string, size: 'w185' | 'w342' | 'w500' | 'w780' | 'w1280' | 'original'): string {
 	const match = TMDB_IMAGE.exec(poster);
 	return match ? `https://image.tmdb.org/t/p/${size}/${match[1]}.${match[2]}` : poster;
 }
@@ -13,6 +13,37 @@ export function posterFileName(media: Pick<Media, 'type' | 'tmdbId' | 'poster'>)
 	if (!match || media.tmdbId === null || match[2]?.toLowerCase() === 'svg') return null;
 	return `${mediaKey(media.type, media.tmdbId)}-${match[1]}.${match[2]}`;
 }
+
+// Shared: the folder that was chosen for one is the one of both. The posters win if both were.
+export function pictureFolders({ folder, posterFolder, bannerFolder, isSharedFolder }: { folder: string; posterFolder: string; bannerFolder: string; isSharedFolder: boolean }): { posters: string; banners: string } {
+	const posters = posterFolder || (isSharedFolder && bannerFolder) || `${folder}/Posters`;
+	return { posters, banners: isSharedFolder ? posters : bannerFolder || `${folder}/Banners` };
+}
+
+// The picture of TMDB is not written in the note: its copy has a name without the one of the image
+export function bannerFileName({ type, tmdbId, banner }: Pick<Media, 'type' | 'tmdbId' | 'banner'>): string | null {
+	if (tmdbId === null) return null;
+	if (!banner) return `${mediaKey(type, tmdbId)}-banner.jpg`;
+	const match = TMDB_IMAGE.exec(banner);
+	return match && match[2]?.toLowerCase() !== 'svg' ? `${mediaKey(type, tmdbId)}-banner-${match[1]}.${match[2]}` : null;
+}
+
+// A copy of an image of TMDB, made by Seen & Noted. The ones of the user end with "own"
+export function isCopy(name: string, media: Pick<Media, 'type' | 'tmdbId'>, kind: 'poster' | 'banner'): boolean {
+	const start = media.tmdbId === null ? '' : `${mediaKey(media.type, media.tmdbId)}-`;
+	if (!start || !name.startsWith(start)) return false;
+	const rest = name.slice(start.length);
+	return kind === 'banner' ? rest === 'banner.jpg' || /^banner-\w{20,}\.\w+$/.test(rest) : /^\w{20,}\.\w+$/.test(rest);
+}
+
+// A picture put in the vault by Seen & Noted: a copy or an image of the user. Any other file of the folder is null.
+export function pictureKind(name: string): 'poster' | 'banner' | null {
+	const [, banner, usual] = /^(?:(?:movie|tv)-\d+-(?:(banner-)?(?:\w{20,}|own(?:-\d+)?)|(banner))|(?:poster|(banner))-own(?:-\d+)?)\.(?:jpe?g|png|webp)$/i.exec(name)?.map(part => part ?? '') ?? [];
+	if (banner === undefined) return null;
+	return banner || usual || name.startsWith('banner-own') ? 'banner' : 'poster';
+}
+
+export const isTmdbImage = (picture: string) => TMDB_IMAGE.test(picture);
 
 export function isRemote(poster: string): boolean {
 	return /^https?:\/\//i.test(poster);

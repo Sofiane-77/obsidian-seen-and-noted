@@ -1,6 +1,7 @@
 import { countryNames } from './countries';
 import { genreNames } from './genres';
 import type { Media } from './media';
+import { inScale } from './rating';
 
 // nolan genre:drame year:>2010 -"science fiction" pacino|"de niro"
 // Words are all required, | means either, - excludes.
@@ -25,13 +26,13 @@ const FIELDS: Field[] = [
 	{ names: ['country', 'pays'], text: media => media.countries.flatMap(countryNames) },
 	{ names: ['year', 'annee'], number: media => media.year },
 	{ names: ['age'], number: media => media.age },
-	{ names: ['rating', 'note'], number: media => media.rating },
+	{ names: ['rating', 'note'], number: media => media.rating === null ? null : inScale(media.rating) },
 	{ names: ['runtime', 'duree'], number: media => media.runtime },
 	{ names: ['views', 'vues'], number: media => media.watched.length },
 	{ names: ['with', 'avec'], text: media => media.company.flatMap(({ people }) => people) },
 	{ names: ['at', 'lieu'], text: media => media.company.map(({ place }) => place) },
 	{ names: ['quote', 'citation'], text: media => media.quotes },
-	{ names: ['is', 'est'], text: media => media.isFavorite ? ['favorite', 'favourite', 'favori'] : [] },
+	{ names: ['is', 'est'], text: media => [...(media.isFavorite ? ['favorite', 'favourite', 'favori'] : []), ...(media.isRewatch ? ['rewatch', 'a revoir', 'revoir'] : [])] },
 	{ names: ['watched', 'vu'], text: media => media.watched },
 ];
 // Fields read by a word without prefix

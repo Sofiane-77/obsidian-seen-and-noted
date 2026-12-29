@@ -1,19 +1,24 @@
 import { Modal, Setting } from 'obsidian';
-import { FEATURE_GROUPS, hasFeature, NEEDS, NOT_ESSENTIAL, presetOf, setFeature, type Feature, type FeatureGroup, type Preset } from '../domain/features';
-import { inOrder, move, SHEET_BLOCKS, TABS, type SheetBlock, type TabName } from '../domain/order';
+import { canShowStats, FEATURE_GROUPS, hasFeature, missingFor, NOT_ESSENTIAL, presetOf, setFeature, statsFeature, type Feature, type FeatureGroup, type Preset } from '../domain/features';
+import { inOrder, move, SHEET_BLOCKS, STATS_BLOCKS, TABS, type SheetBlock, type StatsBlock, type TabName } from '../domain/order';
 import { QUOTE_STYLES, type QuoteStyle } from '../domain/quote';
 import type { QuoteLanguage } from '../domain/wikiquote';
 import { normalize } from '../domain/search';
 import { t, weekdayName } from '../i18n';
 import { MOMENT_LISTS } from '../moment';
 import type SeenAndNotedPlugin from '../main';
+import { statsBlockName } from './statsNames';
 
 const AWARDS_SHOWN = [1, 2, 3, 5, 10];
 
 export class FeaturesModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly onDone: () => void) {
+	// With a group: opened from the screen it changes, so straight to it
+	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly onDone: (hasChanged: boolean) => void, private readonly start?: FeatureGroup) {
 		super(plugin.app);
+		if (start) this.opened.add(start);
 	}
+
+	private hasChanged = false;
 
 	private query = '';
 	// Where the lines go: the group being drawn
@@ -22,18 +27,24 @@ export class FeaturesModal extends Modal {
 	private readonly opened = new Set<string>();
 
 	onOpen(): void {
-		this.modalEl.addClass('seen-and-noted-modal');
+		this.modalEl.addClass('seen-and-noted-modal', 'seen-and-noted-features');
 		this.setTitle(t('features'));
 		this.render();
+		if (this.start) this.groups.find(({ dataset }) => dataset['group'] === this.start)?.scrollIntoView({ block: 'start' });
 	}
 
 	onClose(): void {
 		this.contentEl.empty();
-		this.onDone();
+		this.onDone(this.hasChanged);
+	}
+
+	private keep(): void {
+		this.hasChanged = true;
+		void this.plugin.saveSettings();
 	}
 
 	private save(): void {
-		void this.plugin.saveSettings();
+		this.keep();
 		const { scrollTop } = this.contentEl;
 		this.render();
 		this.contentEl.scrollTop = scrollTop;
@@ -85,11 +96,13 @@ export class FeaturesModal extends Modal {
 		search.addEventListener('input', filter);
 		for (const group of Object.keys(FEATURE_GROUPS) as FeatureGroup[]) {
 			const features = FEATURE_GROUPS[group];
+			const stats = group === 'figures' ? STATS_BLOCKS.filter(name => canShowStats(name, feature => hasFeature(hidden, feature))) : [];
+			const switches = new Set<Feature>([...features, ...stats.map(statsFeature)]);
 			const details = contentEl.createEl('details', { cls: 'seen-and-noted-feature-group' });
 			this.groups.push(details);
 			const summary = details.createEl('summary');
 			summary.createSpan({ text: t(`features.${group}`) });
-			summary.createSpan({ cls: 'seen-and-noted-muted', text: t('featuresOn', { count: features.filter(feature => hasFeature(hidden, feature)).length, total: features.length }) });
+			summary.createSpan({ cls: 'seen-and-noted-muted', text: t('featuresOn', { count: [...switches].filter(feature => hasFeature(hidden, feature)).length, total: switches.size }) });
 			details.open = this.opened.has(group);
 			// The search opens and closes them too: only the clicks are remembered
 			summary.addEventListener('click', () => {
@@ -100,8 +113,10 @@ export class FeaturesModal extends Modal {
 			details.dataset['group'] = group;
 			this.list = details.createDiv();
 			for (const feature of features) {
-				const needed = NEEDS[feature];
-				const isBlocked = needed !== undefined && !hasFeature(hidden, needed);
+				// With its place, further down
+				if (stats.some(name => name === feature)) continue;
+				const needed = missingFor(hidden, feature);
+				const isBlocked = needed !== undefined;
 				new Setting(this.list).setName(t(`feature.${feature}`)).setDesc(isBlocked ? t('featureNeeds', { name: t(`feature.${needed}`) }) : t(`feature.${feature}.help`)).addToggle(toggle => toggle
 					.setValue(hasFeature(hidden, feature)).setDisabled(isBlocked)
 					.onChange(value => this.change(setFeature(settings.hiddenFeatures, feature, value))));
@@ -111,6 +126,8 @@ export class FeaturesModal extends Modal {
 				this.renderOrder('tabOrder', TABS, name => name === 'library' || hasFeature(hidden, name), (name: TabName) => t(name), order => settings.tabOrder = order);
 			} else if (group === 'sheet') {
 				this.renderOrder('sheetOrder', SHEET_BLOCKS, name => name === 'opinion' || name === 'episodes' || (name === 'facts' ? hasFeature(hidden, 'releaseDates') || hasFeature(hidden, 'boxOffice') : hasFeature(hidden, name)), (name: SheetBlock) => t(`block.${name}`), order => settings.sheetOrder = order);
+			} else if (group === 'figures') {
+				this.renderOrder('statsOrder', STATS_BLOCKS, name => stats.includes(name), statsBlockName, order => settings.statsOrder = order, (row, name) => this.addStatsSwitch(row, name));
 			}
 		}
 		filter();
@@ -123,7 +140,7 @@ export class FeaturesModal extends Modal {
 		for (const group of this.groups) {
 			const parts: HTMLElement[][] = [];
 			for (const row of Array.from(group.lastElementChild?.children ?? []) as HTMLElement[]) {
-				if (row.hasClass('seen-and-noted-option') && parts.length > 0) parts[parts.length - 1]?.push(row);
+				if (row.hasClass('seen-and-noted-option') && !row.hasClass('seen-and-noted-own-switch') && parts.length > 0) parts[parts.length - 1]?.push(row);
 				else parts.push([row]);
 			}
 			let count = 0;
@@ -140,48 +157,67 @@ export class FeaturesModal extends Modal {
 		return total;
 	}
 
+	private addStatsSwitch(row: Setting, name: StatsBlock): void {
+		const { settings } = this.plugin;
+		const feature = statsFeature(name);
+		const needed = missingFor(settings.hiddenFeatures, feature);
+		const isBlocked = needed !== undefined;
+		const own = FEATURE_GROUPS.figures.find(other => other === feature);
+		// Found one by one by the search, unlike the options of a feature
+		row.setClass('seen-and-noted-own-switch');
+		if (isBlocked) row.setDesc(t('featureNeeds', { name: t(`feature.${needed}`) }));
+		else if (own) row.setDesc(t(`feature.${own}.help`));
+		row.addToggle(toggle => {
+			toggle.setValue(hasFeature(settings.hiddenFeatures, feature)).setDisabled(isBlocked).onChange(value => {
+				this.change(setFeature(settings.hiddenFeatures, feature, value));
+				this.contentEl.querySelector<HTMLElement>(`[data-switch="${name}"] input`)?.focus();
+			});
+			toggle.toggleEl.dataset['switch'] = name;
+		});
+	}
+
 	// What can be adjusted in a feature, right under its switch
 	private renderOptions(feature: Feature): void {
 		const { settings } = this.plugin;
 		if (feature === 'awards') {
 			new Setting(this.list).setClass('seen-and-noted-option').setName(t('awardsShown')).setDesc(t('awardsShownHelp')).addDropdown(dropdown => {
 				AWARDS_SHOWN.forEach(count => { dropdown.addOption(String(count), String(count)); });
-				dropdown.setValue(String(settings.awardsShown)).onChange(value => { settings.awardsShown = Number(value); void this.plugin.saveSettings(); });
+				dropdown.setValue(String(settings.awardsShown)).onChange(value => { settings.awardsShown = Number(value); this.keep(); });
 			});
 		} else if (feature === 'onePlatformName') {
 			new Setting(this.list).setClass('seen-and-noted-option').setName(t('mergeChannels')).setDesc(t('mergeChannelsHelp')).addToggle(toggle => toggle
-				.setValue(settings.mergeChannels).onChange(value => { settings.mergeChannels = value; void this.plugin.saveSettings(); }));
+				.setValue(settings.mergeChannels).onChange(value => { settings.mergeChannels = value; this.keep(); }));
 		} else if (feature === 'trailer') {
 			new Setting(this.list).setClass('seen-and-noted-option').setName(t('trailerWindow')).setDesc(t('trailerWindowHelp')).addToggle(toggle => toggle
-				.setValue(settings.trailerWindow).onChange(value => { settings.trailerWindow = value; void this.plugin.saveSettings(); }));
+				.setValue(settings.trailerWindow).onChange(value => { settings.trailerWindow = value; this.keep(); }));
 		} else if (feature === 'moment') {
 			for (const list of MOMENT_LISTS) {
 				new Setting(this.list).setClass('seen-and-noted-option').setName(t(`moment.${list}`)).addToggle(toggle => toggle
 					.setValue(!settings.hiddenMoment.includes(list)).onChange(value => {
 						const others = settings.hiddenMoment.filter(name => name !== list);
 						settings.hiddenMoment = value ? others : [...others, list];
-						void this.plugin.saveSettings();
+						this.keep();
 					}));
 			}
 			new Setting(this.list).setClass('seen-and-noted-option').setName(t('hideSeenMoment')).setDesc(t('hideSeenMomentHelp')).addToggle(toggle => toggle
-				.setValue(settings.hideSeenMoment).onChange(value => { settings.hideSeenMoment = value; void this.plugin.saveSettings(); }));
+				.setValue(settings.hideSeenMoment).onChange(value => { settings.hideSeenMoment = value; this.keep(); }));
 		} else if (feature === 'monthView') {
 			new Setting(this.list).setClass('seen-and-noted-option').setName(t('weekStart')).addDropdown(dropdown => dropdown
 				.addOption('monday', weekdayName(0, 'long')).addOption('sunday', weekdayName(6, 'long'))
-				.setValue(settings.weekStart).onChange(value => { settings.weekStart = value === 'sunday' ? 'sunday' : 'monday'; void this.plugin.saveSettings(); }));
+				.setValue(settings.weekStart).onChange(value => { settings.weekStart = value === 'sunday' ? 'sunday' : 'monday'; this.keep(); }));
 		} else if (feature === 'insertQuote') {
 			new Setting(this.list).setClass('seen-and-noted-option').setName(t('quoteStyle')).addDropdown(dropdown => {
 				QUOTE_STYLES.forEach(style => { dropdown.addOption(style, t(`quoteStyle.${style}`)); });
-				dropdown.setValue(settings.quoteStyle).onChange(value => { settings.quoteStyle = value as QuoteStyle; void this.plugin.saveSettings(); });
+				dropdown.setValue(settings.quoteStyle).onChange(value => { settings.quoteStyle = value as QuoteStyle; this.keep(); });
 			});
 		} else if (feature === 'quoteSearch') {
 			new Setting(this.list).setClass('seen-and-noted-option').setName(t('quoteLanguage')).addDropdown(dropdown => dropdown
 				.addOption('', t('quoteLanguageBoth')).addOption('fr', 'Français').addOption('en', 'English')
-				.setValue(settings.quoteLanguage).onChange(value => { settings.quoteLanguage = value as '' | QuoteLanguage; void this.plugin.saveSettings(); }));
+				.setValue(settings.quoteLanguage).onChange(value => { settings.quoteLanguage = value as '' | QuoteLanguage; this.keep(); }));
 		}
 	}
 
-	private renderOrder<T extends string>(setting: 'tabOrder' | 'sheetOrder', all: readonly T[], isShown: (name: T) => boolean, label: (name: T) => string, set: (order: T[]) => void): void {
+	private renderOrder<T extends string>(setting: 'tabOrder' | 'sheetOrder' | 'statsOrder', all: readonly T[], isShown: (name: T) => boolean, label: (name: T) => string, set: (order: T[]) => void, decorate?: (row: Setting, name: T) => void): void {
 		const order = inOrder(all, this.plugin.settings[setting]);
 		const shown = order.filter(isShown);
 		if (shown.length < 2) return;
@@ -189,6 +225,14 @@ export class FeaturesModal extends Modal {
 		if (order.some((name, i) => name !== all[i])) heading.addButton(button => button.setButtonText(t('usualOrder')).onClick(() => { set([]); this.save(); }));
 		shown.forEach((name, i) => {
 			const row = new Setting(this.list).setClass('seen-and-noted-option').setName(label(name));
+			// A long list: to the top in one click
+			if (shown.length > 10) row.addExtraButton(button => {
+				button.setIcon('chevrons-up').setTooltip(t('moveFirst', { title: label(name) })).setDisabled(i === 0).onClick(() => {
+					set([name, ...order.filter(other => other !== name)]);
+					this.save();
+					this.contentEl.querySelector<HTMLElement>(`[data-move="${name}1"]`)?.focus();
+				});
+			});
 			for (const step of [-1, 1] as const) {
 				row.addExtraButton(button => {
 					button.setIcon(step < 0 ? 'arrow-up' : 'arrow-down').setTooltip(t(step < 0 ? 'moveUp' : 'moveDown', { title: label(name) }))
@@ -203,6 +247,7 @@ export class FeaturesModal extends Modal {
 					button.extraSettingsEl.tabIndex = 0;
 				});
 			}
+			decorate?.(row, name);
 		});
 	}
 }

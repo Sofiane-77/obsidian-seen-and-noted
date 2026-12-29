@@ -1,3 +1,4 @@
+import { ratingFor, type Rounding } from './exportRatings';
 import { WATCHED_STATUSES, type Media } from './media';
 import type { Viewing } from './viewings';
 
@@ -17,13 +18,13 @@ export function writeCsv(header: string[], rows: Cell[][]): string {
 const LETTERBOXD = ['tmdbID', 'Title', 'Year', 'Directors', 'Rating', 'WatchedDate', 'Rewatch', 'Review'];
 const isFilm = ({ media }: ExportedTitle) => media.type === 'Movie';
 
-export function letterboxdFilms(titles: ExportedTitle[], useEstimated: boolean): string {
+export function letterboxdFilms(titles: ExportedTitle[], useEstimated: boolean, rounding: Rounding = 'nearest'): string {
 	return writeCsv(LETTERBOXD, titles.filter(title => isFilm(title) && WATCHED_STATUSES.includes(title.media.status)).flatMap(({ media, viewings }) => {
 		const known: Viewing[] = viewings.length > 0 ? viewings : useEstimated && media.isDateEstimated ? media.watched.map(date => ({ date, rating: null, comment: '' })) : [];
 		const film = [media.tmdbId, media.title, media.year, media.directors.join(', ')];
 		// One line per viewing. The rating of the film is the one of the last.
 		const lines: Viewing[] = known.length > 0 ? known : [{ date: '', rating: null, comment: '' }];
-		return lines.map(({ date, rating, comment }, i) => [...film, i === lines.length - 1 ? media.rating ?? rating : rating, date, i > 0, comment]);
+		return lines.map(({ date, rating, comment }, i) => [...film, ratingFor('letterboxd', i === lines.length - 1 ? media.rating ?? rating : rating, rounding), date, i > 0, comment]);
 	}));
 }
 

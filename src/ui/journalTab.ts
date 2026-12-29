@@ -1,7 +1,6 @@
 import { byMonth, firstMonths, journal, type JournalEntry } from '../domain/journal';
 import type { MediaType } from '../domain/media';
-import { parseViewings } from '../domain/viewings';
-import { formatDate, formatNumber, monthName, t, weekdayOf } from '../i18n';
+import { formatDate, formatRating, monthName, t, weekdayOf } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { openMedia, openMediaMenu, renderPoster } from './components';
 import { MonthView } from './monthView';
@@ -71,7 +70,7 @@ export class JournalTab {
 		// The calendar has its own way to go from one month to another
 		this.years.toggle(!isMonth);
 		this.counter.toggle(!isMonth);
-		const all = journal(library.all(), media => parseViewings(library.frontmatter(media)));
+		const all = journal(library.all(), media => library.viewings(media));
 		if (isMonth) {
 			this.list.empty();
 			this.month.show(all.filter(({ media }) => !this.type || media.type === this.type), this.type);
@@ -97,7 +96,7 @@ export class JournalTab {
 		for (const { month, days, count, average } of shown) {
 			const section = this.list.createEl('section', { cls: 'seen-and-noted-section' });
 			const heading = section.createEl('h3', { text: `${monthName(Number(month.slice(5)) - 1, 'long')} ${month.slice(0, 4)}` });
-			heading.createSpan({ cls: 'seen-and-noted-muted', text: [t('journalCount', { count }), average === null ? '' : t('journalAverage', { rating: formatNumber(average) })].filter(Boolean).join(' · ') });
+			heading.createSpan({ cls: 'seen-and-noted-muted', text: [t('journalCount', { count }), average === null ? '' : t('journalAverage', { rating: formatRating(average) })].filter(Boolean).join(' · ') });
 			for (const { date, entries: seen } of days) {
 				const day = section.createDiv({ cls: 'seen-and-noted-journal-day' });
 				const name = day.createDiv({ cls: 'seen-and-noted-day-name', attr: { 'aria-label': formatDate(date) } });

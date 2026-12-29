@@ -64,8 +64,10 @@ interface RawPerson {
 	combined_credits?: { cast?: RawTitle[]; crew?: RawTitle[] };
 }
 
+interface RawImage { file_path: string; iso_639_1: string | null; vote_average?: number }
 interface RawImages {
-	posters?: { file_path: string; iso_639_1: string | null; vote_average?: number }[];
+	posters?: RawImage[];
+	backdrops?: RawImage[];
 }
 
 export function toResult(raw: RawTitle, type?: MediaType): SearchResult {
@@ -269,11 +271,13 @@ export class TmdbClient {
 		return releaseDateIn(data.results ?? [], country);
 	}
 
-	async posters(type: MediaType, id: number): Promise<string[]> {
+	async pictures(type: MediaType, id: number, kind: 'posters' | 'backdrops'): Promise<string[]> {
 		const language = this.options().language.slice(0, 2);
 		const data = await this.fetch<RawImages>(`/${typePath(type)}/${id}/images`, { include_image_language: Array.from(new Set([language, 'en', 'null'])).join(',') });
-		const order = (code: string | null) => code === language ? 0 : code === 'en' ? 1 : 2;
-		return (data.posters ?? []).filter(({ file_path }) => !file_path.endsWith('.svg'))
+		// A poster is better in the language of the user, a banner without the title written on it
+		const wanted = kind === 'posters' ? [language, 'en'] : [null, language];
+		const order = (code: string | null) => wanted.includes(code) ? wanted.indexOf(code) : wanted.length;
+		return (data[kind] ?? []).filter(({ file_path }) => !file_path.endsWith('.svg'))
 			.sort((a, b) => order(a.iso_639_1) - order(b.iso_639_1) || (b.vote_average ?? 0) - (a.vote_average ?? 0))
 			.slice(0, 60).map(({ file_path }) => file_path);
 	}

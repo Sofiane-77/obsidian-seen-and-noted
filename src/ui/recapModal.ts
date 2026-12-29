@@ -7,7 +7,7 @@ import { countryLabel, formatDuration, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { GuessDatesModal } from './bulkModals';
 import { reachedGoal } from './goal';
-import { copyPicture, renderLooks, savePicture } from './picture';
+import { copyPicture, describePicture, renderLooks, savePicture } from './picture';
 import { drawRecap, hasSentences, postersOf, titleOf, yearTitleText } from './recapImage';
 
 export class RecapModal extends Modal {
@@ -68,10 +68,10 @@ export class RecapModal extends Modal {
 		select.value = String(year);
 		select.addEventListener('change', () => { this.year = Number(select.value); this.render(); });
 
-		const recap = computeRecap(items, year, media => plugin.library.frontmatter(media));
+		const recap = computeRecap(items, year, media => plugin.library.viewings(media));
 		const looks = contentEl.createDiv();
 		const blocks = contentEl.createDiv({ cls: 'seen-and-noted-recap-blocks' });
-		const canvas = contentEl.createEl('canvas', { cls: 'seen-and-noted-recap', attr: { role: 'img', 'aria-label': '' } });
+		const canvas = contentEl.createEl('canvas', { cls: 'seen-and-noted-recap' });
 		const buttons = ([['recapCopy', () => copyPicture(canvas)], ['recapSave', () => savePicture(this.app, canvas, t('recapFile', { year }))]] as const).map(([label, action], i) => {
 			const button = toolbar.createEl('button', { cls: i === 0 ? 'mod-cta' : '', text: t(label), attr: { type: 'button' } });
 			button.disabled = true;
@@ -96,7 +96,7 @@ export class RecapModal extends Modal {
 			const title = titleOf(recap, plugin.settings.yearTitles[year]);
 			drawRecap(canvas, recap, this.posters, palette, look, plugin.settings.hiddenRecapBlocks, title, reachedGoal(plugin, year));
 			const isTitled = title && look.layout === 'detailed' && !plugin.settings.hiddenRecapBlocks.includes('title');
-			canvas.setAttribute('aria-label', `${isTitled ? `${title}. ` : ''}${this.describe(recap)}`);
+			describePicture(canvas, `${isTitled ? `${title}. ` : ''}${this.describe(recap)}`);
 			blocks.toggleClass('is-hidden', look.layout !== 'detailed');
 			const isReady = postersOf(recap, look).every(({ path }) => this.posters.has(path));
 			buttons.forEach(button => { button.disabled = !isReady; });

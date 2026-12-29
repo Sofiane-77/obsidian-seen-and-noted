@@ -21,6 +21,9 @@ export interface Stats {
 	actors: Ranked[];
 	sagas: Ranked[];
 	networks: Ranked[];
+	studios: Ranked[];
+	// In dollars, the biggest first
+	boxOffice: { media: Media; revenue: number }[];
 	// Episodes seen of each show
 	episodes: Ranked[];
 	countries: Ranked[];
@@ -92,6 +95,9 @@ export function computeStats(items: Media[], year: number | null): Stats {
 		countries: rank(seen, media => media.countries, 1),
 		sagas: rank(seen, media => [media.collection], 2),
 		networks: rank(shows, media => media.networks, 2),
+		studios: rank(seen, media => media.companies, 2),
+		boxOffice: movies.flatMap(media => media.revenue !== null && media.revenue > 0 ? [{ media, revenue: media.revenue }] : [])
+			.sort((a, b) => b.revenue - a.revenue).slice(0, 8),
 		episodes: shows.map(media => ({ name: media.title, count: countEpisodes(media, year), average: media.rating }))
 			.filter(({ count }) => count > 0).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 8),
 		companions: rank(seen, media => media.company.filter(({ date }) => inYear(date)).flatMap(({ people }) => people), 1),

@@ -40,7 +40,8 @@ export function openGame(plugin: SeenAndNotedPlugin, game: Game, modal: Modal = 
 	if (shownGames(plugin).length < 2) return;
 	const back = createEl('button', { cls: 'seen-and-noted-link seen-and-noted-other-games', attr: { type: 'button' } });
 	setIcon(back.createSpan(), 'chevron-left');
-	back.appendText(t('otherGames'));
+	back.setAttribute('aria-label', t('otherGames'));
+	back.createSpan({ cls: 'seen-and-noted-other-games-name', text: t('otherGames') });
 	back.addEventListener('click', () => {
 		modal.close();
 		goBack();

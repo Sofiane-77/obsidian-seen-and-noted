@@ -7,7 +7,8 @@ import { countSeen, episodesAround, hasAired, joinEpisodes, nextEpisode, readSee
 import type { Media } from '../domain/media';
 import type { TmdbDetails, TmdbSeason } from '../domain/properties';
 import { episodeKey, parseEpisodeNotes, seasonRating, showAverage, type EpisodeNote } from '../domain/episodeNotes';
-import { formatDate, formatNumber, t } from '../i18n';
+import { givable } from '../domain/rating';
+import { formatDate, formatRating, ratingNumber, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { TmdbError } from '../tmdb';
 import { iconButton, section } from './components';
@@ -50,7 +51,9 @@ export class EpisodesSection {
 
 	constructor(parent: HTMLElement, private readonly plugin: SeenAndNotedPlugin, private media: Media, private readonly details: TmdbDetails, private readonly onLeave: () => void,
 		// In a note: only what is needed to tick. The name leads to the sheet, which has the rest.
-		private readonly light: { name: string; open: (event: MouseEvent) => void } | null = null) {
+		private readonly light: { name: string; open: (event: MouseEvent) => void } | null = null,
+		// What was open, to find it again when the user comes back to the page
+		private readonly memory = new Set<string>()) {
 		this.element = parent.createDiv();
 		// Specials last
 		this.seasons = (details.seasons ?? []).filter(season => (season.episode_count ?? 0) > 0)
@@ -95,6 +98,13 @@ export class EpisodesSection {
 		void this.start();
 	}
 
+	private remember(): void {
+		this.memory.forEach(name => { if (/^(order|part|short):/.test(name)) this.memory.delete(name); });
+		this.memory.add(`order:${this.openedFor ?? ''}`);
+		this.open.forEach(key => this.memory.add(`part:${key}`));
+		if (this.shortened) this.memory.add(`short:${this.shortened}`);
+	}
+
 	// The season being watched is the only one needed to know the next episode
 	private async start(): Promise<void> {
 		const run = ++this.run;
@@ -120,11 +130,14 @@ export class EpisodesSection {
 		if (this.openedFor !== order) {
 			this.openedFor = order;
 			this.open.clear();
+			const isBack = this.memory.has(`order:${order}`);
 			const first = groups ? nextInOrder(groups, seen)?.group.id : current && String(current.season_number);
 			// Nothing seen yet: the names of the seasons are enough
 			const isStarted = this.light !== null || countSeen(seen) > 0;
-			this.shortened = first && isStarted && !this.light ? first : null;
-			if (first && isStarted) this.open.add(first);
+			this.shortened = first && isStarted && !this.light && (!isBack || this.memory.has(`short:${first}`)) ? first : null;
+			if (isBack) this.memory.forEach(name => { if (name.startsWith('part:')) this.open.add(name.slice(5)); });
+			else if (first && isStarted) this.open.add(first);
+			this.remember();
 		}
 		this.render(current?.season_number ?? null, groups);
 	}
@@ -143,6 +156,7 @@ export class EpisodesSection {
 		const skippedCount = countSeen(done) - countSeen(seen);
 		const today = toLocalDate(new Date());
 		this.notes = this.plugin.shows('episodeNotes') && !this.light ? parseEpisodeNotes(this.plugin.library.frontmatter(this.media)['episode_notes']) : new Map<string, EpisodeNote>();
+		if (!this.plugin.shows('ratings')) this.notes = new Map(Array.from(this.notes, ([key, note]) => [key, { ...note, rating: null }]));
 		this.dates = currentDates(this.plugin.library.frontmatter(this.media));
 		this.pages = this.plugin.shows('episodePages') ? this.plugin.episodePages.all(this.details.id) : new Map<string, unknown>();
 		// A field being typed in survives the update caused by the previous one
@@ -200,7 +214,7 @@ export class EpisodesSection {
 			const line = parent.createDiv({ cls: 'seen-and-noted-next seen-and-noted-run' });
 			const when = from === null ? '' : to === null || from === to ? formatDate(from) : t('runDates', { from: formatDate(from), to: formatDate(to) });
 			line.createSpan({ cls: 'seen-and-noted-muted', text: [t('runBefore'), when, t('runEpisodes', { count: countSeen(episodes) })].filter(Boolean).join(' · ') });
-			if (rating !== null) renderStars(line, this.plugin, rating);
+			if (rating !== null && this.plugin.shows('ratings')) renderStars(line, this.plugin, rating);
 			iconButton(line, 'x', t('runRemove'), () => void this.plugin.run(() => this.plugin.removeRun(this.media, i)));
 		});
 	}
@@ -226,21 +240,22 @@ export class EpisodesSection {
 		const average = showAverage(this.notes);
 		if (average === null) return;
 		const line = parent.createDiv({ cls: 'seen-and-noted-next' });
-		line.createSpan({ cls: 'seen-and-noted-muted', text: t('seasonsAverage', { rating: formatNumber(average) }) });
-		const rounded = Math.max(0.5, Math.round(average * 2) / 2);
+		line.createSpan({ cls: 'seen-and-noted-muted', text: t('seasonsAverage', { rating: formatRating(average) }) });
+		const rounded = givable(average);
 		if (rounded === this.media.rating) return;
-		line.createEl('button', { cls: 'seen-and-noted-link', text: t('useAverage', { rating: formatNumber(rounded) }), attr: { type: 'button' } })
+		line.createEl('button', { cls: 'seen-and-noted-link', text: t('useAverage', { rating: ratingNumber(rounded) }), attr: { type: 'button' } })
 			.addEventListener('click', () => void this.plugin.run(() => this.plugin.setRating(this.media, rounded)));
 	}
 
 	private renderRating(parent: HTMLElement, key: string, label: string): void {
 		if (!this.plugin.shows('episodeNotes')) return;
+		const hasRatings = this.plugin.shows('ratings');
 		const note = this.notes.get(key);
 		const button = parent.createEl('button', { cls: 'seen-and-noted-rate', attr: { type: 'button', 'aria-expanded': String(this.editing.has(key)), 'data-field': `rate-${key}` } });
 		if (note?.rating) renderStars(button, this.plugin, note.rating);
-		else button.setText(t('rate'));
+		else button.setText(t(hasRatings ? 'rate' : 'comment'));
 		// The stars have their own label, which says the rating
-		button.setAttribute('aria-label', `${t('rateItem', { name: label })}${note?.rating ? ` (${t('stars', { rating: formatNumber(note.rating) })})` : ''}`);
+		button.setAttribute('aria-label', `${hasRatings ? t('rateItem', { name: label }) : `${t('comment')} ${label}`}${note?.rating ? ` (${t('stars', { rating: ratingNumber(note.rating) })})` : ''}`);
 		button.addEventListener('click', () => {
 			if (!this.editing.delete(key)) this.editing.add(key);
 			void this.start();
@@ -260,7 +275,7 @@ export class EpisodesSection {
 			Object.assign(note, changes);
 			void this.plugin.run(() => this.plugin.noteEpisode(this.media, this.details, { ...note }, isSeen));
 		};
-		starInput(row, this.plugin, note.rating, rating => save({ rating }), true);
+		if (this.plugin.shows('ratings')) starInput(row, this.plugin, note.rating, rating => save({ rating }), true, undefined, `rating-${key}`);
 		const comment = row.createEl('input', { type: 'text', value: note.comment, placeholder: t('comment'), attr: { 'aria-label': `${t('comment')} ${key}`, 'data-field': `comment-${key}` } });
 		comment.addEventListener('change', () => save({ comment: comment.value }));
 	}
@@ -277,8 +292,8 @@ export class EpisodesSection {
 		const rating = part.season === null ? null : seasonRating(this.notes, part.season);
 		if (this.light) element.addClass('is-light');
 		// The space for a rating keeps the bars of the seasons aligned
-		const shown = summary.createSpan({ cls: 'seen-and-noted-season-rating', text: rating ? `${rating.isAverage ? '≈ ' : ''}${formatNumber(rating.rating)} ★` : '' });
-		if (rating) shown.setAttribute('aria-label', t(rating.isAverage ? 'averageOfEpisodes' : 'ratingOfSeason', { rating: formatNumber(rating.rating) }));
+		const shown = summary.createSpan({ cls: 'seen-and-noted-season-rating', text: rating ? `${rating.isAverage ? '≈ ' : ''}${formatRating(rating.rating)}` : '' });
+		if (rating) shown.setAttribute('aria-label', t(rating.isAverage ? 'averageOfEpisodes' : 'ratingOfSeason', { rating: ratingNumber(rating.rating) }));
 
 		const body = element.createDiv();
 		const fill = async () => {
@@ -295,10 +310,12 @@ export class EpisodesSection {
 			if (!element.open) {
 				this.open.delete(key);
 				if (this.shortened === key) this.shortened = null;
+				this.remember();
 				return;
 			}
 			if (this.open.has(key) && body.hasChildNodes()) return;
 			this.open.add(key);
+			this.remember();
 			void fill();
 		});
 		if (element.open && part.known) this.renderEpisodes(body, part.known, seen, done, today, part);

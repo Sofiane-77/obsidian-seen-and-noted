@@ -1,4 +1,5 @@
 import { FuzzySuggestModal, MarkdownRenderChild, SuggestModal, type Editor } from 'obsidian';
+import { inScale, outOf } from '../domain/rating';
 import { toLocalDate } from '../domain/dates';
 import { dayOfNote, memories } from '../domain/memories';
 import type { Feature } from '../domain/features';
@@ -8,7 +9,7 @@ import { normalize, parseSearch } from '../domain/search';
 import { sortMedia } from '../domain/sort';
 import { computeStats } from '../domain/stats';
 import { FIGURES, parseWidget, WIDGETS, type Figure, type WidgetKind, type WidgetOptions } from '../domain/widget';
-import { formatDuration, formatNumber, t } from '../i18n';
+import { formatDuration, formatNumber, ratingNumber, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { lastEvent, openMedia, renderCard, renderFigure, renderPoster } from './components';
 import { EpisodesSection } from './episodes';
@@ -92,7 +93,7 @@ export class Widget extends MarkdownRenderChild {
 			shows: [formatNumber(stats.shows), t('shows')],
 			viewings: [formatNumber(stats.viewings), t('viewings')],
 			time: [formatDuration(stats.minutes), t('timeWatched')],
-			average: stats.average === null ? null : [`${formatNumber(stats.average, 2)} / 5`, t('averageRating')],
+			average: stats.average === null ? null : [`${ratingNumber(stats.average, 2)} / ${outOf()}`, t('averageRating')],
 			left: wantsLeft ? [formatDuration(left), t('timeLeft')] : null,
 		};
 		const tiles = containerEl.createDiv({ cls: 'seen-and-noted-figures' });
@@ -158,7 +159,8 @@ export class Widget extends MarkdownRenderChild {
 		else if (show !== 'list') {
 			const grid = containerEl.createDiv({ cls: 'seen-and-noted-grid' });
 			grid.setCssProps({ '--seen-and-noted-poster-width': '110px' });
-			items.forEach((media, i) => renderCard(grid, plugin, media, isRanked ? i + 1 : null));
+			const around = items.map(({ path }) => path);
+			items.forEach((media, i) => renderCard(grid, plugin, media, isRanked ? i + 1 : null, undefined, around));
 		} else {
 			const list = containerEl.createDiv({ cls: 'seen-and-noted-list' });
 			items.forEach((media, i) => this.renderLine(list, media, isRanked ? `${i + 1}. ` : ''));
@@ -210,6 +212,9 @@ const TEMPLATES: Record<WidgetKind, string> = {
 	stats: 'show: stats\nfigures: films, shows, time, average, left',
 };
 
+// “4 or more” on the scale of the user
+const template = (kind: WidgetKind, hasRatings: boolean) => hasRatings ? TEMPLATES[kind].replace('>=4', `>=${inScale(4)}`) : TEMPLATES[kind].replace('search: rating:>=4\nsort: rating', 'sort: watched').replace(', average', '');
+
 // A block already in a note keeps working: someone wrote it on purpose
 const FEATURE_OF: Partial<Record<WidgetKind, Feature>> = { upcoming: 'upcoming', goal: 'goal', memories: 'memories', quote: 'quotes', stats: 'statistics' };
 
@@ -251,8 +256,8 @@ export class WidgetPicker extends SuggestModal<WidgetKind> {
 	}
 
 	onChooseSuggestion(kind: WidgetKind): void {
-		if (kind !== 'episodes' || this.plugin.library.at(this.sourcePath)?.type === 'Series') return this.insert(TEMPLATES[kind]);
-		new ShowPicker(this.plugin, title => this.insert(`${TEMPLATES[kind]}\ntitle: ${title}`)).open();
+		if (kind !== 'episodes' || this.plugin.library.at(this.sourcePath)?.type === 'Series') return this.insert(template(kind, this.plugin.shows('ratings')));
+		new ShowPicker(this.plugin, title => this.insert(`${template(kind, true)}\ntitle: ${title}`)).open();
 	}
 
 	private insert(text: string): void {

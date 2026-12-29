@@ -1,10 +1,13 @@
-import { normalizePath, Notice, PluginSettingTab, requireApiVersion, Setting, type SettingDefinitionItem } from 'obsidian';
-import { FEATURES } from '../domain/features';
-import { RATINGS } from '../domain/rating';
-import { defaultLanguage, formatNumber, t } from '../i18n';
+import { normalizePath, Notice, PluginSettingTab, requireApiVersion, Setting, type SettingDefinitionItem, type TextComponent } from 'obsidian';
+import { FEATURE_GROUPS } from '../domain/features';
+import { STATS_BLOCKS } from '../domain/order';
+import { statsBlockName } from './statsNames';
+import { outOf, RATING_SCALES, RATINGS } from '../domain/rating';
+import { defaultLanguage, ratingNumber, t } from '../i18n';
 import { NOTED_TAGS } from '../domain/noted';
 import type SeenAndNotedPlugin from '../main';
-import type { SeenAndNotedSettings } from '../settings';
+import { CARD_INFO, type SeenAndNotedSettings } from '../settings';
+import { CardModal } from './cardModal';
 import { ExportModal } from './exportModal';
 import { countrySelect } from './components';
 import { currentGoal, setGoal } from './goal';
@@ -14,6 +17,7 @@ import { JellyfinModal } from './jellyfinLogin';
 import { PlayerModal, type Player } from './codeLogin';
 import { SERVICES } from '../autoSync';
 import { OPENED_MINUTES } from '../domain/player';
+import { MovePicturesModal, pictureFoldersOf, pictureMoves, type PictureFolders } from './movePicturesModal';
 import { StatusModal } from './statusModal';
 import { TemplateModal } from './templateModal';
 import { ThemeModal } from './themeModal';
@@ -34,6 +38,8 @@ type KeysOf<T> = { [K in keyof SeenAndNotedSettings]: [T] extends [SeenAndNotedS
 export class SeenAndNotedSettingTab extends PluginSettingTab {
 	// The settings of TV Tracker, when it is in this vault
 	private tracker: Partial<SeenAndNotedSettings> | null = null;
+	// Where the pictures were before the user changed a folder
+	private placed: PictureFolders | null = null;
 
 	constructor(private readonly plugin: SeenAndNotedPlugin) {
 		super(plugin.app, plugin);
@@ -64,6 +70,19 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 		}
 	}
 
+	hide(): void {
+		super.hide();
+		// A field closed before it lost the focus
+		this.askToMove();
+	}
+
+	private askToMove(before = this.placed): void {
+		if (!before) return;
+		const moves = pictureMoves(this.plugin, before);
+		this.placed = null;
+		if (moves.length > 0) new MovePicturesModal(this.plugin, moves).open();
+	}
+
 	// Some settings come and go with another one
 	private refresh(): void {
 		const { scrollTop } = this.containerEl;
@@ -76,12 +95,42 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 		const { plugin } = this;
 		const { settings } = plugin;
 		const save = () => void plugin.saveSettings();
+		// Not at each letter: when the field is left
+		const whenLeft = (setting: Setting) => {
+			const input = setting.controlEl.querySelector('input');
+			input?.addEventListener('focus', () => { this.placed = pictureFoldersOf(plugin); });
+			input?.addEventListener('change', () => {
+				this.askToMove();
+				// Enter does not leave the field
+				this.placed = pictureFoldersOf(plugin);
+			});
+		};
 		const text = (key: KeysOf<string>, placeholder: string, clean = (value: string) => value) => (setting: Setting) => {
 			setting.addText(input => input.setValue(settings[key]).setPlaceholder(placeholder).onChange(value => { settings[key] = clean(value.trim()); save(); }));
 		};
 		const path = (value: string) => value ? normalizePath(value) : '';
+		// With one folder for both, the field that is not used is greyed out and shows the other one. What it held comes back with the switch.
+		const greyed = !settings.isSharedFolder || !plugin.shows('backdrop') ? null : !settings.posterFolder && settings.bannerFolder ? 'posterFolder' : 'bannerFolder';
+		let greyedInput: TextComponent | null = null;
+		const pictureFolder = (key: 'posterFolder' | 'bannerFolder', used: () => string) => (setting: Setting) => {
+			if (key === greyed) setting.addText(input => { greyedInput = input.setValue(used()).setDisabled(true); });
+			else setting.addText(input => input.setValue(settings[key]).setPlaceholder(used()).onChange(value => {
+				settings[key] = path(value.trim());
+				save();
+				greyedInput?.setValue(used());
+			}));
+			whenLeft(setting);
+		};
 		const toggle = (key: KeysOf<boolean>, onChange?: () => void) => (setting: Setting) => {
 			setting.addToggle(input => input.setValue(settings[key]).onChange(value => { settings[key] = value; save(); onChange?.(); }));
+		};
+		const download = (key: 'offlinePosters' | 'offlineBanners', onClick: () => Promise<void>) => (setting: Setting) => {
+			setting.addButton(input => input.setButtonText(t('healthDownload')).onClick(() => {
+				input.setDisabled(true);
+				// In braces: components of Obsidian have a "then", a promise that gets one never ends
+				void onClick().finally(() => { input.setDisabled(false); });
+			}));
+			toggle(key)(setting);
 		};
 		const button = (label: string, onClick: () => void) => (setting: Setting) => { setting.addButton(input => input.setButtonText(label).onClick(onClick)); };
 		const key = (name: 'apiKey' | 'omdbKey', check: () => Promise<void>) => (setting: Setting) => {
@@ -124,10 +173,19 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 			] },
 			{ heading: t('settings.display'), items: [
 				// Each feature leads to the window where it is turned on and off
-				{ name: t('features'), desc: t('featuresSetting'), aliases: FEATURES.map(feature => t(`feature.${feature}`)), render: button(t('customize'), () => new FeaturesModal(plugin, () => this.refresh()).open()) },
+				{ name: t('features'), desc: t('featuresSetting'), aliases: [t('tabOrder'), t('sheetOrder'), ...Object.values(FEATURE_GROUPS).flat().map(feature => t(`feature.${feature}`)), ...STATS_BLOCKS.map(statsBlockName)], render: button(t('customize'), () => new FeaturesModal(plugin, () => this.refresh()).open()) },
 				{ name: t('colors'), desc: t('colorsSetting'), render: button(t('customize'), () => new ThemeModal(plugin).open()) },
 				{ name: t('statuses'), desc: t('statusesSetting'), render: button(t('customize'), () => new StatusModal(plugin).open()) },
 				{ name: t('posterWidth'), render: setting => { setting.addSlider(slider => slider.setLimits(100, 260, 10).setValue(settings.posterWidth).onChange(value => { settings.posterWidth = value; save(); })); } },
+				{ name: t('cardInfo'), desc: t('cardInfoSetting'), aliases: CARD_INFO.map(name => t(`card.${name}`)), render: button(t('customize'), () => new CardModal(plugin).open()) },
+				{
+					name: t('clickOpens'), desc: t('clickOpensDescription'),
+					render: setting => {
+						setting.addDropdown(dropdown => dropdown.addOption('sheet', t('clickOpens.sheet')).addOption('note', t('clickOpens.note'))
+							.setValue(settings.clickOpens).onChange(value => { settings.clickOpens = value === 'note' ? 'note' : 'sheet'; save(); }));
+					},
+				},
+				{ name: t('bannerHeight'), desc: t('bannerHeightDescription'), visible: () => plugin.shows('backdrop'), render: setting => { setting.addSlider(slider => slider.setLimits(60, 300, 10).setValue(settings.bannerHeight).onChange(value => { settings.bannerHeight = value; save(); })); } },
 				{
 					name: t('goal'), desc: t('goalDescription'), visible: () => plugin.shows('goal'),
 					render: setting => {
@@ -139,10 +197,19 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 						});
 					},
 				},
+				{
+					name: t('ratingScale'), desc: t('ratingScaleDescription'), aliases: ['10', '/10'], visible: () => plugin.shows('ratings'),
+					render: setting => {
+						setting.addDropdown(dropdown => {
+							RATING_SCALES.forEach(scale => { dropdown.addOption(scale, t(`ratingScale.${scale}`)); });
+							dropdown.setValue(settings.ratingScale).onChange(value => { settings.ratingScale = RATING_SCALES.find(scale => scale === value) ?? 'five'; save(); this.refresh(); });
+						});
+					},
+				},
 				{ name: t('meanings'), desc: t('meaningsDescription'), visible: () => plugin.shows('meanings'), render: setting => this.renderMeanings(setting) },
 			] },
 			{ heading: t('settings.notes'), items: [
-				{ name: t('folder'), render: text('folder', '/', path) },
+				{ name: t('folder'), render: setting => { text('folder', '/', path)(setting); whenLeft(setting); } },
 				{ name: t('template'), desc: t('templateSetting'), render: button(t('customize'), () => new TemplateModal(plugin).open()) },
 				{ name: t('useCreationDate'), desc: t('useCreationDateDescription'), render: toggle('useCreationDate') },
 				{
@@ -153,8 +220,19 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 						if (count > 0) setting.addExtraButton(input => input.setIcon('rotate-ccw').setTooltip(t('notedTakeBack', { count })).onClick(() => void plugin.noted.takeBack().then(() => this.refresh())));
 					},
 				},
-				{ name: t('posterFolder'), desc: t('posterFolderDescription'), render: text('posterFolder', plugin.posters.folder(), path) },
-				{ name: t('offlinePosters'), desc: t('offlinePostersDescription'), render: toggle('offlinePosters') },
+				{ name: t('posterFolder'), desc: t(greyed === 'posterFolder' ? 'sharedWithBanners' : 'posterFolderDescription'), render: pictureFolder('posterFolder', () => plugin.posters.folder()) },
+				{ name: t('offlinePosters'), desc: t('offlinePostersDescription'), render: download('offlinePosters', () => plugin.downloadPosters()) },
+				{ name: t('sharedFolder'), desc: t('sharedFolderDescription'), visible: () => plugin.shows('backdrop'), render: setting => {
+					setting.addToggle(input => input.setValue(settings.isSharedFolder).onChange(value => {
+						const before = pictureFoldersOf(plugin);
+						settings.isSharedFolder = value;
+						save();
+						this.refresh();
+						this.askToMove(before);
+					}));
+				} },
+				{ name: t('bannerFolder'), desc: t(greyed === 'bannerFolder' ? 'sharedWithPosters' : 'bannerFolderDescription'), visible: () => plugin.shows('backdrop'), render: pictureFolder('bannerFolder', () => plugin.posters.bannerFolder()) },
+				{ name: t('offlineBanners'), desc: t('offlineBannersDescription'), visible: () => plugin.shows('backdrop'), render: download('offlineBanners', () => plugin.downloadBanners()) },
 			] },
 			{ heading: t('settings.daily'), items: [
 				{ name: t('dailyNote'), desc: t('dailyNoteDescription'), render: toggle('dailyNote', () => this.refresh()) },
@@ -213,7 +291,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 		const meanings = setting.settingEl.createDiv({ cls: 'seen-and-noted-meanings' });
 		for (const rating of RATINGS) {
 			const label = meanings.createEl('label');
-			label.createSpan({ text: `${formatNumber(rating)} / 5` });
+			label.createSpan({ text: `${ratingNumber(rating)} / ${outOf()}` });
 			const input = label.createEl('input', { type: 'text', value: settings.ratingMeanings[rating] ?? '', placeholder: t(`meaning.${rating}`) });
 			input.addEventListener('input', () => {
 				const { [rating]: _, ...others } = settings.ratingMeanings;

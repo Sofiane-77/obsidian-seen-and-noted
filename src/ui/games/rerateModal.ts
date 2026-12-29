@@ -1,7 +1,7 @@
 import { Modal, Setting } from 'obsidian';
 import { oldRatings, shuffle } from '../../domain/games';
 import type { Media } from '../../domain/media';
-import { formatNumber, t } from '../../i18n';
+import { ratingNumber, ratingText, t } from '../../i18n';
 import type SeenAndNotedPlugin from '../../main';
 import { renderDuelSide } from '../duelModal';
 import { starInput } from '../stars';
@@ -53,12 +53,12 @@ export class RerateModal extends Modal {
 		input.empty();
 		actions.empty();
 		input.setAttribute('role', 'status');
-		input.setText(before === rating ? t('rerateSame', { rating: formatNumber(rating) }) : t('rerateChanged', { before: formatNumber(before), after: formatNumber(rating) }));
+		input.setText(before === rating ? t('rerateSame', { rating: ratingNumber(rating) }) : t('rerateChanged', { before: ratingNumber(before), after: ratingNumber(rating) }));
 		const setting = new Setting(actions);
 		if (before === rating) setting.addButton(button => button.setButtonText(t('next')).setCta().onClick(() => this.next()));
 		else {
-			setting.addButton(button => button.setButtonText(t('rerateKeep', { rating: formatNumber(before) })).onClick(() => this.next()))
-				.addButton(button => button.setButtonText(t('rerateTake', { rating: formatNumber(rating) })).setCta().onClick(() => {
+			setting.addButton(button => button.setButtonText(t('rerateKeep', { rating: ratingText(before) })).onClick(() => this.next()))
+				.addButton(button => button.setButtonText(t('rerateTake', { rating: ratingText(rating) })).setCta().onClick(() => {
 					void plugin.run(() => plugin.setRating(media, rating)).then(isDone => { if (isDone) this.next(); });
 				}));
 		}

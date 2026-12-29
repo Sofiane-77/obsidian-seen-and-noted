@@ -12,7 +12,7 @@ export interface Run {
 	rating: number | null;
 }
 
-const LINE = /^(?:(\d{4}-\d{2}-\d{2})(?:\s*→\s*(\d{4}-\d{2}-\d{2}))?\s*·\s*)?(S\d[^·]*?)(?:\s*·\s*(\d(?:[.,]5)?)\/5)?$/i;
+const LINE = /^(?:(\d{4}-\d{2}-\d{2})(?:\s*→\s*(\d{4}-\d{2}-\d{2}))?\s*·\s*)?(S\d[^·]*?)(?:\s*·\s*(\d(?:[.,]\d{1,3})?)\/5)?$/i;
 
 export const linesOf = (value: unknown): unknown[] => Array.isArray(value) ? value : value === undefined || value === null || value === '' ? [] : [value];
 

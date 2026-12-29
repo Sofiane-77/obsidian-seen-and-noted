@@ -20,6 +20,7 @@ export const PROPERTIES: Property[] = [
 	{ name: 'Status', french: 'Statut', isRequired: true },
 	{ name: 'Rating', french: 'Note', isRequired: true },
 	{ name: 'favorite', french: 'Favori', isRequired: true },
+	{ name: 'rewatch', french: 'À revoir', isRequired: true },
 	{ name: 'watched', french: 'Vu le', isRequired: true },
 	{ name: 'watch_notes', french: 'Avis par visionnage', isRequired: true },
 	{ name: 'planned', french: 'Prévu le', isRequired: true },
@@ -28,6 +29,8 @@ export const PROPERTIES: Property[] = [
 	{ name: 'TMDB ID', french: 'Numéro TMDB', isRequired: true },
 	{ name: 'imdb_id', french: 'Numéro IMDb' },
 	{ name: 'Poster', french: 'Affiche', isRequired: true },
+	{ name: 'banner', french: 'Bannière', isRequired: true },
+	{ name: 'banner_position', french: 'Cadrage de la bannière', isRequired: true },
 	{ name: 'Genre', french: 'Genres', list: 'names' },
 	{ name: 'Director', french: 'Réalisateur', list: 'people' },
 	{ name: 'Writer', french: 'Scénariste', list: 'people' },
@@ -63,10 +66,10 @@ export const PROPERTIES: Property[] = [
 ];
 // How a new note is written when the user did not choose. The two of Obsidian can be moved, not renamed.
 export const USUAL_ORDER = [
-	'Title', 'aliases', 'Rating', 'Status', 'watched', 'Type', 'TMDB ID', 'tags', 'original_title', 'latin_title', 'Poster', 'Genre', 'Duration', 'First Air Date', 'Avg vote', 'Popularity',
+	'Title', 'aliases', 'Rating', 'Status', 'watched', 'Type', 'TMDB ID', 'tags', 'original_title', 'latin_title', 'Poster', 'banner', 'banner_position', 'Genre', 'Duration', 'First Air Date', 'Avg vote', 'Popularity',
 	'Cast', 'Director', 'Writer', 'original_language', 'origin_country', 'overview', 'trailer', 'budget', 'revenue', 'imdb_id', 'age_rating', 'belongs_to_collection', 'saga_number', 'production_company',
 	'network', 'Available On', 'release_date', 'total_episodes', 'total_seasons', 'episode_runtime', 'last_episode_date', 'in_production', 'episodes_seen', 'seen_episodes', 'skipped_episodes',
-	'episode_dates', 'episode_notes', 'earlier_runs', 'watch_notes', 'planned', 'planned_at', 'quotes', 'favorite',
+	'episode_dates', 'episode_notes', 'earlier_runs', 'watch_notes', 'planned', 'planned_at', 'quotes', 'favorite', 'rewatch',
 ];
 const BY_NAME = new Map(PROPERTIES.map(property => [property.name, property]));
 // Obsidian gives these a meaning

@@ -5,7 +5,7 @@ import type { MediaType } from '../domain/media';
 import { canMove, MONTH_KINDS, monthItems, monthWeeks, shiftMonth, type MonthItem, type MonthKind } from '../domain/month';
 import { plansOf } from '../domain/plan';
 import type { Release } from '../domain/schedule';
-import { formatDay, formatNumber, monthName, t, weekdayName } from '../i18n';
+import { formatDay, formatRating, monthName, t, weekdayName } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { iconButton, openMedia, openMediaMenu, renderPoster } from './components';
 import { renderPlan, renderRow } from './upcoming';
@@ -160,7 +160,7 @@ export class MonthView {
 		const { plugin } = this;
 		const { kind, media, entry, code } = item;
 		const rating = entry?.rating ?? null;
-		const label = [media.title, t(`month.${kind}.one`), code, entry && entry.episodes > 0 ? t('episodeTotal', { count: entry.episodes }) : '', rating === null ? '' : `${formatNumber(rating)} ★`,
+		const label = [media.title, t(`month.${kind}.one`), code, entry && entry.episodes > 0 ? t('episodeTotal', { count: entry.episodes }) : '', rating === null ? '' : formatRating(rating),
 			media.isDateEstimated && kind === 'seen' ? t('journalEstimated') : '', kind === 'planned' && plugin.shows('planPlace') ? media.plannedAt : ''].filter(Boolean).join(' · ');
 		const button = parent.createEl('button', { cls: `seen-and-noted-month-item is-${kind}`, attr: { type: 'button', 'aria-label': label } });
 		renderPoster(button, plugin.posters.source(media, 'w185'), media.title);

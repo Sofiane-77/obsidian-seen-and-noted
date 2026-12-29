@@ -4,7 +4,7 @@ import { readImport, withMarkedDate, type ImportedTitle, type ImportOptions, typ
 import { OWN_EXPORT, WITH_TOOL, type Site } from '../domain/sites';
 import { readJellyfin, type JellyfinLibrary } from '../domain/jellyfin';
 import type { Thumb, ThumbValues } from '../domain/netflix';
-import { formatNumber, t } from '../i18n';
+import { formatRating, t } from '../i18n';
 import { addMatch, nameOf, type ImportReport, type MatchResult } from '../importer';
 import { readPluginFile, type PluginSource } from '../domain/pluginImports';
 import type SeenAndNotedPlugin from '../main';
@@ -63,7 +63,7 @@ export class ImportModal extends Modal {
 
 	onOpen(): void {
 		this.modalEl.addClass('seen-and-noted-modal');
-		this.setTitle(this.news ? t('syncTitle', { name: this.news.name }) : t('importLibrary'));
+		this.setTitle(this.news ? t('syncTitle', { name: this.news.name }) : t('importTitle'));
 		if (this.news) this.renderReview(this.news.found, false, new Map(), null);
 		else this.renderStart();
 	}
@@ -370,7 +370,7 @@ export class ImportModal extends Modal {
 		for (const thumb of thumbs) {
 			new Setting(parent).setName(t(`thumb.${thumb}`)).addDropdown(dropdown => {
 				dropdown.addOption('', t('thumbNone'));
-				for (let rating = 5; rating > 0; rating -= 0.5) dropdown.addOption(String(rating), `${formatNumber(rating)} ★`);
+				for (let rating = 5; rating > 0; rating -= 0.5) dropdown.addOption(String(rating), formatRating(rating));
 				dropdown.setValue(String(values[thumb] ?? '')).onChange(value => onChange({ ...values, [thumb]: value ? Number(value) : undefined }));
 			});
 		}

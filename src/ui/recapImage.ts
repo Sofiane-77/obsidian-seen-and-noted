@@ -4,7 +4,7 @@ import { isWeekend, RECAP_BLOCKS, type Recap, type RecapBlock } from '../domain/
 import { MAP_HEIGHT, MAP_POINTS, MAP_SHAPES, MAP_WIDTH } from '../domain/worldMap';
 import { textOn, type Palette } from '../domain/theme';
 import { chosenTitle, type YearTitle, type YearTitleChoice } from '../domain/yearTitle';
-import { countryLabel, formatDayMonth, formatDuration, formatNumber, monthName, t, weekdayName } from '../i18n';
+import { countryLabel, formatDayMonth, formatDuration, formatNumber, formatRating, monthName, t, weekdayName } from '../i18n';
 import { INNER, Painter, WIDTH } from './painter';
 
 type Posters = Map<string, ImageBitmap | null>;
@@ -18,7 +18,7 @@ function figuresOf(recap: Recap, isLong = false): [string, string][] {
 	if (recap.shows > 0) figures.push([formatNumber(recap.shows), t('recapShows', { count: recap.shows })]);
 	if (recap.minutes > 0) figures.push([recap.minutes >= 600 ? `${formatNumber(recap.minutes / 60, 0)} h` : formatDuration(recap.minutes), t('recapTime')]);
 	if (recap.rewatches > 0) figures.push([formatNumber(recap.rewatches), t('recapRewatches', { count: recap.rewatches })]);
-	if (recap.average !== null && (isLong || recap.rewatches === 0)) figures.push([`${formatNumber(recap.average)} ★`, t('recapAverage')]);
+	if (recap.average !== null && (isLong || recap.rewatches === 0)) figures.push([formatRating(recap.average), t('recapAverage')]);
 	const most = Math.max(...recap.months);
 	// Two by two: no hole
 	if (isLong && figures.length % 2 === 1 && most > 0) figures.push([monthName(recap.months.indexOf(most), 'long'), t('recapBusiest')]);
@@ -70,7 +70,7 @@ function drawFavourites(paint: Painter, recap: Recap, posters: Posters, y: numbe
 	recap.favourites.forEach(({ media, rating }, i) => {
 		const x = MARGIN + i * (width + gap);
 		paint.poster(posters.get(media.path), media.title, x, top, width, width * 1.5);
-		paint.text(`${formatNumber(rating)} ★`, x + width / 2, top + width * 1.5 + 38, { size: 28, weight: 600, color: paint.colors.stars, width, align: 'center' });
+		paint.text(formatRating(rating), x + width / 2, top + width * 1.5 + 38, { size: 28, weight: 600, color: paint.colors.stars, width, align: 'center' });
 	});
 }
 
@@ -153,7 +153,7 @@ function recordsOf({ longest, oldest, busiestDay, surprise }: Recap): RecapRecor
 		...(longest ? [{ label: t('recapLongest'), title: longest.title, value: formatDuration(longest.runtime ?? 0) }] : []),
 		...(oldest ? [{ label: t('recapOldest'), title: oldest.title, value: String(oldest.year) }] : []),
 		...(busiestDay ? [{ label: t('recapBusiestDay'), title: formatDayMonth(busiestDay.date), value: t('titleCount', { count: busiestDay.count }) }] : []),
-		...(surprise ? [{ label: t('recapSurprise'), title: surprise.title, value: t('recapSurpriseLine', { mine: formatNumber(surprise.rating ?? 0), theirs: formatNumber((surprise.average ?? 0) / 2) }) }] : []),
+		...(surprise ? [{ label: t('recapSurprise'), title: surprise.title, value: t('recapSurpriseLine', { mine: formatRating(surprise.rating ?? 0), theirs: formatRating((surprise.average ?? 0) / 2) }) }] : []),
 	];
 }
 
@@ -278,7 +278,7 @@ function drawPosters(paint: Painter, recap: Recap, posters: Posters): void {
 		const width = i === 0 ? large : small;
 		paint.poster(posters.get(media.path), media.title, x, y, width, width * 1.5);
 		if (i === 0) paint.text(media.title, x, top + large * 1.5 + 52, { size: 36, weight: 700, width: large - 90 });
-		paint.text(`${formatNumber(rating)} ★`, i === 0 ? x + width : x + width / 2, y + width * 1.5 + (i === 0 ? 52 : 38), { size: i === 0 ? 34 : 28, weight: 600, color: colors.stars, width, align: i === 0 ? 'right' : 'center' });
+		paint.text(formatRating(rating), i === 0 ? x + width : x + width / 2, y + width * 1.5 + (i === 0 ? 52 : 38), { size: i === 0 ? 34 : 28, weight: 600, color: colors.stars, width, align: i === 0 ? 'right' : 'center' });
 	});
 	drawFigures(paint, recap, 1212);
 }
@@ -317,7 +317,7 @@ function drawPodium(paint: Painter, recap: Recap, posters: Posters): void {
 		paint.box(x, base - step, width, step, [10, 10, 0, 0], colors.accent);
 		paint.text(String(i + 1), middle, base - step / 2 + 17, { size: 48, weight: 800, color: textOn(colors.accent), align: 'center' });
 		paint.text(media.title, middle, base + 40, { size: 28, weight: 700, width, align: 'center' });
-		paint.text(`${formatNumber(rating)} ★`, middle, base + 78, { size: 28, weight: 600, color: colors.stars, width, align: 'center' });
+		paint.text(formatRating(rating), middle, base + 78, { size: 28, weight: 600, color: colors.stars, width, align: 'center' });
 	});
 	drawFigures(paint, recap, 1200);
 }

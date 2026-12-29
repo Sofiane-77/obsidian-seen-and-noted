@@ -6,7 +6,7 @@ vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 
 const on = (date: string, count: number, { genre = '', isDateEstimated = false } = {}) =>
 	Array.from({ length: count }, (_, i) => ({ ...media({ watched: [date], Genre: genre }, `${date}${genre}${i}.md`), isDateEstimated }));
-const factsOf = (...groups: ReturnType<typeof on>[]) => computeRecap(groups.flat(), 2026, () => ({})).facts;
+const factsOf = (...groups: ReturnType<typeof on>[]) => computeRecap(groups.flat(), 2026, () => []).facts;
 
 describe('the sentences under the charts', () => {
 	it('say which month stands out and count the empty ones between two viewings', () => {
@@ -32,14 +32,14 @@ describe('the sentences under the charts', () => {
 	});
 	it('say how old the titles are', () => {
 		const from = (year: number, count: number) => Array.from({ length: count }, (_, i) => media({ watched: ['2026-03-02'], release_date: `${year}-01-01` }, `${year}-${i}.md`));
-		const ageOf = (...groups: ReturnType<typeof from>[]) => computeRecap(groups.flat(), 2026, () => ({})).facts.age;
+		const ageOf = (...groups: ReturnType<typeof from>[]) => computeRecap(groups.flat(), 2026, () => []).facts.age;
 		expect(ageOf(from(1990, 4), from(2024, 6))).toEqual({ years: 30, share: 40, isOlder: true });
 		expect(ageOf(from(1990, 1), from(2024, 9))).toEqual({ years: 10, share: 90, isOlder: false });
 	});
 });
 
 describe('the comparison with the year before', () => {
-	const compare = (today: string, ...groups: ReturnType<typeof on>[]) => computeRecap(groups.flat(), 2026, () => ({}), today).comparison;
+	const compare = (today: string, ...groups: ReturnType<typeof on>[]) => computeRecap(groups.flat(), 2026, () => [], today).comparison;
 	it('uses the whole year once it is over', () => {
 		expect(compare('2027-01-05', on('2025-03-02', 10), on('2025-11-02', 5), on('2026-04-02', 12))).toEqual({ gap: -3, isFilms: true, isPartial: false });
 	});

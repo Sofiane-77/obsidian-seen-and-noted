@@ -1,12 +1,17 @@
 import { setIcon } from 'obsidian';
+import type { Media } from '../domain/media';
+import { closestRating, inScale, outOf } from '../domain/rating';
 import { toLocalDate } from '../domain/dates';
 import { memories } from '../domain/memories';
 import { countEstimated } from '../domain/recap';
 import { computeStats, viewingYears, type Ranked } from '../domain/stats';
-import { countryLabel, formatDuration, formatNumber, monthName, t, type Key } from '../i18n';
+import { countryLabel, formatDollars, formatDuration, formatNumber, formatRating, type Key, monthName, ratingNumber, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
-import { renderFigure, renderPoster, section } from './components';
+import { inOrder, STATS_BLOCKS, type StatsBlock } from '../domain/order';
+import { isStatsBlockShown } from '../domain/features';
+import { openMedia, renderFigure, renderPoster, section } from './components';
 import { renderDayGrid } from './dayGrid';
+import { FeaturesModal } from './featuresModal';
 import { renderGoal, renderPastGoal } from './goal';
 import { renderLittleFacts, renderWatchlistTime } from './littleFacts';
 import { renderMemories } from './memories';
@@ -51,70 +56,79 @@ export class StatsTab {
 		if (stats.shows > 0) figure(formatNumber(stats.shows), 'shows');
 		if (stats.viewings > 0) figure(formatNumber(stats.viewings), 'viewings');
 		figure(formatDuration(stats.minutes), 'timeWatched');
-		if (stats.average !== null) figure(`${formatNumber(stats.average, 2)} / 5`, 'averageRating');
+		if (stats.average !== null) figure(`${ratingNumber(stats.average, 2)} / ${outOf()}`, 'averageRating');
 
-		const pair = parent.createDiv({ cls: 'seen-and-noted-pair' });
-		if (plugin.shows('goal')) this.part(pair, 'goal', () => {
-			if (this.year === null || this.year === new Date().getFullYear()) renderGoal(pair, plugin, true);
-			else renderPastGoal(pair, plugin, this.year);
-		});
-		if (plugin.shows('watchlistTime') && this.year === null) this.part(pair, 'watchlistTime', () => renderWatchlistTime(pair, plugin, items));
-		if (!pair.hasChildNodes()) pair.remove();
-		const past = this.year === null && plugin.shows('memories') ? memories(items, toLocalDate(new Date())) : [];
-		if (past.length > 0) this.part(parent, 'memories', () => renderMemories(section(parent, t('onThisDay')), plugin, past));
-
-		if (plugin.shows('dayGrid')) this.part(parent, 'dayGrid', () => renderDayGrid(parent, plugin, items, this.year, this.day, date => this.day = date));
-		const charts = parent.createDiv({ cls: 'seen-and-noted-charts' });
-		this.part(charts, 'months', () => {
-			const months = section(charts, t('viewingsByMonth'));
-			if (stats.viewings > 0) {
-				columns(months, stats.months.map((count, month) => ({ label: monthName(month, 'short').replace('.', ''), name: monthName(month, 'long'), count })));
-				const estimated = countEstimated(items, this.year);
-				if (estimated > 0) months.createDiv({ cls: 'seen-and-noted-muted', text: t('estimated', { count: estimated }) });
-			} else {
-				months.createDiv({ cls: 'seen-and-noted-muted', text: t('noDates', { command: t('guessDates') }) });
-			}
-		});
-		this.part(charts, 'ratings', () => {
-			columns(section(charts, t('yourRatings')), stats.ratings.map(({ rating, count }) => ({ label: formatNumber(rating), name: t('stars', { rating: formatNumber(rating) }), count })),
-				i => `note:${stats.ratings[i]?.rating}`, plugin);
-		});
-
-		const hasRankings = plugin.shows('rankings');
-		if (hasRankings) {
-			this.renderRanking(charts, 'genres', stats.genres, name => `genre:"${name}"`);
-			this.renderRanking(charts, 'directors', stats.directors, name => `real:"${name}"`);
-			if (plugin.shows('writers')) this.renderRanking(charts, 'writers', stats.writers, name => `scenariste:"${name}"`);
-			this.renderRanking(charts, 'actors', stats.actors, name => `acteur:"${name}"`);
-			this.renderRanking(charts, 'countries', stats.countries, name => `pays:"${countryLabel(name)}"`, countryLabel);
-			this.renderRanking(charts, 'sagas', stats.sagas, name => `saga:"${name}"`);
-			if (plugin.shows('networks')) this.renderRanking(charts, 'networks', stats.networks, name => `chaine:"${name}"`);
-			this.renderRanking(charts, 'episodesByShow', stats.episodes, name => `titre:"${name}"`, undefined, 'episodeTotal');
+		const past = this.year === null ? memories(items, toLocalDate(new Date())) : [];
+		const ranking = (title: Key, ranked: Ranked[], query: (name: string) => string, label?: (name: string) => string, unit?: 'episodeTotal') =>
+			({ place: 'charts', draw: (parent: HTMLElement) => this.renderRanking(parent, title, ranked, query, label, unit) }) as const;
+		const blocks: Record<StatsBlock, { place: 'pair' | 'charts' | null; draw: (parent: HTMLElement) => void }> = {
+			goal: { place: 'pair', draw: parent => {
+				if (this.year === null || this.year === new Date().getFullYear()) renderGoal(parent, plugin, true);
+				else renderPastGoal(parent, plugin, this.year);
+			} },
+			watchlistTime: { place: 'pair', draw: parent => { if (this.year === null) renderWatchlistTime(parent, plugin, items); } },
+			memories: { place: null, draw: parent => { if (past.length > 0) renderMemories(section(parent, t('onThisDay')), plugin, past); } },
+			dayGrid: { place: null, draw: parent => renderDayGrid(parent, plugin, items, this.year, this.day, date => this.day = date) },
+			months: { place: 'charts', draw: parent => {
+				const months = section(parent, t('viewingsByMonth'));
+				if (stats.viewings > 0) {
+					columns(months, stats.months.map((count, month) => ({ label: monthName(month, 'short').replace('.', ''), name: monthName(month, 'long'), count })));
+					const estimated = countEstimated(items, this.year);
+					if (estimated > 0) months.createDiv({ cls: 'seen-and-noted-muted', text: t('estimated', { count: estimated }) });
+				} else {
+					months.createDiv({ cls: 'seen-and-noted-muted', text: t('noDates', { command: t('guessDates') }) });
+				}
+			} },
+			ratings: { place: 'charts', draw: parent => columns(section(parent, t('yourRatings')), stats.ratings.map(({ rating, count }) => ({ label: ratingNumber(rating), name: t('stars', { rating: ratingNumber(rating) }), count })),
+				i => ratingQuery(stats.ratings[i]?.rating ?? 0, items), plugin) },
+			genres: ranking('genres', stats.genres, name => `genre:"${name}"`),
+			directors: ranking('directors', stats.directors, name => `real:"${name}"`),
+			writers: ranking('writers', stats.writers, name => `scenariste:"${name}"`),
+			actors: ranking('actors', stats.actors, name => `acteur:"${name}"`),
+			countries: ranking('countries', stats.countries, name => `pays:"${countryLabel(name)}"`, countryLabel),
+			sagas: ranking('sagas', stats.sagas, name => `saga:"${name}"`),
+			studios: ranking('studios', stats.studios, name => `studio:"${name}"`),
+			boxOfficeHits: { place: 'charts', draw: parent => this.renderBoxOffice(parent, stats.boxOffice) },
+			networks: ranking('networks', stats.networks, name => `chaine:"${name}"`),
+			episodesByShow: ranking('episodesByShow', stats.episodes, name => `titre:"${name}"`, undefined, 'episodeTotal'),
+			companions: ranking('companions', stats.companions, name => `avec:"${name}"`),
+			places: ranking('places', stats.places, name => `lieu:"${name}"`),
+			decades: ranking('decades', stats.decades, name => `year:>=${name} year:<${Number(name) + 10}`),
+			littleFacts: { place: null, draw: parent => renderLittleFacts(parent, plugin, items, this.year) },
+			surprises: { place: null, draw: parent => this.renderSurprises(parent, stats.surprises) },
+		};
+		// Neighbours of the same width share their lines
+		let holder = null as { place: 'pair' | 'charts'; element: HTMLElement } | null;
+		for (const name of inOrder(STATS_BLOCKS, plugin.settings.statsOrder)) {
+			if (!isStatsBlockShown(name, feature => plugin.shows(feature))) continue;
+			const { place, draw } = blocks[name];
+			const drawn = createDiv();
+			draw(drawn);
+			if (!drawn.hasChildNodes()) continue;
+			if (place === null) holder = null;
+			else if (holder?.place !== place) holder = { place, element: parent.createDiv({ cls: `seen-and-noted-${place}` }) };
+			const parts = Array.from(drawn.children);
+			(holder?.element ?? parent).append(...parts);
+			for (const part of parts) if (part.hasClass('seen-and-noted-section')) this.makeFoldable(part, name);
 		}
-		if (plugin.shows('company')) {
-			this.renderRanking(charts, 'companions', stats.companions, name => `avec:"${name}"`);
-			this.renderRanking(charts, 'places', stats.places, name => `lieu:"${name}"`);
-		}
-		if (hasRankings) this.renderRanking(charts, 'decades', stats.decades, name => `year:>=${name} year:<${Number(name) + 10}`);
-
-		if (plugin.shows('littleFacts')) this.part(parent, 'littleFacts', () => renderLittleFacts(parent, plugin, items, this.year));
-		if (stats.surprises.length > 0 && plugin.shows('surprises')) this.part(parent, 'surprises', () => {
-			const list = section(parent, t('surprises')).createDiv({ cls: 'seen-and-noted-strip' });
-			for (const { media } of stats.surprises) {
-				const tile = list.createEl('button', { cls: 'seen-and-noted-tile', attr: { type: 'button' } });
-				renderPoster(tile, plugin.posters.source(media, 'w185'), media.title);
-				tile.createDiv({ cls: 'seen-and-noted-card-title', text: media.title, attr: { title: media.title } });
-				tile.createDiv({ cls: 'seen-and-noted-card-line', text: t('surpriseLine', { mine: formatNumber(media.rating ?? 0), theirs: formatNumber((media.average ?? 0) / 2) }) });
-				tile.addEventListener('click', () => plugin.openSheet({ kind: 'media', path: media.path }));
-			}
-		});
 		this.renderFoldAll(toolbar);
+		const customize = toolbar.createEl('button', { cls: 'seen-and-noted-link seen-and-noted-customize', attr: { type: 'button' } });
+		setIcon(customize.createSpan(), 'settings-2');
+		customize.appendText(t('customize'));
+		// Drawn again meanwhile
+		customize.addEventListener('click', () => new FeaturesModal(plugin, () => parent.querySelector<HTMLElement>('.seen-and-noted-customize')?.focus({ preventScroll: true }), 'figures').open());
 	}
 
-	private part(parent: HTMLElement, name: string, draw: () => void): void {
-		const before = parent.children.length;
-		draw();
-		for (const element of Array.from(parent.children).slice(before)) if (element.hasClass('seen-and-noted-section')) this.makeFoldable(element, name);
+	private renderSurprises(parent: HTMLElement, surprises: { media: Media }[]): void {
+		if (surprises.length === 0) return;
+		const list = section(parent, t('surprises')).createDiv({ cls: 'seen-and-noted-strip' });
+		for (const { media } of surprises) {
+			const tile = list.createEl('button', { cls: 'seen-and-noted-tile', attr: { type: 'button' } });
+			renderPoster(tile, this.plugin.posters.source(media, 'w185'), media.title);
+			tile.createDiv({ cls: 'seen-and-noted-card-title', text: media.title, attr: { title: media.title } });
+			tile.createDiv({ cls: 'seen-and-noted-card-line', text: t('surpriseLine', { mine: formatRating(media.rating ?? 0), theirs: formatRating((media.average ?? 0) / 2) }) });
+			tile.addEventListener('click', event => openMedia(this.plugin, media, event, surprises.map(({ media }) => media.path)));
+		}
 	}
 
 	private makeFoldable(element: Element, name: string): void {
@@ -157,21 +171,39 @@ export class StatsTab {
 		parent.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
 	}
 
+	private renderBoxOffice(parent: HTMLElement, items: { media: Media; revenue: number }[]): void {
+		if (items.length === 0) return;
+		const list = section(parent, t('boxOfficeHits')).createDiv({ cls: 'seen-and-noted-ranking' });
+		const most = items[0]?.revenue ?? 1;
+		for (const { media, revenue } of items) {
+			const row = list.createEl('button', { cls: 'is-amount', attr: { type: 'button', 'aria-label': `${media.title}: ${formatDollars(revenue)}` } });
+			row.createSpan({ cls: 'seen-and-noted-ranking-name', text: media.title });
+			row.createSpan({ cls: 'seen-and-noted-bar' }).style.setProperty('--size', String(revenue / most));
+			row.createSpan({ cls: 'seen-and-noted-ranking-value', text: formatDollars(revenue) });
+			row.addEventListener('click', event => openMedia(this.plugin, media, event, items.map(({ media }) => media.path)));
+		}
+	}
+
 	private renderRanking(parent: HTMLElement, title: Key, items: Ranked[], query: (name: string) => string, label = (name: string) => name, unit: 'titleCount' | 'episodeTotal' = 'titleCount'): void {
 		if (items.length === 0) return;
-		const element = section(parent, t(title));
-		this.makeFoldable(element, title);
-		const list = element.createDiv({ cls: 'seen-and-noted-ranking' });
+		const list = section(parent, t(title)).createDiv({ cls: 'seen-and-noted-ranking' });
 		const most = Math.max(...items.map(({ count }) => count));
 		for (const { name, count, average } of items) {
-			const row = list.createEl('button', { attr: { type: 'button', 'aria-label': `${label(name)}: ${t(unit, { count })}${average === null ? '' : `, ${t('stars', { rating: formatNumber(average) })}`}` } });
+			const row = list.createEl('button', { attr: { type: 'button', 'aria-label': `${label(name)}: ${t(unit, { count })}${average === null ? '' : `, ${t('stars', { rating: ratingNumber(average) })}`}` } });
 			row.createSpan({ cls: 'seen-and-noted-ranking-name', text: label(name) });
 			row.createSpan({ cls: 'seen-and-noted-bar' }).style.setProperty('--size', String(count / most));
 			row.createSpan({ cls: 'seen-and-noted-ranking-value', text: String(count) });
-			row.createSpan({ cls: 'seen-and-noted-muted', text: average === null ? '' : `${formatNumber(average)} ★` });
+			row.createSpan({ cls: 'seen-and-noted-muted', text: average === null ? '' : formatRating(average) });
 			row.addEventListener('click', () => void this.plugin.searchLibrary(query(name)));
 		}
 	}
+}
+
+// The same titles as the bar. 8.7 is in the one of 9 out of 10.
+function ratingQuery(value: number, items: Media[]): string {
+	const isExact = items.every(({ rating }) => rating === null || rating === closestRating(rating));
+	if (isExact) return `note:${inScale(value)}`;
+	return [value > 0.5 ? `note:>=${inScale(value - 0.25)}` : 'note:>0', value < 5 ? `note:<${inScale(value + 0.25)}` : ''].filter(Boolean).join(' ');
 }
 
 function columns(parent: HTMLElement, items: { label: string; name: string; count: number }[], query?: (index: number) => string, plugin?: SeenAndNotedPlugin): void {

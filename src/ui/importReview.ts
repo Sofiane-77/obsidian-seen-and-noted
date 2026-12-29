@@ -1,5 +1,5 @@
 import { previewImport, type Preview } from '../domain/importPreview';
-import { formatDate, formatNumber, statusLabel, t } from '../i18n';
+import { formatDate, formatRating, statusLabel, t } from '../i18n';
 import { nameOf, type Match, type MatchResult } from '../importer';
 import type SeenAndNotedPlugin from '../main';
 import { runPool } from '../pool';
@@ -10,7 +10,7 @@ interface Line { key: string; match: Match; name: string; preview: Preview }
 function describe({ status, rating, dates, episodes, episodeDates, hasMoreEpisodes, hasDetails, hasText, planned }: Preview): string {
 	return [
 		status ? statusLabel(status) : '',
-		rating === null ? '' : `${formatNumber(rating)} ★`,
+		rating === null ? '' : formatRating(rating),
 		dates > 0 ? t('previewDates', { count: dates }) : '',
 		episodes > 0 ? t('previewEpisodes', { count: episodes }) : hasMoreEpisodes ? t('previewMoreEpisodes') : '',
 		episodeDates > 0 && episodes === 0 ? t('previewEpisodeDates', { count: episodeDates }) : '',

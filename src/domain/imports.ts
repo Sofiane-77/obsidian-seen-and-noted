@@ -9,6 +9,7 @@ import { isNetflix, isNetflixRatings, joinNetflixRatings, netflixProfiles, readN
 import { isSimklCsv, isSimklJson, readSimklCsv, readSimklJson } from './simkl';
 import { readTable, toImdbId, type ChosenColumns, type Row, type TableColumn } from './table';
 import { isTvTime, readTvTime, withoutBulkDays } from './tvTime';
+import { tidyRating } from './rating';
 import { parseViewings, viewingProperties, type Viewing } from './viewings';
 
 // Netflix and Prime Video give the name of an episode, not its number. null: the season is not said either.
@@ -62,10 +63,10 @@ export function newTitle(values: Partial<ImportedTitle>): ImportedTitle {
 	return { type: null, title: '', original: '', language: '', year: null, tmdbId: null, tvdbId: null, imdbId: '', rating: null, isWatched: false, viewings: [], markedOn: null, episodes: [], seenUpTo: null, episodeNames: [], episodeNotes: [], comment: '', isUnsure: false, status: '', lists: [], isNetflix: false, maybeEpisode: null, isFromPlayer: false, ...values };
 }
 
-// Half stars from 0.5 to 5
+// Out of 5, exactly: 8.7 out of 10 is 4.35
 export function toRating(value: unknown, scale: number): number | null {
 	const rating = toNumber(value);
-	return rating !== null && rating > 0 ? Math.min(5, Math.max(0.5, Math.round(rating * 10 / scale) / 2)) : null;
+	return rating !== null && rating > 0 ? tidyRating(rating * 5 / scale) : null;
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", '#039': "'", apos: "'", nbsp: ' ' };

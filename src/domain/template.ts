@@ -2,6 +2,7 @@ import { toList, toText, type Frontmatter, type MediaType } from './media';
 import { sanitizeFileName } from './filename';
 import { formatList, type ListFormat } from './propertyMap';
 import { normalize } from './search';
+import { inScale } from './rating';
 
 export const DEFAULT_FILE_NAME = '{{title}} (TMDB-{{id}})';
 export const DEFAULT_TAGS = 'tvtracker, {{type}}';
@@ -29,6 +30,7 @@ export function noteVariables(properties: Frontmatter, type: MediaType, id: numb
 	};
 	const text = (name: string) => isolate(toText(properties[name])).replace(/\s+/g, ' ');
 	const number = (name: string) => typeof properties[name] === 'number' && properties[name] !== 0 ? properties[name] : null;
+	const rating = number('Rating');
 	return {
 		title: text('Title'),
 		original_title: text('original_title'),
@@ -36,7 +38,7 @@ export function noteVariables(properties: Frontmatter, type: MediaType, id: numb
 		year: date ? Number(date.slice(0, 4)) : null,
 		type,
 		id: id === null ? '' : `${type === 'Movie' ? 'M' : 'TV'}${id}`,
-		rating: number('Rating'),
+		rating: rating === null ? null : inScale(rating),
 		status: text('Status'),
 		watched: toList(properties['watched'])[0] ?? '',
 		today,

@@ -11,7 +11,7 @@ export interface EpisodeNote {
 	comment: string;
 }
 
-const NOTE = /^S(\d+)(?:E(\d+))?(?:\s*·\s*(\d(?:[.,]5)?)\/5)?(?:\s*·\s*([\s\S]*))?$/i;
+const NOTE = /^S(\d+)(?:E(\d+))?(?:\s*·\s*(\d(?:[.,]\d{1,3})?)\/5)?(?:\s*·\s*([\s\S]*))?$/i;
 
 export const episodeKey = ({ season, number }: Pick<EpisodeNote, 'season' | 'number'>) => `S${season}${number === null ? '' : `E${number}`}`;
 

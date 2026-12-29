@@ -3,7 +3,7 @@ import { TIERS, type Tier } from '../../domain/games';
 import type { Media } from '../../domain/media';
 import { t } from '../../i18n';
 import { renderPoster } from '../components';
-import { copyPicture, renderLooks, savePicture } from '../picture';
+import { copyPicture, describePicture, renderLooks, savePicture } from '../picture';
 import { GameModal, SaveListModal, type GameSource } from './gameModal';
 import { drawTierList } from './tierListImage';
 
@@ -171,7 +171,8 @@ export class TierListModal extends GameModal {
 		if (!contentEl.isConnected) return posters.forEach(poster => poster?.close());
 		this.rows.clear();
 		contentEl.empty();
-		const canvas = createEl('canvas', { cls: 'seen-and-noted-recap', attr: { role: 'img', 'aria-label': rows.map(({ tier, titles }) => `${tier}: ${titles.map(({ title }) => title).join(', ')}`).join('. ') } });
+		const canvas = createEl('canvas', { cls: 'seen-and-noted-recap' });
+		describePicture(canvas, rows.map(({ tier, titles }) => `${tier}: ${titles.map(({ title }) => title).join(', ')}`).join('. '));
 		this.posters = posters;
 		const palette = plugin.themes.palette(contentEl.ownerDocument);
 		new Setting(contentEl)

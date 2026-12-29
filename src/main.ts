@@ -4,17 +4,18 @@ import { findBookNote } from './domain/bookNote';
 import { isValidDate, parseDate, toLocalDate } from './domain/dates';
 import { changeEpisodeDate, episodeDateProperties, newEpisodeDates, type WatchedEpisode } from './domain/episodeDates';
 import { countSeen, formatSeen, hasAired, joinEpisodes, parseSeen, readSeen, skippedProperty, showStatus, withEpisodes, type Episode, type SeenEpisodes } from './domain/episodes';
-import { toDates, toNumber, toText, STOPPED_STATUSES, WATCHED_STATUSES, type Frontmatter, type Media, type MediaType } from './domain/media';
+import { ratingOf, toDates, toText, STOPPED_STATUSES, WATCHED_STATUSES, type Frontmatter, type Media, type MediaType } from './domain/media';
 import { detailsTitle, handProperties, originCountries, newNoteProperties, refreshChanges, tmdbTitle, type ByHand, type TmdbDetails, type UserChoices } from './domain/properties';
 import { normalize } from './domain/search';
+import type { PictureMove } from './ui/movePicturesModal';
 import { NotedTitles } from './noted';
 import { linesOf, onlyNew, parseRun, readRuns } from './domain/runs';
-import { restartProperties } from './domain/restart';
+import { restartProperties, rewatched } from './domain/restart';
 import { withSeed, NO_ALIKE, type AlikeSeed } from './domain/alike';
 import { titleOfLink } from './domain/titleLink';
-import { episodeNoteProperties, type EpisodeNote } from './domain/episodeNotes';
+import { episodeKey, episodeNoteProperties, parseEpisodeNotes, type EpisodeNote } from './domain/episodeNotes';
 import { keepRating, parseViewings, viewingProperties, type Viewing } from './domain/viewings';
-import { defaultLanguage, formatDate, formatNumber, nameStatuses, statusLabel, t } from './i18n';
+import { defaultLanguage, formatDate, formatRating, nameStatuses, statusLabel, t } from './i18n';
 import { Library, type CreatedNote, type UndoEntry } from './library';
 import { writeInDailyNote, type SeenTitle } from './dailyNote';
 import { Changes } from './changes';
@@ -39,7 +40,7 @@ import { fillKeys, forgetKeys, toSave, type SecretStore } from './domain/secretK
 import { episodeCode } from './domain/schedule';
 import { fillGaps, replaceChanges } from './domain/health';
 import { noteFileName } from './domain/filename';
-import { ratingMeaning } from './domain/rating';
+import { ratingMeaning, useScale } from './domain/rating';
 import { DEFAULT_SETTINGS, type SeenAndNotedSettings } from './settings';
 import { JellyfinClient, JellyfinError, type HttpSend } from './jellyfin';
 import { AutoSync, SERVICES, SERVICE_NAMES, type News, type Service } from './autoSync';
@@ -152,6 +153,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		};
 		const get: HttpGet = (url, headers) => send({ url, headers });
 		nameStatuses(() => this.settings.statusNames);
+		useScale(() => this.settings.ratingScale);
 		this.suggestions = new Suggestions(this);
 		this.cinemeta = new CinemetaClient(get);
 		this.omdb = new OmdbClient(get, () => this.settings.omdbKey);
@@ -186,6 +188,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.addCommand({ id: 'fill-dates', name: t('guessDates'), callback: () => new GuessDatesModal(this).open() });
 		this.addCommand({ id: 'refresh', name: t('refresh'), callback: () => new RefreshModal(this).open() });
 		this.addCommand({ id: 'download-posters', name: t('downloadPosters'), callback: () => void this.downloadPosters() });
+		this.addCommand({ id: 'download-banners', name: t('downloadBanners'), checkCallback: isCheck => this.ifShown('backdrop', isCheck, () => void this.downloadBanners()) });
 		this.addCommand({ id: 'check-library', name: t('health'), checkCallback: isCheck => this.ifShown('health', isCheck, () => this.openHealth()) });
 		this.addCommand({ id: 'year-in-review', name: t('recap'), checkCallback: isCheck => this.ifShown('recap', isCheck, () => this.openRecap()) });
 		this.addCommand({ id: 'check-platforms', name: t('checkPlatforms'), callback: () => void this.checkPlatforms(true) });
@@ -228,13 +231,13 @@ export default class SeenAndNotedPlugin extends Plugin {
 		registerBases(this, BASES_VIEW);
 
 		const onChange = (path: string) => {
-			if (this.library.contains(path) || path.startsWith(`${this.posters.folder()}/`)) this.library.invalidate();
+			if (this.library.contains(path) || [this.posters.folder(), this.posters.bannerFolder()].some(folder => path.startsWith(`${folder}/`))) this.library.invalidate(true);
 		};
 		// A list can be anywhere, and may just have stopped being one
 		const listPaths = new Set<string>();
 		const onListChange = (path: string, file: unknown) => {
 			const isList = this.lists.isList(file);
-			if (isList || listPaths.has(path)) this.library.invalidate();
+			if (isList || listPaths.has(path)) this.library.invalidate(true);
 			if (isList) listPaths.add(path);
 			else listPaths.delete(path);
 		};
@@ -585,6 +588,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 			await this.posters.download({ path: file.path, type, tmdbId: id, poster: toText(properties['Poster']) } as Media)
 				.catch(error => console.warn('Seen & Noted: poster not saved', error));
 		}
+		await this.keepBanner({ path: file.path, type, tmdbId: id, banner: '' } as Media);
 		const title = toText(properties['Title']);
 		const daily: UndoEntry[] = [];
 		for (const date of choices.watched) daily.push(...await this.writeDaily({ path: file.path, type, tmdbId: id, title, properties }, date));
@@ -646,7 +650,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	}
 
 	// One change by the user, with a way back. "seenOn": also goes in the daily note of that day.
-	async edit(media: Media, what: string, changes: Frontmatter | ((current: Frontmatter) => Frontmatter), { isQuiet = false, seenOn = () => null as string | null } = {}): Promise<UndoEntry | null> {
+	async edit(media: Media, what: string, changes: Frontmatter | ((current: Frontmatter) => Frontmatter), { isQuiet = false, seenOn = () => null as string | null, onUndo = (_before: Frontmatter) => {} } = {}): Promise<UndoEntry | null> {
 		const entry = await this.library.update(media, changes);
 		if (!entry) return null;
 		const file = this.library.file(media);
@@ -656,13 +660,18 @@ export default class SeenAndNotedPlugin extends Plugin {
 			// The note may have been renamed since
 			const isDone = await this.library.restore({ ...entry, path: file?.path ?? entry.path });
 			if (isDone) for (const line of daily) await this.library.restore(line);
+			if (isDone) onUndo(this.library.properties().read(entry.before));
 			return isDone === true;
 		}, { isQuiet });
 		return entry;
 	}
 
 	async setRating(media: Media, rating: number | null, isQuiet = false): Promise<void> {
-		await this.edit(media, rating === null ? t('ratingRemoved') : `${formatNumber(rating)} ★`, { Rating: rating ?? 0 }, { isQuiet });
+		await this.edit(media, rating === null ? t('ratingRemoved') : formatRating(rating), { Rating: rating ?? 0 }, { isQuiet });
+	}
+
+	async setRewatch(media: Media, isRewatch: boolean): Promise<void> {
+		await this.edit(media, t(isRewatch ? 'change.rewatch' : 'change.notRewatch'), { rewatch: isRewatch || undefined });
 	}
 
 	async setFavorite(media: Media, isFavorite: boolean): Promise<void> {
@@ -707,8 +716,9 @@ export default class SeenAndNotedPlugin extends Plugin {
 			if (!isNew) return plan ?? {};
 			return {
 				...plan,
-				...viewingProperties([...(this.shows('viewingNotes') ? keepRating(viewings, date, toNumber(current['Rating'])) : viewings), { date, rating: null, comment: '', place: plan ? this.plannedPlace(current) : '' }], current),
+				...viewingProperties([...(this.shows('viewingNotes') ? keepRating(viewings, date, ratingOf(current)) : viewings), { date, rating: null, comment: '', place: plan ? this.plannedPlace(current) : '' }], current),
 				...(media.type === 'Movie' && media.status === 'Watchlist' ? { Status: 'Watched' } : {}),
+				...rewatched(current, date, today),
 			};
 		}, { seenOn: () => isNew ? date : null });
 	}
@@ -782,7 +792,11 @@ export default class SeenAndNotedPlugin extends Plugin {
 		const { season, number } = note;
 		const seen = isSeen || number === null || note.rating === null ? () => ({}) : await this.episodeChanges(details, [{ season, number }], true, toLocalDate(new Date()));
 		const name = number === null ? t('season', { number: season }) : episodeCode([{ season, number }]);
-		await this.edit(media, note.rating === null ? t('change.note', { name }) : `${name} · ${formatNumber(note.rating)} ★`, current => ({ ...seen(current), ...episodeNoteProperties(current, [note]) }));
+		await this.edit(media, note.rating === null ? t('change.note', { name }) : `${name} · ${formatRating(note.rating)}`, current => {
+			// Hidden ratings stay in the note
+			const rating = this.shows('ratings') ? note.rating : parseEpisodeNotes(current['episode_notes']).get(episodeKey(note))?.rating ?? null;
+			return { ...seen(current), ...episodeNoteProperties(current, [{ ...note, rating }]) };
+		});
 	}
 
 	// day: when the user ticked them. Only a single episode was surely watched that day: several at once are a catch-up.
@@ -853,14 +867,60 @@ export default class SeenAndNotedPlugin extends Plugin {
 		return seasons.reduce((total, season) => total + (season.episode_count ?? 0), 0) + episodes.filter(episode => hasAired(episode, today)).length;
 	}
 
-	async setPoster(media: Media, path: string): Promise<void> {
-		const poster = `https://image.tmdb.org/t/p/original${path}`;
-		await this.edit(media, t('change.poster'), { Poster: poster });
-		if (this.settings.offlinePosters) await this.posters.download({ ...media, poster }).catch(error => console.warn('Seen & Noted: poster not saved', error));
+	setPoster(media: Media, path: string): Promise<void> {
+		return this.setPicture(media, 'poster', `https://image.tmdb.org/t/p/original${path}`);
 	}
 
 	async setOwnPoster(media: Media, data: ArrayBuffer): Promise<void> {
-		await this.edit(media, t('change.poster'), { Poster: `[[${await this.posters.saveOwn(media, data)}]]` });
+		await this.setPicture(media, 'poster', `[[${await this.posters.saveOwn(media, data)}]]`);
+	}
+
+	// Without a path, the picture of TMDB comes back
+	setBanner(media: Media, path: string | null): Promise<void> {
+		return this.setPicture(media, 'banner', path ? `https://image.tmdb.org/t/p/original${path}` : '');
+	}
+
+	async setOwnBanner(media: Media, data: ArrayBuffer): Promise<void> {
+		await this.setPicture(media, 'banner', `[[${await this.posters.saveOwn(media, data, 'banner')}]]`);
+	}
+
+	async setBannerPosition(media: Media, position: number): Promise<void> {
+		await this.edit(media, t('change.bannerPosition'), { banner_position: position }, { isQuiet: true });
+	}
+
+	private async setPicture(media: Media, kind: 'poster' | 'banner', picture: string): Promise<void> {
+		const name = kind === 'poster' ? 'Poster' : 'banner';
+		// The position was chosen for the picture before
+		const changes = kind === 'poster' ? { Poster: picture } : { banner: picture || undefined, banner_position: undefined };
+		await this.edit(media, t(`change.${kind}`), changes, {
+			onUndo: before => { if (name in before) void this.settle(media, kind, toText(before[name])); },
+		});
+		await this.settle(media, kind, picture);
+	}
+
+	// The last picture chosen for each title: trying several quickly leaves only the copy of this one
+	private readonly pictures = new Map<string, string>();
+	private async settle(media: Media, kind: 'poster' | 'banner', picture: string): Promise<void> {
+		const key = `${kind}|${media.path}`;
+		this.pictures.set(key, picture);
+		if (kind === 'banner') await this.keepBanner({ ...media, banner: picture });
+		else if (this.settings.offlinePosters) await this.posters.download({ ...media, poster: picture }).catch(error => console.warn('Seen & Noted: poster not saved', error));
+		await this.posters.tidy({ ...media, [kind]: this.pictures.get(key) ?? picture }, kind).catch(error => console.warn('Seen & Noted: old pictures not removed', error));
+	}
+
+	// In the vault, when the user wants it. The change is saved: a missing picture must not look like a failure
+	private async keepBanner(media: Media): Promise<void> {
+		if (!this.settings.offlineBanners || !this.shows('backdrop') || media.tmdbId === null) return;
+		await this.downloadBanner(media).catch(error => console.warn('Seen & Noted: banner not saved', error));
+	}
+
+	private async downloadBanner(media: Media): Promise<boolean> {
+		if (!this.posters.isBannerMissing(media)) return false;
+		const path = media.banner || media.tmdbId === null ? '' : (await this.tmdb.details(media.type, media.tmdbId)).backdrop_path;
+		// TMDB has none for some titles
+		if (!media.banner && !path) return false;
+		await this.posters.downloadBanner(media, `https://image.tmdb.org/t/p/original${path}`);
+		return true;
 	}
 
 	// Says what happened, for the commands and the menus
@@ -903,6 +963,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		if (this.settings.offlinePosters && poster) {
 			await this.posters.download({ ...media, path: entry.path, tmdbId: id, poster }).catch(error => console.warn('Seen & Noted: poster not saved', error));
 		}
+		await this.keepBanner({ ...media, path: entry.path, tmdbId: id, banner: 'banner' in after ? toText(after['banner']) : media.banner });
 		return title;
 	}
 
@@ -925,8 +986,9 @@ export default class SeenAndNotedPlugin extends Plugin {
 		});
 	}
 
-	openSheet(page: Page): void {
-		new SheetModal(this, page).open();
+	// around: the titles on screen, by path, to go to the next one
+	openSheet(page: Page, around: string[] = []): void {
+		new SheetModal(this, page, this.shows('neighbours') ? around : []).open();
 	}
 
 	async searchLibrary(query: string): Promise<void> {
@@ -1027,6 +1089,51 @@ export default class SeenAndNotedPlugin extends Plugin {
 			}, progress.isCancelled);
 			this.reportFailures(failed);
 			new Notice(t('postersDownloaded', { count: done }));
+		});
+	}
+
+	async movePictures(moves: PictureMove[]): Promise<void> {
+		const files = moves.flatMap(({ files, from, to }) => files.map(file => ({ file, from, to })));
+		const moved: typeof files = [];
+		await this.exclusive(async progress => {
+			try {
+				for (const [i, item] of files.entries()) {
+					if (progress.isCancelled()) break;
+					if (await this.posters.move(item.file, item.to)) moved.push(item);
+					progress.update(i + 1, files.length);
+				}
+			} finally {
+				this.library.invalidate();
+				if (moved.length > 0) this.changes.record(t('picturesMoved', { count: moved.length }), async () => {
+					let count = 0;
+					for (const { file, from } of moved) if (await this.posters.move(file, from)) count++;
+					this.library.invalidate();
+					return count > 0;
+				}, { always: true });
+			}
+			if (!progress.isCancelled() && moved.length < files.length) new Notice(t('picturesStayed', { count: files.length - moved.length }));
+		});
+	}
+
+	async downloadBanners(): Promise<void> {
+		const items = this.library.all().filter(media => this.posters.isBannerMissing(media));
+		if (items.length === 0) {
+			new Notice(t('bannersReady'));
+			return;
+		}
+		await this.exclusive(async progress => {
+			await this.library.ensureFolder(this.posters.bannerFolder());
+			let count = 0;
+			let saved = 0;
+			const { failed } = await runPool(items, 4, async media => {
+				try {
+					if (await this.downloadBanner(media)) saved++;
+				} finally {
+					progress.update(++count, items.length);
+				}
+			}, progress.isCancelled);
+			this.reportFailures(failed);
+			new Notice(saved === 0 && failed.length === 0 ? t('bannersReady') : t('bannersDownloaded', { count: saved }));
 		});
 	}
 

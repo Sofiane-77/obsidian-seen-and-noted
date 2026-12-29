@@ -1,11 +1,17 @@
+import type { StatsBlock } from './order';
+
 // Everything that can be turned off. Only what is hidden is saved, so a new feature starts visible.
 // Hiding never touches the notes: what was written comes back with the feature.
 export const FEATURE_GROUPS = {
 	tabs: ['tonight', 'upcoming', 'journal', 'lists', 'games', 'statistics'],
-	sheet: ['backdrop', 'posterTint', 'ownPoster', 'latinTitles', 'tagline', 'otherRatings', 'titleFacts', 'ageRating', 'writers', 'networks', 'awards', 'sourceBook', 'whereToWatch', 'trailer', 'overview', 'viewingNotes', 'company', 'quotes', 'quoteSearch', 'episodeNotes', 'episodeDates', 'skipEpisodes', 'episodePages', 'episodeLinks', 'episodeOrders', 'restartShow', 'mentions', 'cast', 'selfRoles', 'follow', 'followIdeas', 'saga', 'sagaNumber', 'releaseDates', 'boxOffice', 'similar'],
+	library: ['ratings', 'heart', 'rewatch', 'savedViews', 'grouping', 'listLayout', 'rememberLibrary', 'sortAdded', 'rateQueue', 'health', 'cardStatus', 'cardProgress', 'cardMotion'],
+	choosing: ['moment', 'dailyPicks', 'alike', 'refuse', 'plan', 'planPlace', 'monthView', 'follow', 'followIdeas', 'calendar'],
+	adding: ['quickAdd', 'addIdeas', 'byHand', 'addMany', 'noted', 'share'],
+	sheet: ['neighbours', 'backdrop', 'posterTint', 'ownPoster', 'latinTitles', 'tagline', 'otherRatings', 'titleFacts', 'ageRating', 'writers', 'networks', 'awards', 'sourceBook', 'whereToWatch', 'trailer', 'overview', 'viewingNotes', 'company', 'quotes', 'quoteSearch', 'episodeNotes', 'episodeDates', 'skipEpisodes', 'episodePages', 'episodeLinks', 'episodeOrders', 'restartShow', 'mentions', 'cast', 'selfRoles', 'saga', 'sagaNumber', 'releaseDates', 'boxOffice', 'similar'],
 	figures: ['goal', 'watchlistTime', 'memories', 'dayGrid', 'rankings', 'littleFacts', 'surprises', 'recap'],
 	games: ['bingo', 'wheel', 'lastOne', 'guess', 'link', 'higher', 'timeline', 'who', 'favorite', 'duel', 'blindRank', 'rerate', 'tierList', 'grid'],
-	extras: ['cardMotion', 'cardStatus', 'cardProgress', 'heart', 'byHand', 'noted', 'addIdeas', 'moment', 'dailyPicks', 'alike', 'quickAdd', 'undoNotice', 'monthView', 'plan', 'planPlace', 'refuse', 'rateQueue', 'sortAdded', 'deleteTitle', 'insertQuote', 'titleLinks', 'meanings', 'oneGenreName', 'onePlatformName', 'shortSagas', 'shareLists', 'addMany', 'health', 'share', 'calendar', 'stremio', 'nuvio', 'jellyfin', 'noteMenu'],
+	services: ['stremio', 'nuvio', 'jellyfin'],
+	extras: ['undoNotice', 'deleteTitle', 'noteMenu', 'titleLinks', 'insertQuote', 'shareLists', 'meanings', 'oneGenreName', 'onePlatformName', 'shortSagas'],
 } as const;
 export type FeatureGroup = keyof typeof FEATURE_GROUPS;
 export type Game = typeof FEATURE_GROUPS.games[number];
@@ -17,12 +23,20 @@ export const GAME_MENU: Record<'tonight' | 'guess' | 'taste' | 'share', Game[][]
 	taste: [['favorite'], ['duel', 'blindRank'], ['rerate']],
 	share: [['tierList'], ['grid']],
 };
-export type Feature = typeof FEATURE_GROUPS[FeatureGroup][number];
+type GroupFeature = typeof FEATURE_GROUPS[FeatureGroup][number];
 
-export const FEATURES: readonly Feature[] = Object.values(FEATURE_GROUPS).flat();
+// The parts of the statistics that have no other switch
+const STATS_PARTS = ['months', 'ratings', 'genres', 'directors', 'writers', 'actors', 'countries', 'sagas', 'studios', 'boxOfficeHits', 'networks', 'episodesByShow', 'companions', 'places', 'decades'] as const satisfies readonly StatsBlock[];
+type StatsPart = typeof STATS_PARTS[number];
+export type Feature = GroupFeature | `stats.${StatsPart}`;
+const isStatsPart = (name: StatsBlock): name is StatsPart => (STATS_PARTS as readonly string[]).includes(name);
+export const statsFeature = (name: StatsBlock): Feature => isStatsPart(name) ? `stats.${name}` : name;
+
+export const FEATURES: readonly Feature[] = [...Object.values(FEATURE_GROUPS).flat(), ...STATS_PARTS.map(statsFeature)];
 // Makes no sense without the other one
-export const NEEDS: Partial<Record<Feature, Feature>> = { duel: 'lists', link: 'guess', timeline: 'higher', shareLists: 'lists', sagaNumber: 'saga', monthView: 'journal', planPlace: 'plan', refuse: 'tonight', moment: 'tonight', dailyPicks: 'tonight', alike: 'tonight', insertQuote: 'quotes', quoteSearch: 'quotes', follow: 'upcoming', calendar: 'upcoming', followIdeas: 'follow', dayGrid: 'statistics', rankings: 'statistics', surprises: 'statistics', watchlistTime: 'statistics', littleFacts: 'statistics' };
-const ESSENTIAL: readonly Feature[] = ['tonight', 'moment', 'upcoming', 'statistics', 'rankings', 'backdrop', 'posterTint', 'cardMotion', 'cardStatus', 'cardProgress', 'heart', 'byHand', 'noted', 'addIdeas', 'whereToWatch', 'trailer', 'overview', 'cast', 'quickAdd', 'deleteTitle', 'meanings', 'oneGenreName', 'onePlatformName', 'shortSagas', 'share', 'undoNotice'];
+const NEEDS: Partial<Record<Feature, GroupFeature | GroupFeature[]>> = { rateQueue: 'ratings', rerate: 'ratings', meanings: 'ratings', 'stats.months': 'statistics', 'stats.ratings': ['statistics', 'ratings'], 'stats.companions': 'statistics', 'stats.places': 'statistics', duel: 'lists', link: 'guess', timeline: 'higher', shareLists: 'lists', sagaNumber: 'saga', monthView: 'journal', planPlace: 'plan', refuse: 'tonight', moment: 'tonight', dailyPicks: 'tonight', alike: 'tonight', insertQuote: 'quotes', quoteSearch: 'quotes', follow: 'upcoming', calendar: 'upcoming', followIdeas: 'follow', dayGrid: 'statistics', rankings: 'statistics', surprises: ['statistics', 'ratings'], watchlistTime: 'statistics', littleFacts: 'statistics' };
+const ESSENTIAL: readonly Feature[] = ['ratings', 'tonight', 'moment', 'upcoming', 'statistics', 'rankings', 'backdrop', 'posterTint', 'cardMotion', 'cardStatus', 'cardProgress', 'rememberLibrary', 'neighbours', 'heart', 'byHand', 'noted', 'addIdeas', 'whereToWatch', 'trailer', 'overview', 'cast', 'quickAdd', 'deleteTitle', 'meanings', 'oneGenreName', 'onePlatformName', 'shortSagas', 'share', 'undoNotice',
+	...STATS_PARTS.filter(name => name !== 'studios' && name !== 'boxOfficeHits').map(statsFeature)];
 export const NOT_ESSENTIAL: readonly Feature[] = FEATURES.filter(feature => !ESSENTIAL.includes(feature));
 
 export type Preset = 'essential' | 'all' | 'own';
@@ -33,9 +47,25 @@ export function presetOf(hidden: readonly string[]): Preset {
 }
 
 export function hasFeature(hidden: readonly string[], feature: Feature): boolean {
-	const needed = NEEDS[feature];
-	return !hidden.includes(feature) && (!needed || hasFeature(hidden, needed));
+	return !hidden.includes(feature) && missingFor(hidden, feature) === undefined;
 }
+
+// The feature to turn on first
+export function missingFor(hidden: readonly string[], feature: Feature): GroupFeature | undefined {
+	return [NEEDS[feature] ?? []].flat().find(needed => !hasFeature(hidden, needed));
+}
+
+const RANKINGS: readonly StatsBlock[] = ['genres', 'directors', 'writers', 'actors', 'countries', 'sagas', 'studios', 'boxOfficeHits', 'networks', 'episodesByShow', 'decades'];
+// These come from what the sheet asks for
+const FROM_SHEET: Partial<Record<StatsBlock, Feature>> = { writers: 'writers', networks: 'networks', companions: 'company', places: 'company' };
+
+// Whether it has something to show: its own switch makes sense
+export function canShowStats(name: StatsBlock, shows: (feature: Feature) => boolean): boolean {
+	const source = FROM_SHEET[name];
+	return (source === undefined || shows(source)) && (!RANKINGS.includes(name) || shows('rankings'));
+}
+
+export const isStatsBlockShown = (name: StatsBlock, shows: (feature: Feature) => boolean): boolean => canShowStats(name, shows) && shows(statsFeature(name));
 
 export function setFeature(hidden: readonly string[], feature: Feature, isOn: boolean): string[] {
 	const others = hidden.filter(name => name !== feature);

@@ -7,9 +7,9 @@ import { toLocalDate } from '../domain/dates';
 import type { Media } from '../domain/media';
 import { rate, tasteOf } from '../domain/taste';
 import { tonightPicks, withShown } from '../domain/tonight';
-import { ageLabel, formatAgo, formatDate, formatDuration, formatNumber, t, type Key } from '../i18n';
+import { ageLabel, formatAgo, formatDate, formatDuration, formatRating, type Key, ratingNumber, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
-import type { Idea } from '../suggestions';
+import { hasTaste, type Idea } from '../suggestions';
 import { AlikeBar } from './alikeBar';
 import { iconButton, quickAddButton, renderPoster, section } from './components';
 import { MomentLists } from './momentLists';
@@ -17,8 +17,8 @@ import { RefreshModal } from './refreshModal';
 import { RefusedModal } from './refusedModal';
 import { openWheel } from './games/games';
 
-export type Source = 'watchlist' | 'discover' | 'alike' | 'moment';
-const SOURCES = { watchlist: 'fromWatchlist', discover: 'discover', alike: 'alike', moment: 'moment' } as const satisfies Record<Source, Key>;
+export type Source = 'watchlist' | 'rewatch' | 'discover' | 'alike' | 'moment';
+const SOURCES = { watchlist: 'fromWatchlist', rewatch: 'toRewatch', discover: 'discover', alike: 'alike', moment: 'moment' } as const satisfies Record<Source, Key>;
 const SHOWN = 12;
 // Days in the watchlist worth a word
 const LONG_WAIT = 60;
@@ -59,6 +59,7 @@ export class TonightTab {
 
 	refresh(): void {
 		if ((this.source === 'moment' || this.source === 'alike') && !this.plugin.shows(this.source)) this.source = this.usualSource();
+		if (this.source === 'rewatch' && this.rewatch().length === 0) this.source = this.usualSource();
 		this.renderToolbar();
 		void this.renderIdeas();
 	}
@@ -71,7 +72,7 @@ export class TonightTab {
 	private usualSource(): Source {
 		if (this.watchlist().length > 0) return 'watchlist';
 		// New ideas come from the ratings: without any, there is nothing to show there
-		return this.plugin.shows('moment') && this.plugin.library.all().every(({ rating }) => rating === null) ? 'moment' : 'discover';
+		return this.plugin.shows('moment') && !hasTaste(this.plugin) ? 'moment' : 'discover';
 	}
 
 	private show(source: Source): void {
@@ -85,6 +86,10 @@ export class TonightTab {
 		return this.plugin.library.all().filter(({ status }) => status === 'Watchlist');
 	}
 
+	private rewatch(): Media[] {
+		return this.plugin.library.all().filter(({ isRewatch }) => isRewatch);
+	}
+
 	private renderToolbar(): void {
 		const { settings, library } = this.plugin;
 		this.toolbar.empty();
@@ -92,6 +97,7 @@ export class TonightTab {
 		const tabs = this.toolbar.createDiv({ cls: 'seen-and-noted-segments' });
 		for (const source of Object.keys(SOURCES) as Source[]) {
 			if ((source === 'moment' || source === 'alike') && !this.plugin.shows(source)) continue;
+			if (source === 'rewatch' && this.rewatch().length === 0) continue;
 			const button = tabs.createEl('button', { text: t(SOURCES[source]), attr: { type: 'button', 'aria-pressed': String(this.source === source) } });
 			button.toggleClass('is-active', this.source === source);
 			// A second click goes back to the first screen
@@ -218,7 +224,9 @@ export class TonightTab {
 			((mine.length === 0 && home === null && !homeProblem) || idea.providers.some(name => mine.includes(name)) || isHome(idea));
 		try {
 			if (this.source === 'watchlist') {
-				ideas = await this.fromWatchlist();
+				ideas = await this.fromLibrary(this.watchlist());
+			} else if (this.source === 'rewatch') {
+				ideas = await this.fromLibrary(this.rewatch());
 			} else if (this.source === 'alike') {
 				const key = JSON.stringify([search, mine, this.maxAge, home !== null, homeProblem]);
 				if (this.alikeFound?.key !== key) {
@@ -255,7 +263,7 @@ export class TonightTab {
 			// Notes made before this property do not have it
 			const lacksAges = this.maxAge !== null && ideas.length > 0 && ideas.every(({ media }) => (media?.age ?? null) === null);
 			if (homeProblem && mine.length === 0) return;
-			const text = lacksAges ? t('noAges') : this.source === 'alike' ? t('alikeNothing') : ideas.length > 0 ? t('nothingTonight') : t(this.source === 'watchlist' ? 'emptyWatchlist' : 'needRatings');
+			const text = lacksAges ? t('noAges') : this.source === 'alike' ? t('alikeNothing') : ideas.length > 0 ? t('nothingTonight') : t(this.source === 'watchlist' ? 'emptyWatchlist' : this.plugin.shows('ratings') ? 'needRatings' : 'needSeen');
 			const empty = this.list.createDiv({ cls: 'seen-and-noted-empty' });
 			empty.createEl('p', { text });
 			if (this.source === 'alike') {
@@ -303,17 +311,23 @@ export class TonightTab {
 
 	// The scene behind the three of the evening. Offline, the poster is enough.
 	private async addBackdrop(card: HTMLElement, { media }: Idea): Promise<void> {
-		if (!media || media.tmdbId === null || !this.plugin.shows('backdrop')) return;
-		const details = await this.plugin.tmdb.details(media.type, media.tmdbId).catch(() => null);
-		if (!details?.backdrop_path || !card.isConnected) return;
+		if (!media || !this.plugin.shows('backdrop')) return;
+		let banner = this.plugin.posters.banner(media, 'w780');
+		if (!banner && media.tmdbId !== null) {
+			const details = await this.plugin.tmdb.details(media.type, media.tmdbId).catch(() => null);
+			if (details?.backdrop_path) banner = `https://image.tmdb.org/t/p/w780${details.backdrop_path}`;
+			if (!card.isConnected) return;
+		}
+		if (!banner) return;
 		const image = createEl('img', { attr: { alt: '', decoding: 'async' } });
 		image.addEventListener('load', () => {
 			const holder = createDiv({ cls: 'seen-and-noted-idea-backdrop' });
+			if (media.bannerPosition !== null) image.style.objectPosition = `center ${media.bannerPosition}%`;
 			holder.append(image);
 			card.prepend(holder);
 			card.addClass('has-backdrop');
 		}, { once: true });
-		image.src = `https://image.tmdb.org/t/p/w780${details.backdrop_path}`;
+		image.src = banner;
 	}
 
 	private renderIdea(parent: HTMLElement, idea: Idea): HTMLElement {
@@ -324,8 +338,8 @@ export class TonightTab {
 		const text = card.createDiv({ cls: 'seen-and-noted-result-text' });
 		text.createDiv({ cls: 'seen-and-noted-card-title', text: idea.title });
 		text.createDiv({ cls: 'seen-and-noted-facts', text: [idea.year, idea.runtime ? formatDuration(idea.runtime) : ''].filter(Boolean).join(' · ') });
-		text.createDiv({ cls: 'seen-and-noted-score', text: `≈ ${formatNumber(idea.score)} ★`, attr: { 'aria-label': t('predicted', { rating: formatNumber(idea.score) }) } });
-		if (idea.reasons.length > 0) text.createDiv({ cls: 'seen-and-noted-reason', text: idea.reasons.map(({ kind, name }) => t(`reason.${kind}`, { name })).join(', ') });
+		if (this.plugin.shows('ratings')) text.createDiv({ cls: 'seen-and-noted-score', text: `≈ ${formatRating(idea.score)}`, attr: { 'aria-label': t('predicted', { rating: ratingNumber(idea.score) }) } });
+		if (idea.reasons.length > 0) text.createDiv({ cls: 'seen-and-noted-reason', text: idea.reasons.map(({ kind, name }) => t(kind === 'similar' && !this.plugin.shows('ratings') ? 'reason.seen' : `reason.${kind}`, { name })).join(', ') });
 		if (idea.media?.planned) text.createDiv({ cls: 'seen-and-noted-reason', text: t('plannedFor', { date: formatDate(idea.media.planned) }) });
 		if (idea.providers.length > 0) text.createDiv({ cls: 'seen-and-noted-facts', text: idea.providers.slice(0, 3).join(', ') });
 		card.addEventListener('click', () => this.plugin.openSheet(page));
@@ -353,8 +367,7 @@ export class TonightTab {
 	}
 
 	// Notes are enough for the watchlist: this works offline
-	private async fromWatchlist(): Promise<Idea[]> {
-		const items = this.watchlist();
+	private async fromLibrary(items: Media[]): Promise<Idea[]> {
 		if (items.length === 0) return [];
 		const key = await this.plugin.suggestions.genreKey();
 		const taste = tasteOf(this.plugin.library.all(), key);

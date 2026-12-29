@@ -1,7 +1,7 @@
 import { setIcon } from 'obsidian';
 import type { Media } from '../domain/media';
 import { titleFacts, type TitleFact } from '../domain/titleFacts';
-import { formatNumber, formatPercent, languageLabel, t } from '../i18n';
+import { formatPercent, languageLabel, ratingText, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 
 const DAY = 86_400_000;
@@ -13,7 +13,7 @@ function timeText(days: number): string {
 
 function factText(fact: TitleFact): string {
 	switch (fact.kind) {
-		case 'director': return fact.average === null ? t('factPerson', { name: fact.name, count: fact.count }) : t('factRated', { name: fact.name, count: fact.count, rating: formatNumber(fact.average) });
+		case 'director': return fact.average === null ? t('factPerson', { name: fact.name, count: fact.count }) : t('factRated', { name: fact.name, count: fact.count, rating: ratingText(fact.average) });
 		case 'actor': return t('factActor', { name: fact.name, count: fact.count });
 		case 'language': return t('factLanguage', { count: fact.count, name: languageLabel(fact.code) });
 		case 'firstLanguage': return t('factFirstLanguage', { name: languageLabel(fact.code) });

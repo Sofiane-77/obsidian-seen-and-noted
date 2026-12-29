@@ -7,7 +7,7 @@ vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 
 const on = (date: string, count: number, fields: Record<string, unknown> = {}, isDateEstimated = false) =>
 	Array.from({ length: count }, (_, i) => ({ ...media({ watched: [date], ...fields }, `${date}${JSON.stringify(fields)}${i}.md`), isDateEstimated }));
-const recapOf = (...groups: ReturnType<typeof on>[]) => computeRecap(groups.flat(), 2026, () => ({}));
+const recapOf = (...groups: ReturnType<typeof on>[]) => computeRecap(groups.flat(), 2026, () => []);
 const namesOf = (...groups: ReturnType<typeof on>[]) => recapOf(...groups).yearTitles.map(({ name }) => name);
 // 2026-07-03 is a Friday, the day before a Thursday
 const [FRIDAY, THURSDAY] = ['2026-07-03', '2026-07-02'];

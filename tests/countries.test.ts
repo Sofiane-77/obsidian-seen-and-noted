@@ -39,7 +39,7 @@ describe('the long year in review', () => {
 		{ ...media({ Title: 'D', origin_country: 'FR', watched: ['2026-03-07'] }, 'd.md'), isDateEstimated: true },
 	];
 	it('has countries, days and records', () => {
-		const recap = computeRecap(items, 2026, () => ({}));
+		const recap = computeRecap(items, 2026, () => []);
 		expect(recap.countries.map(({ name, count }) => `${name}${count}`)).toEqual(['US2', 'FR1', 'GB1']);
 		expect(recap.withoutCountry.map(({ title }) => title)).toEqual(['C']);
 		// Too few to say anything
@@ -47,11 +47,11 @@ describe('the long year in review', () => {
 		expect(recap.busiestDay).toEqual({ date: '2026-03-02', count: 3 });
 		expect([recap.longest?.title, recap.oldest?.title]).toEqual(['B', 'A']);
 		expect(recap.decades.map(({ name }) => name)).toEqual(['1950', '1990']);
-		expect(computeRecap([], 2026, () => ({}))).toMatchObject({ longest: null, oldest: null, busiestDay: null, countries: [] });
+		expect(computeRecap([], 2026, () => [])).toMatchObject({ longest: null, oldest: null, busiestDay: null, countries: [] });
 	});
 	it('counts the days of the week once there are enough, without the notes written all at once', () => {
 		const on = (date: string, count: number, isDateEstimated: boolean) => Array.from({ length: count }, (_, i) => ({ ...media({ watched: [date] }, `${date}${i}.md`), isDateEstimated }));
-		const recap = computeRecap([...on('2026-03-02', 6, false), ...on('2026-03-07', 4, true), ...on('2026-03-04', 30, true)], 2026, () => ({}));
+		const recap = computeRecap([...on('2026-03-02', 6, false), ...on('2026-03-07', 4, true), ...on('2026-03-04', 30, true)], 2026, () => []);
 		expect(recap.weekdays).toEqual([6, 0, 0, 0, 0, 4, 0]);
 		expect(recap.busiestDay?.count).toBe(6);
 	});

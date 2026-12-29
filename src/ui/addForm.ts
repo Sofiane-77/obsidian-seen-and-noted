@@ -19,7 +19,7 @@ export function renderAddForm(parent: HTMLElement, plugin: SeenAndNotedPlugin, t
 		statuses.forEach(value => { dropdown.addOption(value, statusLabel(value)); });
 		dropdown.setValue(status).onChange(value => { status = value; toggle(); });
 	});
-	starInput(new Setting(parent).setName(t('rating')).controlEl, plugin, rating, value => rating = value, true);
+	if (plugin.shows('ratings')) starInput(new Setting(parent).setName(t('rating')).controlEl, plugin, rating, value => rating = value, true);
 	const dateSetting = new Setting(parent).setName(t('viewingDate')).setDesc(t('noDate'));
 	const date = dateSetting.controlEl.createEl('input', { type: 'date', value: today, attr: { max: today, 'aria-label': t('viewingDate') } });
 	const companySetting = new Setting(parent).setName(t('company')).setClass('seen-and-noted-company');

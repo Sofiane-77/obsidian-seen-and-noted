@@ -1,10 +1,12 @@
 import { Menu, Notice, setIcon } from 'obsidian';
+import { isSeen } from '../domain/stats';
 import { COUNTRIES } from '../domain/countries';
 import { toLocalDate } from '../domain/dates';
 import { titleLink } from '../domain/titleLink';
 import { menuStatuses, WATCHED_STATUSES, type Media, type MediaType } from '../domain/media';
-import { countryLabel, formatDate, statusLabel, t } from '../i18n';
+import { countryLabel, formatDate, formatDuration, formatNumber, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
+import type { CardInfo } from '../settings';
 import type { SearchResult } from '../tmdb';
 import { ListPicker } from './listModals';
 import { PlanModal } from './planModal';
@@ -98,7 +100,7 @@ export function typeLabel(title: Pick<SearchResult, 'type'>): string {
 	return t(title.type === 'Movie' ? 'movie' : 'show');
 }
 
-export function renderCard(parent: Node, plugin: SeenAndNotedPlugin, media: Media, rank: number | null = null, date: string = lastEvent(media)): void {
+export function renderCard(parent: Node, plugin: SeenAndNotedPlugin, media: Media, rank: number | null = null, date: string = lastEvent(media), around: string[] = []): void {
 	const card = parent.createEl('button', { cls: 'seen-and-noted-card', attr: { type: 'button' } });
 	const poster = renderPoster(card, plugin.posters.source(media, 'w342'), media.title);
 	card.toggleClass('has-motion', plugin.shows('cardMotion'));
@@ -111,20 +113,51 @@ export function renderCard(parent: Node, plugin: SeenAndNotedPlugin, media: Medi
 	if (media.type === 'Series' && plugin.shows('cardProgress') && episodesTotal && episodesSeen > 0 && episodesSeen < episodesTotal) {
 		poster.createDiv({ cls: 'seen-and-noted-poster-progress', attr: { 'aria-hidden': 'true' } }).style.setProperty('--size', String(episodesSeen / episodesTotal));
 	}
+	const { cardInfo } = plugin.settings;
+	const has = (name: CardInfo) => cardInfo.includes(name) && (name !== 'rating' || plugin.shows('ratings'));
 	const info = card.createDiv({ cls: 'seen-and-noted-card-info' });
-	info.createDiv({ cls: 'seen-and-noted-card-title', text: media.title, attr: { title: media.title } });
-	const line = info.createDiv({ cls: 'seen-and-noted-card-line' });
-	line.createSpan({ text: media.year ? String(media.year) : '—' });
-	if (media.rating !== null) renderStars(line, plugin, media.rating);
+	if (has('title')) info.createDiv({ cls: 'seen-and-noted-card-title', text: media.title, attr: { title: media.title } });
+	else card.setAttribute('aria-label', media.title);
+	const facts = [has('year') ? String(media.year ?? '—') : '', has('runtime') && media.runtime ? formatDuration(media.runtime) : '', has('average') && media.average ? `TMDB ${formatNumber(media.average)}` : ''].filter(Boolean);
+	// Next to the rating there is room for one
+	const beside = has('rating') ? facts.splice(0, 1) : facts.splice(0);
+	const hasStars = has('rating') && media.rating !== null;
+	if (beside.length > 0 || hasStars) {
+		const line = info.createDiv({ cls: 'seen-and-noted-card-line' });
+		line.createSpan({ text: beside.join(' · ') });
+		if (hasStars) renderStars(line, plugin, media.rating ?? 0);
+	}
+	const more = (text: string) => { if (text) info.createDiv({ cls: 'seen-and-noted-card-more', text, attr: { title: text } }); };
+	more(facts.join(' · '));
+	if (has('director')) more(media.directors.join(', '));
+	if (has('genres')) more(media.genres.slice(0, 2).join(', '));
 	// The label already says it
-	if (date && !(hasMark && date === status)) info.createDiv({ cls: 'seen-and-noted-card-date', text: date });
-	card.addEventListener('click', event => openMedia(plugin, media, event));
+	if (has('date') && date && !(hasMark && date === status)) info.createDiv({ cls: 'seen-and-noted-card-date', text: date });
+	if (!info.hasChildNodes()) info.remove();
+	card.addEventListener('click', event => openMedia(plugin, media, event, around));
 	card.addEventListener('contextmenu', event => openMediaMenu(plugin, media, event));
 }
 
-export function openMedia(plugin: SeenAndNotedPlugin, media: Media, event: MouseEvent): void {
-	if (event.ctrlKey || event.metaKey) void plugin.openNote(media, true);
-	else plugin.openSheet({ kind: 'media', path: media.path });
+// The same title on one line, for the compact list
+export function renderRow(parent: Node, plugin: SeenAndNotedPlugin, media: Media, date: string = lastEvent(media), around: string[] = []): void {
+	const row = parent.createEl('button', { cls: 'seen-and-noted-row', attr: { type: 'button' } });
+	renderPoster(row, plugin.posters.source(media, 'w185'), '');
+	const title = row.createDiv({ cls: 'seen-and-noted-row-title' });
+	title.createSpan({ cls: 'seen-and-noted-card-title', text: media.title, attr: { title: media.title } });
+	if (media.isFavorite) setIcon(title.createSpan({ cls: 'seen-and-noted-row-heart', attr: { 'aria-label': t('favorite') } }), 'heart');
+	row.createSpan({ cls: 'seen-and-noted-row-year', text: media.year ? String(media.year) : '' });
+	row.createSpan({ cls: 'seen-and-noted-row-extra', text: media.directors.join(', '), attr: { title: media.directors.join(', ') } });
+	row.createSpan({ cls: 'seen-and-noted-row-extra', text: media.runtime ? formatDuration(media.runtime) : '' });
+	const rating = row.createSpan({ cls: 'seen-and-noted-row-rating' });
+	if (media.rating !== null) renderStars(rating, plugin, media.rating);
+	row.createSpan({ cls: 'seen-and-noted-row-date', text: date });
+	row.addEventListener('click', event => openMedia(plugin, media, event, around));
+	row.addEventListener('contextmenu', event => openMediaMenu(plugin, media, event));
+}
+
+export function openMedia(plugin: SeenAndNotedPlugin, media: Media, event: MouseEvent, around: string[] = []): void {
+	if ((event.ctrlKey || event.metaKey) !== (plugin.settings.clickOpens === 'note')) void plugin.openNote(media, true);
+	else plugin.openSheet({ kind: 'media', path: media.path }, around);
 }
 
 // Last viewing, progress of a show, or status
@@ -147,8 +180,10 @@ export function openMediaMenu(plugin: SeenAndNotedPlugin, media: Media, event: M
 			.onClick(() => void plugin.run(() => plugin.setStatus(media, status, toLocalDate(new Date())))));
 	}
 	menu.addSeparator();
+	if (plugin.settings.clickOpens === 'note') menu.addItem(item => item.setTitle(t('openSheet')).setIcon('clapperboard').onClick(() => plugin.openSheet({ kind: 'media', path: media.path })));
 	menu.addItem(item => item.setTitle(t('openNote')).setIcon('file-text').onClick(() => void plugin.openNote(media, true)));
 	if (plugin.shows('heart')) menu.addItem(item => item.setTitle(t(media.isFavorite ? 'favoriteRemove' : 'favoriteAdd')).setIcon('heart').onClick(() => void plugin.run(() => plugin.setFavorite(media, !media.isFavorite))));
+	if (plugin.shows('rewatch') && (media.isRewatch || isSeen(media))) menu.addItem(item => item.setTitle(t(media.isRewatch ? 'rewatchRemove' : 'rewatchAdd')).setIcon('repeat').onClick(() => void plugin.run(() => plugin.setRewatch(media, !media.isRewatch))));
 	if (plugin.shows('lists')) menu.addItem(item => item.setTitle(t('addToList')).setIcon('list-plus').onClick(() => new ListPicker(plugin, media).open()));
 	if (plugin.shows('plan')) menu.addItem(item => item.setTitle(t('plan')).setIcon('calendar-plus').onClick(() => new PlanModal(plugin, media).open()));
 	const { tmdbId } = media;

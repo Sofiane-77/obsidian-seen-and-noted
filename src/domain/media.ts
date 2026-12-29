@@ -38,8 +38,13 @@ export interface Media {
 	rating: number | null;
 	// The heart, whatever the rating
 	isFavorite: boolean;
+	isRewatch: boolean;
 	status: string;
 	poster: string;
+	// Chosen by the user. Empty: the picture of TMDB
+	banner: string;
+	// What is seen of it: 0 is the top, 100 the bottom
+	bannerPosition: number | null;
 	genres: string[];
 	cast: string[];
 	directors: string[];
@@ -58,6 +63,7 @@ export interface Media {
 	trailer: string;
 	runtime: number | null;
 	average: number | null;
+	revenue: number | null;
 	// From which age. 0: everyone. null: not known.
 	age: number | null;
 	releaseDate: string | null;
@@ -83,6 +89,12 @@ export interface Media {
 export function toText(value: unknown): string {
 	if (typeof value === 'string') return value.trim();
 	return typeof value === 'number' || typeof value === 'boolean' ? String(value) : '';
+}
+
+// Out of 5. 0 means that there is none.
+export function ratingOf(frontmatter: Frontmatter): number | null {
+	const rating = toNumber(frontmatter['Rating']);
+	return rating !== null && rating > 0 ? Math.min(5, Math.round(rating * 1000) / 1000) : null;
 }
 
 export function toNumber(value: unknown): number | null {
@@ -124,6 +136,8 @@ function toMediaType(value: unknown): MediaType | null {
 }
 
 // Returns null when the note is not a film or a show
+const isYes = (value: unknown) => ['true', 'yes', 'oui'].includes(toText(value).toLowerCase());
+
 export function parseMedia(path: string, frontmatter: Frontmatter | undefined): Media | null {
 	if (!frontmatter) return null;
 	const type = toMediaType(frontmatter['Type']);
@@ -133,7 +147,7 @@ export function parseMedia(path: string, frontmatter: Frontmatter | undefined): 
 	const tmdbId = id !== null && Number.isInteger(id) && id > 0 ? id : null;
 	if (tmdbId === null && !toTags(frontmatter['tags']).includes(DEFAULT_TAG)) return null;
 
-	const rating = toNumber(frontmatter['Rating']);
+	const position = toNumber(frontmatter['banner_position']);
 	const releaseDate = parseDate(frontmatter['release_date']) ?? parseDate(frontmatter['First Air Date']);
 	// Written by hand, often only the year is known
 	const year = /^\d{4}/.exec(releaseDate ?? (toText(frontmatter['release_date']) || toText(frontmatter['First Air Date'])))?.[0];
@@ -147,10 +161,13 @@ export function parseMedia(path: string, frontmatter: Frontmatter | undefined): 
 		originalTitle: toText(frontmatter['original_title']),
 		latinTitle: toText(frontmatter['latin_title']),
 		aliases: toList(frontmatter['aliases']),
-		rating: rating !== null && rating > 0 ? Math.min(rating, 5) : null,
-		isFavorite: ['true', 'yes', 'oui'].includes(toText(frontmatter['favorite']).toLowerCase()),
+		rating: ratingOf(frontmatter),
+		isFavorite: isYes(frontmatter['favorite']),
+		isRewatch: isYes(frontmatter['rewatch']),
 		status: toText(frontmatter['Status']),
 		poster: toText(frontmatter['Poster']),
+		banner: toText(frontmatter['banner']),
+		bannerPosition: position === null ? null : Math.min(100, Math.max(0, position)),
 		genres: toList(frontmatter['Genre']),
 		cast: toList(frontmatter['Cast']),
 		directors: toList(frontmatter['Director']),
@@ -166,6 +183,7 @@ export function parseMedia(path: string, frontmatter: Frontmatter | undefined): 
 		trailer: toText(frontmatter['trailer']),
 		runtime: toNumber(frontmatter['Duration']) ?? toNumber(frontmatter['episode_runtime']),
 		average: toNumber(frontmatter['Avg vote']),
+		revenue: toNumber(frontmatter['revenue']),
 		age: toNumber(frontmatter['age_rating']),
 		releaseDate,
 		year: year ? Number(year) : null,

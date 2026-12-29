@@ -5,6 +5,9 @@ export type TabName = typeof TABS[number];
 export const SHEET_BLOCKS = ['episodes', 'opinion', 'mentions', 'overview', 'cast', 'saga', 'facts', 'similar'] as const;
 export type SheetBlock = typeof SHEET_BLOCKS[number];
 
+export const STATS_BLOCKS = ['goal', 'watchlistTime', 'memories', 'dayGrid', 'months', 'ratings', 'genres', 'directors', 'writers', 'actors', 'countries', 'sagas', 'studios', 'boxOfficeHits', 'networks', 'episodesByShow', 'companions', 'places', 'decades', 'littleFacts', 'surprises'] as const;
+export type StatsBlock = typeof STATS_BLOCKS[number];
+
 // The order chosen by the user. What was added since then comes after its usual neighbour.
 export function inOrder<T extends string>(all: readonly T[], saved: readonly string[]): T[] {
 	const result = all.filter(name => saved.includes(name)).sort((a, b) => saved.indexOf(a) - saved.indexOf(b));

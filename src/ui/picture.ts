@@ -81,3 +81,12 @@ export function renderLooks<K extends PictureKind>(parent: HTMLElement, plugin: 
 	update();
 	return redraw;
 }
+
+let pictures = 0;
+// Read aloud, but not shown under the pointer: Obsidian turns every aria-label into a tooltip
+export function describePicture(canvas: HTMLCanvasElement, text: string): void {
+	canvas.empty();
+	const label = canvas.createSpan({ text, attr: { id: `seen-and-noted-picture-${++pictures}` } });
+	canvas.setAttribute('role', 'img');
+	canvas.setAttribute('aria-labelledby', label.id);
+}

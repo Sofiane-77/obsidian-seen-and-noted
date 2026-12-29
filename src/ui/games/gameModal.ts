@@ -8,7 +8,7 @@ import type { Media } from '../../domain/media';
 import { formatDuration, t } from '../../i18n';
 import type SeenAndNotedPlugin from '../../main';
 import type { GameChoice } from '../../settings';
-import { pageOf } from '../../suggestions';
+import { hasTaste, pageOf } from '../../suggestions';
 import { renderConditions } from './conditions';
 
 const GOOD_RATING = 4;
@@ -111,7 +111,7 @@ export abstract class GameModal extends Modal {
 			.filter(({ kind, titles }) => titles.length >= this.minimum && (kind !== 'all' || this.hasLibrary));
 		const { contentEl, choice, plugin } = this;
 		contentEl.empty();
-		if (this.hasIdeas && plugin.settings.apiKey && plugin.library.all().some(({ rating, tmdbId }) => rating !== null && tmdbId !== null)) {
+		if (this.hasIdeas && plugin.settings.apiKey && hasTaste(plugin)) {
 			sources.push({ kind: 'ideas', name: t('discover'), titles: [] });
 		}
 		let source = sources.find(({ name }) => name === choice.source) ?? sources.find(({ kind }) => kind === this.firstSource) ?? sources[0];

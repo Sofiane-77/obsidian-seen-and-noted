@@ -1,7 +1,7 @@
 import { Setting } from 'obsidian';
 import { conditionChoices, NO_CONDITIONS, withConditions, type Conditions } from '../../domain/conditions';
 import type { Media, MediaType } from '../../domain/media';
-import { formatDuration, formatNumber, t } from '../../i18n';
+import { formatDuration, ratingText, t } from '../../i18n';
 
 // Minutes. Negative: at least
 const LENGTHS = [90, 105, 120, -120, -150];
@@ -29,7 +29,7 @@ export function renderConditions(parent: HTMLElement, titles: Media[], start: Co
 	select(t('seenOrNot'), choices.hasSeen && choices.hasUnseen ? [['no', t('seenNo')], ['yes', t('seenYes')]] : [], wanted.seen, value => change({ seen: value as Conditions['seen'] }));
 	select(t('anyLength'), LENGTHS.map(minutes => [minutes, time(minutes)]), wanted.length, value => change({ length: Number(value) }));
 	select(t('anyDecade'), choices.decades.map(decade => [decade, t('decade', { decade })]), wanted.decade, value => change({ decade: Number(value) }));
-	select(t('anyRating'), choices.hasRatings ? RATINGS.map(rating => [rating, t('ratingFrom', { rating: formatNumber(rating) })]) : [], wanted.rating, value => change({ rating: Number(value) }));
+	select(t('anyRating'), choices.hasRatings ? RATINGS.map(rating => [rating, t('ratingFrom', { rating: ratingText(rating) })]) : [], wanted.rating, value => change({ rating: Number(value) }));
 	select(t('allProviders'), choices.providers.map(name => [name, name]), wanted.provider, value => change({ provider: value }));
 	if (choices.genres.length > 1) {
 		const chips = parent.createDiv({ cls: 'seen-and-noted-chips' });

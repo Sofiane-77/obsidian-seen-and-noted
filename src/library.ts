@@ -1,4 +1,4 @@
-import { withCompany } from './domain/viewings';
+import { parseViewings, withCompany, type Viewing } from './domain/viewings';
 import { Events, normalizePath, parseYaml, stringifyYaml, TFile, TFolder, type App } from 'obsidian';
 import { countByDay, parseEpisodeDates } from './domain/episodeDates';
 import { hasFeature } from './domain/features';
@@ -46,6 +46,8 @@ const sameValue = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON
 // The notes are the only source of truth: everything here is read from Obsidian's own cache
 export class Library extends Events {
 	private items: Media[] | null = null;
+	// What each note gave, to read again only the ones that changed
+	private parsed = new Map<string, { properties: Frontmatter | undefined; mtime: number; media: Media | null }>();
 	private timer: number | null = null;
 	private readonly known = new WeakMap<TFile, Frontmatter | undefined>();
 
@@ -53,8 +55,10 @@ export class Library extends Events {
 		super();
 	}
 
-	invalidate(): void {
+	// One note changed: the others are not read again. Without it, the settings may have changed how to read them.
+	invalidate(isNote = false): void {
 		this.items = null;
+		if (!isNote) this.parsed.clear();
 		if (this.timer !== null) window.clearTimeout(this.timer);
 		this.timer = window.setTimeout(() => {
 			this.timer = null;
@@ -75,10 +79,23 @@ export class Library extends Events {
 		if (!this.items) {
 			this.items = this.app.vault.getMarkdownFiles()
 				.filter(file => this.contains(file.path))
-				.map(file => this.parse(file))
+				.map(file => this.parseOnce(file))
 				.filter((media): media is Media => media !== null);
+			// Notes that were renamed or removed
+			const paths = new Set(this.items.map(({ path }) => path));
+			for (const path of this.parsed.keys()) if (!paths.has(path)) this.parsed.delete(path);
 		}
 		return this.items;
+	}
+
+	private parseOnce(file: TFile): Media | null {
+		const properties = this.raw(file);
+		const { mtime } = file.stat;
+		const known = this.parsed.get(file.path);
+		if (known && known.properties === properties && known.mtime === mtime) return known.media;
+		const media = this.parse(file);
+		this.parsed.set(file.path, { properties, mtime, media });
+		return media;
 	}
 
 	private parse(file: TFile): Media | null {
@@ -91,8 +108,16 @@ export class Library extends Events {
 		if (media?.type === 'Series' && hasFeature(settings.hiddenFeatures, 'episodeDates')) media.episodeDays = countByDay(parseEpisodeDates(properties?.['episode_dates']));
 		// An empty list of dates means that the user does not remember
 		if (media && !hasFeature(settings.hiddenFeatures, 'plan')) Object.assign(media, { planned: null, plannedAt: '' });
+		if (media && !hasFeature(settings.hiddenFeatures, 'ratings')) media.rating = null;
 		if (media && !hasFeature(settings.hiddenFeatures, 'heart')) media.isFavorite = false;
+		if (media && !hasFeature(settings.hiddenFeatures, 'rewatch')) media.isRewatch = false;
 		return media && settings.useCreationDate && !('watched' in (properties ?? {})) ? withEstimate(media, this.createdAt(media) ?? 0) : media;
+	}
+
+	// The ratings of the viewings are hidden with the others. To write in a note, read it again instead.
+	viewings(media: Media): Viewing[] {
+		const viewings = parseViewings(this.frontmatter(media));
+		return hasFeature(this.settings().hiddenFeatures, 'ratings') ? viewings : viewings.map(viewing => ({ ...viewing, rating: null }));
 	}
 
 	// A copied file is new, but keeps the date of its last change

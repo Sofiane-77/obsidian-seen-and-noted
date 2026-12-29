@@ -3,7 +3,7 @@ import { WATCHED_STATUSES, type Media } from '../../domain/media';
 import { t } from '../../i18n';
 import type SeenAndNotedPlugin from '../../main';
 import { renderPoster } from '../components';
-import { copyPicture, renderLooks, savePicture } from '../picture';
+import { copyPicture, describePicture, renderLooks, savePicture } from '../picture';
 import { SaveListModal } from './gameModal';
 import { drawGrid } from './gridImage';
 
@@ -152,7 +152,8 @@ export class GridModal extends Modal {
 		const posters = new Map(await Promise.all(titles.filter(media => media !== null).map(async media => [media.path, await plugin.posters.bitmap(media)] as const)));
 		if (!contentEl.isConnected) return posters.forEach(poster => poster?.close());
 		contentEl.empty();
-		const canvas = createEl('canvas', { cls: 'seen-and-noted-recap', attr: { role: 'img', 'aria-label': `${grid.name}. ${titles.flatMap(media => media?.title ?? []).join(', ')}` } });
+		const canvas = createEl('canvas', { cls: 'seen-and-noted-recap' });
+		describePicture(canvas, `${grid.name}. ${titles.flatMap(media => media?.title ?? []).join(', ')}`);
 		this.posters = posters;
 		const palette = plugin.themes.palette(contentEl.ownerDocument);
 		new Setting(contentEl)

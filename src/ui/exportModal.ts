@@ -3,9 +3,12 @@ import { toLocalDate } from '../domain/dates';
 import { everSeen } from '../domain/runs';
 import { fullExport, letterboxdFilms, letterboxdWatchlist } from '../domain/export';
 import { lineKeys, onlyNew, splitLines, type SentLines } from '../domain/exportDiff';
-import { countOnly, sensCritiqueFile, simklFile, TRAKT_LINES, traktFile, withEstimatedDay, yamtrackFile, type TitleToSend } from '../domain/siteExports';
+import { ratingFor, RATING_RULES, ROUNDINGS, type RatedSite } from '../domain/exportRatings';
+import { ratingOf } from '../domain/media';
+import { inScale, outOf } from '../domain/rating';
+import { countOnly, sensCritiqueFile, simklFile, toRound, TRAKT_LINES, traktFile, withEstimatedDay, yamtrackFile, type TitleToSend } from '../domain/siteExports';
 import { parseViewings } from '../domain/viewings';
-import { formatDate, t } from '../i18n';
+import { formatDate, formatNumber, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { UserError } from '../userError';
 
@@ -15,6 +18,8 @@ type Target = typeof TARGETS[number];
 const TODAY = '{today}';
 const FILES: Record<Target, string> = { letterboxd: 'letterboxd', trakt: 'trakt', simkl: 'simkl', senscritique: 'senscritique', yamtrack: 'yamtrack', all: 'seen-and-noted' };
 const WITH_DATES: readonly Target[] = ['letterboxd', 'trakt', 'simkl', 'yamtrack'];
+
+const EXAMPLES = 3;
 
 export class ExportModal extends Modal {
 	constructor(private readonly plugin: SeenAndNotedPlugin) {
@@ -31,7 +36,8 @@ export class ExportModal extends Modal {
 		this.setTitle(t('export'));
 		const titles: TitleToSend[] = plugin.library.all().map(media => {
 			const current = plugin.library.frontmatter(media);
-			return { media, viewings: parseViewings(current), seen: media.type === 'Series' ? everSeen(current) : new Map() };
+			// With the ratings, even hidden: they are still in the notes
+			return { media: { ...media, rating: ratingOf(current) }, viewings: parseViewings(current), seen: media.type === 'Series' ? everSeen(current) : new Map() };
 		});
 		const estimated = titles.filter(({ media }) => media.type === 'Movie' && media.isDateEstimated).length;
 		const chosen = new Set<Target>();
@@ -45,6 +51,7 @@ export class ExportModal extends Modal {
 				else chosen.delete(target);
 				dates?.settingEl.toggleClass('is-hidden', !WITH_DATES.some(target => chosen.has(target)));
 				showNews();
+				showRounding();
 			}));
 		}
 		const dates = estimated > 0 ? new Setting(contentEl).setName(t('exportEstimated')).setDesc(t('exportEstimatedDescription', { count: estimated })).addToggle(toggle => toggle.setValue(useEstimated).onChange(value => useEstimated = value)) : null;
@@ -56,6 +63,8 @@ export class ExportModal extends Modal {
 			news.setDesc(t('exportOnlyNewDescription', { dates: known.map(target => `${t(`exportTo.${target}`)} (${formatDate(sent[target]?.date ?? '')})`).join(', ') }));
 		};
 		showNews();
+		const rounding = contentEl.createDiv();
+		const showRounding = () => this.renderRounding(rounding, titles, TARGETS.filter((target): target is RatedSite => target !== 'all' && chosen.has(target)));
 		new Setting(contentEl).addButton(button => button.setButtonText(t('start')).setCta().onClick(() => void plugin.run(async () => {
 			if (chosen.size === 0) throw new UserError(t('exportChoose'));
 			if (titles.length === 0) throw new UserError(t('exportNothing'));
@@ -77,21 +86,53 @@ export class ExportModal extends Modal {
 		})));
 	}
 
+	// Only asked when a chosen site cannot take a rating as it is
+	private renderRounding(parent: HTMLElement, titles: TitleToSend[], sites: RatedSite[]): void {
+		const { settings } = this.plugin;
+		const found = toRound(titles, sites);
+		parent.empty();
+		if (found.length === 0) return;
+		const names = (all: readonly RatedSite[]) => all.map(site => t(`exportTo.${site}`)).join(', ');
+		const examples = createDiv({ cls: 'seen-and-noted-rounding' });
+		const draw = () => {
+			examples.empty();
+			for (const { title, rating, sites } of found.slice(0, EXAMPLES)) {
+				// The sites that count the same way get the same rating
+				const results = [5, 10].flatMap(scale => {
+					const same = sites.filter(site => RATING_RULES[site].outOf === scale);
+					return same[0] ? [`${formatNumber(ratingFor(same[0], rating, settings.exportRounding) ?? 0)}/${scale} (${names(same)})`] : [];
+				});
+				examples.createDiv({ text: t('exportRoundingExample', { title: title.media.title, rating: `${formatNumber(inScale(rating), 2)}/${outOf()}`, result: results.join(', ') }) });
+			}
+		};
+		new Setting(parent).setName(t('exportRounding')).setDesc(t('exportRoundingDescription', { count: found.length, sites: names(sites.filter(site => found.some(({ sites }) => sites.includes(site)))) })).addDropdown(dropdown => {
+			ROUNDINGS.forEach(value => { dropdown.addOption(value, t(`exportRounding.${value}`)); });
+			dropdown.setValue(settings.exportRounding).onChange(value => {
+				settings.exportRounding = ROUNDINGS.find(rounding => rounding === value) ?? 'nearest';
+				void this.plugin.keepSettings();
+				draw();
+			});
+		});
+		draw();
+		parent.append(examples);
+	}
+
 	onClose(): void {
 		this.contentEl.empty();
 	}
 
 	private filesFor(target: Target, titles: TitleToSend[], useEstimated: boolean): [string, string][] {
+		const rounding = this.plugin.settings.exportRounding;
 		const dated = useEstimated ? titles.map(withEstimatedDay) : titles;
 		switch (target) {
 			case 'letterboxd': return [
-				['letterboxd', letterboxdFilms(titles, useEstimated)],
+				['letterboxd', letterboxdFilms(titles, useEstimated, rounding)],
 				...(titles.some(({ media }) => media.type === 'Movie' && media.status === 'Watchlist') ? [['letterboxd-watchlist', letterboxdWatchlist(titles)] as [string, string]] : []),
 			];
-			case 'trakt': return [['trakt', traktFile(dated, TODAY)]];
-			case 'simkl': return [['simkl-tmdb', simklFile(dated)]];
-			case 'senscritique': return [['senscritique', sensCritiqueFile(titles)]];
-			case 'yamtrack': return [['yamtrack', yamtrackFile(dated)]];
+			case 'trakt': return [['trakt', traktFile(dated, TODAY, rounding)]];
+			case 'simkl': return [['simkl-tmdb', simklFile(dated, rounding)]];
+			case 'senscritique': return [['senscritique', sensCritiqueFile(titles, rounding)]];
+			case 'yamtrack': return [['yamtrack', yamtrackFile(dated, rounding)]];
 			case 'all': return [['seen-and-noted', fullExport(titles)]];
 		}
 	}

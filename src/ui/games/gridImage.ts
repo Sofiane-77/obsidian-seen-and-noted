@@ -1,14 +1,14 @@
 import type { Media } from '../../domain/media';
 import type { Look } from '../../domain/pictures';
 import type { Palette } from '../../domain/theme';
-import { formatNumber } from '../../i18n';
+import { formatRating } from '../../i18n';
 import { Painter, WIDTH } from '../painter';
 
 const TOP = 130;
 const BOTTOM = 76;
 const EDGE = 40;
 
-const factsOf = ({ year, rating }: Media) => [year, rating === null ? '' : `${formatNumber(rating)} ★`].filter(Boolean).join(' · ');
+const factsOf = ({ year, rating }: Media) => [year, rating === null ? '' : formatRating(rating)].filter(Boolean).join(' · ');
 
 export function drawGrid(canvas: HTMLCanvasElement, name: string, size: number, titles: (Media | null)[], posters: Map<string, ImageBitmap | null>, palette: Palette | null, look: Look<'grid'>): void {
 	const { layout, style } = look;

@@ -75,7 +75,7 @@ export function matcherOf(cell: string, all: readonly Media[], own: readonly Own
 }
 
 // Everything that can be on a card. The ones of the user come first.
-export function challengePool(all: readonly Media[], own: readonly OwnChallenge[], hasCompany: boolean, random = Math.random): string[] {
+export function challengePool(all: readonly Media[], own: readonly OwnChallenge[], hasCompany: boolean, random = Math.random, hasRatings = true): string[] {
 	const counts = new Map<string, number>();
 	for (const { genres } of all) for (const genre of genres) counts.set(genre, (counts.get(genre) ?? 0) + 1);
 	// The genres watched the least: the others tick themselves
@@ -83,7 +83,7 @@ export function challengePool(all: readonly Media[], own: readonly OwnChallenge[
 	const genres = shuffle(rare.slice(0, Math.max(MAX_GENRES, Math.ceil(rare.length / 2))), random).slice(0, MAX_GENRES);
 	return [
 		...shuffle(own, random).map(({ name }) => OWN + name),
-		...shuffle([...CHALLENGES.filter(name => name !== 'company' || hasCompany), ...genres.map(genre => GENRES + genre)], random),
+		...shuffle([...CHALLENGES.filter(name => (name !== 'company' || hasCompany) && (name !== 'loved' || hasRatings)), ...genres.map(genre => GENRES + genre)], random),
 	];
 }
 

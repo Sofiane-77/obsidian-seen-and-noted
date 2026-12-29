@@ -1,14 +1,14 @@
 import { Setting } from 'obsidian';
 import { answersTo, questionsAbout, shuffle, type Asked, type Clue } from '../../domain/games';
 import type { Media } from '../../domain/media';
-import { formatDuration, formatNumber, t } from '../../i18n';
+import { formatDuration, formatRating, t } from '../../i18n';
 import { renderPoster, section } from '../components';
 import { renderDuelSide } from '../duelModal';
 import { GameModal } from './gameModal';
 
 function valueText(clue: Clue, value: string): string {
 	if (clue === 'longer') return formatDuration(Number(value));
-	return clue === 'myRating' ? formatNumber(Number(value)) : value;
+	return clue === 'myRating' ? formatRating(Number(value)) : value;
 }
 
 // Questions shown at first: a cast has a hundred names

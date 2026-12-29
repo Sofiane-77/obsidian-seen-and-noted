@@ -1,13 +1,16 @@
 import { BasesView, normalizePath, Notice, stringifyYaml, TFile, type QueryController } from 'obsidian';
+import { hasFeature } from '../domain/features';
 import { statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { renderCard } from './components';
+import { NearbyPlaces } from './nearby';
 
 export const BASES_VIEW = 'seen-and-noted-posters';
 
 class PosterView extends BasesView {
 	type = BASES_VIEW;
 	private readonly element: HTMLElement;
+	private places: NearbyPlaces | null = null;
 
 	constructor(controller: QueryController, parent: HTMLElement, private readonly plugin: SeenAndNotedPlugin) {
 		super(controller);
@@ -20,6 +23,7 @@ class PosterView extends BasesView {
 	}
 
 	onunload(): void {
+		this.places?.stop();
 		this.element.remove();
 	}
 
@@ -27,7 +31,9 @@ class PosterView extends BasesView {
 		if (!this.data) return;
 		const media = new Map(this.plugin.library.all().map(item => [item.path, item]));
 		const width = Number(this.config.get('posterWidth')) || this.plugin.settings.posterWidth;
+		this.places?.stop();
 		this.element.empty();
+		const places = this.places = new NearbyPlaces(this.element);
 		if (this.config.get('addButton') !== false) {
 			const bar = this.element.createDiv({ cls: 'seen-and-noted-base-bar' });
 			bar.createEl('button', { text: t('add'), attr: { type: 'button' } }).addEventListener('click', () => this.plugin.openAdd());
@@ -38,10 +44,11 @@ class PosterView extends BasesView {
 			grid.style.setProperty('--seen-and-noted-poster-width', `${width}px`);
 			for (const { file } of group.entries) {
 				const item = media.get(file.path);
-				if (item) renderCard(grid, this.plugin, item);
+				if (item) places.add(grid, place => renderCard(place, this.plugin, item));
 				else grid.createEl('button', { text: file.basename, attr: { type: 'button' } }).addEventListener('click', () => void this.app.workspace.getLeaf('tab').openFile(file));
 			}
 		}
+		places.start();
 	}
 }
 
@@ -67,14 +74,15 @@ export async function createBase(plugin: SeenAndNotedPlugin): Promise<void> {
 		const id = (name: string) => `note.${map.name(name)}`;
 		// In a formula, a name with a space needs brackets
 		const value = (name: string) => /^\w+$/.test(map.name(name)) ? id(name) : `note[${JSON.stringify(map.name(name))}]`;
+		const hasRatings = hasFeature(settings.hiddenFeatures, 'ratings');
 		const byDate = [{ property: id('watched'), direction: 'DESC' }];
 		return app.vault.create(path, stringifyYaml({
 			filters: { and: [...(folder === '/' ? [] : [`file.inFolder(${JSON.stringify(folder)})`]), `!${value('Type')}.isEmpty()`] },
 			views: [
 				{ type: BASES_VIEW, name: t('baseAll'), sort: byDate },
 				{ type: BASES_VIEW, name: statusLabel('Watchlist'), filters: { and: [`${value('Status')} == "Watchlist"`] }, sort: [{ property: id('Title'), direction: 'ASC' }] },
-				{ type: BASES_VIEW, name: t('baseBest'), filters: { and: [`${value('Rating')} >= 4`] }, sort: [{ property: id('Rating'), direction: 'DESC' }] },
-				{ type: 'table', name: t('widget.list'), order: ['Title', 'Type', 'Rating', 'Status', 'watched', 'Genre', 'Director'].map(id), sort: byDate },
+				...(hasRatings ? [{ type: BASES_VIEW, name: t('baseBest'), filters: { and: [`${value('Rating')} >= 4`] }, sort: [{ property: id('Rating'), direction: 'DESC' }] }] : []),
+				{ type: 'table', name: t('widget.list'), order: ['Title', 'Type', ...(hasRatings ? ['Rating'] : []), 'Status', 'watched', 'Genre', 'Director'].map(id), sort: byDate },
 			],
 		}));
 	})();

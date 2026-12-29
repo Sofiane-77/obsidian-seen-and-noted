@@ -133,7 +133,7 @@ export class ListsTab {
 		const line = text.createDiv({ cls: 'seen-and-noted-facts', text: media ? (media.year ? `${media.year} ` : '') : t('notInLibrary') });
 		if (media && media.rating !== null) renderStars(line, plugin, media.rating);
 		if (entry.comment) text.createDiv({ cls: 'seen-and-noted-facts', text: entry.comment });
-		if (media) button.addEventListener('click', event => openMedia(plugin, media, event));
+		if (media) button.addEventListener('click', event => openMedia(plugin, media, event, list.entries.flatMap(({ media }) => media?.path ?? [])));
 		else if (number) button.addEventListener('click', () => plugin.openSheet({ kind: 'title', ...number }));
 		else button.disabled = true;
 

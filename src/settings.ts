@@ -1,3 +1,6 @@
+import type { Grouping, SavedView } from './domain/libraryView';
+import type { Rounding } from './domain/exportRatings';
+import type { RatingScale } from './domain/rating';
 import type { Goals } from './domain/goal';
 import { guessCountry } from './domain/countries';
 import type { Service } from './autoSync';
@@ -31,6 +34,9 @@ export interface GameChoice {
 	players?: number;
 }
 
+export const CARD_INFO = ['title', 'year', 'runtime', 'average', 'rating', 'director', 'genres', 'date'] as const;
+export type CardInfo = typeof CARD_INFO[number];
+
 export interface SeenAndNotedSettings extends PropertyOptions {
 	apiKey: string;
 	// Optional, for the ratings of other sites. Empty: OMDb is never contacted
@@ -54,13 +60,25 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	openedMinutes: number;
 	folder: string;
 	posterFolder: string;
+	bannerFolder: string;
+	isSharedFolder: boolean;
 	// Empty: the language of Obsidian
 	language: string;
 	country: string;
 	offlinePosters: boolean;
+	offlineBanners: boolean;
 	sort: Sort;
 	descending: boolean;
 	posterWidth: number;
+	// Under the posters
+	cardInfo: CardInfo[];
+	// What a click on a title opens. Ctrl or Cmd opens the other one.
+	clickOpens: 'sheet' | 'note';
+	libraryLayout: 'grid' | 'list';
+	libraryGroup: Grouping;
+	views: SavedView[];
+	// What is seen of it above the title
+	bannerHeight: number;
 	// Streaming platforms of the user, for "What to watch"
 	platforms: string[];
 	// “HBO Max Amazon Channel” is “HBO Max”
@@ -73,6 +91,9 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	goals: Goals;
 	// What each rating means, when the user changed it: { '3.5': 'Good' }
 	ratingMeanings: Record<string, string>;
+	ratingScale: RatingScale;
+	// For the sites that do not take 8.7
+	exportRounding: Rounding;
 	// Names chosen by the user, by status: { 'Incomplete': 'Dropped for good' }
 	statusNames: Record<string, string>;
 	// Not proposed any more. The titles that have them keep them
@@ -132,6 +153,7 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	// Names of tabs and of blocks of the sheet. Empty: the usual order. The first tab is the one that opens.
 	tabOrder: string[];
 	sheetOrder: string[];
+	statsOrder: string[];
 	// Awards written on the sheet, the others being one click away
 	awardsShown: number;
 	// Where to look for quotes. Empty: both, the language of the titles first
@@ -175,18 +197,30 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	openedMinutes: 5,
 	folder: 'Seen & Noted',
 	posterFolder: '',
+	bannerFolder: '',
+	isSharedFolder: false,
 	language: '',
 	country: guessCountry(new Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language),
 	offlinePosters: true,
+	// Much heavier than posters
+	offlineBanners: false,
 	sort: 'watched',
 	descending: true,
 	posterWidth: 150,
+	cardInfo: ['title', 'year', 'rating', 'date'],
+	clickOpens: 'sheet',
+	libraryLayout: 'grid',
+	libraryGroup: '',
+	views: [],
+	bannerHeight: 130,
 	platforms: [],
 	mergeChannels: true,
 	platformAlerts: true,
 	goal: 0,
 	goals: {},
 	ratingMeanings: {},
+	ratingScale: 'five',
+	exportRounding: 'nearest',
 	statusNames: {},
 	hiddenStatuses: [],
 	bestStreak: 0,
@@ -222,6 +256,7 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	foldedStats: [],
 	tabOrder: [],
 	sheetOrder: [],
+	statsOrder: [],
 	awardsShown: 2,
 	quoteLanguage: '',
 	episodeOrders: {},

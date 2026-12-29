@@ -1,7 +1,7 @@
 import { toLocalDate } from './dates';
 import { viewingDays, type Media } from './media';
 import { computeStats, countEpisodes, rank, type Ranked } from './stats';
-import { parseViewings } from './viewings';
+import type { Viewing } from './viewings';
 import { yearTitles, type YearTitle } from './yearTitle';
 
 export interface Favourite { media: Media; rating: number }
@@ -127,7 +127,7 @@ function compare(items: Media[], year: number, today: string): Comparison | null
 	return { gap: now.count - before.count, isFilms: now.films === now.count && before.films === before.count, isPartial };
 }
 
-export function computeRecap(items: Media[], year: number, frontmatter: (media: Media) => Record<string, unknown>, today = toLocalDate(new Date())): Recap {
+export function computeRecap(items: Media[], year: number, viewingsOf: (media: Media) => Viewing[], today = toLocalDate(new Date())): Recap {
 	const inYear = (date: string) => date.startsWith(`${year}-`);
 	const { movies, shows, minutes, average, months, actors, directors, genres, sagas, episodes, decades, surprises } = computeStats(items, year);
 	const seen = items.filter(media => viewingDays(media).some(inYear));
@@ -153,7 +153,7 @@ export function computeRecap(items: Media[], year: number, frontmatter: (media: 
 	const films = seen.filter(({ type }) => type === 'Movie');
 	const favourites = seen.flatMap(media => {
 		// What they thought of it that year, when it was written
-		const ratings = parseViewings(frontmatter(media)).filter(({ date, rating }) => inYear(date) && rating !== null);
+		const ratings = viewingsOf(media).filter(({ date, rating }) => inYear(date) && rating !== null);
 		const rating = ratings[ratings.length - 1]?.rating ?? media.rating;
 		return rating === null ? [] : [{ media, rating }];
 	}).sort((a, b) => b.rating - a.rating || (b.media.average ?? 0) - (a.media.average ?? 0) || a.media.title.localeCompare(b.media.title));

@@ -125,7 +125,8 @@ export class AlikeBar {
 	}
 
 	private loved(): AlikeSeed[] {
-		return this.plugin.library.all().filter(({ rating, tmdbId }) => tmdbId !== null && rating !== null && rating >= 4)
+		const hasRatings = this.plugin.shows('ratings');
+		return this.plugin.library.all().filter(({ rating, tmdbId, isFavorite }) => tmdbId !== null && (hasRatings ? rating !== null && rating >= 4 : isFavorite))
 			.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.watched[b.watched.length - 1] ?? '').localeCompare(a.watched[a.watched.length - 1] ?? ''))
 			.slice(0, PROPOSED).map(({ type, tmdbId, title }) => ({ type, id: tmdbId ?? 0, title }));
 	}

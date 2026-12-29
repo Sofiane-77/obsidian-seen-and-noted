@@ -1,10 +1,11 @@
 import { Modal, Notice, Setting } from 'obsidian';
+import { outOf } from '../domain/rating';
 import { newTitle } from '../domain/imports';
 import { mediaKey, NEEDED_STATUSES, type MediaType } from '../domain/media';
 import { notedKey } from '../domain/noted';
 import { detailsTitle } from '../domain/properties';
 import { parseSharedList, writeShared, type SharedItem, type SharedList } from '../domain/shareList';
-import { formatNumber, statusLabel, t } from '../i18n';
+import { ratingNumber, statusLabel, t } from '../i18n';
 import { findOnTmdb, type ImportReport } from '../importer';
 import type { TitleList } from '../lists';
 import type SeenAndNotedPlugin from '../main';
@@ -57,7 +58,7 @@ export class CopyListModal extends Modal {
 					year: media ? String(media.year ?? '') : dated?.[2] ?? '',
 					type: media?.type ?? number?.type ?? null,
 					id: media?.tmdbId ?? number?.id ?? null,
-					comment: [this.hasRatings && media?.rating ? `${formatNumber(media.rating)}/5` : '', this.hasComments ? comment : ''].filter(Boolean).join(' · '),
+					comment: [this.hasRatings && media?.rating ? `${ratingNumber(media.rating)}/${outOf()}` : '', this.hasComments ? comment : ''].filter(Boolean).join(' · '),
 				};
 			}),
 		});

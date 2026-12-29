@@ -1,9 +1,11 @@
 import { moment, normalizePath, TFile, type App } from 'obsidian';
+import { hasFeature } from './domain/features';
+import { outOf } from './domain/rating';
 import { dailyLine, insertedText, insertLine } from './domain/dailyNote';
 import { toLocalDate } from './domain/dates';
-import { toText, type Frontmatter, type MediaType } from './domain/media';
+import { ratingOf, toText, type Frontmatter, type MediaType } from './domain/media';
 import { noteVariables, safeProperties } from './domain/template';
-import { formatNumber, t } from './i18n';
+import { ratingNumber, t } from './i18n';
 import type { Library, UndoEntry } from './library';
 import type { SeenAndNotedSettings } from './settings';
 
@@ -68,10 +70,10 @@ export async function writeInDailyNote(app: App, library: Library, settings: See
 	if (!(note instanceof TFile)) return null;
 
 	const link = app.fileManager.generateMarkdownLink(file, path, '', seen.title.replace(/[[\]|]/g, ''));
-	const rating = Number(seen.properties['Rating']) || 0;
+	const rating = hasFeature(settings.hiddenFeatures, 'ratings') ? ratingOf(seen.properties) ?? 0 : 0;
 	const line = dailyLine(settings.dailyLine || t('dailyLineDefault'), {
 		...noteVariables(safeProperties(seen.properties), seen.type, seen.tmdbId ?? 0, date, 'list'),
-		link, lien: link, watched: date, rating: rating > 0 ? `${formatNumber(rating)}/5` : '',
+		link, lien: link, watched: date, rating: rating > 0 ? `${ratingNumber(rating)}/${outOf()}` : '',
 	});
 	// The same film is written once a day, even if the line was edited since
 	const mark = line.includes(link) ? link : line;

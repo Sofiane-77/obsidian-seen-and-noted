@@ -16,6 +16,7 @@ it('keeps what the user thought the time before', () => {
 	expect(kept([], '2026-01-07', 5)).toEqual([null, 5]);
 	expect(kept(['2020-05-01 · 4/5'], '2026-01-07', 5)).toEqual([null, 4]);
 	expect(kept([], '2018-01-01', 5)).toEqual([null, null]);
-	for (const rating of [null, 0, 3.7]) expect(kept([], '2026-01-07', rating)).toEqual([null, null]);
+	for (const rating of [null, 0]) expect(kept([], '2026-01-07', rating)).toEqual([null, null]);
+	expect(kept([], '2026-01-07', 4.35)).toEqual([null, 4.35]);
 	expect(keepRating([], '2026-01-07', 5)).toEqual([]);
 });

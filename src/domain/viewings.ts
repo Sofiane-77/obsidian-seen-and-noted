@@ -12,7 +12,7 @@ export interface Viewing {
 	place?: string;
 }
 
-const NOTE = /^(\d{4}-\d{2}-\d{2})(?:\s*·\s*(\d(?:[.,]5)?)\/5)?(?:\s*·\s*([\s\S]*))?$/;
+const NOTE = /^(\d{4}-\d{2}-\d{2})(?:\s*·\s*(\d(?:[.,]\d{1,3})?)\/5)?(?:\s*·\s*([\s\S]*))?$/;
 
 const COMPANY = /^(with|avec|at|lieu)\s*:\s*([^·]*?)\s*(?:·\s*|$)/i;
 
@@ -57,7 +57,7 @@ export const hasOwnRating = (viewing: Viewing, viewings: readonly Viewing[]) => 
 // The rating of the title follows its last viewing: before a newer one, it goes to the one it was given for
 export function keepRating(viewings: Viewing[], next: string, rating: number | null): Viewing[] {
 	const last = viewings[viewings.length - 1];
-	const isKept = last && last.date < next && last.rating === null && rating !== null && rating >= 0.5 && rating <= 5 && Number.isInteger(rating * 2);
+	const isKept = last && last.date < next && last.rating === null && rating !== null && rating >= 0.5 && rating <= 5;
 	return isKept ? [...viewings.slice(0, -1), { ...last, rating }] : viewings;
 }
 

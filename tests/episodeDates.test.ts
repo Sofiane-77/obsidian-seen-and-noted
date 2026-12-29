@@ -68,8 +68,8 @@ describe('shows in the figures', () => {
 		expect(computeStats([dark], null)).toMatchObject({ minutes: 600, episodes: [{ name: 'Dark', count: 12 }] });
 	});
 	it('give the marathon of the year', () => {
-		expect(computeRecap([dark, film], 2026, () => ({}))).toMatchObject({ episodeCount: 5, marathon: { title: 'Dark', date: '2026-01-02', count: 4 }, busiestDay: { date: '2026-01-02', count: 2 } });
-		expect(computeRecap([dark], 2025, () => ({})).marathon).toBeNull();
+		expect(computeRecap([dark, film], 2026, () => [])).toMatchObject({ episodeCount: 5, marathon: { title: 'Dark', date: '2026-01-02', count: 4 }, busiestDay: { date: '2026-01-02', count: 2 } });
+		expect(computeRecap([dark], 2025, () => []).marathon).toBeNull();
 	});
 	it('do not need the day of the note any more', () => {
 		expect(withEstimate({ ...dark, status: 'Complete' }, Date.parse('2026-05-05'))).toMatchObject({ isDateEstimated: false, watched: [] });

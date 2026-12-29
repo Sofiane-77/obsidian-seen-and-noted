@@ -36,7 +36,7 @@ describe('Excel files', () => {
 		const [films, wished] = await open('films.xlsx');
 		const { titles } = readImport([{ name: 'Mes films.csv', text: films?.csv ?? '' }, { name: 'À voir.csv', text: wished?.csv ?? '' }]);
 		expect(titles.map(({ title, year, rating, isWatched, viewings }) => [title, year, rating, isWatched, viewings[0]?.date])).toEqual([
-			['Heat', 1995, 4.5, true, '2024-03-05'], ['Nouveau Volet', 2025, 5, true, '2024-12-31'], ['Ran', 1985, 3.5, true, undefined], ['Paris, Texas', null, null, false, undefined],
+			['Heat', 1995, 4.25, true, '2024-03-05'], ['Nouveau Volet', 2025, 5, true, '2024-12-31'], ['Ran', 1985, 3.5, true, undefined], ['Paris, Texas', null, null, false, undefined],
 		]);
 	});
 	it('keeps the first line when it is already a film', async () => {

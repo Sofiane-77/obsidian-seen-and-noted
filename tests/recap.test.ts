@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeRecap, countUndated } from '../src/domain/recap';
+import { parseViewings } from '../src/domain/viewings';
 import { media } from './helpers';
 
 describe('year in review', () => {
@@ -9,18 +10,18 @@ describe('year in review', () => {
 	const undated = media({ Title: 'D' });
 	const items = [seen, best, other, undated, media({ Status: 'Watchlist' })];
 	it('only counts the year, and what was seen again', () => {
-		const recap = computeRecap(items, 2026, () => ({}));
+		const recap = computeRecap(items, 2026, () => []);
 		expect(recap).toMatchObject({ movies: 2, minutes: 200, rewatches: 2 });
 		expect(recap.months.slice(0, 4)).toEqual([0, 2, 1, 0]);
 		expect(recap.favourites.map(({ media: { title } }) => title)).toEqual(['B', 'A']);
 	});
 	it('uses the rating given that year', () => {
-		const notes = (item: { title: string }) => item.title === 'A' ? { watched: ['2025-01-01', '2026-02-01'], watch_notes: ['2025-01-01 · 1/5', '2026-02-01 · 4.5/5'] } : {};
+		const notes = () => parseViewings({ watched: ['2025-01-01', '2026-02-01'], watch_notes: ['2025-01-01 · 1/5', '2026-02-01 · 4.5/5'] });
 		expect(computeRecap([seen], 2026, notes).favourites[0]?.rating).toBe(4.5);
 		expect(computeRecap([seen], 2025, notes).favourites[0]?.rating).toBe(1);
 	});
 	it('counts the titles without a date', () => {
 		expect(countUndated(items)).toBe(1);
-		expect(computeRecap([], 2026, () => ({}))).toMatchObject({ movies: 0, favourites: [], actor: null });
+		expect(computeRecap([], 2026, () => [])).toMatchObject({ movies: 0, favourites: [], actor: null });
 	});
 });
