@@ -1,3 +1,4 @@
+import { addJustWatch } from './credits';
 import { setIcon } from 'obsidian';
 import { findAlike } from '../alike';
 import { ALIKE_WISHES, isEmptySearch, NO_ALIKE, withoutWish } from '../domain/alike';
@@ -286,9 +287,11 @@ export class TonightTab {
 			for (const idea of picks) void this.addBackdrop(this.renderIdea(tonight, idea), idea);
 		}
 		const rest = matching.slice(picks.length);
-		if (rest.length === 0) return;
-		const grid = (picks.length > 0 ? section(this.list, t('picksRest')) : this.list).createDiv({ cls: 'seen-and-noted-ideas' });
-		rest.forEach(idea => this.renderIdea(grid, idea));
+		if (rest.length > 0) {
+			const grid = (picks.length > 0 ? section(this.list, t('picksRest')) : this.list).createDiv({ cls: 'seen-and-noted-ideas' });
+			rest.forEach(idea => this.renderIdea(grid, idea));
+		}
+		if (matching.some(({ providers }) => providers.length > 0)) addJustWatch(this.list.createEl('p'));
 	}
 
 	// Three of the watchlist, others tomorrow

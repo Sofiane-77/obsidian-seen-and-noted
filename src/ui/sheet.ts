@@ -1,3 +1,4 @@
+import { addJustWatch } from './credits';
 import { Menu, Modal, Notice, setIcon, Setting, type EventRef } from 'obsidian';
 import { FeaturesModal } from './featuresModal';
 import { toLocalDate } from '../domain/dates';
@@ -278,7 +279,7 @@ export class SheetModal extends Modal {
 		const network = text.createDiv({ cls: 'seen-and-noted-facts' });
 		this.renderNetworks(network, media.networks);
 		void this.renderBackground(text.createDiv(), media.type, media.tmdbId, media.title);
-		if (media.providers.length > 0 && plugin.shows('whereToWatch')) text.createDiv({ cls: 'seen-and-noted-facts', text: `${t('whereToWatch')} ${media.providers.join(', ')}` });
+		if (media.providers.length > 0 && plugin.shows('whereToWatch')) addJustWatch(text.createDiv({ cls: 'seen-and-noted-facts', text: `${t('whereToWatch')} ${media.providers.join(', ')}` }));
 
 		renderTitleFact(text, plugin, media);
 		const actions = text.createDiv({ cls: 'seen-and-noted-actions' });
@@ -496,7 +497,7 @@ export class SheetModal extends Modal {
 		this.renderDirectors(text.createDiv({ cls: 'seen-and-noted-facts' }), type, details);
 		if (type === 'Series') this.renderNetworks(text.createDiv({ cls: 'seen-and-noted-facts' }), networksOf(details));
 		void this.renderBackground(text.createDiv(), type, id, detailsTitle(details));
-		if (properties['Available On'] && plugin.shows('whereToWatch')) text.createDiv({ cls: 'seen-and-noted-facts', text: `${t('whereToWatch')} ${platformNames(toList(properties['Available On']), plugin.settings).join(', ')}` });
+		if (properties['Available On'] && plugin.shows('whereToWatch')) addJustWatch(text.createDiv({ cls: 'seen-and-noted-facts', text: `${t('whereToWatch')} ${platformNames(toList(properties['Available On']), plugin.settings).join(', ')}` }));
 
 		const media = parseMedia('', { ...properties, Type: type, Title: detailsTitle(details), 'TMDB ID': id });
 		if (media) renderTitleFact(text, plugin, media);

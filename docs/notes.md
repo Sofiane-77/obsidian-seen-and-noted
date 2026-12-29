@@ -71,7 +71,7 @@ url: https://www.themoviedb.org/tv/60622/season/1/episode/3
 
 You can rename and move it. What you have seen and your ratings stay in the note of the show.
 
-TMDB offers other orders for some shows: "Cut by", above the episodes, changes how they are shown. The note keeps the usual numbers of TMDB, so you can change your mind at any time.
+TMDB offers other orders for some shows: "Episode order", above the episodes, changes how they are shown. The note keeps the usual numbers of TMDB, so you can change your mind at any time.
 
 ## Note template
 

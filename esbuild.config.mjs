@@ -5,6 +5,7 @@ const options = {
 	entryPoints: ['src/main.ts'],
 	bundle: true,
 	external: ['obsidian', 'electron'],
+	loader: { '.svg': 'dataurl' },
 	format: 'cjs',
 	target: 'es2021',
 	outfile: 'main.js',

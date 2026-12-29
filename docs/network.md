@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-The plugin contacts TMDB (`api.themoviedb.org` and `image.tmdb.org`), with your own free API key. Once you have chosen your platforms, it checks your watchlist there once a day; this can be turned off. This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming platforms come from JustWatch.
+The plugin contacts TMDB (`api.themoviedb.org` and `image.tmdb.org`), with your own free API key. Once you have chosen your platforms, it checks your watchlist there once a day; this can be turned off. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming platforms come from JustWatch.
 
 If you add an [OMDb](https://www.omdbapi.com/apikey.aspx) key, the IMDb identifier of a title is sent to `www.omdbapi.com` when you open its sheet, to show the ratings of other sites. Without this key, OMDb is never contacted: the IMDb identifier is sent to `v3-cinemeta.strem.io` instead, the public catalogue of Stremio, for the IMDb rating alone. It is not an official source of IMDb and may stop working. Turn off “IMDb, Rotten Tomatoes, Metacritic” in the features and neither is contacted. Its content is under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) and it is not affiliated with IMDb.
 

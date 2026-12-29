@@ -1,3 +1,4 @@
+import { addJustWatch } from '../credits';
 import { Modal, Notice, Setting } from 'obsidian';
 import { keepPossible, NO_CONDITIONS, withConditions, type Conditions } from '../../domain/conditions';
 import { contenders } from '../../domain/duel';
@@ -220,7 +221,7 @@ export abstract class GameModal extends Modal {
 	protected renderFacts(parent: HTMLElement, { runtime, genres, providers }: Media): void {
 		const facts = [runtime ? formatDuration(runtime) : '', genres.slice(0, 3).join(', ')].filter(Boolean).join(' · ');
 		if (facts) parent.createEl('p', { cls: 'seen-and-noted-muted seen-and-noted-game-line', text: facts });
-		if (providers.length > 0 && this.plugin.shows('whereToWatch')) parent.createEl('p', { cls: 'seen-and-noted-game-line', text: t('watchOn', { names: providers.slice(0, 4).join(', ') }) });
+		if (providers.length > 0 && this.plugin.shows('whereToWatch')) addJustWatch(parent.createEl('p', { cls: 'seen-and-noted-game-line', text: t('watchOn', { names: providers.slice(0, 4).join(', ') }) }));
 	}
 }
 

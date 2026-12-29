@@ -8,6 +8,7 @@ import { NOTED_TAGS } from '../domain/noted';
 import type SeenAndNotedPlugin from '../main';
 import { CARD_INFO, type SeenAndNotedSettings } from '../settings';
 import { CardModal } from './cardModal';
+import { renderOtherCredits, renderTmdbCredit, TMDB_NOTICE } from './credits';
 import { ExportModal } from './exportModal';
 import { countrySelect } from './components';
 import { currentGoal, setGoal } from './goal';
@@ -280,6 +281,10 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 						setting.addToggle(input => input.setValue(settings.secretKeys).onChange(value => void plugin.run(() => plugin.moveKeys(value)).then(() => this.refresh())));
 					},
 				},
+			] },
+			{ heading: t('settings.credits'), items: [
+				{ name: 'TMDB', desc: TMDB_NOTICE, render: renderTmdbCredit },
+				{ name: t('creditsOthers'), desc: 'JustWatch, Wikidata, Wikiquote, Cinemeta, OMDb, anime-lists', render: renderOtherCredits },
 			] },
 		];
 	}

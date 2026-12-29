@@ -1,4 +1,6 @@
 .seen-and-noted { container-type: inline-size; }
+/* The end of the page stops above the bar of Obsidian */
+.is-phone .workspace-leaf-content > .view-content.seen-and-noted { padding-bottom: var(--view-bottom-spacing, var(--safe-area-inset-bottom)); }
 .seen-and-noted .is-hidden, .seen-and-noted-modal .is-hidden, .seen-and-noted-window .is-hidden { display: none; }
 
 .seen-and-noted-toolbar { display: flex; flex-wrap: wrap; gap: var(--size-4-2); align-items: center; }
@@ -877,6 +879,10 @@ body:not(.is-phone) .modal.seen-and-noted-features { overflow: hidden; }
 body:not(.is-phone) .seen-and-noted-features > .modal-content { min-height: 0; overflow-y: auto; margin-inline-end: calc(-1 * var(--size-4-2)); padding-inline-end: var(--size-4-2); }
 /* On a phone, Obsidian gives the menus the whole line: nothing was left for the name */
 .is-phone .seen-and-noted-modal .seen-and-noted-option .setting-item-control { max-width: 60%; }
+/* A long title takes two lines instead of going under the cross */
+.is-phone .modal[class*='seen-and-noted'] .modal-title { box-sizing: border-box; max-width: 100%; padding-inline: calc(var(--touch-size-m) + var(--size-4-2)); line-height: 1.2; text-align: center; text-wrap: balance; white-space: normal; }
+.is-phone .modal[class*='seen-and-noted'] .setting-item:has(.setting-item-name:empty) > .setting-item-control:has(> button + button) { flex-wrap: wrap; }
+.is-phone .modal[class*='seen-and-noted'] .setting-item:has(.setting-item-name:empty) > .setting-item-control:has(> button + button) > button { flex: 1 1 auto; }
 .is-phone .seen-and-noted-modal .seen-and-noted-option .setting-item-control .dropdown { width: auto; max-width: 100%; text-overflow: ellipsis; }
 .is-phone .seen-and-noted-modal .seen-and-noted-option .setting-item-info { margin-inline-end: 0; }
 button.seen-and-noted-customize { display: inline-flex; align-items: center; gap: var(--size-4-1); margin-inline-start: var(--size-4-2); --icon-size: 14px; }
@@ -905,6 +911,7 @@ button.seen-and-noted-customize { display: inline-flex; align-items: center; gap
 .seen-and-noted-welcome-presets button.is-active { border-color: var(--interactive-accent); box-shadow: 0 0 0 1px var(--interactive-accent); }
 .seen-and-noted-welcome-presets button span { color: var(--text-muted); font-size: var(--font-ui-small); }
 .seen-and-noted-welcome-start { display: flex; flex-wrap: wrap; gap: var(--size-4-2); }
+.seen-and-noted-welcome-start button { max-width: 100%; height: auto; min-height: var(--input-height); padding-block: var(--size-4-1); white-space: normal; }
 .seen-and-noted-welcome-start button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* The window of the features */
@@ -1118,3 +1125,11 @@ button.seen-and-noted-row:is(:hover, :focus-visible) { background: var(--backgro
 
 /* A link lines up with the text above it on a touch screen too */
 .is-mobile :is(.seen-and-noted, .seen-and-noted-modal) button.seen-and-noted-link { padding-inline: 0; }
+
+/* Where the information comes from */
+.seen-and-noted-source { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+:is(.seen-and-noted-facts, .seen-and-noted-game-line) > .seen-and-noted-source::before { content: '·'; margin-inline: 0.4em; }
+.seen-and-noted-tmdb { display: block; width: fit-content; margin-block: var(--size-4-2); }
+.seen-and-noted-tmdb img { display: block; width: 108px; height: auto; }
+.setting-item-description > ul.seen-and-noted-credits { margin: var(--size-4-1) 0 0; padding-inline-start: 0; list-style: none; }
+ul.seen-and-noted-credits > li { margin: 0; }

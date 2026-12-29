@@ -121,7 +121,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 <summary><b>Add and import</b></summary>
 
 - Add movies and shows from TMDB, in your language, with rating, status and viewing dates.
-- Write `Heat (1995) #to-watch` in any note and the add window proposes it. You choose the tag and your notes are only read.
+- Write `Heat (1995) #to-watch` in any note and the add window suggests it. You choose the tag and your notes are only read.
 - Add by hand what TMDB does not know, like a short film. You can link it to TMDB later.
 - Add several titles at once: paste one title per line, check what was found and add them, with or without making a list.
 - Share a TMDB or IMDb link from your phone to Obsidian or paste it in the search, to add a title. An IMDb number (`tt0113277`) works too.
@@ -284,6 +284,6 @@ Found a bug or missing something? [Open an issue](https://github.com/Sofiane-77/
 
 ## Credits
 
-This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming platforms come from JustWatch, awards from [Wikidata](https://www.wikidata.org/) and quotes from [Wikiquote](https://www.wikiquote.org/). The link between MyAnimeList and TMDB comes from [anime-lists](https://github.com/Fribb/anime-lists) (ODbL). Seen & Noted is not affiliated with any of the sites named here.
+This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming platforms come from JustWatch, awards from [Wikidata](https://www.wikidata.org/) and quotes from [Wikiquote](https://www.wikiquote.org/). The link between MyAnimeList and TMDB comes from [anime-lists](https://github.com/Fribb/anime-lists) (ODbL). Seen & Noted is not affiliated with any of the sites named here.
 
-[MIT License](LICENSE)
+The code is under the [MIT License](LICENSE). The TMDB logo belongs to TMDB: it is only here to credit them and is not covered by this license.
