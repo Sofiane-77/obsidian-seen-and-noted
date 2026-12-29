@@ -882,6 +882,31 @@ body:not(.is-phone) .seen-and-noted-features > .modal-content { min-height: 0; o
 button.seen-and-noted-customize { display: inline-flex; align-items: center; gap: var(--size-4-1); margin-inline-start: var(--size-4-2); --icon-size: 14px; }
 .seen-and-noted-customize span { display: flex; }
 
+/* The first steps */
+.seen-and-noted.is-welcome > :not(.seen-and-noted-welcome), .seen-and-noted-welcome:empty { display: none; }
+.seen-and-noted-welcome { max-width: 620px; margin: var(--size-4-4) auto var(--size-4-8); }
+.seen-and-noted-welcome h2 { margin: 0 0 var(--size-4-2); }
+.seen-and-noted-welcome ol { margin: var(--size-4-6) 0; padding: 0; list-style: none; counter-reset: step; }
+.seen-and-noted-welcome li { position: relative; margin: 0; padding-block: 0 var(--size-4-6); padding-inline-start: 44px; counter-increment: step; }
+.seen-and-noted-welcome li::before { content: counter(step); position: absolute; inset-inline-start: 0; top: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--background-modifier-border); font-weight: var(--font-semibold); }
+.seen-and-noted-welcome li.is-done::before { background: var(--interactive-accent); color: var(--text-on-accent); }
+.seen-and-noted-welcome li:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: 13px; top: 34px; bottom: 6px; width: 2px; background: var(--background-modifier-border); }
+.seen-and-noted-welcome h3 { margin: 0 0 var(--size-4-2); font-size: var(--font-ui-large); line-height: 28px; }
+.seen-and-noted-welcome li p { margin: 0 0 var(--size-4-2); }
+.seen-and-noted-welcome li p.seen-and-noted-muted { margin: var(--size-4-2) 0 0; }
+.seen-and-noted-welcome-copy { margin-bottom: var(--size-4-4); }
+.seen-and-noted-welcome .seen-and-noted-account { margin: var(--size-4-3) 0 0; }
+.seen-and-noted-welcome .seen-and-noted-account input { flex: 1 1 220px; min-width: 0; }
+.seen-and-noted-welcome li p.seen-and-noted-welcome-error { color: var(--text-error); }
+.seen-and-noted-welcome-done { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-2); }
+.seen-and-noted-welcome-done > span:first-child { display: flex; color: var(--text-accent); }
+.seen-and-noted-welcome-presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--size-4-2); }
+.seen-and-noted-welcome-presets button { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: var(--size-4-1); height: auto; padding: var(--size-4-3); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); background: var(--background-secondary); box-shadow: none; text-align: start; white-space: normal; }
+.seen-and-noted-welcome-presets button.is-active { border-color: var(--interactive-accent); box-shadow: 0 0 0 1px var(--interactive-accent); }
+.seen-and-noted-welcome-presets button span { color: var(--text-muted); font-size: var(--font-ui-small); }
+.seen-and-noted-welcome-start { display: flex; flex-wrap: wrap; gap: var(--size-4-2); }
+.seen-and-noted-welcome-start button:disabled { opacity: 0.5; cursor: not-allowed; }
+
 /* The window of the features */
 .seen-and-noted-presets { width: fit-content; max-width: 100%; margin-bottom: var(--size-4-2); }
 .seen-and-noted-feature-group { border-top: 1px solid var(--background-modifier-border); }

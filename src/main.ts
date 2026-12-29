@@ -469,8 +469,18 @@ export default class SeenAndNotedPlugin extends Plugin {
 	private hasKey(): boolean {
 		if (this.settings.apiKey) return true;
 		new Notice(t('error.missing-key'));
-		this.openSettings();
+		if (this.needsWelcome()) void this.openLibrary();
+		else this.openSettings();
 		return false;
+	}
+
+	needsWelcome(): boolean {
+		return !this.settings.hidesWelcome && (!this.settings.apiKey || this.library.all().length === 0);
+	}
+
+	// Just turned on by the user, not at each start
+	onUserEnable(): void {
+		if (this.needsWelcome()) void this.openLibrary();
 	}
 
 	openAdd(query = '', isShared = false): void {

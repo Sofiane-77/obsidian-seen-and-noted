@@ -395,7 +395,9 @@ export class LibraryTab {
 			const empty = this.grid.createDiv({ cls: 'seen-and-noted-empty' });
 			empty.createEl('p', { text: all.length > 0 ? t('noResult') : t('emptyLibrary', { folder }) });
 			if (all.length === 0) {
-				empty.createEl('button', { text: t('openSettings') }).addEventListener('click', () => this.plugin.openSettings());
+				const buttons = empty.createDiv({ cls: 'seen-and-noted-chips' });
+				buttons.createEl('button', { text: t('welcomeAgain') }).addEventListener('click', () => { this.plugin.settings.hidesWelcome = false; void this.plugin.saveSettings(); });
+				buttons.createEl('button', { text: t('openSettings') }).addEventListener('click', () => this.plugin.openSettings());
 			}
 			return;
 		}

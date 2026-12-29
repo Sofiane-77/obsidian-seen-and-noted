@@ -180,6 +180,8 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	// "obsidian", the name of a file of themes/, or "custom"
 	theme: string;
 	customTheme: Theme | null;
+	// The first steps were put away before a first title
+	hidesWelcome: boolean;
 }
 
 export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
@@ -271,6 +273,7 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	ended: { checkedOn: '', back: [] },
 	theme: 'obsidian',
 	customTheme: null,
+	hidesWelcome: false,
 	propertyOrder: [],
 	propertyNames: {},
 	formerNames: {},

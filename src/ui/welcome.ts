@@ -1,0 +1,139 @@
+import { setIcon } from 'obsidian';
+import { NOT_ESSENTIAL, presetOf } from '../domain/features';
+import { languageLabel, t } from '../i18n';
+import type SeenAndNotedPlugin from '../main';
+import type { SeenAndNotedSettings } from '../settings';
+import { TmdbError } from '../tmdb';
+import { ImportModal } from './importModal';
+
+const KEY_PAGE = 'https://www.themoviedb.org/settings/api';
+
+// The first steps, in the library itself while it is empty. With titles already there, only the key is asked for.
+export class Welcome {
+	private drawn = '';
+	private isChangingKey = false;
+	private tracker: Partial<SeenAndNotedSettings> | null = null;
+
+	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement) {
+		void plugin.readTrackerSettings().then(tracker => {
+			this.tracker = tracker?.apiKey ? tracker : null;
+			this.refresh();
+		});
+	}
+
+	// Drawn again only when something changed: a key being typed must stay
+	refresh(): void {
+		const { plugin, parent } = this;
+		const { settings } = plugin;
+		const isShown = plugin.needsWelcome();
+		const isEmpty = plugin.library.all().length === 0;
+		parent.parentElement?.toggleClass('is-welcome', isShown && isEmpty);
+		const state = isShown ? JSON.stringify([isEmpty, settings.apiKey !== '', this.isChangingKey, presetOf(settings.hiddenFeatures), settings.folder, this.tracker !== null]) : '';
+		if (state === this.drawn) return;
+		this.drawn = state;
+		parent.empty();
+		if (!isShown) return;
+		const hasKey = settings.apiKey !== '';
+		parent.createEl('h2', { text: t(isEmpty ? 'welcome' : 'welcomeKeyMissing') });
+		parent.createEl('p', { cls: 'seen-and-noted-muted', text: isEmpty ? t('welcomeHelp', { folder: settings.folder }) : t('welcomeKeyMissingHelp') });
+		const steps = parent.createEl('ol');
+		this.renderKey(this.addStep(steps, t('welcomeKey'), hasKey), hasKey);
+		if (isEmpty) {
+			this.renderPresets(this.addStep(steps, t('welcomeFeatures'), false));
+			this.renderStart(this.addStep(steps, t('welcomeStart'), false), hasKey);
+		}
+		parent.createEl('button', { cls: 'seen-and-noted-link', text: t('welcomeHide'), attr: { type: 'button' } }).addEventListener('click', () => {
+			settings.hidesWelcome = true;
+			void plugin.saveSettings();
+		});
+	}
+
+	private addStep(parent: HTMLElement, name: string, isDone: boolean): HTMLElement {
+		const step = parent.createEl('li', { cls: isDone ? 'is-done' : '' });
+		step.createEl('h3', { text: name });
+		return step;
+	}
+
+	private renderKey(parent: HTMLElement, hasKey: boolean): void {
+		const { plugin } = this;
+		const { settings } = plugin;
+		if (hasKey && !this.isChangingKey) {
+			const line = parent.createEl('p', { cls: 'seen-and-noted-welcome-done' });
+			setIcon(line.createSpan(), 'check');
+			line.createSpan({ text: t('welcomeKeyDone') });
+			line.createEl('button', { cls: 'seen-and-noted-link', text: t('welcomeKeyChange'), attr: { type: 'button' } }).addEventListener('click', () => {
+				this.isChangingKey = true;
+				this.refresh();
+				this.parent.querySelector('input')?.focus();
+			});
+			return;
+		}
+		const { tracker } = this;
+		if (tracker) {
+			parent.createEl('p', { text: t('welcomeTracker') });
+			parent.createEl('button', { cls: 'mod-cta seen-and-noted-welcome-copy', text: t('welcomeCopy'), attr: { type: 'button' } }).addEventListener('click', () => {
+				Object.assign(settings, tracker);
+				this.isChangingKey = false;
+				void plugin.saveSettings();
+			});
+		}
+		parent.createEl('p', { text: t('welcomeKeyHelp') });
+		parent.createEl('a', { text: t('welcomeKeyLink'), href: KEY_PAGE });
+		const form = parent.createEl('form', { cls: 'seen-and-noted-account' });
+		const input = form.createEl('input', { type: 'password', attr: { placeholder: t('apiKey'), 'aria-label': t('apiKey'), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' } });
+		const button = form.createEl('button', { cls: tracker ? '' : 'mod-cta', text: t('welcomeKeySave'), attr: { type: 'submit' } });
+		const status = parent.createEl('p', { cls: 'seen-and-noted-muted', text: t(settings.secretKeys ? 'keyInDevice' : 'keyInVault'), attr: { role: 'status' } });
+		form.addEventListener('submit', event => {
+			event.preventDefault();
+			const typed = input.value.trim();
+			if (!typed || button.disabled) return input.focus();
+			button.disabled = true;
+			status.setText(t('welcomeKeyChecking'));
+			const before = settings.apiKey;
+			settings.apiKey = typed;
+			void plugin.tmdb.checkKey().then(async () => {
+				this.isChangingKey = false;
+				await plugin.saveSettings();
+			}).catch((error: unknown) => {
+				// A key that does not work is not kept
+				if (settings.apiKey === typed) settings.apiKey = before;
+				status.setText(error instanceof TmdbError && error.code === 'invalid-key' ? t('welcomeKeyWrong') : plugin.describeError(error));
+				status.addClass('seen-and-noted-welcome-error');
+				input.focus();
+			}).finally(() => { button.disabled = false; });
+		});
+	}
+
+	private renderPresets(parent: HTMLElement): void {
+		const { plugin } = this;
+		const { settings } = plugin;
+		const preset = presetOf(settings.hiddenFeatures);
+		const line = parent.createDiv({ cls: 'seen-and-noted-welcome-presets' });
+		const add = (name: 'essential' | 'all', text: string, help: string, hidden: string[]) => {
+			const button = line.createEl('button', { cls: preset === name ? 'is-active' : '', attr: { type: 'button', 'aria-pressed': String(preset === name), 'data-preset': name } });
+			button.createEl('strong', { text });
+			button.createSpan({ text: help });
+			button.addEventListener('click', () => {
+				if (preset === name) return;
+				// Made by hand in the settings: it stays there, under "My way"
+				if (preset === 'own') settings.ownFeatures = settings.hiddenFeatures;
+				settings.hiddenFeatures = hidden;
+				void plugin.saveSettings().then(() => { this.refresh(); this.parent.querySelector<HTMLElement>(`[data-preset="${name}"]`)?.focus(); });
+			});
+		};
+		add('essential', t('featuresEssential'), t('welcomeEssential'), [...NOT_ESSENTIAL]);
+		add('all', t('featuresAll'), t('welcomeAll'), []);
+		parent.createEl('p', { cls: 'seen-and-noted-muted', text: t('welcomeFeaturesHelp') });
+	}
+
+	private renderStart(parent: HTMLElement, hasKey: boolean): void {
+		const { plugin } = this;
+		const line = parent.createDiv({ cls: 'seen-and-noted-welcome-start' });
+		const add = line.createEl('button', { cls: hasKey ? 'mod-cta' : '', text: t('add'), attr: { type: 'button' } });
+		const load = line.createEl('button', { text: t('importLibrary'), attr: { type: 'button' } });
+		add.disabled = load.disabled = !hasKey;
+		add.addEventListener('click', () => plugin.openAdd());
+		load.addEventListener('click', () => new ImportModal(plugin).open());
+		parent.createEl('p', { cls: 'seen-and-noted-muted', text: hasKey ? t('welcomeStartHelp', { language: languageLabel(plugin.language()) }) : t('welcomeStartNoKey') });
+	}
+}

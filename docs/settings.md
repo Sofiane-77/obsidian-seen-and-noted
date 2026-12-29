@@ -10,7 +10,7 @@ Everything below is in Settings → Seen & Noted, unless said otherwise.
 
 "Features" turns off what you do not use: tabs, parts of the sheet, statistics, games and more.
 
-- "Essentials" keeps a small tracker.
+- "Essentials" keeps a small tracker. The first page of a new library offers this choice too.
 - "Everything" turns it all on.
 - "My way" brings back what you chose one by one.
 

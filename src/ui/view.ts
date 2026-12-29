@@ -10,6 +10,7 @@ import { ListsTab } from './listsTab';
 import { StatsTab } from './statsTab';
 import { TonightTab, type Source } from './tonightTab';
 import { UpcomingTab } from './upcomingTab';
+import { Welcome } from './welcome';
 
 export const VIEW_TYPE = 'seen-and-noted-library';
 
@@ -31,6 +32,7 @@ export class LibraryView extends ItemView {
 	async onOpen(): Promise<void> {
 		this.contentEl.empty();
 		this.contentEl.addClass('seen-and-noted');
+		const welcome = new Welcome(this.plugin, this.contentEl.createDiv({ cls: 'seen-and-noted-welcome' }));
 		this.bar = this.contentEl.createDiv({ cls: 'seen-and-noted-tabs', attr: { role: 'tablist' } });
 		for (const name of TABS) {
 			// Not aria-label on the panel: Obsidian would show it as a tooltip
@@ -46,10 +48,12 @@ export class LibraryView extends ItemView {
 			return false;
 		});
 		this.registerEvent(this.plugin.library.on('changed', () => {
+			welcome.refresh();
 			this.updateTabs();
 			if (this.isHidden(this.current)) this.show(this.firstTab());
 			else this.tabs.get(this.current)?.content?.refresh();
 		}));
+		welcome.refresh();
 		this.updateTabs();
 		this.show(this.firstTab());
 	}
