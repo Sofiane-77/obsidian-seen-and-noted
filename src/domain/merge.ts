@@ -5,6 +5,7 @@ import { isYes, ratingOf, readQuotes, toList, toNumber, toTags, toText, WATCHED_
 import { isTmdbImage } from './poster';
 import { PROPERTIES } from './propertyMap';
 import { linesOf } from './runs';
+import { startOf } from './started';
 import { parseViewings, viewingProperties, type Viewing } from './viewings';
 
 // Two notes about the same title become one. Nothing of the user is lost without a word:
@@ -16,7 +17,7 @@ export type SeasonSize = { season: number; episodes: number };
 const KNOWN = new Set(PROPERTIES.map(({ name }) => name));
 // Each has its own rule below
 const RULED = new Set([
-	'Title', 'Type', 'Status', 'Rating', 'watched', 'watch_notes', 'favorite', 'rewatch', 'planned', 'planned_at', 'quotes', 'aliases', 'tags', 'position',
+	'Title', 'Type', 'Status', 'Rating', 'watched', 'watch_notes', 'favorite', 'rewatch', 'started', 'planned', 'planned_at', 'quotes', 'aliases', 'tags', 'position',
 	'banner_position', 'episodes_seen', 'seen_episodes', 'skipped_episodes', 'episode_dates', 'episode_notes', 'earlier_runs',
 ]);
 
@@ -46,6 +47,7 @@ function joinViewings(a: Viewing[], b: Viewing[]): Viewing[] {
 		const known = all.get(viewing.date);
 		all.set(viewing.date, !known ? viewing : {
 			date: known.date,
+			started: known.started ?? viewing.started,
 			rating: known.rating ?? viewing.rating,
 			comment: joinTexts(known.comment, viewing.comment),
 			people: union(known.people ?? [], viewing.people ?? []),
@@ -123,6 +125,27 @@ export function mergeProperties(kept: Frontmatter, other: Frontmatter, seasons: 
 		if (isEmpty(kept['planned']) && isEmpty(kept['planned_at'])) {
 			for (const name of ['planned', 'planned_at']) if (!isEmpty(other[name])) changes[name] = other[name];
 		} else for (const name of ['planned', 'planned_at']) if (!isEmpty(other[name]) && !same(kept[name], other[name])) differ(name);
+	}
+
+	// Watched in one of the notes: the start goes to the viewing that came next
+	if (WATCHED_STATUSES.includes(status)) {
+		const isEnded = !isEmpty(kept['started']) && status !== toText(kept['Status']);
+		if (isEnded) changes['started'] = undefined;
+		const all = parseViewings({ ...kept, ...changes });
+		let isAdded = false;
+		for (const [start, isMine] of [[isEnded ? startOf(kept) : null, true], [startOf(other), false]] as const) {
+			if (start === null) continue;
+			const next = all.find(({ date }) => date >= start);
+			if (next && !next.started && start < next.date) {
+				next.started = start;
+				isAdded = true;
+			}
+			if (!next && !isMine) differ('started');
+		}
+		if (isAdded) changes['watch_notes'] = viewingProperties(all, kept)['watch_notes'];
+	} else if (!isEmpty(other['started'])) {
+		if (isEmpty(kept['started'])) changes['started'] = other['started'];
+		else if (!same(kept['started'], other['started'])) differ('started');
 	}
 
 	const quotes = readQuotes(kept);

@@ -3,6 +3,7 @@ import type { EpisodeNote } from './episodeNotes';
 import { dated, newTitle, plainLines, plainText, toDay, toRating, type ImportedTitle } from './imports';
 import { toNumber, type MediaType } from './media';
 import { normalize } from './search';
+import { isStartOf } from './viewings';
 
 // Most sites give a table with the same facts under other names. The first names win.
 const COLUMNS = {
@@ -17,6 +18,7 @@ const COLUMNS = {
 	rating10: ['rating10', 'yourrating', '我的评分10分'],
 	rating: ['rating', 'score', 'myrating', 'userrating', 'personalrating', 'myscore', 'stars', 'note', 'manote', 'notation', 'evaluation', 'etoiles', 'nota', 'ocena', 'bewertung'],
 	watchedOn: ['watcheddate', 'datewatched', 'watchedat', 'watchdate', 'lastwatchedat', 'viewdate', 'watchedon', 'dateseen', 'seenon', 'datefinished', 'finishedon', 'datecompleted', 'completedon', 'vule', 'datedevisionnage', 'enddate'],
+	startedOn: ['startdate', 'datestarted', 'startedon', 'startedat', 'started', 'datededebut', 'commencele'],
 	markedOn: ['daterated', 'ratedat', 'votedate', 'catalogdate', 'dateadded', 'date', '标记日期'],
 	listedOn: ['listedat', 'watchlistedat'],
 	comment: ['review', 'minireview', 'comment', 'comments', 'notes', 'thoughts', 'impressions', 'commentaire', 'commentaires', 'avis', 'monavis', 'critique', '短评'],
@@ -275,11 +277,17 @@ export function readTable(name: string, rows: Row[], scale: number | null = null
 		const isToWatch = isWished ? !isYes(flag) && dates.length === 0 : !isKnownSeen && (isWishFile || isNo(flag));
 		const isWatched = status ? status === 'Complete' : !isToWatch;
 		const comment = plainLines(read(row, 'comment'));
+		// "2024-01-01 → 2024-01-02" in our own export
+		const starts = new Map(Array.from(read(row, 'startedOn').matchAll(/(\d{4}-\d{2}-\d{2}) → (\d{4}-\d{2}-\d{2})/g), ([, start = '', end = '']) => [end, start]));
+		const startOf = (date: string) => {
+			const started = starts.get(date) ?? (dates.length === 1 && starts.size === 0 ? toDate(read(row, 'startedOn')) ?? undefined : undefined);
+			return isStartOf(started, date) ? { started } : {};
+		};
 		return [newTitle({
 			...base, status: base.type === 'Movie' && status === 'Complete' ? 'Watched' : status, isWatched,
 			// The rating of a dated line belongs to that viewing
 			rating: dates.length === 1 && isWatched ? null : rating,
-			viewings: isWatched ? dates.map(date => ({ date, rating: dates.length === 1 ? rating : null, comment: dates.length === 1 ? comment : '' })) : [],
+			viewings: isWatched ? dates.map(date => ({ date, ...startOf(date), rating: dates.length === 1 ? rating : null, comment: dates.length === 1 ? comment : '' })) : [],
 			markedOn: isWatched && dates.length === 0 ? toDate(read(row, 'markedOn')) ?? days.get(row['movie_id'] ?? '') ?? null : null,
 			comment: isWatched && dates.length === 0 ? comment : '',
 			seenUpTo: count > 0 && status !== 'Complete' ? { count } : null,

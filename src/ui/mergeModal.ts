@@ -1,5 +1,6 @@
 import { Modal } from 'obsidian';
 import type { Media } from '../domain/media';
+import { startOf } from '../domain/started';
 import { formatDate, ratingNumber, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { applyMerge, heaviest, planMerge, type MergePlan } from '../merger';
@@ -82,7 +83,10 @@ export class MergeModal extends Modal {
 		const { result } = this;
 		result.empty();
 		result.createEl('h3', { text: t('mergeGets') });
-		const names = Object.keys(changes);
+		const start = startOf(before);
+		// The start day goes to a viewing, told in its line
+		const isStartKept = start !== null && !changes['started'] && valueText('watch_notes', changes['watch_notes']).includes(t('change.started', { date: formatDate(start) }));
+		const names = Object.keys(changes).filter(name => name !== 'started' || !isStartKept);
 		if (names.length > 0) {
 			const lines = result.createEl('dl');
 			for (const name of names) {

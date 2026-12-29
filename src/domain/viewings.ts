@@ -3,9 +3,12 @@ import { toDates, toList, type Frontmatter, type Media } from './media';
 
 // "watched" stays a plain list of dates, easy to use in Bases. The rating and the comment of a
 // viewing are lines of "watch_notes" that can be read and edited by hand:
-// 2026-12-20 · 4.5/5 · with: Paul, Marie · at: Cinema · Even better the second time
+// 2026-12-20 · 4.5/5 · from: 2026-12-19 · with: Paul, Marie · at: Cinema · Even better the second time
 export interface Viewing {
+	// The day it was finished, the only one that counts in the statistics
 	date: string;
+	// When it was started on an earlier day
+	started?: string;
 	rating: number | null;
 	comment: string;
 	people?: string[];
@@ -14,6 +17,7 @@ export interface Viewing {
 
 const NOTE = /^(\d{4}-\d{2}-\d{2})(?:\s*·\s*(\d(?:[.,]\d{1,3})?)\/5)?(?:\s*·\s*([\s\S]*))?$/;
 
+const START = /^(?:from|depuis)\s*:\s*(\d{4}-\d{2}-\d{2})\s*(?:·\s*|$)/i;
 const COMPANY = /^(with|avec|at|lieu)\s*:\s*([^·]*?)\s*(?:·\s*|$)/i;
 
 // What comes before the comment
@@ -26,6 +30,8 @@ function readCompany(text: string): Pick<Viewing, 'people' | 'place' | 'comment'
 	}
 	return result;
 }
+
+export const isStartOf = (started: string | undefined, date: string): started is string => started !== undefined && isValidDate(started) && started < date;
 
 // Who the user was with, for the search and the statistics
 export function withCompany(media: Media, frontmatter: Frontmatter): Media {
@@ -43,7 +49,10 @@ export function parseViewings(frontmatter: Frontmatter): Viewing[] {
 		if (!match || !viewing) continue;
 		const rating = match[2] ? Number(match[2].replace(',', '.')) : null;
 		viewing.rating = rating !== null && rating >= 0.5 && rating <= 5 ? rating : null;
-		Object.assign(viewing, readCompany(match[3]?.trim() ?? ''));
+		const text = match[3]?.trim() ?? '';
+		const start = START.exec(text);
+		if (isStartOf(start?.[1], viewing.date)) viewing.started = start?.[1];
+		Object.assign(viewing, readCompany(viewing.started && start ? text.slice(start[0].length) : text));
 	}
 	return Array.from(viewings.values()).sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -64,8 +73,8 @@ export function keepRating(viewings: Viewing[], next: string, rating: number | n
 export function viewingProperties(viewings: Viewing[], current: Frontmatter): Frontmatter {
 	const sorted = [...viewings].sort((a, b) => a.date.localeCompare(b.date));
 	const clean = (text: string) => text.replace(/[\s·]+/g, ' ').trim();
-	const notes = sorted.map(({ date, rating, comment, people, place }) => [
-		date, rating === null ? '' : `${rating}/5`,
+	const notes = sorted.map(({ date, started, rating, comment, people, place }) => [
+		date, rating === null ? '' : `${rating}/5`, isStartOf(started, date) ? `from: ${started}` : '',
 		people?.length ? `with: ${people.map(clean).join(', ')}` : '', place && clean(place) ? `at: ${clean(place)}` : '',
 		tidy(comment),
 	].filter(Boolean)).filter(parts => parts.length > 1).map(parts => parts.join(' · '));

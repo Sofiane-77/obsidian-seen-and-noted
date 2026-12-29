@@ -194,6 +194,13 @@ export const en = {
 	company: 'With whom, where',
 	seenWith: 'With (Paul, Marie…)',
 	seenAt: 'Where (theater, home…)',
+	addDetails: 'Add with whom, where and the start day, {date}',
+	addStart: 'Started on another day, {date}',
+	startedOn: 'Started on',
+	removeStartDay: 'Remove the start day',
+	removeStart: 'Same day',
+	startTooLate: 'The start has to be before {date}.',
+	journalStarted: 'started on {date}',
 	addCompany: 'Add with whom and where, {date}',
 	companions: 'Seen with',
 	places: 'Seen at',
@@ -644,6 +651,8 @@ export const en = {
 	'feature.sourceBook.help': '“Based on…”, with a link to your note about the book. Wikidata is asked when the sheet opens.',
 	'feature.viewingNotes': 'Rating and comment of each viewing',
 	'feature.viewingNotes.help': 'The stars come from the second viewing on. The rating of the title itself stays.',
+	'feature.viewingStart': 'Start day of a viewing',
+	'feature.viewingStart.help': 'For a movie started one evening and finished another. The day is kept when you switch the movie to “In progress”. In the statistics, the last day is the one that counts.',
 	'feature.company': 'With whom, where',
 	'feature.company.help': 'For each viewing and in the statistics.',
 	'feature.quotes': 'Quotes',
@@ -930,6 +939,7 @@ export const en = {
 
 	guessDescription: 'Uses the day each note was created as the viewing date. Untick the days when you added movies seen long before.',
 	catchUp: 'many notes the same day, probably a catch-up',
+	dayMore: 'and {count} more',
 	nightOwl: 'After midnight counts as the day before',
 	nightOwlDescription: 'For notes created before 5 am.',
 	nothingToGuess: 'Every watched title already has a date.',
@@ -972,6 +982,8 @@ export const en = {
 	plannedFor: 'Planned for {date}',
 	plannedTitles: 'Planned',
 	didYouWatch: 'Did you watch it?',
+	'change.started': 'started on {date}',
+	'change.notStarted': 'start day removed',
 	'change.planned': 'planned for {date}',
 	'change.unplanned': 'no longer planned',
 	watchlistTime: 'Your watchlist',
@@ -1619,6 +1631,7 @@ export const en = {
 	importLibraryDescription: 'Letterboxd, Trakt, IMDb, Netflix, SensCritique and many others or a tracker already used in this vault. No account has to be linked, except to import from Stremio, Nuvio or Jellyfin.',
 	chooseFiles: 'Choose files',
 	dropFiles: 'Drop your files here or click to choose them',
+	touchFiles: 'Tap to choose your files',
 	dropFilesHelp: 'The .zip as it is or the files inside. Seen & Noted recognizes where they come from.',
 	importWhere: 'Where are your movies?',
 	sensCritiqueName: 'Username or profile address',
@@ -1994,6 +2007,13 @@ const fr: Record<Key, string> = {
 	company: 'Avec qui, où',
 	seenWith: 'Avec (Paul, Marie…)',
 	seenAt: 'Où (cinéma, maison…)',
+	addDetails: 'Ajouter avec qui, où et le jour de début, {date}',
+	addStart: 'Commencé un autre jour, {date}',
+	startedOn: 'Commencé le',
+	removeStartDay: 'Retirer le jour de début',
+	removeStart: 'Le même jour',
+	startTooLate: 'Le début doit être avant le {date}.',
+	journalStarted: 'commencé le {date}',
 	addCompany: 'Ajouter avec qui et où, {date}',
 	companions: 'Vus avec',
 	places: 'Vus où',
@@ -2444,6 +2464,8 @@ const fr: Record<Key, string> = {
 	'feature.sourceBook.help': '« D’après… », avec un lien vers ta note sur le livre. Demandé à Wikidata à l’ouverture de la fiche.',
 	'feature.viewingNotes': 'Note et commentaire par visionnage',
 	'feature.viewingNotes.help': 'Les étoiles apparaissent dès le deuxième visionnage. La note du titre, elle, reste.',
+	'feature.viewingStart': 'Jour de début d’un visionnage',
+	'feature.viewingStart.help': 'Pour un film commencé un soir et fini un autre. Le jour est retenu quand tu passes le film « En cours ». Dans les statistiques, c’est le dernier jour qui compte.',
 	'feature.company': 'Avec qui, où',
 	'feature.company.help': 'Pour chaque visionnage et dans les statistiques.',
 	'feature.quotes': 'Citations',
@@ -2730,6 +2752,7 @@ const fr: Record<Key, string> = {
 
 	guessDescription: 'Prend le jour de création de chaque note comme date de visionnage. Décoche les jours où tu as ajouté des films vus bien avant.',
 	catchUp: 'beaucoup de notes le même jour, sans doute un rattrapage',
+	dayMore: 'et {count} autres',
 	nightOwl: 'Après minuit, compter la veille',
 	nightOwlDescription: 'Pour les notes créées avant 5 h.',
 	nothingToGuess: 'Tous les titres vus ont déjà une date.',
@@ -2772,6 +2795,8 @@ const fr: Record<Key, string> = {
 	plannedFor: 'Prévu le {date}',
 	plannedTitles: 'Prévus',
 	didYouWatch: 'Tu l’as vu ?',
+	'change.started': 'commencé le {date}',
+	'change.notStarted': 'jour de début retiré',
 	'change.planned': 'prévu le {date}',
 	'change.unplanned': 'plus prévu',
 	watchlistTime: 'Ta liste à voir',
@@ -3419,6 +3444,7 @@ const fr: Record<Key, string> = {
 	importLibraryDescription: 'Letterboxd, Trakt, IMDb, Netflix, SensCritique et bien d’autres ou un plugin de suivi déjà utilisé dans ce coffre. Aucun compte n’est à relier, sauf pour importer depuis Stremio, Nuvio ou Jellyfin.',
 	chooseFiles: 'Choisir les fichiers',
 	dropFiles: 'Dépose tes fichiers ici ou clique pour les choisir',
+	touchFiles: 'Touche pour choisir tes fichiers',
 	dropFilesHelp: 'Le .zip tel quel ou les fichiers qu’il contient. Seen & Noted reconnaît d’où ils viennent.',
 	importWhere: 'Où sont tes films ?',
 	sensCritiqueName: 'Pseudo ou adresse du profil',
@@ -3645,6 +3671,12 @@ export function isFrench(): boolean {
 export function formatDate(date: string): string {
 	const [year, month, day] = date.split('-').map(Number);
 	return new Date(year ?? 0, (month ?? 1) - 1, day).toLocaleDateString(getLanguage(), { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+// “25–26 Dec 2026”: what they share is written once
+export function formatDates(from: string, to: string): string {
+	const day = (date: string) => new Date(`${date}T12:00:00`);
+	return new Intl.DateTimeFormat(getLanguage(), { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(day(from), day(to));
 }
 
 export function defaultLanguage(): string {

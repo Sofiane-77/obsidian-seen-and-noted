@@ -15,7 +15,7 @@ import { restartProperties, rewatched } from './domain/restart';
 import { withSeed, NO_ALIKE, type AlikeSeed } from './domain/alike';
 import { titleOfLink } from './domain/titleLink';
 import { episodeKey, episodeNoteProperties, parseEpisodeNotes, type EpisodeNote } from './domain/episodeNotes';
-import { keepRating, parseViewings, viewingProperties, type Viewing } from './domain/viewings';
+import { isStartOf, keepRating, parseViewings, viewingProperties, type Viewing } from './domain/viewings';
 import { defaultLanguage, formatDate, formatRating, nameStatuses, statusLabel, t } from './i18n';
 import { Library, type CreatedNote, type UndoEntry } from './library';
 import { writeInDailyNote, type SeenTitle } from './dailyNote';
@@ -36,6 +36,7 @@ import { hasFeature, type Feature } from './domain/features';
 import { UserError } from './userError';
 import { withoutRefused, withRefused, type Refused } from './domain/refused';
 import { isPlanDone, NO_PLAN } from './domain/plan';
+import { endStart, isFinished, NO_START, startOnStatus } from './domain/started';
 import { seasonNews, stillWanted, withoutSkipped, type RefreshPreview, type SeasonNews } from './domain/refreshPreview';
 import { readSaved } from './domain/savedSettings';
 import { fillKeys, forgetKeys, toSave, type SecretStore } from './domain/secretKeys';
@@ -591,6 +592,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 
 	private async saveNew(type: MediaType, id: number | null, properties: Frontmatter, choices: UserChoices): Promise<string> {
 		if (choices.planned) properties['planned'] = choices.planned;
+		if (type === 'Movie') Object.assign(properties, startOnStatus(properties, choices.status, toLocalDate(new Date()), this.shows('viewingStart')));
 		const [date] = choices.watched;
 		const comment = choices.comment?.trim() ?? '';
 		if (date && (choices.people?.length || choices.place || comment)) Object.assign(properties, viewingProperties([{ date, rating: null, comment, people: choices.people, place: choices.place }], properties));
@@ -711,14 +713,24 @@ export default class SeenAndNotedPlugin extends Plugin {
 	}
 
 	async setStatus(media: Media, status: string, watchedOn: string | null): Promise<void> {
+		const today = toLocalDate(new Date());
+		const isMovie = media.type === 'Movie';
 		let isFirst = false;
+		let seenOn = watchedOn;
+		const isStartShown = this.shows('viewingStart');
 		await this.edit(media, statusLabel(status) || '—', current => {
+			if (isMovie && (isStartShown || watchedOn) && isFinished(current, media.status, status, today)) {
+				isFirst = !toDates(current['watched']).includes(today);
+				seenOn = today;
+				return { ...(isFirst ? this.viewingAdded(media, current, today) : NO_START), Status: status };
+			}
 			// Marking a title of the watchlist as watched is a first viewing. Without a date, the empty
 			// list tells that the creation of the note is not the day it was seen.
 			isFirst = WATCHED_STATUSES.includes(status) && !WATCHED_STATUSES.includes(media.status) && toDates(current['watched']).length === 0;
-			if (!isFirst) return { Status: status };
-			return { Status: status, ...NO_PLAN, ...(watchedOn ? viewingProperties([{ date: watchedOn, rating: null, comment: '', place: this.plannedPlace(current) }], current) : { watched: [] }) };
-		}, { seenOn: () => isFirst ? watchedOn : null });
+			const start = isMovie ? startOnStatus(current, status, today, isStartShown) : {};
+			if (!isFirst) return { Status: status, ...start };
+			return { Status: status, ...start, ...NO_PLAN, ...(watchedOn ? viewingProperties([{ date: watchedOn, rating: null, comment: '', place: this.plannedPlace(current) }], current) : { watched: [] }) };
+		}, { seenOn: () => isFirst ? seenOn : null });
 	}
 
 	async addViewing(media: Media, date: string): Promise<void> {
@@ -727,17 +739,33 @@ export default class SeenAndNotedPlugin extends Plugin {
 		if (date > today) throw new UserError(t('futureDate'));
 		let isNew = true;
 		await this.edit(media, t('change.viewingAdded', { date: formatDate(date) }), current => {
-			const viewings = parseViewings(current);
-			const plan = isPlanDone(parseDate(current['planned']), date, today) ? NO_PLAN : null;
-			isNew = !viewings.some(viewing => viewing.date === date);
-			if (!isNew) return plan ?? {};
-			return {
-				...plan,
-				...viewingProperties([...(this.shows('viewingNotes') ? keepRating(viewings, date, ratingOf(current)) : viewings), { date, rating: null, comment: '', place: plan ? this.plannedPlace(current) : '' }], current),
-				...(media.type === 'Movie' && media.status === 'Watchlist' ? { Status: 'Watched' } : {}),
-				...rewatched(current, date, today),
-			};
+			isNew = !toDates(current['watched']).includes(date);
+			if (isNew) return this.viewingAdded(media, current, date);
+			return isPlanDone(parseDate(current['planned']), date, today) ? NO_PLAN : {};
 		}, { seenOn: () => isNew ? date : null });
+	}
+
+	// The movie in progress is finished with this viewing, unless it is an older one
+	private viewingAdded(media: Media, current: Frontmatter, date: string): Frontmatter {
+		const today = toLocalDate(new Date());
+		const viewings = parseViewings(current);
+		const plan = isPlanDone(parseDate(current['planned']), date, today) ? NO_PLAN : null;
+		const isMovie = media.type === 'Movie';
+		const start = isMovie ? endStart(current, date) : null;
+		return {
+			...plan,
+			...(start ? NO_START : {}),
+			...viewingProperties([...(this.shows('viewingNotes') ? keepRating(viewings, date, ratingOf(current)) : viewings), { date, ...start, rating: null, comment: '', place: plan ? this.plannedPlace(current) : '' }], current),
+			...(isMovie && (media.status === 'Watchlist' || start) ? { Status: 'Watched' } : {}),
+			...rewatched(current, date, today),
+		};
+	}
+
+	// A movie not finished yet. Null: the day is not kept
+	async setMovieStart(media: Media, date: string | null): Promise<void> {
+		if (date !== null && !isValidDate(date)) return;
+		if (date !== null && date > toLocalDate(new Date())) throw new UserError(t('futureDate'));
+		await this.edit(media, date === null ? t('change.notStarted') : t('change.started', { date: formatDate(date) }), date === null ? NO_START : { started: date });
 	}
 
 	// Null: no longer planned
@@ -779,6 +807,12 @@ export default class SeenAndNotedPlugin extends Plugin {
 			const isLast = viewings[viewings.length - 1]?.date === date;
 			return { ...viewingProperties(viewings, current), ...(isLast && changes.rating ? { Rating: changes.rating } : {}) };
 		});
+	}
+
+	// Null: started and finished the same day
+	async setStart(media: Media, date: string, started: string | null): Promise<void> {
+		if (started !== null && !isStartOf(started, date)) throw new UserError(t('startTooLate', { date: formatDate(date) }));
+		await this.editViewing(media, date, { started: started ?? undefined });
 	}
 
 	async removeViewing(media: Media, date: string): Promise<void> {

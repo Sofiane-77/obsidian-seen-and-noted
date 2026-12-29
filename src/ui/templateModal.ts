@@ -3,7 +3,8 @@ import { newNoteProperties, type TmdbDetails } from '../domain/properties';
 import { inOrder } from '../domain/order';
 import { checkName, LIST_FORMATS, PROPERTIES, USUAL_ORDER, type ListFormat } from '../domain/propertyMap';
 import { DEFAULT_FILE_NAME, DEFAULT_TAGS, VARIABLES } from '../domain/template';
-import { isFrench, t } from '../i18n';
+import { t } from '../i18n';
+import { propertyLabel } from './propertyText';
 import type SeenAndNotedPlugin from '../main';
 import { section } from './components';
 import { renderPropertyOrder } from './propertyOrder';
@@ -135,14 +136,14 @@ export class TemplateModal extends Modal {
 		};
 		help.addButton(button => button.setButtonText(t('usualOrder')).onClick(() => { set([]); this.render(); }));
 		help.controlEl.toggle(settings.propertyOrder.length > 0);
-		const label = (name: string) => isFrench() ? PROPERTIES.find(property => property.name === name)?.french ?? { tags: 'Tags', aliases: 'Alias' }[name] ?? name : name;
+		const label = (name: string) => name === 'aliases' ? 'Alias' : propertyLabel(name);
 		renderPropertyOrder(details, inOrder(USUAL_ORDER, settings.propertyOrder), name => !settings.hiddenProperties.includes(name), label, set);
 	}
 
-	private renderProperty(parent: HTMLElement, { name, french, isRequired }: typeof PROPERTIES[number]): void {
+	private renderProperty(parent: HTMLElement, { name, isRequired }: typeof PROPERTIES[number]): void {
 		const { settings } = this.plugin;
 		const row = parent.createDiv({ cls: 'seen-and-noted-property' });
-		const label = isFrench() ? french : name;
+		const label = propertyLabel(name);
 		const checkbox = row.createEl('input', { type: 'checkbox', attr: { 'data-property': name, 'aria-label': isRequired ? t('requiredProperty', { name: label }) : label } });
 		checkbox.checked = isRequired === true || !settings.hiddenProperties.includes(name);
 		checkbox.disabled = isRequired === true;

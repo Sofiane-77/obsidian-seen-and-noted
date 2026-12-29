@@ -80,10 +80,10 @@ const YAMTRACK_STATUS: Record<string, string> = { Watched: 'Completed', Complete
 export function yamtrackFile(titles: TitleToSend[], rounding: Rounding = 'nearest'): string {
 	return writeCsv(['media_id', 'source', 'media_type', 'title', 'image', 'season_number', 'episode_number', 'score', 'status', 'notes', 'start_date', 'end_date', 'progress'], titles.filter(({ media }) => media.tmdbId !== null && YAMTRACK_STATUS[media.status]).flatMap(({ media, viewings, seen }) => {
 		const status = YAMTRACK_STATUS[media.status] ?? '';
-		const line = (type: string, season: number | null, number: number | null, score: number | null, state: string, notes = '', date = '') =>
-			[media.tmdbId, 'tmdb', type, media.title, '', season, number, score, state, notes, '', date ? `${date} 12:00:00+00:00` : '', ''];
+		const line = (type: string, season: number | null, number: number | null, score: number | null, state: string, notes = '', date = '', started = '') =>
+			[media.tmdbId, 'tmdb', type, media.title, '', season, number, score, state, notes, started ? `${started} 12:00:00+00:00` : '', date ? `${date} 12:00:00+00:00` : '', ''];
 		const rating = ratingFor('yamtrack', media.rating, rounding);
-		if (media.type === 'Movie') return status === 'Completed' && viewings.length > 0 ? viewings.map(({ date, comment }) => line('movie', null, null, rating, status, comment, date)) : [line('movie', null, null, rating, status)];
+		if (media.type === 'Movie') return status === 'Completed' && viewings.length > 0 ? viewings.map(({ date, started, comment }) => line('movie', null, null, rating, status, comment, date, started)) : [line('movie', null, null, rating, status)];
 		return [line('tv', null, null, rating, status), ...Array.from(seen).sort(([a], [b]) => a - b).flatMap(([season, numbers]) => [
 			line('season', season, null, null, status === 'Completed' ? status : 'In progress'),
 			...Array.from(numbers).sort((a, b) => a - b).map(number => line('episode', season, number, null, 'Completed')),

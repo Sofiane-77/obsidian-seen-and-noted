@@ -4,6 +4,9 @@ import { groupByCreation, type DayGroup } from '../domain/watchDates';
 import { formatDate, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 
+// A day with a hundred titles must not hide the other days
+const SHOWN = 8;
+
 export class GuessDatesModal extends Modal {
 	private isNightOwl = false;
 
@@ -46,7 +49,17 @@ export class GuessDatesModal extends Modal {
 			});
 			const text = row.createDiv();
 			text.createDiv({ cls: 'seen-and-noted-card-title', text: formatDate(group.date) + (group.isCatchUp ? ` — ${t('catchUp')}` : '') });
-			text.createDiv({ cls: 'seen-and-noted-facts', text: group.items.map(media => media.title).join(', ') });
+			const names = (items: Media[]) => items.map(media => media.title).join(', ');
+			const isLong = group.items.length > SHOWN + 2;
+			const titles = text.createDiv({ cls: 'seen-and-noted-facts', text: names(isLong ? group.items.slice(0, SHOWN) : group.items) });
+			if (!isLong) continue;
+			titles.appendText(' ');
+			titles.createEl('button', { cls: 'seen-and-noted-link', text: t('dayMore', { count: group.items.length - SHOWN }), attr: { type: 'button' } }).addEventListener('click', event => {
+				// The line is a label: only the box ticks the day
+				event.preventDefault();
+				titles.setText(names(group.items));
+				checkbox.focus();
+			});
 		}
 
 		const footer = new Setting(this.contentEl);

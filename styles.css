@@ -106,6 +106,17 @@ button.seen-and-noted-back { position: absolute; z-index: 2; top: var(--size-4-5
 body:not(.is-phone) .seen-and-noted-sheet > :is(.modal-close-button, .modal-header-button) { top: var(--size-4-5); inset-inline-end: var(--size-4-5); }
 .is-phone button.seen-and-noted-back { top: var(--size-4-3); inset-inline-start: var(--page-side-padding); width: var(--touch-size-m); height: var(--touch-size-m); }
 .seen-and-noted-sheet > :is(.modal-close-button, .modal-header-button) { z-index: 2; }
+/* Under the buttons of the top, over the page once it has moved */
+.seen-and-noted-sheet { --bar-side: var(--size-4-5); --bar-button: 24px; --bar-start: var(--bar-side); --bar-end: calc(var(--bar-side) + var(--bar-button) + var(--size-4-3)); --bar-height: calc(var(--size-4-5) * 2 + var(--bar-button)); }
+.is-phone .seen-and-noted-sheet { --bar-side: var(--page-side-padding); --bar-button: var(--touch-size-m); --bar-height: calc(var(--size-4-3) + var(--bar-button) + var(--size-4-2)); }
+.seen-and-noted-sheet.has-back { --bar-start: calc(var(--bar-side) + var(--bar-button) + var(--size-4-3)); }
+.seen-and-noted-sheet.has-pager { --bar-end: calc(var(--bar-side) + var(--bar-button) * 3 + var(--size-4-6)); }
+.seen-and-noted-sheet-bar { position: absolute; z-index: 1; inset: 0 0 auto; height: var(--bar-height); line-height: var(--bar-height); padding-inline: var(--bar-start) var(--bar-end); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: var(--font-semibold); background: var(--modal-background); border-bottom: 1px solid var(--background-modifier-border); visibility: hidden; opacity: 0; transition: opacity 120ms, visibility 120ms; }
+.seen-and-noted-sheet-bar.is-shown { visibility: visible; opacity: 1; }
+.seen-and-noted-sheet > .modal-content { isolation: isolate; scroll-padding-top: var(--bar-height); }
+/* Without a banner, the title starts beside the buttons */
+.is-phone .seen-and-noted-sheet:not(.has-back, .has-pager) .seen-and-noted-header:not(.has-backdrop) .seen-and-noted-header-text::before { content: ''; float: inline-end; width: calc(var(--bar-button) + var(--size-4-1)); height: var(--bar-button); }
+.is-phone .seen-and-noted-sheet:is(.has-back, .has-pager) .seen-and-noted-header:not(.has-backdrop) { padding-top: calc(var(--bar-button) + var(--size-4-2)); }
 /* Over a picture that can be white or black: always a solid background */
 .seen-and-noted-sheet button.seen-and-noted-back, .seen-and-noted-sheet > :is(.modal-close-button, .modal-header-button) { background: var(--background-primary); color: var(--text-normal); opacity: 1; box-shadow: 0 0 0 1px var(--background-modifier-border), var(--shadow-s); }
 .seen-and-noted-sheet button.seen-and-noted-back:is(:hover, :focus-visible), .seen-and-noted-sheet > :is(.modal-close-button, .modal-header-button):is(:hover, :focus-visible) { background: var(--interactive-accent); color: var(--text-on-accent); }
@@ -119,7 +130,8 @@ button.seen-and-noted-link:hover { text-decoration: underline; }
 .seen-and-noted-section h3 { display: flex; align-items: baseline; gap: var(--size-4-2); margin: 0 0 var(--size-4-2); font-size: var(--font-ui-medium); }
 .seen-and-noted-opinion { padding: var(--size-4-3) var(--size-4-4); border-radius: var(--radius-m); background: var(--background-secondary); }
 .seen-and-noted-opinion { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); column-gap: var(--size-4-8); }
-.seen-and-noted-opinion > :not(.setting-item), .seen-and-noted-opinion > .setting-item:nth-of-type(3) { grid-column: 1 / -1; }
+/* Beside the line before it when there is a free place */
+.seen-and-noted-opinion > :not(.setting-item), .seen-and-noted-opinion > .seen-and-noted-add-viewing:nth-of-type(odd) { grid-column: 1 / -1; }
 .seen-and-noted-opinion .setting-item { padding: var(--size-4-2) 0; background: none; border: 0; align-items: center; }
 .seen-and-noted-viewing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-3); padding: var(--size-4-1) 0; }
 .seen-and-noted-viewing-date { flex: 0 0 110px; }
@@ -288,6 +300,20 @@ progress.seen-and-noted-progress { display: block; width: 100%; height: 10px; ap
 .seen-and-noted-problem { grid-column: 2 / -1; color: var(--text-error); font-size: var(--font-ui-smaller); }
 .seen-and-noted-preview { max-height: 420px; overflow: auto; padding: var(--size-4-3); border-radius: var(--radius-m); background: var(--background-secondary); font-size: var(--font-ui-smaller); white-space: pre-wrap; user-select: text; }
 .seen-and-noted-property input[type='checkbox']:disabled { opacity: 0.4; filter: grayscale(1); cursor: not-allowed; }
+
+.seen-and-noted-offline { margin-top: var(--size-4-4); }
+/* Like the titles of the other windows */
+.seen-and-noted-modal h4 { font-size: var(--font-ui-medium); }
+
+@media (max-width: 600px) {
+	/* The filters on one line, what decides for you on the next */
+	.seen-and-noted-toolbar > .dropdown:has(~ .seen-and-noted-tonight-actions) { flex: 1 1 154px; min-width: 0; max-width: none; padding-inline: var(--size-4-3) 26px; background-position-x: calc(100% - 8px); }
+	.seen-and-noted-toolbar > .dropdown + .dropdown ~ .seen-and-noted-tonight-actions { flex: 1 1 100%; }
+	.seen-and-noted-toolbar > .seen-and-noted-tonight-actions { gap: var(--size-4-2) var(--size-4-1); }
+	.seen-and-noted-toolbar .seen-and-noted-tonight-actions > button:not(.seen-and-noted-link) { flex: 1 1 auto; padding-inline: var(--size-4-2); }
+	.seen-and-noted-look-cards { grid-template-columns: repeat(3, 1fr); }
+	:is(.seen-and-noted-recap-bar, .seen-and-noted-looks .seen-and-noted-toolbar) > * { flex: 1 1 auto; }
+}
 
 /* Year in review */
 .seen-and-noted-recap { display: block; width: 100%; max-width: 540px; height: auto; margin: var(--size-4-4) auto 0; border-radius: var(--radius-m); }
@@ -1167,5 +1193,13 @@ ul.seen-and-noted-credits > li { margin: 0; }
 .is-phone .setting-item.seen-and-noted-button-toggle > .setting-item-control { justify-content: space-between; width: 100%; }
 
 /* The button that adds a viewing stays next to its date */
-.is-phone .seen-and-noted-opinion .setting-item-control:has(> input[type='date'] + .clickable-icon) { flex-flow: row nowrap; align-items: center; }
-.is-phone .seen-and-noted-opinion .setting-item-control > input[type='date']:has(+ .clickable-icon) { flex: 1 1 0; min-width: 0; width: auto; }
+.is-phone .seen-and-noted-opinion .setting-item:not(.seen-and-noted-movie-start) > .setting-item-control:has(> input[type='date'] + .clickable-icon) { flex-flow: row nowrap; align-items: center; }
+.is-phone .seen-and-noted-opinion .setting-item:not(.seen-and-noted-movie-start) > .setting-item-control > input[type='date']:has(+ .clickable-icon) { flex: 1 1 0; min-width: 0; width: auto; }
+/* On the smallest screens, the button to save goes under the date */
+.is-phone .seen-and-noted-opinion .setting-item.seen-and-noted-movie-start > .setting-item-control { flex-flow: row wrap; align-items: center; }
+.is-phone .seen-and-noted-opinion .setting-item.seen-and-noted-movie-start > .setting-item-control > input[type='date'] { flex: 1 1 130px; min-width: 0; width: auto; }
+.is-phone .seen-and-noted-opinion .setting-item.seen-and-noted-movie-start > .setting-item-control > button { flex: none; width: auto; }
+
+/* The day a viewing was started, under its line */
+.seen-and-noted-start-row > label { display: flex; align-items: center; gap: var(--size-4-2); }
+.seen-and-noted-start-row input[type='date'] { flex: none; width: auto; }

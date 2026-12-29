@@ -116,7 +116,7 @@ export class JournalTab {
 		});
 	}
 
-	private renderEntry(parent: HTMLElement, { media, rating, comment, people, place, episodes, isAgain }: JournalEntry): void {
+	private renderEntry(parent: HTMLElement, { media, rating, comment, people, place, started, episodes, isAgain }: JournalEntry): void {
 		const { plugin } = this;
 		const row = parent.createEl('button', { cls: 'seen-and-noted-result', attr: { type: 'button' } });
 		renderPoster(row, plugin.posters.source(media, 'w185'), '');
@@ -126,6 +126,7 @@ export class JournalTab {
 		const facts = text.createDiv({ cls: 'seen-and-noted-facts', text: [
 			media.year ? String(media.year) : '', episodes > 0 ? t('episodeTotal', { count: episodes }) : '', isAgain ? t('seenAgain') : '',
 			media.isDateEstimated ? t('journalEstimated') : '',
+			started && plugin.shows('viewingStart') ? t('journalStarted', { date: formatDate(started) }) : '',
 			...(plugin.shows('company') ? [people.length > 0 ? t('withPeople', { names: people.join(', ') }) : '', place] : []),
 		].filter(Boolean).join(' · ') });
 		if (rating !== null) renderStars(facts, plugin, rating);

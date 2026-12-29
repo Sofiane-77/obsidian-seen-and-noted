@@ -1,4 +1,4 @@
-import { Modal, Setting, type ButtonComponent } from 'obsidian';
+import { Modal, Platform, Setting, type ButtonComponent } from 'obsidian';
 import type { MediaType } from '../domain/media';
 import { readImport, withMarkedDate, type ImportedTitle, type ImportOptions, type TextFile } from '../domain/imports';
 import { OWN_EXPORT, WITH_TOOL, type Site } from '../domain/sites';
@@ -82,7 +82,7 @@ export class ImportModal extends Modal {
 		const { contentEl } = this;
 		contentEl.empty();
 		const drop = contentEl.createEl('label', { cls: 'seen-and-noted-drop' });
-		drop.createEl('strong', { text: t('dropFiles') });
+		drop.createEl('strong', { text: t(Platform.isMobile ? 'touchFiles' : 'dropFiles') });
 		drop.createSpan({ cls: 'seen-and-noted-muted', text: t('dropFilesHelp') });
 		const input = drop.createEl('input', { type: 'file', attr: { multiple: true, accept: '.zip,.xlsx,.xlsm,.csv,.json,.txt,.tsv,.xml,.gz,.bak', 'aria-label': t('chooseFiles') } });
 		input.addEventListener('change', () => this.receive(Array.from(input.files ?? [])));

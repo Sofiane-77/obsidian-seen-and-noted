@@ -86,15 +86,16 @@ Older notes keep working with their names. A button can convert them and it can 
 
 ## Properties
 
-`watched` is a plain list of dates. These other properties appear only when needed and stay easy to read and edit:
+`watched` is a plain list of dates. For a movie started one day and finished another, it is the day you finished it and `from:` keeps the first one. While the movie is in progress, that first day waits in `started`. These other properties appear only when needed and stay easy to read and edit:
 
 ```yaml
 favorite: true
 rewatch: true
+started: 2026-12-19
 planned: 2026-12-31
 planned_at: Netflix
 watch_notes:
-  - 2026-12-20 · 4.5/5 · with: Paul, Marie · at: Cinema · Even better the second time
+  - 2026-12-20 · 4.5/5 · from: 2026-12-19 · with: Paul, Marie · at: Cinema · Even better the second time
 quotes:
   - I'll be back.
 seen_episodes:

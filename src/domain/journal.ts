@@ -9,6 +9,8 @@ export interface JournalEntry {
 	comment: string;
 	people: string[];
 	place: string;
+	// When it was started on an earlier day
+	started: string;
 	// Episodes seen that day. 0: a film, or nobody knows
 	episodes: number;
 	isAgain: boolean;
@@ -34,7 +36,7 @@ export function journal(items: Media[], viewingsOf: (media: Media) => Viewing[])
 				media, date,
 				// The rating of a title is the one of its last viewing
 				rating: viewing?.rating ?? (date === last ? media.rating : null),
-				comment: viewing?.comment ?? '', people: viewing?.people ?? [], place: viewing?.place ?? '',
+				comment: viewing?.comment ?? '', people: viewing?.people ?? [], place: viewing?.place ?? '', started: viewing?.started ?? '',
 				episodes: media.episodeDays.find(day => day.date === date)?.count ?? 0,
 				isAgain: media.watched.indexOf(date) > 0,
 			};

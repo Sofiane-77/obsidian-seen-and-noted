@@ -9,7 +9,7 @@ const LONGEST = 240;
 
 const ENGLISH: Record<string, string> = {
 	original_title: 'Original title', latin_title: 'Title in Latin letters', Rating: 'My rating', favorite: 'Favorite', rewatch: 'To rewatch', watched: 'Watched on',
-	watch_notes: 'Opinions by viewing', planned: 'Planned for', planned_at: 'Planned where', quotes: 'Quotes', 'TMDB ID': 'TMDB number', imdb_id: 'IMDb number',
+	watch_notes: 'Opinions by viewing', started: 'Started on', planned: 'Planned for', planned_at: 'Planned where', quotes: 'Quotes', 'TMDB ID': 'TMDB number', imdb_id: 'IMDb number',
 	banner: 'Banner', banner_position: 'Banner position', overview: 'Overview', release_date: 'Release date', age_rating: 'Age rating', 'Avg vote': 'TMDB rating',
 	original_language: 'Original language', origin_country: 'Country', trailer: 'Trailer', belongs_to_collection: 'Saga', saga_number: 'Number in the saga',
 	production_company: 'Studios', network: 'Original network', 'Available On': 'Available on', budget: 'Budget', revenue: 'Revenue', 'First Air Date': 'First aired',
@@ -38,7 +38,8 @@ const oneLine = (name: string, value: unknown): string => {
 	const text = toText(value);
 	if (FREE.includes(name)) return text;
 	const dated = text.replace(LINES.includes(name) ? /^\d{4}-\d{2}-\d{2}(?: → \d{4}-\d{2}-\d{2})?/ : /^\d{4}-\d{2}-\d{2}$/, dates => dates.split(' → ').map(formatDate).join(' → '));
-	return RATED.includes(name) ? dated.replace(/ · (\d(?:[.,]\d{1,3})?)\/5(?= ·|$)/, (_, rating: string) => ` · ${formatRating(Number(rating.replace(',', '.')))}`) : dated;
+	const told = name === 'watch_notes' ? dated.replace(/ · from: (\d{4}-\d{2}-\d{2})(?= ·|$)/, (_, date: string) => ` · ${t('change.started', { date: formatDate(date) })}`) : dated;
+	return RATED.includes(name) ? told.replace(/ · (\d(?:[.,]\d{1,3})?)\/5(?= ·|$)/, (_, rating: string) => ` · ${formatRating(Number(rating.replace(',', '.')))}`) : told;
 };
 
 export function valueText(name: string, value: unknown): string {

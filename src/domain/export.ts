@@ -35,10 +35,10 @@ export function letterboxdWatchlist(titles: ExportedTitle[]): string {
 
 // Everything, for a spreadsheet. The mark at the start gives Excel the accents.
 export function fullExport(titles: ExportedTitle[]): string {
-	const header = ['Type', 'Title', 'Original title', 'Year', 'TMDB ID', 'IMDb ID', 'Status', 'Rating', 'Watched', 'Comments', 'With', 'Where', 'Quotes', 'Note created', 'Episodes seen', 'Episodes', 'Genres', 'Directors', 'Writers', 'Cast', 'Runtime', 'Age', 'Saga', 'Number in the saga', 'Network', 'Note'];
+	const header = ['Type', 'Title', 'Original title', 'Year', 'TMDB ID', 'IMDb ID', 'Status', 'Rating', 'Watched', 'Started', 'Comments', 'With', 'Where', 'Quotes', 'Note created', 'Episodes seen', 'Episodes', 'Genres', 'Directors', 'Writers', 'Cast', 'Runtime', 'Age', 'Saga', 'Number in the saga', 'Network', 'Note'];
 	return '\uFEFF' + writeCsv(header, titles.map(({ media, viewings }) => [
 		media.type, media.title, media.originalTitle, media.year, media.tmdbId, media.imdbId, media.status, media.rating,
-		viewings.map(({ date }) => date).join(', '), viewings.filter(({ comment }) => comment).map(({ date, comment }) => `${date}: ${comment}`).join('\n'),
+		viewings.map(({ date }) => date).join(', '), viewings.flatMap(({ date, started }) => started ? [`${started} → ${date}`] : []).join(', '), viewings.filter(({ comment }) => comment).map(({ date, comment }) => `${date}: ${comment}`).join('\n'),
 		Array.from(new Set(viewings.flatMap(({ people }) => people ?? []))).join(', '), Array.from(new Set(viewings.flatMap(({ place }) => place || []))).join(', '), media.quotes.join('\n'),
 		media.isDateEstimated ? media.watched.join(', ') : '',
 		media.type === 'Series' ? media.episodesSeen : null, media.episodesTotal,

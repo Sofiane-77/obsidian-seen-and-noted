@@ -14,7 +14,7 @@ import { platformNames, sagaName } from '../domain/names';
 import { jobOf, toggleFollowed } from '../domain/follow';
 import { inOrder, SHEET_BLOCKS, type SheetBlock } from '../domain/order';
 import { hasOwnRating, parseViewings, type Viewing } from '../domain/viewings';
-import { ageLabel, countryLabel, formatDate, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, ratingText, statusLabel, t } from '../i18n';
+import { ageLabel, countryLabel, formatDate, formatDates, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, ratingText, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { isImdbId, OmdbError } from '../omdb';
 import { TmdbError, toResult, type SearchResult } from '../tmdb';
@@ -63,7 +63,10 @@ export class SheetModal extends Modal {
 	// Answers for a page that was left are ignored
 	private visit = 0;
 	// Viewings whose "with" and "where" were asked for
-	private companyShown = new Set<string>();
+	// Viewings whose optional fields were opened
+	private detailsShown = new Set<string>();
+	// A start day chosen and not saved yet
+	private typedStart: { path: string; value: string } | null = null;
 	// The field for a quote was asked for
 	private isQuoteShown = false;
 	private onLibraryChange: () => void = () => {};
@@ -74,6 +77,7 @@ export class SheetModal extends Modal {
 	private imdbId = '';
 
 	private pager: HTMLElement | null = null;
+	private bar: HTMLElement | null = null;
 
 	constructor(private readonly plugin: SeenAndNotedPlugin, private page: Page, private readonly around: string[] = []) {
 		super(plugin.app);
@@ -98,6 +102,10 @@ export class SheetModal extends Modal {
 				if (this.pager?.isShown()) this.turn(step);
 			});
 		}
+		// Already said by the title of the page
+		this.bar = createDiv({ cls: 'seen-and-noted-sheet-bar', attr: { 'aria-hidden': 'true' } });
+		this.contentEl.before(this.bar);
+		this.contentEl.addEventListener('scroll', () => this.placeBar(), { passive: true });
 		this.event = this.plugin.library.on('changed', () => this.onLibraryChange());
 		this.show(this.page);
 	}
@@ -107,6 +115,16 @@ export class SheetModal extends Modal {
 		this.stopReturning();
 		if (this.event) this.plugin.library.offref(this.event);
 		this.contentEl.empty();
+	}
+
+	// Once the title goes under the buttons of the top, it moves between them: nothing of the page is hidden by a button
+	private placeBar(): void {
+		const { bar, contentEl } = this;
+		const title = contentEl.querySelector('h2');
+		if (!bar) return;
+		const isShown = title !== null && contentEl.scrollTop > 4 && title.getBoundingClientRect().top < bar.getBoundingClientRect().bottom;
+		bar.toggleClass('is-shown', isShown);
+		if (isShown && bar.textContent !== title.textContent) bar.setText(title.textContent ?? '');
 	}
 
 	private go(page: Page): void {
@@ -187,7 +205,10 @@ export class SheetModal extends Modal {
 		this.visit++;
 		this.backButton?.toggle(this.history.length > 0);
 		this.renderPager();
-		this.companyShown.clear();
+		this.modalEl.toggleClass('has-back', this.history.length > 0);
+		this.modalEl.toggleClass('has-pager', this.pager?.isShown() ?? false);
+		this.detailsShown.clear();
+		this.typedStart = null;
 		this.isQuoteShown = false;
 		this.setTint(null);
 		this.onLibraryChange = () => {};
@@ -196,6 +217,7 @@ export class SheetModal extends Modal {
 		this.contentEl.empty();
 		this.modalEl.scrollTop = 0;
 		this.contentEl.scrollTop = 0;
+		this.placeBar();
 		if (place) this.returnTo(place);
 		if (page.kind === 'person') {
 			void this.showPerson(page.id);
@@ -711,8 +733,9 @@ export class SheetModal extends Modal {
 
 		const viewings = parseViewings(plugin.library.frontmatter(media)).reverse();
 		const today = toLocalDate(new Date());
+		if (media.type === 'Movie' && plugin.shows('viewingStart') && (media.started || media.status === 'In Progress')) this.renderMovieStart(element, media, today);
 		const estimate = media.isDateEstimated ? media.watched[0] : undefined;
-		const add = new Setting(element).setName(t('viewings')).setDesc(viewings.length > 0 ? '' : estimate ? t('estimatedViewing', { date: formatDate(estimate) }) : t('noViewing'));
+		const add = new Setting(element).setClass('seen-and-noted-add-viewing').setName(t('viewings')).setDesc(viewings.length > 0 ? '' : estimate ? t('estimatedViewing', { date: formatDate(estimate) }) : t('noViewing'));
 		const input = add.controlEl.createEl('input', { type: 'date', value: today, attr: { max: today, 'aria-label': t('viewingDate'), 'data-field': 'date' } });
 		add.addExtraButton(button => button.setIcon('plus').setTooltip(t('addDate')).onClick(() => void plugin.run(() => plugin.addViewing(media, input.value))));
 
@@ -721,22 +744,28 @@ export class SheetModal extends Modal {
 		for (const viewing of viewings) {
 			const row = element.createDiv({ cls: 'seen-and-noted-viewing' });
 			const date = formatDate(viewing.date);
-			row.createSpan({ cls: 'seen-and-noted-viewing-date', text: date });
+			const isStartOn = plugin.shows('viewingStart');
+			row.createSpan({ cls: 'seen-and-noted-viewing-date', text: viewing.started && isStartOn ? formatDates(viewing.started, viewing.date) : date });
 			if (plugin.shows('viewingNotes')) this.renderViewingNote(row, media, viewing, date, hasOwnRating(viewing, viewings));
 			else row.addClass('is-plain');
 			const people = viewing.people ?? [];
 			const place = viewing.place ?? '';
 			const hasCompany = people.length > 0 || place !== '';
 			const isCompanyOn = plugin.shows('company');
-			if (isCompanyOn && !hasCompany && !this.companyShown.has(viewing.date)) {
-				iconButton(row, 'users', t('addCompany', { date }), () => {
-					this.companyShown.add(viewing.date);
+			const isOpen = this.detailsShown.has(viewing.date);
+			const needsCompany = isCompanyOn && !hasCompany;
+			// One button for all that is optional. With the company known, only the start is left.
+			if (!isOpen && (needsCompany || isStartOn)) {
+				const label = t(!needsCompany ? 'addStart' : isStartOn ? 'addDetails' : 'addCompany', { date });
+				iconButton(row, needsCompany ? 'users' : 'calendar-range', label, () => {
+					this.detailsShown.add(viewing.date);
 					this.renderOpinion(parent, media);
-					parent.querySelector<HTMLElement>(`[data-field="with-${viewing.date}"]`)?.focus();
+					parent.querySelector<HTMLElement>(`[data-field="${needsCompany ? 'with' : 'from'}-${viewing.date}"]`)?.focus();
 				});
 			}
 			iconButton(row, 'x', t('removeDate', { date }), () => void plugin.run(() => plugin.removeViewing(media, viewing.date)));
-			if (!isCompanyOn || (!hasCompany && !this.companyShown.has(viewing.date))) continue;
+			if (isOpen && isStartOn) this.renderStart(element, media, viewing, () => this.renderOpinion(parent, plugin.library.at(media.path) ?? media));
+			if (!isCompanyOn || (!hasCompany && !isOpen)) continue;
 			const inputs = companyInputs(element.createDiv({ cls: 'seen-and-noted-viewing seen-and-noted-company-row' }), plugin, people, place);
 			inputs.people.dataset['field'] = `with-${viewing.date}`;
 			inputs.place.dataset['field'] = `at-${viewing.date}`;
@@ -777,6 +806,51 @@ export class SheetModal extends Modal {
 		const field = focus ? parent.querySelector<HTMLElement>(`[data-field="${focus}"]`) : null;
 		if ((field?.instanceOf(HTMLInputElement) || field?.instanceOf(HTMLTextAreaElement)) && typed !== null) field.value = typed;
 		field?.focus();
+	}
+
+	// The first day of a movie in progress
+	private renderMovieStart(parent: HTMLElement, media: Media, today: string): void {
+		const { plugin } = this;
+		const saved = media.started ?? '';
+		const typed = this.typedStart?.path === media.path ? this.typedStart.value : saved;
+		const { controlEl } = new Setting(parent).setClass('seen-and-noted-movie-start').setName(t('startedOn'));
+		const input = controlEl.createEl('input', { type: 'date', value: typed, attr: { max: today, 'aria-label': t('startedOn'), 'data-field': 'started' } });
+		const set = (date: string | null) => void plugin.run(() => plugin.setMovieStart(media, date)).then(isDone => {
+			if (!isDone) return;
+			this.typedStart = null;
+			update();
+		});
+		const save = controlEl.createEl('button', { cls: 'mod-cta', text: t('episodeSaveDate'), attr: { type: 'button' } });
+		save.addEventListener('click', () => set(input.value));
+		const remove = saved ? iconButton(controlEl, 'x', t('removeStartDay'), () => set(null)) : null;
+		// A date typed by hand is not whole before the end: the button to save it takes the place of the cross
+		const update = () => {
+			const isChanged = input.value !== '' && input.value !== saved && this.typedStart !== null;
+			save.toggle(isChanged);
+			remove?.toggle(!isChanged);
+		};
+		input.addEventListener('input', () => {
+			// Kept when the rest of the sheet changes
+			this.typedStart = input.value && input.value !== saved ? { path: media.path, value: input.value } : null;
+			update();
+		});
+		input.addEventListener('keydown', event => { if (event.key === 'Enter' && this.typedStart) set(input.value); });
+		update();
+	}
+
+	private renderStart(parent: HTMLElement, media: Media, { date, started }: Viewing, redraw: () => void): void {
+		const { plugin } = this;
+		const row = parent.createDiv({ cls: 'seen-and-noted-viewing seen-and-noted-company-row seen-and-noted-start-row' });
+		const label = row.createEl('label', { text: t('startedOn') });
+		const input = label.createEl('input', { type: 'date', value: started ?? '', attr: { max: date, 'data-field': `from-${date}` } });
+		const save = (value: string | null) => void plugin.run(() => plugin.setStart(media, date, value)).then(isDone => {
+			if (!isDone) return;
+			this.detailsShown.delete(date);
+			redraw();
+		});
+		// A date typed by hand is not whole before the end
+		row.createEl('button', { text: t('episodeSaveDate'), attr: { type: 'button' } }).addEventListener('click', () => { if (input.value) save(input.value); });
+		if (started) row.createEl('button', { cls: 'seen-and-noted-link', text: t('removeStart'), attr: { type: 'button' } }).addEventListener('click', () => save(null));
 	}
 
 	private renderViewingNote(row: HTMLElement, media: Media, viewing: Viewing, date: string, isRated: boolean): void {
@@ -862,7 +936,7 @@ export class SheetModal extends Modal {
 		const reason = this.plugin.describeError(error);
 		// The connection is fine when TMDB says that it no longer has the title
 		const isGone = error instanceof TmdbError && error.code === 'not-found';
-		message.createDiv({ cls: 'seen-and-noted-muted', text: isGone ? reason : t('onlineUnavailable', { reason }) });
+		message.createDiv({ cls: 'seen-and-noted-muted seen-and-noted-offline', text: isGone ? reason : t('onlineUnavailable', { reason }) });
 	}
 
 	private async pickPicture(media: Media, parent: HTMLElement, kind: 'poster' | 'banner'): Promise<void> {

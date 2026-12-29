@@ -62,7 +62,7 @@ export class RecapModal extends Modal {
 			return;
 		}
 
-		const toolbar = contentEl.createDiv({ cls: 'seen-and-noted-toolbar' });
+		const toolbar = contentEl.createDiv({ cls: 'seen-and-noted-toolbar seen-and-noted-recap-bar' });
 		const select = toolbar.createEl('select', { cls: 'dropdown', attr: { 'aria-label': t('recapYear') } });
 		years.forEach(value => select.createEl('option', { value: String(value), text: String(value) }));
 		select.value = String(year);
