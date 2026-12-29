@@ -6,7 +6,7 @@
 
 Run "Import from a site or another plugin" and drop the file there, as it is (`.zip`) or the files inside. Seen & Noted recognises where it comes from. The window shows what it found before anything is written. "Import everything" does just that, "Choose the titles" lists what is new and what would be completed, to untick what you do not want.
 
-Titles you already have are only completed. A title without a sure match is listed instead of guessed: click it to choose the right one, its rating, dates and comment follow. Netflix episodes that TMDB calls something else are listed by show. Comments without a date can go in the text of the notes, if you ask for it. "Undo the last change" takes the whole import back.
+Ratings are kept as they are: 8.7 out of 10 stays 8.7, even if you rate with stars. Titles you already have are only completed. A title without a sure match is listed instead of guessed: click it to choose the right one, its rating, dates and comment follow. Netflix episodes that TMDB calls something else are listed by show. Comments without a date can go in the text of the notes, if you ask for it. "Undo the last change" takes the whole import back.
 
 | Your films are on | The file to use |
 |---|---|
@@ -24,7 +24,7 @@ From Netflix, "Download all" at the bottom of "Viewing activity" gives titles an
 
 From TV Time, choose the `.zip` you get when you ask for your data. Films, episodes, shows stopped or kept for later are read. Its reactions are not ratings and are left out, like its comments and lists. When more than five films were ticked on the same day, that day is not taken for a viewing unless you ask for it. From Simkl, the `.zip` gives more than the `.csv`, which only knows the last episode of each show.
 
-The same window lists the films and shows saved in the vault by Media DB, Marathoner, Media Tracker, WatchDeck, WatchLog, MediaVault, Reel, Reel Calendar, CineVault, IMDb Importer, MovieLog, Watch Sync and Obsidianz Кинотека, even when these plugins are turned off. Their notes and files are only read: Seen & Noted creates its own notes, with the status, ratings, dates, episodes and lists it finds. The text written in the body of their notes is not copied, except the reviews of Reel, CineVault, MovieLog and Obsidianz Кинотека. Ratings out of 10 or 100 become stars; check the scale shown in the window, some plugins do not say which one they use.
+The same window lists the films and shows saved in the vault by Media DB, Marathoner, Media Tracker, WatchDeck, WatchLog, MediaVault, Reel, Reel Calendar, CineVault, IMDb Importer, MovieLog, Watch Sync and Obsidianz Кинотека, even when these plugins are turned off. Their notes and files are only read: Seen & Noted creates its own notes, with the status, ratings, dates, episodes and lists it finds. The text written in the body of their notes is not copied, except the reviews of Reel, CineVault, MovieLog and Obsidianz Кинотека. Ratings out of 10 or 100 are shown on your scale; check the scale shown in the window, some plugins do not say which one they use.
 
 From Stremio come the films and episodes you have seen and the titles of your library, which go to your watchlist. A film started for less than five minutes was only opened: it does not count as watched. You can change this limit. Stremio only keeps the date of the last episode played of a show. When its list of episodes does not match, the show is added as in progress and nothing is ticked.
 
@@ -48,6 +48,8 @@ Settings → "Tell me what is new on my services", off by default. Once a day, S
 - SensCritique: films and shows with their ratings. It does not take dates.
 - Yamtrack: films, shows and each episode seen.
 - Everything, for a spreadsheet. Seen & Noted can read this one again.
+
+When a site does not take a rating as precise as yours (8.7 on Trakt for example), the window says how many titles are concerned and shows what they become: to the nearest, always up or always down. Your notes keep the exact rating, so does the spreadsheet.
 
 From the second export on, you can send only what is new since the last one. What you removed from your library stays on the site.
 

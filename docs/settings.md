@@ -2,10 +2,59 @@
 
 [Back to the README](../README.md)
 
-Settings → "Features" turns off what you do not use: tabs, parts of the sheet, duels, year in review and more. "Essentials" keeps a small tracker, "Everything" turns it all on and "My way" brings back what you chose one by one. Nothing is removed from your notes and everything comes back when you turn it on again. A widget already in a note keeps working. The look can be changed there too: the colour of the poster on the sheet, the zoom, the status and the progress on the posters.
+[Features](#features) · [Order](#order) · [Library](#library) · [Ratings](#ratings) · [Posters and banners](#posters-and-banners) · [Colours](#colours) · [Notes](#notes)
 
-The same window changes the order of the tabs (the first one opens with Seen & Noted) and of the sheet, how many awards the sheet names and the language of the quotes. The meaning of each rating, the colours, the properties of the notes and the year's goal have their own settings.
+Everything below is in Settings → Seen & Noted, unless said otherwise.
+
+## Features
+
+"Features" turns off what you do not use: tabs, parts of the sheet, statistics, games and more.
+
+- "Essentials" keeps a small tracker.
+- "Everything" turns it all on.
+- "My way" brings back what you chose one by one.
+
+Nothing is removed from your notes and everything comes back when you turn it on again. A widget already in a note keeps working.
+
+"Customize" in the statistics and "Customize the sheet" in the "…" menu of a title open this window at the right place.
+
+## Order
+
+At the end of their group in "Features", arrows change the order of the tabs, of the sheet and of the statistics. Seen & Noted opens on the first tab. This is also where you choose how many awards the sheet names and the language of the quotes.
+
+## Library
+
+- **Saved views.** Search, filter and sort as you like, then choose "Save this view" in the filters and give it a name. One click brings it all back. Saving under the same name replaces the view.
+- **Groups.** In the filters: by release year, decade, year of viewing, rating, saga or status.
+- **Compact list.** The list button shows many more titles on the screen.
+- **Under the posters.** Choose what is written there (title, year, length, ratings, director, genres, last viewing) or keep only the posters.
+- **A click on a title opens** its sheet or its note. With Ctrl or Cmd, the click opens the other one.
+- **As you left it.** The search, the filters and the place on the page come back when you open the library again. They are remembered on this device only.
+
+## Ratings
+
+"Rating scale" offers 5 stars and half stars, 10 stars, numbers from 1 to 10 or the same with decimals, such as 8.7. The first three give the same ten ratings, only the way to pick one changes. Decimals are more precise. Your notes always keep ratings out of 5, so you can change your mind without losing anything.
+
+"What your ratings mean" gives a word to each rating.
+
+No ratings at all? Turn off "Your ratings" in the features. Nothing asks for one or shows one any more and the ones you gave wait in your notes.
+
+## Posters and banners
+
+In the "…" menu of a title, "Change poster" and "Change banner" let you pick another image from TMDB or use your own. For a banner, "Part to show" moves the image up or down.
+
+In the settings:
+
+- "Banner height" makes the banner larger or smaller. "Banner" in the features removes it.
+- "Keep posters offline" and "Keep banners offline" save the images in your vault. Banners take more room than posters.
+- "Posters folder" and "Banners folder" say where they go. "Same folder for posters and banners" puts them together.
+
+When you change a folder, Seen & Noted offers to move the images it saved. Your other files stay where they are.
 
 ## Colours
 
-Seen & Noted follows the colours of your vault. Settings → "Colours" offers other themes, in light and dark or your own colours. The picture of the year in review follows them too. Made a nice one? [Add it](../themes/README.md): it is one small file.
+Seen & Noted follows the colours of your vault. "Colours" offers other themes, in light and dark or your own colours. The picture of the year in review follows them too. Made a nice one? [Add it](../themes/README.md): it is one small file.
+
+## Notes
+
+The names of the statuses, the goal of films for the year and the [note template](notes.md#note-template) have their own settings.

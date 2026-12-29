@@ -86,9 +86,13 @@ Older notes keep working with their names. A button can convert them and it can 
 
 ## Properties
 
-`watched` is a plain list of dates. Five other properties appear only when needed and stay easy to read and edit:
+`watched` is a plain list of dates. These other properties appear only when needed and stay easy to read and edit:
 
 ```yaml
+favorite: true
+rewatch: true
+planned: 2026-12-31
+planned_at: Netflix
 watch_notes:
   - 2026-12-20 · 4.5/5 · with: Paul, Marie · at: Cinema · Even better the second time
 quotes:
@@ -96,9 +100,17 @@ quotes:
 seen_episodes:
   - S1E1-10
   - S2E1-5
+skipped_episodes:
+  - S2E6
 episode_dates:
   - 2026-07-03 · S1E9-10, S2E1-5
 episode_notes:
   - S1 · 4/5 · Slow start
   - S1E9 · 5/5
+earlier_runs:
+  - 2025-01-03 → 2025-03-02 · S1E1-10, S2E1-8 · 4.5/5
+banner: "[[Films/Banners/movie-949-banner-own.jpg]]"
+banner_position: 35
 ```
+
+Ratings are kept out of 5, whatever your scale: 8.7 out of 10 is written `4.35`.

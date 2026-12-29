@@ -10,11 +10,12 @@ Type these in the search of the library or after `search:` in a [widget](notes.m
 | `"de niro"` | the exact phrase |
 | `pacino\|"de niro"` | either one |
 | `-genre:horror` | everything but |
-| `year:>=2010 rating:>4 runtime:<120` | numbers |
+| `year:>=2010 rating:>4 runtime:<120` | numbers. Ratings follow your scale: `rating:>8` if you rate out of 10 |
 | `age:<=10` | what a child of 10 can watch, when the age rating is known |
 | `watched:2026-05` | seen in May 2026 |
 | `watched:>=2026-05` | seen since May 2026 (`>`, `<` and `<=` work too) |
 | `views:>1` | seen more than once |
 | `is:favorite` | with a heart |
+| `is:rewatch` | marked to rewatch |
 
 Other fields: `title`, `actor`, `director`, `writer`, `studio`, `saga`, `network` (the channel a show was made for), `on` (platform), `with`, `at`, `quote`, `lang`, `country`. French names work too (`est:favori`, `année`, `note`, `durée`, `acteur`, `réal`, `sur`, `vu`…). Accents do not matter.

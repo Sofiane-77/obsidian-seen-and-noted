@@ -4,7 +4,7 @@
 
 A movie and TV show tracker for [Obsidian](https://obsidian.md): films, series and anime, with a watchlist, an episode tracker, ratings, stats and a diary of what you watch.
 
-<p align="center"><img src="docs/images/library.webp" alt="The library: posters with ratings and viewing dates, search and filters" width="100%"></p>
+<p align="center"><img src="docs/images/library.webp" alt="The library: posters with ratings and viewing dates, search, filters and the compact list button" width="100%"></p>
 
 - **It is yours.** Each title is a normal note that stays readable without the plugin. No hidden database and no subscription.
 - **It fits you.** Every tab, game and detail can be turned off. Keep a small tracker or use it all.
@@ -52,7 +52,7 @@ Every viewing on a calendar of posters. Drag one to change its day.
 
 <p align="center"><img src="docs/images/journal.webp" alt="The journal as a month of posters" width="100%"></p>
 
-Your goal, your habits and your tastes. Click any line to see the titles behind it.
+Your goal, your habits and your tastes. Click any line to see the titles behind it and "Customize" to keep only the parts you like.
 
 <p align="center"><img src="docs/images/statistics.webp" alt="Statistics: goal of the year, days, months and ratings" width="100%"></p>
 
@@ -87,7 +87,7 @@ The [import guide](docs/import.md) says which file to use for each site. You can
 
 Want a small tracker? Choose "Essentials". Want it all? "Everything". Or go through the switches one by one. Turning something off never removes anything from your notes.
 
-<p align="center"><img src="docs/images/features.webp" alt="The Features window: every part of the plugin has its switch" width="480"></p>
+<p align="center"><img src="docs/images/features.webp" alt="The Features window: ratings, favourites, saved views and every other part has its switch" width="480"></p>
 
 It follows the colours of your vault. Prefer something else? There are five themes, each in light and dark. You can also pick your own colours.
 
@@ -98,7 +98,7 @@ It follows the colours of your vault. Prefer something else? There are five them
 <img src="docs/images/theme-science-fiction.webp" alt="The Science fiction theme" width="49%">
 </p>
 
-The order of the tabs and of the sheet, the names of the statuses, the meaning of each rating and [what new notes look like](docs/notes.md#note-template) can be changed too. Made a nice theme? [Add it](themes/README.md): it is one small file.
+The rating scale, the order of the tabs, of the sheet and of the statistics, the names of the statuses and what new notes look like can be changed too: see [Make it yours](docs/settings.md). Made a nice theme? [Add it](themes/README.md): it is one small file.
 
 ## Get started
 
@@ -136,7 +136,8 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 <details>
 <summary><b>The sheet of a title</b></summary>
 
-- Open a full sheet for each title: cast, saga with what you have not seen, similar titles, trailer, other posters.
+- Open a full sheet for each title: the whole cast, saga with what you have not seen, similar titles, trailer.
+- Go from one sheet to the next with the arrows, on the sheet or on the keyboard.
 - See the IMDb rating on the sheet. Rotten Tomatoes and Metacritic are there too with a free OMDb key (optional).
 - See the awards of a title and the book it comes from, with a link to your note about this book.
 - Know which film of a saga comes first: the number is on the sheet and in the note, to sort a table. For a show, see the channel or platform it was made for.
@@ -144,7 +145,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - See from which age a title can be watched and choose what to watch with a child.
 - Open a person to see their filmography, what you have seen and your average rating.
 - Find a Japanese or Korean title in our alphabet: "Shingeki no Kyojin" is on the sheet and the search finds it.
-- Use your own image as a poster.
+- Change the poster and the banner: pick another one from TMDB or use your own image, then choose the part of the banner to show.
 - Watch the trailer in Obsidian or in your browser, as you prefer.
 - Read a fact about a title made from your own notes, like "Michael Mann: you saw 2 other titles, rated 4.5 on average".
 - Remove a title from its sheet. Its note goes to the trash and “Undo” brings it back.
@@ -154,7 +155,9 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 <details>
 <summary><b>Ratings, viewings and memories</b></summary>
 
-- Rate with half stars, with a word for each rating (3 = "Time pass"). Change the words in the settings.
+- Rate with 5 stars and half stars, with 10 stars, with a number from 1 to 10 or with decimals (8.7). You can also turn ratings off: the ones you gave stay in your notes.
+- Mark what you want to rewatch: it has its own place in "What to watch" and the next viewing takes the mark off.
+- Give each rating a word (3 = "Time pass"). Change the words in the settings.
 - Put a heart on the titles you love, whatever their rating, then filter, search or play with them.
 - Rate and comment each viewing and say with whom and where.
 - Keep every viewing of a title, not only the last one.
@@ -199,7 +202,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 <summary><b>Journal, statistics and year in review</b></summary>
 
 - Read your journal: every viewing, day after day, with your ratings and comments. It can also be a calendar of the month in posters, with what you saw, what you planned and what comes out. Drag a poster to change its day.
-- See your statistics by year and set a goal of films for the year. In December, you can already choose the next one: it starts on 1 January and each year keeps its own. Every line opens the matching titles. A calendar shows each day with a title: click one to see what you watched.
+- See your statistics by year and set a goal of films for the year. In December, you can already choose the next one: it starts on 1 January and each year keeps its own. Every line opens the matching titles. A calendar shows each day with a title: click one to see what you watched. The studios you watch the most and the biggest box office are there too. Each part has its switch and you choose the order.
 - See how long your watchlist would take at your pace, your longest streak, your busiest day and other little facts.
 - Get your year in review as a picture to share. This picture, the grid of favourites and the tier list come in nine styles (light, film reel, newspaper, gala…), with several layouts and as a square or a story. The long one adds a map of the countries your films come from, genres, decades, days of the week and records, with a sentence under the charts to sum them up. Your year gets a title too, such as “The year of weekends”: pick another one or write yours. It also compares the year with the one before: you choose what goes in.
 
@@ -219,12 +222,15 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 <summary><b>Library and notes</b></summary>
 
 - Browse your library as a grid, with filters by type, status, genre and streaming platform. “Comedy” and “Comédie” count as one genre, “Netflix Standard with Ads” counts as Netflix. Your notes keep their own words.
+- Save a view: a search with its filters, its sorting and its groups, under a name like "Horror to watch".
+- Group the library by release year, decade, year of viewing, rating, saga or status. Show it as posters or as a compact list.
+- Choose what is written under the posters and whether a click opens the sheet or the note.
 - Show posters, lists, a goal or the calendar in any note and use the poster view in Bases.
 - Rename the statuses or hide the ones you do not use, like "Paused" or "Dropped".
 - Update every note from TMDB without touching your ratings, statuses, dates or text. See each change before it is written and leave out what you want. It can be undone. You can also update only the shows that have not ended: Seen & Noted names the ones with new seasons.
 - Reading the note of a film? Its menu opens its sheet and a command updates it.
 - Check the library: wrong films with the same name, duplicates, missing information. Each fix is one click.
-- Save posters in your vault, so the library works offline.
+- Save posters in your vault, so the library works offline. Banners too, if you want, in their own folder or in the same one.
 - Undo what you just did: a button appears after each rating, status, episode or title added.
 - Keep your keys out of the vault if you prefer: Obsidian 1.11.4 or later then stores them on your device.
 
@@ -267,7 +273,7 @@ What is sent to each one and how to turn it off is in [Network use](docs/network
 - [Import and export](docs/import.md): the file to use for each site, adding a film from a phone
 - [Search](docs/search.md): `year:>=2010 rating:>4 -genre:horror` and the other words
 - [Notes](docs/notes.md): widgets, lists, episodes, template and properties
-- [Make it yours](docs/settings.md): features, order, colours
+- [Make it yours](docs/settings.md): features, library, ratings, posters and banners, colours
 - [Network use](docs/network.md)
 - [Add a theme](themes/README.md)
 
