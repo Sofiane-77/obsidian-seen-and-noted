@@ -4,7 +4,7 @@ import type { StatsBlock } from './order';
 // Hiding never touches the notes: what was written comes back with the feature.
 export const FEATURE_GROUPS = {
 	tabs: ['tonight', 'upcoming', 'journal', 'lists', 'games', 'statistics'],
-	library: ['ratings', 'heart', 'rewatch', 'savedViews', 'grouping', 'listLayout', 'rememberLibrary', 'sortAdded', 'rateQueue', 'health', 'cardStatus', 'cardProgress', 'cardMotion'],
+	library: ['ratings', 'heart', 'rewatch', 'savedViews', 'grouping', 'animeFilter', 'listLayout', 'rememberLibrary', 'sortAdded', 'rateQueue', 'health', 'cardStatus', 'cardProgress', 'cardMotion'],
 	choosing: ['moment', 'dailyPicks', 'alike', 'refuse', 'plan', 'planPlace', 'monthView', 'follow', 'followIdeas', 'calendar'],
 	adding: ['quickAdd', 'addIdeas', 'byHand', 'addMany', 'noted', 'share'],
 	sheet: ['neighbours', 'backdrop', 'posterTint', 'ownPoster', 'latinTitles', 'tagline', 'otherRatings', 'titleFacts', 'ageRating', 'writers', 'networks', 'awards', 'sourceBook', 'whereToWatch', 'trailer', 'overview', 'viewingNotes', 'company', 'quotes', 'quoteSearch', 'episodeNotes', 'episodeDates', 'skipEpisodes', 'episodePages', 'episodeLinks', 'episodeOrders', 'restartShow', 'mentions', 'cast', 'selfRoles', 'saga', 'sagaNumber', 'releaseDates', 'boxOffice', 'similar'],
@@ -35,7 +35,7 @@ export const statsFeature = (name: StatsBlock): Feature => isStatsPart(name) ? `
 export const FEATURES: readonly Feature[] = [...Object.values(FEATURE_GROUPS).flat(), ...STATS_PARTS.map(statsFeature)];
 // Makes no sense without the other one
 const NEEDS: Partial<Record<Feature, GroupFeature | GroupFeature[]>> = { rateQueue: 'ratings', rerate: 'ratings', meanings: 'ratings', 'stats.months': 'statistics', 'stats.ratings': ['statistics', 'ratings'], 'stats.companions': 'statistics', 'stats.places': 'statistics', duel: 'lists', link: 'guess', timeline: 'higher', shareLists: 'lists', sagaNumber: 'saga', monthView: 'journal', planPlace: 'plan', refuse: 'tonight', moment: 'tonight', dailyPicks: 'tonight', alike: 'tonight', insertQuote: 'quotes', quoteSearch: 'quotes', follow: 'upcoming', calendar: 'upcoming', followIdeas: 'follow', dayGrid: 'statistics', rankings: 'statistics', surprises: ['statistics', 'ratings'], watchlistTime: 'statistics', littleFacts: 'statistics' };
-const ESSENTIAL: readonly Feature[] = ['ratings', 'tonight', 'moment', 'upcoming', 'statistics', 'rankings', 'backdrop', 'posterTint', 'cardMotion', 'cardStatus', 'cardProgress', 'rememberLibrary', 'neighbours', 'heart', 'byHand', 'noted', 'addIdeas', 'whereToWatch', 'trailer', 'overview', 'cast', 'quickAdd', 'deleteTitle', 'meanings', 'oneGenreName', 'onePlatformName', 'shortSagas', 'share', 'undoNotice',
+const ESSENTIAL: readonly Feature[] = ['animeFilter', 'ratings', 'tonight', 'moment', 'upcoming', 'statistics', 'rankings', 'backdrop', 'posterTint', 'cardMotion', 'cardStatus', 'cardProgress', 'rememberLibrary', 'neighbours', 'heart', 'byHand', 'noted', 'addIdeas', 'whereToWatch', 'trailer', 'overview', 'cast', 'quickAdd', 'deleteTitle', 'meanings', 'oneGenreName', 'onePlatformName', 'shortSagas', 'share', 'undoNotice',
 	...STATS_PARTS.filter(name => name !== 'studios' && name !== 'boxOfficeHits').map(statsFeature)];
 export const NOT_ESSENTIAL: readonly Feature[] = FEATURES.filter(feature => !ESSENTIAL.includes(feature));
 

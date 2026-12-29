@@ -221,7 +221,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 <details>
 <summary><b>Library and notes</b></summary>
 
-- Browse your library as a grid, with filters by type, status, genre and streaming platform. “Comedy” and “Comédie” count as one genre, “Netflix Standard with Ads” counts as Netflix. Your notes keep their own words.
+- Browse your library as a grid, with filters by type (anime too), status, genre and streaming platform. “Comedy” and “Comédie” count as one genre, “Netflix Standard with Ads” counts as Netflix. Your notes keep their own words.
 - Save a view: a search with its filters, its sorting and its groups, under a name like "Horror to watch".
 - Group the library by release year, decade, year of viewing, rating, saga or status. Show it as posters or as a compact list.
 - Choose what is written under the posters and whether a click opens the sheet or the note.

@@ -17,5 +17,6 @@ Type these in the search of the library or after `search:` in a [widget](notes.m
 | `views:>1` | seen more than once |
 | `is:favorite` | with a heart |
 | `is:rewatch` | marked to rewatch |
+| `is:anime` | Japanese animation. `-is:anime` hides it |
 
 Other fields: `title`, `actor`, `director`, `writer`, `studio`, `saga`, `network` (the channel a show was made for), `on` (platform), `with`, `at`, `quote`, `lang`, `country`. French names work too (`est:favori`, `année`, `note`, `durée`, `acteur`, `réal`, `sur`, `vu`…). Accents do not matter.

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { groupMedia, hasFilters, isSameView, NO_FILTERS, readFilters, readView } from '../src/domain/libraryView';
+import { isAnime } from '../src/domain/genres';
+import { parseSearch } from '../src/domain/search';
 import { inOrder, STATS_BLOCKS } from '../src/domain/order';
 import { useScale } from '../src/domain/rating';
 import { media } from './helpers';
@@ -25,6 +27,19 @@ describe('groups of the library', () => {
 		expect(shape(groupMedia(items, 'rating'))).toEqual([[9, 'AD'], [6, 'B'], [null, 'C']]);
 		expect(shape(groupMedia(items, 'saga'))).toEqual([['Alien', 'BD'], [null, 'AC']]);
 	});
+});
+
+describe('anime', () => {
+	const drawn = (values: object) => media({ Genre: 'Animation, Drama', original_language: 'ja', origin_country: 'JP', ...values });
+	it.each([
+		[{}, true], [{ Genre: 'Animación' }, true], [{ Genre: 'Drama' }, false], [{ original_language: 'en', origin_country: 'US' }, false],
+		[{ original_language: 'en' }, false], [{ original_language: '' }, true], [{ original_language: '', origin_country: '' }, false], [{ original_language: 'zh', origin_country: 'CN' }, false],
+	])('is Japanese animation: %j', (values, expected) => {
+		expect(isAnime(drawn(values))).toBe(expected);
+		for (const query of ['is:anime', 'est:animé']) expect(parseSearch(query)(drawn(values))).toBe(expected);
+		expect(parseSearch('-is:anime')(drawn(values))).toBe(!expected);
+	});
+	it('is remembered as a filter', () => expect(readFilters({ type: 'Anime' }).type).toBe('Anime'));
 });
 
 describe('what the library remembers', () => {

@@ -1,5 +1,5 @@
 import { countryNames } from './countries';
-import { genreNames } from './genres';
+import { genreNames, isAnime } from './genres';
 import type { Media } from './media';
 import { inScale } from './rating';
 
@@ -32,7 +32,7 @@ const FIELDS: Field[] = [
 	{ names: ['with', 'avec'], text: media => media.company.flatMap(({ people }) => people) },
 	{ names: ['at', 'lieu'], text: media => media.company.map(({ place }) => place) },
 	{ names: ['quote', 'citation'], text: media => media.quotes },
-	{ names: ['is', 'est'], text: media => [...(media.isFavorite ? ['favorite', 'favourite', 'favori'] : []), ...(media.isRewatch ? ['rewatch', 'a revoir', 'revoir'] : [])] },
+	{ names: ['is', 'est'], text: media => [...(media.isFavorite ? ['favorite', 'favourite', 'favori'] : []), ...(media.isRewatch ? ['rewatch', 'a revoir', 'revoir'] : []), ...(isAnime(media) ? ['animes'] : [])] },
 	{ names: ['watched', 'vu'], text: media => media.watched },
 ];
 // Fields read by a word without prefix

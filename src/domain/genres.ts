@@ -27,3 +27,8 @@ export function genreName(name: string, language: string): string {
 export function withOneGenreName(media: Media, language: string): Media {
 	return { ...media, genres: Array.from(new Set(media.genres.map(name => genreName(name, language)))) };
 }
+
+// In the languages TMDB can write it
+const ANIMATION = /anim|мульт|アニメ|애니|动画|動畫/i;
+// Drawn and in Japanese. The country only helps the notes without a language.
+export const isAnime = ({ genres, language, countries }: Pick<Media, 'genres' | 'language' | 'countries'>) => (language ? language === 'ja' : countries.includes('JP')) && genres.some(name => ANIMATION.test(name));

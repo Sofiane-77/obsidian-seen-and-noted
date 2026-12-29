@@ -3,7 +3,8 @@ import { closestRating, inScale } from './rating';
 import { SORTS, type Sort } from './sort';
 
 // What the library shows: kept from one day to the next, or under a name
-export interface LibraryFilters { query: string; type: MediaType | ''; status: string; genre: string; provider: string; favorites: boolean; rewatch: boolean }
+export type TypeFilter = MediaType | 'Anime' | '';
+export interface LibraryFilters { query: string; type: TypeFilter; status: string; genre: string; provider: string; favorites: boolean; rewatch: boolean }
 export const NO_FILTERS: Readonly<LibraryFilters> = { query: '', type: '', status: '', genre: '', provider: '', favorites: false, rewatch: false };
 
 export const GROUPINGS = ['', 'release', 'decade', 'watched', 'rating', 'saga', 'status'] as const;
@@ -17,7 +18,7 @@ export function readFilters(value: unknown): LibraryFilters {
 	const text = (name: string) => typeof saved[name] === 'string' ? saved[name] : '';
 	const type = text('type');
 	return {
-		query: text('query'), type: type === 'Movie' || type === 'Series' ? type : '', status: text('status'), genre: text('genre'), provider: text('provider'),
+		query: text('query'), type: type === 'Movie' || type === 'Series' || type === 'Anime' ? type : '', status: text('status'), genre: text('genre'), provider: text('provider'),
 		favorites: saved['favorites'] === true, rewatch: saved['rewatch'] === true,
 	};
 }

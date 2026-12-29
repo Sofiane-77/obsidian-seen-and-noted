@@ -1,5 +1,6 @@
 import { debounce, setIcon } from 'obsidian';
-import { STATUSES, type Media, type MediaType } from '../domain/media';
+import { STATUSES, type Media } from '../domain/media';
+import { isAnime } from '../domain/genres';
 import { toRate } from '../domain/journal';
 import { parseSearch } from '../domain/search';
 import { toLocalDate } from '../domain/dates';
@@ -8,7 +9,7 @@ import { SORTS, sortMedia, type Sort } from '../domain/sort';
 import { formatDate, formatRating, statusLabel, t } from '../i18n';
 import { inScale } from '../domain/rating';
 import type SeenAndNotedPlugin from '../main';
-import { GROUPINGS, groupMedia, hasFilters, isSameView, NO_FILTERS, readFilters, readView, type Group, type Grouping, type LibraryFilters, type SavedView } from '../domain/libraryView';
+import { GROUPINGS, groupMedia, hasFilters, isSameView, NO_FILTERS, readFilters, readView, type Group, type Grouping, type LibraryFilters, type SavedView, type TypeFilter } from '../domain/libraryView';
 import { iconButton, renderCard, renderRow } from './components';
 import { NearbyPlaces } from './nearby';
 import { ViewNameModal } from './viewNameModal';
@@ -18,9 +19,11 @@ const rankOf = (status: string) => (STATUSES as readonly string[]).indexOf(statu
 const MEMORY = 'seen-and-noted-library';
 const inOrder = (statuses: string[]) => statuses.sort((a, b) => rankOf(a) - rankOf(b));
 
+const TYPE_NAMES = { Movie: 'movies', Series: 'shows', Anime: 'animes' } as const;
+
 export class LibraryTab {
 	private query = '';
-	private type: MediaType | '' = '';
+	private type: TypeFilter = '';
 	private status = '';
 	private genre = '';
 	private provider = '';
@@ -224,7 +227,7 @@ export class LibraryTab {
 			element.addEventListener('change', () => { onChange(element.value); this.renderGrid(); });
 			return element;
 		};
-		this.typeSelect = select(this.filterPanel, [['', t('allTypes')], ['Movie', t('movies')], ['Series', t('shows')]], '', t('allTypes'), value => this.type = value as MediaType | '');
+		this.typeSelect = select(this.filterPanel, [], '', t('allTypes'), value => this.type = value as TypeFilter);
 		this.filters = {
 			status: select(this.filterPanel, [], '', t('allStatuses'), value => this.status = value),
 			genre: select(this.filterPanel, [], '', t('allGenres'), value => this.genre = value),
@@ -290,7 +293,7 @@ export class LibraryTab {
 		setIcon(this.layoutButton, isList ? 'layout-grid' : 'list');
 		this.renderViews();
 		const active: { name: string; remove: () => void }[] = [];
-		if (this.type) active.push({ name: t(this.type === 'Movie' ? 'movies' : 'shows'), remove: () => { this.type = ''; this.typeSelect.value = ''; } });
+		if (this.type) active.push({ name: t(TYPE_NAMES[this.type]), remove: () => { this.type = ''; this.typeSelect.value = ''; } });
 		for (const name of ['status', 'genre', 'provider'] as const) {
 			const value = this[name];
 			if (value) active.push({ name: name === 'status' ? statusLabel(value) : value, remove: () => { this[name] = ''; this.filters[name].value = ''; } });
@@ -334,8 +337,12 @@ export class LibraryTab {
 		this.healthButton.toggle(this.plugin.shows('health'));
 		if (!this.plugin.shows('heart')) this.onlyFavorites = false;
 		if (!this.plugin.shows('rewatch')) this.onlyRewatch = false;
+		if (!this.plugin.shows('animeFilter') && this.type === 'Anime') this.type = '';
 		this.fillOrders();
 		const items = this.plugin.library.all();
+		// Only for those who watch some
+		const hasAnime = this.type === 'Anime' || (this.plugin.shows('animeFilter') && items.some(isAnime));
+		this.fillSelect(this.typeSelect, [['', t('allTypes')], ['Movie', t('movies')], ['Series', t('shows')], ...(hasAnime ? [['Anime', t('animes')] as [string, string]] : [])], this.type);
 		const count = this.plugin.shows('rateQueue') ? toRate(items).length : 0;
 		this.unrated.toggle(count > 0);
 		this.unrated.setText(t('toRate', { count }));
@@ -357,16 +364,17 @@ export class LibraryTab {
 		this.renderGrid();
 	}
 
+	private fillSelect(select: HTMLSelectElement, options: [string, string][], value: string): void {
+		select.empty();
+		options.forEach(([value, text]) => select.createEl('option', { value, text }));
+		select.value = value;
+	}
+
 	// Some of them come and go with their feature
 	private fillOrders(): void {
-		const fill = (select: HTMLSelectElement, options: [string, string][], value: string) => {
-			select.empty();
-			options.forEach(([value, text]) => select.createEl('option', { value, text }));
-			select.value = value;
-		};
 		const { sort } = this.plugin.settings;
-		fill(this.sortSelect, SORTS.filter(name => this.canSort(name)).map(name => [name, t(`sort.${name}`)]), this.canSort(sort) ? sort : 'watched');
-		fill(this.groupSelect, GROUPINGS.filter(name => name !== 'rating' || this.plugin.shows('ratings')).map(name => [name, t(name ? `group.${name}` : 'noGroup')]), this.grouping());
+		this.fillSelect(this.sortSelect, SORTS.filter(name => this.canSort(name)).map(name => [name, t(`sort.${name}`)]), this.canSort(sort) ? sort : 'watched');
+		this.fillSelect(this.groupSelect, GROUPINGS.filter(name => name !== 'rating' || this.plugin.shows('ratings')).map(name => [name, t(name ? `group.${name}` : 'noGroup')]), this.grouping());
 	}
 
 	private renderGrid(): void {
@@ -381,7 +389,7 @@ export class LibraryTab {
 		const items = sortMedia(all.filter(media =>
 			(!this.onlyFavorites || media.isFavorite) &&
 			(!this.onlyRewatch || media.isRewatch) &&
-			(!this.type || media.type === this.type) &&
+			(!this.type || (this.type === 'Anime' ? isAnime(media) : media.type === this.type)) &&
 			(!this.status || media.status === this.status) &&
 			(!this.genre || media.genres.includes(this.genre)) &&
 			(!this.provider || media.providers.includes(this.provider)) &&

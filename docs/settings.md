@@ -25,6 +25,7 @@ At the end of their group in "Features", arrows change the order of the tabs, of
 ## Library
 
 - **Saved views.** Search, filter and sort as you like, then choose "Save this view" in the filters and give it a name. One click brings it all back. Saving under the same name replaces the view.
+- **Anime.** Once your library has some, the filters offer "Anime" next to movies and shows: Japanese animation, films included. It is worked out from the genre and the language, nothing is added to your notes.
 - **Groups.** In the filters: by release year, decade, year of viewing, rating, saga or status.
 - **Compact list.** The list button shows many more titles on the screen.
 - **Under the posters.** Choose what is written there (title, year, length, ratings, director, genres, last viewing) or keep only the posters.
