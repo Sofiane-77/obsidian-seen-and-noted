@@ -1,10 +1,10 @@
 import { Modal } from 'obsidian';
 import type { Media } from '../domain/media';
-import { formatDate, formatRating, ratingNumber, statusLabel, t } from '../i18n';
+import { formatDate, ratingNumber, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { applyMerge, heaviest, planMerge, type MergePlan } from '../merger';
 import { renderPoster } from './components';
-import { propertyLabel, valueText } from './refreshModal';
+import { propertyLabel, valueText } from './propertyText';
 
 export function noteFacts(media: Media): string {
 	const { rating, watched } = media;
@@ -78,11 +78,6 @@ export class MergeModal extends Modal {
 		});
 	}
 
-	private value(name: string, value: unknown): string {
-		if (name === 'Rating') return typeof value === 'number' && value > 0 ? formatRating(value) : '—';
-		return name === 'Status' && typeof value === 'string' ? statusLabel(value) : valueText(value);
-	}
-
 	private render({ changes, differs, before, texts, linked }: MergePlan): void {
 		const { result } = this;
 		result.empty();
@@ -93,7 +88,7 @@ export class MergeModal extends Modal {
 			for (const name of names) {
 				lines.createEl('dt', { text: propertyLabel(name) });
 				const line = lines.createEl('dd');
-				const [old, next] = [this.value(name, before[name]), this.value(name, changes[name])];
+				const [old, next] = [valueText(name, before[name]), valueText(name, changes[name])];
 				if (old !== '—') line.createDiv({ cls: 'seen-and-noted-muted', text: t('valueBefore', { value: old }) });
 				line.createDiv({ text: old === '—' ? next : t('valueAfter', { value: next }) });
 			}
@@ -108,8 +103,8 @@ export class MergeModal extends Modal {
 		for (const { name, kept, other } of differs) {
 			lines.createEl('dt', { text: propertyLabel(name) });
 			const line = lines.createEl('dd');
-			line.createDiv({ text: t('mergeStays', { value: this.value(name, kept) }) });
-			line.createDiv({ cls: 'seen-and-noted-muted', text: t('mergeLeaves', { value: this.value(name, other) }) });
+			line.createDiv({ text: t('mergeStays', { value: valueText(name, kept) }) });
+			line.createDiv({ cls: 'seen-and-noted-muted', text: t('mergeLeaves', { value: valueText(name, other) }) });
 		}
 	}
 }

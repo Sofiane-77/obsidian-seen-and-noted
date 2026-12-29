@@ -16,6 +16,23 @@ export function findDuplicates(items: Media[]): Media[][] {
 		const key = media.tmdbId === null ? `${media.type} ${simplify(media.title)} ${media.year}` : mediaKey(media.type, media.tmdbId);
 		groups.set(key, [...(groups.get(key) ?? []), media]);
 	}
+	// One note has its number and the other does not: the same title and the same year tell
+	const sameAs = new Map<string, Set<string>>();
+	const nameKeys = (media: Media) => media.year === null ? [] : [media.title, media.originalTitle, ...media.aliases].map(simplify).filter(Boolean).map(title => `${media.type} ${title} ${media.year}`);
+	for (const media of items) {
+		if (media.tmdbId === null) continue;
+		for (const name of nameKeys(media)) sameAs.set(name, (sameAs.get(name) ?? new Set()).add(mediaKey(media.type, media.tmdbId)));
+	}
+	for (const [key, group] of Array.from(groups)) {
+		const [first] = group;
+		if (!first || first.tmdbId !== null) continue;
+		const found = new Set(nameKeys(first).flatMap(name => Array.from(sameAs.get(name) ?? [])));
+		// Two movies of that year share the title: only the user knows which one
+		const [only] = found;
+		if (found.size !== 1 || !only) continue;
+		groups.set(only, [...(groups.get(only) ?? []), ...group]);
+		groups.delete(key);
+	}
 	return Array.from(groups.values()).filter(group => group.length > 1);
 }
 

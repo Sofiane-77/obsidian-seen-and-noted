@@ -5,6 +5,16 @@ import { t } from './i18n';
 import type { UndoEntry } from './library';
 import type SeenAndNotedPlugin from './main';
 
+// The last merge, to undo it even after Obsidian was closed. The files moved since are only known while it is open.
+interface MergeStep { path: string; file?: TFile; before: string; after: string; entries: UndoEntry[] }
+export interface MergeLog {
+	at: number;
+	title: string;
+	removed: { path: string; content: string; dates: { ctime: number; mtime: number } }[];
+	// The kept note first
+	changed: MergeStep[];
+}
+
 export interface MergePlan extends Merged {
 	kept: Media;
 	others: Media[];
@@ -33,8 +43,9 @@ export async function planMerge(plugin: SeenAndNotedPlugin, kept: Media, others:
 	const { app: { vault, metadataCache }, tmdb } = plugin;
 	const before = properties(plugin, kept);
 	const notes = others.map(media => properties(plugin, media));
-	const isNeeded = kept.type === 'Series' && kept.tmdbId !== null && needsSeasons([before, ...notes]);
-	const seasons = isNeeded ? ((await tmdb.details(kept.type, kept.tmdbId ?? 0)).seasons ?? []).map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })) : [];
+	const id = [kept, ...others].find(({ tmdbId }) => tmdbId !== null)?.tmdbId ?? null;
+	const isNeeded = kept.type === 'Series' && id !== null && needsSeasons([before, ...notes]);
+	const seasons = isNeeded ? ((await tmdb.details(kept.type, id)).seasons ?? []).map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })) : [];
 	const [text = '', ...texts] = await Promise.all([kept, ...others].map(media => vault.read(fileOf(plugin, media))));
 	const gone = new Set(others.map(({ path }) => path));
 	const linked = Object.entries(metadataCache.resolvedLinks)
@@ -64,6 +75,36 @@ function replaceIn(value: unknown, links: [string, string][]): unknown {
 	return Array.isArray(value) ? value.map(item => replaceIn(item, links)) : value;
 }
 
+export async function readMerge({ app: { vault: { adapter } }, mergePath }: SeenAndNotedPlugin): Promise<MergeLog | null> {
+	try {
+		const log = await adapter.exists(mergePath) ? JSON.parse(await adapter.read(mergePath)) as MergeLog : null;
+		return log && log.at > 0 && Array.isArray(log.removed) && Array.isArray(log.changed) ? log : null;
+	} catch {
+		return null;
+	}
+}
+
+// False: the kept note is gone or was moved while Obsidian was closed. Then nothing is touched.
+export async function undoMerge(plugin: SeenAndNotedPlugin, log: MergeLog): Promise<boolean> {
+	const { app: { vault }, library, mergePath } = plugin;
+	const steps = log.changed.map(step => ({ ...step, file: vault.getFileByPath(step.file?.path ?? step.path) }));
+	if (!steps[0]?.file) return false;
+	for (const { path, content, dates } of log.removed) await library.bringBack(path, content, dates);
+	for (const { file, before, after, entries } of steps.reverse()) {
+		if (!file) continue;
+		// Nothing else was written there since then: exactly as it was
+		let isSame = false;
+		await vault.process(file, content => {
+			isSame = content === after || after === '';
+			return isSame ? before : content;
+		});
+		if (!isSame) for (const entry of [...entries].reverse()) await library.restore({ ...entry, path: file.path });
+	}
+	// An older merge undone from its message leaves the file of the last one
+	if ((await readMerge(plugin))?.at === log.at) await vault.adapter.remove(mergePath);
+	return true;
+}
+
 // The kept note receives everything, the links follow and the other notes go to the trash. One change to undo.
 export async function applyMerge(plugin: SeenAndNotedPlugin, { kept, others, seasons }: MergePlan): Promise<void> {
 	const { app: { vault, fileManager }, library, lists } = plugin;
@@ -75,27 +116,12 @@ export async function applyMerge(plugin: SeenAndNotedPlugin, { kept, others, sea
 	const paths = new Set(removed.map(({ path }) => path));
 	const links = new Map(linked.map(file => [file, newLinks(plugin, file, target, paths)]));
 
-	const changed: { file: TFile; before: string; after: string; entries: UndoEntry[] }[] = [];
+	const log: MergeLog = { at: 0, title: kept.title, removed, changed: [] };
 	const change = async (file: TFile, action: () => Promise<UndoEntry[]>) => {
-		const step = { file, before: await vault.read(file), after: '', entries: [] as UndoEntry[] };
-		changed.push(step);
+		const step: MergeStep = { path: file.path, file, before: await vault.read(file), after: '', entries: [] };
+		log.changed.push(step);
 		step.entries = await action();
 		step.after = await vault.read(file);
-	};
-	const undo = async (): Promise<boolean> => {
-		let isDone = false;
-		for (const { path, content, dates } of removed) if (!vault.getAbstractFileByPath(path)) isDone = await library.bringBack(path, content, dates) || isDone;
-		for (const { file, before, after, entries } of [...changed].reverse()) {
-			if (vault.getAbstractFileByPath(file.path) !== file) continue;
-			// Nothing else was written there since then: exactly as it was
-			let isSame = false;
-			await vault.process(file, content => {
-				isSame = content === after || after === '';
-				return isSame ? before : content;
-			});
-			if (!isSame) for (const entry of [...entries].reverse()) await library.restore({ ...entry, path: file.path });
-		}
-		return isDone;
 	};
 
 	try {
@@ -126,8 +152,11 @@ export async function applyMerge(plugin: SeenAndNotedPlugin, { kept, others, sea
 		for (const { file } of gone) await library.trash(file);
 	} catch (error) {
 		// Stopped halfway: better nothing than a half
-		await undo();
+		await undoMerge(plugin, log);
 		throw error;
 	}
-	plugin.changes.record(t('merged', { title: kept.title }), undo, { always: true });
+	log.at = Date.now();
+	await vault.adapter.write(plugin.mergePath, JSON.stringify({ ...log, changed: log.changed.map(({ file: _, ...step }) => step) }))
+		.catch(error => console.warn('Seen & Noted: the merge can only be undone until Obsidian closes', error));
+	plugin.changes.record(t('merged', { title: kept.title }), () => undoMerge(plugin, log), { always: true, name: kept.title, undone: t('mergeUndone', { title: kept.title }) });
 }

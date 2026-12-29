@@ -41,6 +41,10 @@ describe('merging two notes of a movie', () => {
 		expect(changes).toEqual({});
 		expect(differs.map(({ name }) => name)).toEqual(['planned', 'planned_at']);
 	});
+	it('gives its number and its full date to a note made by hand', () => {
+		const { changes } = mergeProperties(movie({ 'TMDB ID': undefined, release_date: 1995 }), movie({ release_date: '1995-12-15' }));
+		expect(changes).toEqual({ 'TMDB ID': 949, release_date: '1995-12-15' });
+	});
 	it('merges three notes', () => {
 		const { changes } = mergeAll(movie({ watched: ['2022-01-01'] }), [movie({ watched: ['2023-01-01'] }), movie({ watched: ['2024-01-01'] })]);
 		expect(changes['watched']).toEqual(['2022-01-01', '2023-01-01', '2024-01-01']);

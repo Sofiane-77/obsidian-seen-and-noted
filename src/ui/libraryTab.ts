@@ -155,7 +155,7 @@ export class LibraryTab {
 					list.splice(views.indexOf(current), 0, current);
 					await put(list);
 					return true;
-				}, { always: true });
+				}, { always: true, name, undone: t('viewBack', { name }) });
 			});
 		}
 		const canSave = plugin.shows('savedViews') && !current && (hasFilters(now) || now.group !== '');

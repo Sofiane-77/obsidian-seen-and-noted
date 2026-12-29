@@ -142,7 +142,9 @@ export function mergeProperties(kept: Frontmatter, other: Frontmatter, seasons: 
 	for (const [name, value] of Object.entries(other)) {
 		if (RULED.has(name) || isEmpty(value)) continue;
 		const current = kept[name];
-		if (isEmpty(current)) {
+		// Written by hand, often only the year is known
+		const isOnlyYear = ['release_date', 'First Air Date'].includes(name) && /^\d{4}$/.test(toText(current)) && toText(value).startsWith(`${toText(current)}-`);
+		if (isEmpty(current) || isOnlyYear) {
 			changes[name] = value;
 			if (name === 'banner' && !isEmpty(other['banner_position'])) changes['banner_position'] = other['banner_position'];
 		} else if (name === 'Poster' || name === 'banner') {

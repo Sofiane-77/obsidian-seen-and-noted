@@ -8,7 +8,13 @@ export interface Change {
 	at: number;
 	// False: nothing left to put back, the note was changed since or is gone
 	undo: () => Promise<boolean>;
+	// Said once it is undone, when “Undone: …” would not read well
+	undone?: string;
+	// The title alone, for the same reason
+	name?: string;
 }
+
+interface Options extends Pick<Change, 'undone' | 'name'> { isQuiet?: boolean; always?: boolean }
 
 const KEPT = 20;
 const SHOWN = 7000;
@@ -25,8 +31,8 @@ export class Changes {
 	}
 
 	// quiet: the window has its own way back. always: worth a message even without the button.
-	record(label: string, undo: () => Promise<boolean>, { isQuiet = false, always = false } = {}): void {
-		const change: Change = { label, at: Date.now(), undo };
+	record(label: string, undo: () => Promise<boolean>, { isQuiet = false, always = false, undone, name }: Options = {}): void {
+		const change: Change = { label, at: Date.now(), undo, undone, name };
 		this.stack.push(change);
 		if (this.stack.length > KEPT) this.stack.shift();
 		if (isQuiet) return;
@@ -48,7 +54,7 @@ export class Changes {
 		this.hide();
 		await this.plugin.run(async () => {
 			const isDone = await change.undo();
-			this.notice = new Notice(t(isDone ? 'undoneOne' : 'undoTooLate', { name: change.label }));
+			this.notice = new Notice(isDone ? change.undone ?? t('undoneOne', { name: change.label }) : t('undoTooLate', { name: change.name ?? change.label }));
 		});
 	}
 

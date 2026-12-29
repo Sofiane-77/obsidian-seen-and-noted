@@ -22,6 +22,7 @@ import { Changes } from './changes';
 import { Availability, type Arrival } from './availability';
 import { EpisodePages } from './episodePages';
 import { Lists } from './lists';
+import { readMerge, undoMerge } from './merger';
 import { Themes } from './themes';
 import { runPool } from './pool';
 import { Posters } from './posters';
@@ -132,6 +133,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.changes = new Changes(this);
 		const folder = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
 		this.sentPath = `${folder}/exports.json`;
+		this.mergePath = `${folder}/merge.json`;
 		this.library = new Library(this.app, () => this.settings, `${folder}/undo.json`);
 		this.lists = new Lists(this.app, this.library, () => this.settings);
 		this.episodePages = new EpisodePages(this.app, this.library, () => this.settings);
@@ -465,6 +467,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 
 	// The lines already sent to other sites
 	sentPath = '';
+	mergePath = '';
 
 	private hasKey(): boolean {
 		if (this.settings.apiKey) return true;
@@ -613,7 +616,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 			await this.library.trash(file);
 			for (const entry of daily) await this.library.restore(entry);
 			return true;
-		}, { always: true });
+		}, { always: true, name: title, undone: t('addUndone', { title }) });
 		return title;
 	}
 
@@ -624,7 +627,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		const content = await this.app.vault.read(file);
 		const { path, stat: { ctime, mtime } } = file;
 		await this.library.trash(file);
-		this.changes.record(t('deleted', { title: media.title }), () => this.library.bringBack(path, content, { ctime, mtime }), { always: true });
+		this.changes.record(t('deleted', { title: media.title }), () => this.library.bringBack(path, content, { ctime, mtime }), { always: true, name: media.title, undone: t('deleteUndone', { title: media.title }) });
 	}
 
 	// The show starts again at its first episode, and what was seen is kept
@@ -698,7 +701,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.changes.record(t('refused', { title: title.title }), async () => {
 			await this.takeBack(title.type, title.id);
 			return true;
-		}, { always: true });
+		}, { always: true, name: title.title, undone: t('refuseUndone', { title: title.title }) });
 	}
 
 	async takeBack(type: MediaType, id: number): Promise<void> {
@@ -1122,7 +1125,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 					for (const { file, from } of moved) if (await this.posters.move(file, from)) count++;
 					this.library.invalidate();
 					return count > 0;
-				}, { always: true });
+				}, { always: true, undone: t('moveUndone') });
 			}
 			if (!progress.isCancelled() && moved.length < files.length) new Notice(t('picturesStayed', { count: files.length - moved.length }));
 		});
@@ -1265,7 +1268,17 @@ export default class SeenAndNotedPlugin extends Plugin {
 
 	private async undo(): Promise<void> {
 		const last = this.changes.last();
-		if (last && last.at > await this.library.bulkDate()) return this.changes.undo(last);
+		const bulk = await this.library.bulkDate();
+		// Kept in a file: still there after Obsidian was closed
+		const merge = await readMerge(this);
+		if (last && last.at > bulk && last.at >= (merge?.at ?? 0)) return this.changes.undo(last);
+		if (merge && merge.at > bulk) {
+			await this.run(async () => {
+				const isDone = await undoMerge(this, merge);
+				new Notice(isDone ? t('mergeUndone', { title: merge.title }) : t('undoTooLate', { name: merge.title }));
+			});
+			return;
+		}
 		const count = await this.exclusive(({ update, isCancelled }) => this.library.undo(update, isCancelled));
 		if (count !== null) new Notice(count > 0 ? t('undone', { count }) : t('nothingToUndo'));
 	}

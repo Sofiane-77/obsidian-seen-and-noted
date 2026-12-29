@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fillGaps, findDuplicates, findGaps, findSuspicion, replaceChanges } from '../src/domain/health';
 import { refreshChanges, type TmdbDetails } from '../src/domain/properties';
+import type { Frontmatter } from '../src/domain/media';
 import { media } from './helpers';
 
 const candidate = (id: number, title: string, votes: number, originalTitle = title) => ({ id, title, originalTitle, year: '2019', votes });
@@ -32,6 +33,17 @@ describe('duplicates and gaps', () => {
 		const a = media({}, 'Films/a.md');
 		const b = media({}, 'Films/b.md');
 		expect(findDuplicates([a, b, media({ Type: 'Series' }), media({ 'TMDB ID': 1 })])).toEqual([[a, b]]);
+	});
+	it('finds the note without a number, by title and year', () => {
+		const known = media({ release_date: '1995-12-15', original_title: 'Heat', Title: 'Heat, la confrontation' }, 'Films/a.md');
+		const hand = (values: Frontmatter, path = 'Films/b.md') => media({ 'TMDB ID': undefined, tags: ['tvtracker'], release_date: 1995, ...values }, path);
+		const twin = hand({});
+		expect(findDuplicates([known, twin])).toEqual([[known, twin]]);
+		expect(findDuplicates([known, hand({ release_date: 1986 })])).toEqual([]);
+		expect(findDuplicates([known, hand({ release_date: undefined })])).toEqual([]);
+		expect(findDuplicates([known, hand({ Type: 'Series' })])).toEqual([]);
+		// Two movies of the same year have this title
+		expect(findDuplicates([known, media({ 'TMDB ID': 5, release_date: '1995-01-01' }), twin])).toEqual([]);
 	});
 	it('lists and fills only what is empty', () => {
 		const note = { overview: 'Mine', Genre: '' };

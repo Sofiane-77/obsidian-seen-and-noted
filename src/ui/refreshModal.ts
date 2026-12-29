@@ -1,22 +1,11 @@
 import { Modal, Setting } from 'obsidian';
 import { toText } from '../domain/media';
-import { PROPERTIES } from '../domain/propertyMap';
 import { countChanges, withoutSkipped, type RefreshPreview } from '../domain/refreshPreview';
-import { formatNumber, isFrench, t } from '../i18n';
+import { formatNumber, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
+import { propertyLabel, valueText } from './propertyText';
 
 const PAGE = 100;
-const LONGEST = 240;
-
-export function propertyLabel(name: string): string {
-	if (name === 'aliases') return t('otherTitles');
-	return isFrench() ? PROPERTIES.find(property => property.name === name)?.french ?? name : name;
-}
-
-export function valueText(value: unknown): string {
-	const text = Array.isArray(value) ? value.map(toText).join(', ') : typeof value === 'number' ? formatNumber(value, 3) : toText(value);
-	return text.length > LONGEST ? `${text.slice(0, LONGEST).trimEnd()}…` : text || '—';
-}
 
 export class RefreshModal extends Modal {
 	constructor(private readonly plugin: SeenAndNotedPlugin) {
@@ -180,8 +169,8 @@ class RefreshPreviewModal extends Modal {
 					for (const [name, value] of changes) {
 						lines.createEl('dt', { text: propertyLabel(name) });
 						const line = lines.createEl('dd');
-						line.createDiv({ cls: 'seen-and-noted-muted', text: t('valueBefore', { value: valueText(preview.before[name]) }) });
-						line.createDiv({ text: t('valueAfter', { value: valueText(value) }) });
+						line.createDiv({ cls: 'seen-and-noted-muted', text: t('valueBefore', { value: valueText(name, preview.before[name]) }) });
+						line.createDiv({ text: t('valueAfter', { value: valueText(name, value) }) });
 					}
 				});
 			}

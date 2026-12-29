@@ -105,8 +105,10 @@ export class HealthModal extends Modal {
 		});
 		const order = ['homonym', 'early', 'unknown'];
 		suspects.sort((a, b) => order.indexOf(a.suspicion.reason) - order.indexOf(b.suspicion.reason));
-		const unlinked = items.filter(media => media.tmdbId === null && !this.isVerified('title', media));
 		const duplicates = findDuplicates(items);
+		// Its number comes with the merge
+		const twins = new Set(duplicates.flat());
+		const unlinked = items.filter(media => media.tmdbId === null && !twins.has(media) && !this.isVerified('title', media));
 		const incomplete = items.filter(media => media.tmdbId !== null && this.gaps(media).length > 0 && !this.isVerified('gaps', media));
 		const offline = plugin.settings.offlinePosters ? items.filter(media => plugin.posters.isMissing(media)) : [];
 

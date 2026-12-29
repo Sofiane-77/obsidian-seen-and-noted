@@ -1,0 +1,49 @@
+import { getLanguage } from 'obsidian';
+import { toBritish } from '../domain/british';
+import { toText } from '../domain/media';
+import { PROPERTIES } from '../domain/propertyMap';
+import { formatDate, formatNumber, formatRating, isFrench, statusLabel, t } from '../i18n';
+
+// How a change of a note is told. In the notes and in the settings, the properties keep their real names.
+const LONGEST = 240;
+
+const ENGLISH: Record<string, string> = {
+	original_title: 'Original title', latin_title: 'Title in Latin letters', Rating: 'My rating', favorite: 'Favorite', rewatch: 'To rewatch', watched: 'Watched on',
+	watch_notes: 'Opinions by viewing', planned: 'Planned for', planned_at: 'Planned where', quotes: 'Quotes', 'TMDB ID': 'TMDB number', imdb_id: 'IMDb number',
+	banner: 'Banner', banner_position: 'Banner position', overview: 'Overview', release_date: 'Release date', age_rating: 'Age rating', 'Avg vote': 'TMDB rating',
+	original_language: 'Original language', origin_country: 'Country', trailer: 'Trailer', belongs_to_collection: 'Saga', saga_number: 'Number in the saga',
+	production_company: 'Studios', network: 'Original network', 'Available On': 'Available on', budget: 'Budget', revenue: 'Revenue', 'First Air Date': 'First aired',
+	total_seasons: 'Seasons', total_episodes: 'Episodes', episodes_seen: 'Episodes watched', seen_episodes: 'Which episodes', skipped_episodes: 'Skipped episodes',
+	episode_notes: 'Opinions by episode', episode_dates: 'Episode dates', earlier_runs: 'Earlier viewings', episode_runtime: 'Episode length', last_episode_date: 'Last episode',
+	in_production: 'In production',
+};
+// One line each: their commas are part of the text
+const LINES = ['watch_notes', 'episode_notes', 'episode_dates', 'earlier_runs', 'quotes'];
+const RATED = ['watch_notes', 'episode_notes', 'earlier_runs'];
+// 2016 is a year, not 2,016
+const NOT_COUNTS = ['TMDB ID', 'release_date', 'First Air Date'];
+const FREE = ['overview', 'quotes', 'Title', 'original_title', 'aliases'];
+
+export function propertyLabel(name: string): string {
+	if (name === 'aliases') return t('otherTitles');
+	if (name === 'tags') return 'Tags';
+	if (isFrench()) return PROPERTIES.find(property => property.name === name)?.french ?? name;
+	const label = ENGLISH[name] ?? name;
+	return getLanguage() === 'en-GB' && name in ENGLISH ? toBritish(label) : label;
+}
+
+const oneLine = (name: string, value: unknown): string => {
+	if (typeof value === 'number' && !NOT_COUNTS.includes(name)) return formatNumber(value, 3);
+	if (value === true) return t('yes');
+	const text = toText(value);
+	if (FREE.includes(name)) return text;
+	const dated = text.replace(LINES.includes(name) ? /^\d{4}-\d{2}-\d{2}(?: → \d{4}-\d{2}-\d{2})?/ : /^\d{4}-\d{2}-\d{2}$/, dates => dates.split(' → ').map(formatDate).join(' → '));
+	return RATED.includes(name) ? dated.replace(/ · (\d(?:[.,]\d{1,3})?)\/5(?= ·|$)/, (_, rating: string) => ` · ${formatRating(Number(rating.replace(',', '.')))}`) : dated;
+};
+
+export function valueText(name: string, value: unknown): string {
+	if (name === 'Rating') return typeof value === 'number' && value > 0 ? formatRating(value) : '—';
+	if (name === 'Status' && toText(value)) return statusLabel(toText(value));
+	const text = Array.isArray(value) ? value.map(item => oneLine(name, item)).join(LINES.includes(name) ? '\n' : ', ') : oneLine(name, value);
+	return text.length > LONGEST ? `${text.slice(0, LONGEST).trimEnd()}…` : text || '—';
+}

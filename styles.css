@@ -272,7 +272,7 @@ progress.seen-and-noted-progress { display: block; width: 100%; height: 10px; ap
 .seen-and-noted-merge-choice { display: flex; align-items: center; gap: var(--size-4-3); padding: var(--size-4-2) 0; cursor: pointer; }
 .seen-and-noted-merge-choice > input { flex: none; margin: 0; }
 .seen-and-noted-merge-choice .seen-and-noted-poster { flex: 0 0 44px; border-radius: var(--radius-s); }
-.seen-and-noted-merge-result dl { margin: var(--size-4-2) 0; font-size: var(--font-ui-small); overflow-wrap: anywhere; }
+.seen-and-noted-merge-result dl { margin: var(--size-4-2) 0; font-size: var(--font-ui-small); overflow-wrap: anywhere; white-space: pre-line; }
 .seen-and-noted-merge-result dt { font-weight: var(--font-semibold); }
 .seen-and-noted-merge-result dd { margin: 0 0 var(--size-4-2); }
 .seen-and-noted-health-better { display: flex; align-items: center; gap: var(--size-4-3); margin-top: var(--size-4-2); }
@@ -690,7 +690,7 @@ button.seen-and-noted-fact:not(.clickable-icon):hover { background: var(--backgr
 .seen-and-noted-refresh-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--size-4-2); padding: var(--size-4-1) var(--size-4-2); }
 .seen-and-noted-refresh-row > input { margin-top: 4px; }
 .seen-and-noted-refresh-row summary { cursor: pointer; }
-.seen-and-noted-refresh-row dl { margin: var(--size-4-2) 0; font-size: var(--font-ui-small); overflow-wrap: anywhere; }
+.seen-and-noted-refresh-row dl { margin: var(--size-4-2) 0; font-size: var(--font-ui-small); overflow-wrap: anywhere; white-space: pre-line; }
 .seen-and-noted-refresh-row dt { font-weight: var(--font-semibold); }
 .seen-and-noted-refresh-row dd { margin: 0 0 var(--size-4-2); }
 .seen-and-noted-window h3 { margin: var(--size-4-4) 0 var(--size-4-1); font-size: var(--font-ui-medium); }
