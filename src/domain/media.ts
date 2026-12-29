@@ -131,6 +131,12 @@ export function readQuotes({ quotes }: Frontmatter): string[] {
 	return Array.from(new Set((Array.isArray(quotes) ? quotes : [quotes]).map(toText).filter(Boolean)));
 }
 
+// In its place. A quote that left the note in the meantime comes back rather than being lost.
+export function replaceQuote(quotes: readonly string[], before: string, after: string): string[] {
+	const next = quotes.includes(before) ? quotes.map(quote => quote === before ? after : quote) : [...quotes, after];
+	return Array.from(new Set(next));
+}
+
 function toMediaType(value: unknown): MediaType | null {
 	const type = toText(value).toLowerCase();
 	if (type === 'movie') return 'Movie';

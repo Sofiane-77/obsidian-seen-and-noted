@@ -1,8 +1,8 @@
 import { addJustWatch } from './credits';
-import { Menu, Modal, Notice, setIcon, Setting, type EventRef } from 'obsidian';
+import { Menu, Modal, Notice, Scope, setIcon, Setting, type EventRef } from 'obsidian';
 import { FeaturesModal } from './featuresModal';
 import { toLocalDate } from '../domain/dates';
-import { parseMedia, readQuotes, shownStatuses, toList, toText, type Media, type MediaType } from '../domain/media';
+import { parseMedia, readQuotes, replaceQuote, shownStatuses, toList, toText, type Media, type MediaType } from '../domain/media';
 import { latinTitle } from '../domain/latinTitle';
 import { ageRating } from '../domain/ageRating';
 import { detailsTitle, handProgress, imdbIdOf, networksOf, tmdbProperties, writersOf, type TmdbDetails } from '../domain/properties';
@@ -67,6 +67,10 @@ export class SheetModal extends Modal {
 	private detailsShown = new Set<string>();
 	// A start day chosen and not saved yet
 	private typedStart: { path: string; value: string } | null = null;
+	// Quotes being corrected and not saved yet: what the note has, then what is typed
+	private readonly editedQuotes = new Map<string, string>();
+	// Gives the Escape key back to the window
+	private releaseQuote: () => void = () => {};
 	// The field for a quote was asked for
 	private isQuoteShown = false;
 	private onLibraryChange: () => void = () => {};
@@ -111,6 +115,7 @@ export class SheetModal extends Modal {
 	}
 
 	onClose(): void {
+		this.releaseQuote();
 		this.visit++;
 		this.stopReturning();
 		if (this.event) this.plugin.library.offref(this.event);
@@ -209,6 +214,8 @@ export class SheetModal extends Modal {
 		this.modalEl.toggleClass('has-pager', this.pager?.isShown() ?? false);
 		this.detailsShown.clear();
 		this.typedStart = null;
+		this.releaseQuote();
+		this.editedQuotes.clear();
 		this.isQuoteShown = false;
 		this.setTint(null);
 		this.onLibraryChange = () => {};
@@ -721,6 +728,8 @@ export class SheetModal extends Modal {
 		const focus = active?.dataset['field'];
 		const typed = active?.instanceOf(HTMLInputElement) || active?.instanceOf(HTMLTextAreaElement) ? active.value : null;
 
+		// A field that is removed does not always say that it lost the focus
+		this.releaseQuote();
 		parent.empty();
 		const element = section(parent, t('yourOpinion'));
 		element.addClass('seen-and-noted-opinion');
@@ -862,21 +871,79 @@ export class SheetModal extends Modal {
 
 	private renderQuotes(parent: HTMLElement, media: Media): void {
 		const { plugin } = this;
-		const change = (what: 'change.quoteAdded' | 'change.quoteRemoved', edit: (quotes: string[]) => string[]) => void plugin.run(() => plugin.edit(media, t(what), current => ({ quotes: edit(readQuotes(current)) })));
+		const change = (what: 'change.quoteAdded' | 'change.quoteEdited' | 'change.quoteRemoved', edit: (quotes: string[]) => string[]) => plugin.run(() => plugin.edit(media, t(what), current => ({ quotes: edit(readQuotes(current)) })));
 		const setting = new Setting(parent).setName(t('quotes')).setClass('seen-and-noted-add-quote');
 		const input = setting.controlEl.createEl('input', { type: 'text', placeholder: t('quoteExample'), attr: { 'aria-label': t('addQuote'), 'data-field': 'quote' } });
 		const add = () => {
 			const text = input.value.replace(/\s+/g, ' ').trim();
 			input.value = '';
-			if (text) change('change.quoteAdded', quotes => quotes.includes(text) ? quotes : [...quotes, text]);
+			if (text) void change('change.quoteAdded', quotes => quotes.includes(text) ? quotes : [...quotes, text]);
 		};
 		input.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.isComposing) add(); });
 		setting.addExtraButton(button => button.setIcon('plus').setTooltip(t('addQuote')).onClick(add));
 		if (plugin.shows('quoteSearch') && media.tmdbId !== null) setting.addButton(button => button.setButtonText(t('findQuotes')).onClick(() => new QuoteModal(plugin, media).open()));
 		for (const text of media.quotes) {
-			const row = parent.createDiv({ cls: 'seen-and-noted-viewing' });
-			row.createEl('blockquote', { cls: 'seen-and-noted-quote-text', text });
-			iconButton(row, 'x', t('removeQuote'), () => change('change.quoteRemoved', quotes => quotes.filter(other => other !== text)));
+			const row = parent.createDiv({ cls: 'seen-and-noted-viewing seen-and-noted-own-quote' });
+			const show = () => {
+				this.releaseQuote();
+				row.empty();
+				row.createEl('blockquote', { cls: 'seen-and-noted-quote-text', text });
+				const pencil = iconButton(row, 'pencil', t('editQuote'), () => {
+					this.editedQuotes.set(text, text);
+					const field = edit(text);
+					field.focus();
+					field.setSelectionRange(text.length, text.length);
+				});
+				iconButton(row, 'x', t('removeQuote'), () => void change('change.quoteRemoved', quotes => quotes.filter(other => other !== text)));
+				return pencil;
+			};
+			const edit = (value: string) => {
+				row.empty();
+				const field = row.createEl('textarea', { text: value, attr: { rows: '1', 'aria-label': t('editQuote'), 'data-field': `quote-${text}` } });
+				const stop = () => {
+					this.editedQuotes.delete(text);
+					show().focus();
+				};
+				const store = () => {
+					const after = field.value.replace(/[^\S\n]+/g, ' ').trim();
+					if (!after) return;
+					if (after === text) return stop();
+					// Closed first: saving draws the sheet again
+					this.editedQuotes.delete(text);
+					void change('change.quoteEdited', quotes => replaceQuote(quotes, text, after)).then(isDone => { if (!isDone) this.editedQuotes.set(text, field.value); });
+				};
+				// Escape closes the correction, not the sheet
+				const scope = new Scope(this.scope);
+				scope.register([], 'Escape', () => {
+					stop();
+					return false;
+				});
+				field.addEventListener('focus', () => {
+					this.releaseQuote();
+					plugin.app.keymap.pushScope(scope);
+					this.releaseQuote = () => plugin.app.keymap.popScope(scope);
+				});
+				field.addEventListener('blur', () => this.releaseQuote());
+				const buttons = row.createDiv({ cls: 'seen-and-noted-quote-actions' });
+				buttons.createEl('button', { text: t('stopEditing'), attr: { type: 'button' } }).addEventListener('click', stop);
+				const save = buttons.createEl('button', { cls: 'mod-cta', text: t('episodeSaveDate'), attr: { type: 'button' } });
+				save.addEventListener('click', store);
+				field.addEventListener('input', () => {
+					this.editedQuotes.set(text, field.value);
+					save.disabled = !field.value.trim();
+				});
+				field.addEventListener('keydown', event => {
+					if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+						event.preventDefault();
+						store();
+					}
+				});
+				save.disabled = !value.trim();
+				return field;
+			};
+			const draft = this.editedQuotes.get(text);
+			if (draft === undefined) show();
+			else edit(draft);
 		}
 	}
 

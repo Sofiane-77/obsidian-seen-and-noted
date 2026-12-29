@@ -386,6 +386,9 @@ button.seen-and-noted-duel-side:is(:hover, :focus-visible) { box-shadow: 0 0 0 2
 .seen-and-noted-found-quote button.is-active { color: var(--interactive-accent); }
 .seen-and-noted-quote-speaker { display: block; color: var(--text-muted); font-size: var(--font-ui-smaller); font-style: normal; }
 .seen-and-noted-quote-season { margin-bottom: var(--size-4-2); }
+.seen-and-noted-own-quote { gap: var(--size-4-1) var(--size-4-2); }
+.seen-and-noted-own-quote textarea { flex: 1 1 100%; }
+.seen-and-noted-quote-actions { display: flex; flex: 1 1 100%; justify-content: flex-end; gap: var(--size-4-2); }
 .seen-and-noted-quote-source { margin-top: var(--size-4-2); }
 .seen-and-noted-quote-language { display: flex; align-items: center; gap: var(--size-4-2); margin-bottom: var(--size-4-2); }
 .seen-and-noted-quote-others { margin-top: var(--size-4-4); }
