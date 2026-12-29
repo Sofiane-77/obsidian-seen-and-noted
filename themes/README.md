@@ -1,17 +1,17 @@
 # Add a theme
 
-A theme is one small file of colours. No CSS, no code to learn.
+A theme is one small file of colors. No CSS, no code to learn.
 
 ## The easy way
 
-1. In Obsidian: Settings → Seen & Noted → "Colours" → "My colours". Choose your colours, in light and in dark.
+1. In Obsidian: Settings → Seen & Noted → "Colors" → "My colors". Choose your colors, in light and in dark.
 2. Fix the warnings, if there are any: they are the ones the test looks for.
 3. Click "Copy my theme". You have the whole file.
 4. Save it here as `themes/your-theme.json`. Lowercase letters, digits and dashes only.
 5. In `themes/index.ts`, add the `import` line and the line in `THEMES`, like the others.
 6. Open a pull request, with a screenshot in light and in dark if you can.
 
-## The colours
+## The colors
 
 | Name | Where |
 | --- | --- |
@@ -33,4 +33,4 @@ All of them are needed, for `light` and for `dark`, written like `#1a2b3c`. `nam
 - `muted` and `accent` on `background` and `cards`: 4.5 or more
 - `stars` and `charts` on `background` and `cards`: 3 or more
 
-The message says which colour is wrong and by how much.
+The message says which color is wrong and by how much.

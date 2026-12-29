@@ -8,7 +8,7 @@ If you add an [OMDb](https://www.omdbapi.com/apikey.aspx) key, the IMDb identifi
 
 “Something like…” sends TMDB the numbers of the titles you start from and your wishes (genre, decade, length, rating), only when you use it.
 
-The lists of films in cinemas and coming soon also send TMDB the country chosen in the settings. Turn off "Right now" in the features and none of these lists is asked for.
+The lists of movies in theaters and coming soon also send TMDB the country chosen in the settings. Turn off "Right now" in the features and none of these lists is asked for.
 
 A trailer opened in Obsidian is played by YouTube (`www.youtube-nocookie.com`). Nothing is asked to YouTube before you click. You can choose to open trailers in your browser instead.
 
