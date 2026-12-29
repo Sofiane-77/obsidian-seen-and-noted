@@ -2,16 +2,17 @@ import { Modal, Notice } from 'obsidian';
 import { SERVICES } from '../autoSync';
 import { t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
+import { PlayerError } from '../pairing';
 
 export type Player = 'stremio' | 'nuvio';
 
 // The code is accepted on the site of the app, then this place notices it by itself
-export function renderCodeLogin(parent: HTMLElement, plugin: SeenAndNotedPlugin, player: Player, onDone: () => void): void {
+export function renderCodeLogin(parent: HTMLElement, plugin: SeenAndNotedPlugin, player: Player, onDone: () => void, message = ''): void {
 	const name = SERVICES[player];
 	parent.empty();
 	const place = parent.createDiv({ cls: 'seen-and-noted-pairing' });
 	const button = place.createEl('button', { cls: 'mod-cta', text: t('playerConnect', { name }), attr: { type: 'button' } });
-	const problem = place.createDiv({ cls: 'seen-and-noted-problem', attr: { role: 'alert' } });
+	const problem = place.createDiv({ cls: 'seen-and-noted-problem', text: message, attr: { role: 'alert' } });
 	place.createEl('p', { cls: 'seen-and-noted-muted', text: t('playerCodeHelp', { name }) });
 
 	button.addEventListener('click', () => {
@@ -41,8 +42,9 @@ export function renderCodeLogin(parent: HTMLElement, plugin: SeenAndNotedPlugin,
 				if (place.isConnected) onDone();
 			} catch (error) {
 				if (!place.isConnected) return;
-				renderCodeLogin(parent, plugin, player, onDone);
-				parent.querySelector('.seen-and-noted-problem')?.setText(plugin.describeError(error));
+				// Refused before being connected: there is nothing to disconnect
+				const shown = error instanceof PlayerError && error.code === 'expired' ? new PlayerError('unavailable', error.player) : error;
+				renderCodeLogin(parent, plugin, player, onDone, plugin.describeError(shown));
 			}
 		})();
 	});

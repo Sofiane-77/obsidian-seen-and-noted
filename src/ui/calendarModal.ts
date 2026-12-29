@@ -5,11 +5,14 @@ import { planReleases } from '../domain/plan';
 import type { Release } from '../domain/schedule';
 import { t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
+import { TmdbError } from '../tmdb';
 
 export class CalendarModal extends Modal {
 	constructor(private readonly plugin: SeenAndNotedPlugin, private releases: Release[] | null = null) {
 		super(plugin.app);
 	}
+
+	private problem = '';
 
 	onOpen(): void {
 		this.modalEl.addClass('seen-and-noted-window');
@@ -18,7 +21,10 @@ export class CalendarModal extends Modal {
 		this.contentEl.setText(t('loading'));
 		void this.plugin.run(async () => {
 			const { releases, failed, error } = await this.plugin.schedule();
-			if (failed > 0 && releases.length === 0) throw error;
+			// A title that TMDB no longer has does not prevent the others
+			const isGone = error instanceof TmdbError && error.code === 'not-found';
+			if (failed > 0 && releases.length === 0 && !isGone) throw error;
+			if (failed > 0) this.problem = t('partial', { count: failed, reason: this.plugin.describeError(error) });
 			this.releases = releases;
 			if (this.contentEl.isConnected) this.render(releases);
 		}).then(isDone => { if (!isDone) this.close(); });
@@ -35,6 +41,7 @@ export class CalendarModal extends Modal {
 		const { calendar } = plugin.settings;
 		contentEl.empty();
 		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('calendarHelp') });
+		if (this.problem) contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: this.problem });
 		const films = announced.filter(({ episodes }) => episodes.length === 0).length;
 		new Setting(contentEl).setName(t('calendarEpisodes')).setDesc(t('calendarDates', { count: announced.length - films })).addToggle(toggle => toggle.setValue(calendar.episodes).onChange(value => { calendar.episodes = value; update(); }));
 		new Setting(contentEl).setName(t('calendarFilms')).setDesc(t('calendarDates', { count: films })).addToggle(toggle => toggle.setValue(calendar.films).onChange(value => { calendar.films = value; update(); }));

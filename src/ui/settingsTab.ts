@@ -126,7 +126,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 			setting.addToggle(input => input.setValue(settings[key]).onChange(value => { settings[key] = value; save(); onChange?.(); }));
 		};
 		const download = (key: 'offlinePosters' | 'offlineBanners', onClick: () => Promise<void>) => (setting: Setting) => {
-			setting.addButton(input => input.setButtonText(t('healthDownload')).onClick(() => {
+			setting.setClass('seen-and-noted-button-toggle').addButton(input => input.setButtonText(t('healthDownload')).onClick(() => {
 				input.setDisabled(true);
 				// In braces: components of Obsidian have a "then", a promise that gets one never ends
 				void onClick().finally(() => { input.setDisabled(false); });

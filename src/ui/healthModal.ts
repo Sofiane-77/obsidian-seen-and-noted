@@ -76,6 +76,11 @@ export class HealthModal extends Modal {
 				const suspicion = findSuspicion(media, candidates, votes, today);
 				if (suspicion) this.suspicions.set(this.key(media), suspicion);
 			} catch (error) {
+				// Not a failure: something the user can repair
+				if (error instanceof TmdbError && error.code === 'not-found') {
+					this.suspicions.set(this.key(media), { reason: 'gone', votes: null, seenOn: null, better: null });
+					return;
+				}
 				this.failure ||= this.plugin.describeError(error);
 				isHopeless ||= error instanceof TmdbError && ['missing-key', 'invalid-key', 'offline'].includes(error.code);
 				throw error;
@@ -103,7 +108,7 @@ export class HealthModal extends Modal {
 			const suspicion = this.suspicions.get(this.key(media)) ?? (seenOn ? { reason: 'early' as const, votes: null, seenOn, better: null } : null);
 			return suspicion && media.tmdbId !== null ? [{ media, suspicion }] : [];
 		});
-		const order = ['homonym', 'early', 'unknown'];
+		const order = ['gone', 'homonym', 'early', 'unknown'];
 		suspects.sort((a, b) => order.indexOf(a.suspicion.reason) - order.indexOf(b.suspicion.reason));
 		const duplicates = findDuplicates(items);
 		// Its number comes with the merge
@@ -157,7 +162,7 @@ export class HealthModal extends Modal {
 	}
 
 	private renderSuspect(parent: HTMLElement, media: Media, { reason, votes, seenOn, better }: Suspicion): void {
-		const text = reason === 'homonym' ? t('healthHomonym', { votes: votes ?? 0 })
+		const text = reason === 'gone' ? t('healthGone') : reason === 'homonym' ? t('healthHomonym', { votes: votes ?? 0 })
 			: reason === 'early' ? t('healthEarly', { seen: formatDate(seenOn ?? ''), release: formatDate(media.releaseDate ?? '') })
 				: t('healthUnknown', { votes: votes ?? 0 });
 		const actions = this.renderRow(parent, media, text);
@@ -170,6 +175,11 @@ export class HealthModal extends Modal {
 			about.createDiv({ cls: 'seen-and-noted-facts', text: t('votes', { votes: better.votes }) });
 			actions.before(choice);
 			this.button(actions, t('healthReplace'), () => this.replace(media, better.id), true);
+		}
+		if (reason === 'gone') {
+			this.button(actions, t('healthSearch'), () => this.pick(media), true);
+			this.button(actions, t('healthIgnore'), () => this.verify('title', media));
+			return;
 		}
 		// Next to another film, "the right one" could mean either
 		this.button(actions, t(better ? 'healthKeep' : 'healthRight'), () => this.verify('title', media));

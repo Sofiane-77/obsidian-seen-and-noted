@@ -6,7 +6,7 @@ The plugin contacts TMDB (`api.themoviedb.org` and `image.tmdb.org`), with your 
 
 If you add an [OMDb](https://www.omdbapi.com/apikey.aspx) key, the IMDb identifier of a title is sent to `www.omdbapi.com` when you open its sheet, to show the ratings of other sites. Without this key, OMDb is never contacted: the IMDb identifier is sent to `v3-cinemeta.strem.io` instead, the public catalogue of Stremio, for the IMDb rating alone. It is not an official source of IMDb and may stop working. Turn off “IMDb, Rotten Tomatoes, Metacritic” in the features and neither is contacted. Its content is under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) and it is not affiliated with IMDb.
 
-“Something like…” sends TMDB the numbers of the titles you start from and your wishes (genre, decade, length, rating), only when you use it.
+“Something like…” sends TMDB the numbers of the titles you start from and your filters (genre, decade, length, rating), only when you use it.
 
 The lists of movies in theaters and coming soon also send TMDB the country chosen in the settings. Turn off "Right now" in the features and none of these lists is asked for.
 

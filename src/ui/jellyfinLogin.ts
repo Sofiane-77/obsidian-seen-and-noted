@@ -3,7 +3,7 @@ import { t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 
 // In its own window from the settings, or in the one of the import
-export function renderLogin(parent: HTMLElement, plugin: SeenAndNotedPlugin, onDone: () => void): void {
+export function renderLogin(parent: HTMLElement, plugin: SeenAndNotedPlugin, onDone: () => void, message = ''): void {
 	const form = parent.createEl('form', { cls: 'seen-and-noted-login' });
 	const field = (label: string, type: string, placeholder = '', value = '') => {
 		const holder = form.createEl('label');
@@ -14,7 +14,7 @@ export function renderLogin(parent: HTMLElement, plugin: SeenAndNotedPlugin, onD
 	const address = field(t('jellyfinAddress'), 'text', '192.168.1.10:8096', known?.url ?? '');
 	const name = field(t('jellyfinUser'), 'text', '', known?.userName ?? '');
 	const password = field(t('jellyfinPassword'), 'password');
-	const problem = form.createDiv({ cls: 'seen-and-noted-problem', attr: { role: 'alert' } });
+	const problem = form.createDiv({ cls: 'seen-and-noted-problem', text: message, attr: { role: 'alert' } });
 	const button = form.createEl('button', { cls: 'mod-cta', text: t('jellyfinConnect'), attr: { type: 'submit' } });
 	parent.createEl('p', { cls: 'seen-and-noted-muted', text: t('jellyfinPasswordHelp') });
 	form.addEventListener('submit', event => {

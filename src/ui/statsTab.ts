@@ -126,7 +126,8 @@ export class StatsTab {
 			const tile = list.createEl('button', { cls: 'seen-and-noted-tile', attr: { type: 'button' } });
 			renderPoster(tile, this.plugin.posters.source(media, 'w185'), media.title);
 			tile.createDiv({ cls: 'seen-and-noted-card-title', text: media.title, attr: { title: media.title } });
-			tile.createDiv({ cls: 'seen-and-noted-card-line', text: t('surpriseLine', { mine: formatRating(media.rating ?? 0), theirs: formatRating((media.average ?? 0) / 2) }) });
+			// Each rating stays in one piece: the line may only break between the two
+			tile.createDiv({ cls: 'seen-and-noted-card-line is-whole', text: t('surpriseLine', { mine: formatRating(media.rating ?? 0), theirs: formatRating((media.average ?? 0) / 2) }).split(' · ').map(rating => rating.replace(/ /g, '\u00a0')).join(' · ') });
 			tile.addEventListener('click', event => openMedia(this.plugin, media, event, surprises.map(({ media }) => media.path)));
 		}
 	}

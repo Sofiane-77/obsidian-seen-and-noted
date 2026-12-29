@@ -1,7 +1,7 @@
 import { mergeEpisodeDates } from './episodeDates';
 import { episodeNoteProperties, parseEpisodeNotes } from './episodeNotes';
 import { countSeen, formatSeen, joinEpisodes, parseSeen, readSeen, withEpisodes, type SeenEpisodes } from './episodes';
-import { isYes, ratingOf, readQuotes, toList, toNumber, toTags, toText, type Frontmatter } from './media';
+import { isYes, ratingOf, readQuotes, toList, toNumber, toTags, toText, WATCHED_STATUSES, type Frontmatter } from './media';
 import { isTmdbImage } from './poster';
 import { PROPERTIES } from './propertyMap';
 import { linesOf } from './runs';
@@ -187,5 +187,6 @@ export function textsToAdd(kept: string, others: string[]): string[] {
 // The note to propose: the one where the user did the most
 export function weight(note: Frontmatter, body: string): number {
 	const lines = ['watched', 'watch_notes', 'quotes', 'episode_dates', 'episode_notes', 'earlier_runs'].reduce((total, name) => total + linesOf(note[name]).length, 0);
-	return lines * 10 + (toNumber(note['episodes_seen']) ?? 0) + (ratingOf(note) === null ? 0 : 5) + Math.min(bodyOf(body).length / 20, 50);
+	const isSeen = WATCHED_STATUSES.includes(toText(note['Status']));
+	return lines * 10 + (isSeen ? 5 : 0) + (toNumber(note['episodes_seen']) ?? 0) + (ratingOf(note) === null ? 0 : 5) + Math.min(bodyOf(body).length / 20, 50);
 }

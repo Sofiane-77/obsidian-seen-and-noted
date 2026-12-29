@@ -4,10 +4,13 @@ import { readImport, withMarkedDate, type ImportedTitle, type ImportOptions, typ
 import { OWN_EXPORT, WITH_TOOL, type Site } from '../domain/sites';
 import { readJellyfin, type JellyfinLibrary } from '../domain/jellyfin';
 import type { Thumb, ThumbValues } from '../domain/netflix';
+import { failedTitles } from '../domain/failures';
 import { formatRating, t } from '../i18n';
 import { addMatch, nameOf, type ImportReport, type MatchResult } from '../importer';
 import { readPluginFile, type PluginSource } from '../domain/pluginImports';
+import { JellyfinError } from '../jellyfin';
 import type SeenAndNotedPlugin from '../main';
+import { PlayerError } from '../pairing';
 import { readUsername } from '../sensCritique';
 import { findPluginSources } from '../pluginSources';
 import { isMalXml } from '../domain/anime';
@@ -162,7 +165,11 @@ export class ImportModal extends Modal {
 	private renderJellyfin(parent: HTMLElement): void {
 		const { jellyfin } = this.plugin.settings;
 		const place = parent.createDiv();
-		if (!jellyfin || !this.plugin.jellyfin.isConnected()) return renderLogin(place, this.plugin, () => { place.empty(); this.renderJellyfin(place); });
+		const login = (message = '') => {
+			place.empty();
+			renderLogin(place, this.plugin, () => { place.empty(); this.renderJellyfin(place); }, message);
+		};
+		if (!jellyfin || !this.plugin.jellyfin.isConnected()) return login();
 		place.createEl('p', { cls: 'seen-and-noted-muted', text: t('jellyfinConnected', { server: jellyfin.serverName, name: jellyfin.userName }) });
 		const button = place.createEl('button', { cls: 'mod-cta', text: t('jellyfinRead'), attr: { type: 'button' } });
 		const status = place.createEl('p', { cls: 'seen-and-noted-muted', attr: { role: 'status' } });
@@ -176,7 +183,9 @@ export class ImportModal extends Modal {
 					const library = await this.plugin.jellyfin.library({ isCancelled, onProgress: (done, total) => status.setText(t('sensCritiqueProgress', { done, total })) });
 					if (library && !isCancelled()) this.renderLibrary(library, this.plugin.settings.addUnseen.jellyfin, false);
 				} catch (error) {
-					if (!isCancelled()) status.setText(this.plugin.describeError(error));
+					if (isCancelled()) return;
+					if (error instanceof JellyfinError && error.code === 'expired') return login(t('connectAgain', { name: SERVICES.jellyfin }));
+					status.setText(this.plugin.describeError(error));
 				} finally {
 					button.disabled = false;
 				}
@@ -215,7 +224,8 @@ export class ImportModal extends Modal {
 		const { plugin } = this;
 		const name = SERVICES[player];
 		const place = parent.createDiv();
-		if (!plugin[player].isConnected()) return renderCodeLogin(place, plugin, player, () => { place.empty(); this.renderPlayer(place, player); });
+		const login = (message = '') => renderCodeLogin(place, plugin, player, () => { place.empty(); this.renderPlayer(place, player); }, message);
+		if (!plugin[player].isConnected()) return login();
 		place.createEl('p', { cls: 'seen-and-noted-muted', text: t('playerConnected', { name }) });
 		const { nuvio } = plugin.settings;
 		if (player === 'nuvio' && nuvio && nuvio.profiles.length > 1) {
@@ -237,7 +247,9 @@ export class ImportModal extends Modal {
 					const titles = player === 'stremio' ? (await plugin.stremio.library(options))?.titles : await plugin.nuvio.library(options);
 					if (titles && !isCancelled()) this.renderPlayed(titles, player);
 				} catch (error) {
-					if (!isCancelled()) status.setText(plugin.describeError(error));
+					if (isCancelled()) return;
+					if (error instanceof PlayerError && error.code === 'expired') return login(t('connectAgain', { name }));
+					status.setText(plugin.describeError(error));
 				} finally {
 					button.disabled = false;
 				}
@@ -477,7 +489,7 @@ export class ImportModal extends Modal {
 
 	private renderFailed(failed: ImportReport['failed']): void {
 		if (failed.length === 0) return;
-		this.contentEl.createEl('p', { text: t('failed', { count: failed.length, titles: failed.slice(0, 5).map(({ title, error }) => `${title} (${this.plugin.describeError(error)})`).join(', ') }) });
+		this.contentEl.createEl('p', { text: t('failed', { count: failed.length, titles: failedTitles(failed.map(({ title, error }) => ({ title, reason: this.plugin.describeError(error) }))) }) });
 	}
 
 	// What the file knows of the title goes with the one that is chosen

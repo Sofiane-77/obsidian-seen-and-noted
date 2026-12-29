@@ -283,6 +283,7 @@ progress.seen-and-noted-progress { display: block; width: 100%; height: 10px; ap
 .seen-and-noted-variables p { user-select: text; }
 .seen-and-noted-properties { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--size-4-2) var(--size-4-6); }
 .seen-and-noted-property { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; column-gap: var(--size-4-2); }
+.seen-and-noted-property > span { overflow-wrap: anywhere; }
 .seen-and-noted-property input[type='text'] { width: 100%; min-width: 0; }
 .seen-and-noted-problem { grid-column: 2 / -1; color: var(--text-error); font-size: var(--font-ui-smaller); }
 .seen-and-noted-preview { max-height: 420px; overflow: auto; padding: var(--size-4-3); border-radius: var(--radius-m); background: var(--background-secondary); font-size: var(--font-ui-smaller); white-space: pre-wrap; user-select: text; }
@@ -741,10 +742,10 @@ button.seen-and-noted-fact:not(.clickable-icon):hover { background: var(--backgr
 .seen-and-noted-days-holder { --day: 13px; --gap: 3px; display: grid; grid-template-columns: auto minmax(0, max-content); justify-content: start; gap: var(--size-4-2); }
 .seen-and-noted-days-names { display: grid; grid-template-rows: repeat(7, var(--day)); gap: var(--gap); padding-top: 20px; color: var(--text-muted); font-size: 10px; line-height: var(--day); }
 .seen-and-noted-days-scroll { overflow-x: auto; padding-bottom: var(--size-4-1); }
-.seen-and-noted-days-months, .seen-and-noted-days { display: grid; grid-template-columns: repeat(var(--weeks), var(--day)); gap: var(--gap); width: max-content; padding: 0 2px; }
+.seen-and-noted-days-months, .seen-and-noted-days-scroll > .seen-and-noted-days { display: grid; grid-template-columns: repeat(var(--weeks), var(--day)); gap: var(--gap); width: max-content; padding: 0 2px; }
 .seen-and-noted-days-months { height: 18px; color: var(--text-muted); font-size: 10px; line-height: 16px; }
 .seen-and-noted-days-months > span { grid-row: 1; grid-column: var(--week) / span 3; white-space: nowrap; }
-.seen-and-noted-days { grid-template-rows: repeat(7, var(--day)); grid-auto-flow: column; padding-block: 2px; }
+.seen-and-noted-days-scroll > .seen-and-noted-days { max-height: none; overflow: visible; grid-template-rows: repeat(7, var(--day)); grid-auto-flow: column; padding-block: 2px; }
 .seen-and-noted-days-holder .seen-and-noted-day { width: var(--day); height: var(--day); min-width: 0; min-height: 0; padding: 0; border: none; border-radius: 3px; box-shadow: none; background: var(--background-modifier-border); }
 .seen-and-noted-days-holder .seen-and-noted-day[data-level='1'] { background: color-mix(in srgb, var(--seen-and-noted-charts, var(--interactive-accent)) 45%, var(--background-primary)); }
 .seen-and-noted-days-holder .seen-and-noted-day[data-level='2'] { background: color-mix(in srgb, var(--seen-and-noted-charts, var(--interactive-accent)) 72%, var(--background-primary)); }
@@ -1156,3 +1157,15 @@ ul.seen-and-noted-credits > li { margin: 0; }
 
 /* No banner above: the cross is next to the name */
 .is-phone .seen-and-noted-person-name { padding-inline-end: var(--size-4-8); overflow-wrap: anywhere; }
+
+/* Both ratings are the point of this line */
+.seen-and-noted-tile .seen-and-noted-card-line.is-whole { white-space: normal; }
+
+/* A button and a switch leave no room for the text on a phone: they go under it */
+.is-phone .setting-item.seen-and-noted-button-toggle { flex-flow: column nowrap; align-items: stretch; }
+.is-phone .setting-item.seen-and-noted-button-toggle > .setting-item-info { width: 100%; margin-inline-end: 0; }
+.is-phone .setting-item.seen-and-noted-button-toggle > .setting-item-control { justify-content: space-between; width: 100%; }
+
+/* The button that adds a viewing stays next to its date */
+.is-phone .seen-and-noted-opinion .setting-item-control:has(> input[type='date'] + .clickable-icon) { flex-flow: row nowrap; align-items: center; }
+.is-phone .seen-and-noted-opinion .setting-item-control > input[type='date']:has(+ .clickable-icon) { flex: 1 1 0; min-width: 0; width: auto; }

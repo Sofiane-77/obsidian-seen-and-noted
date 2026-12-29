@@ -17,7 +17,7 @@ import { hasOwnRating, parseViewings, type Viewing } from '../domain/viewings';
 import { ageLabel, countryLabel, formatDate, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, ratingText, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { isImdbId, OmdbError } from '../omdb';
-import { toResult, type SearchResult } from '../tmdb';
+import { TmdbError, toResult, type SearchResult } from '../tmdb';
 import { renderAddForm } from './addForm';
 import { copyTitleLink, iconButton, renderPoster, renderTile, section, typeLabel } from './components';
 import { posterTint } from '../tint';
@@ -859,7 +859,10 @@ export class SheetModal extends Modal {
 	private renderOffline(cast: HTMLElement, message: HTMLElement, media: Media, error: unknown): void {
 		message.empty();
 		if (media.cast.length > 0 && this.plugin.shows('cast')) section(cast, t('cast')).createDiv({ cls: 'seen-and-noted-facts', text: media.cast.join(', ') });
-		message.createDiv({ cls: 'seen-and-noted-muted', text: t('onlineUnavailable', { reason: this.plugin.describeError(error) }) });
+		const reason = this.plugin.describeError(error);
+		// The connection is fine when TMDB says that it no longer has the title
+		const isGone = error instanceof TmdbError && error.code === 'not-found';
+		message.createDiv({ cls: 'seen-and-noted-muted', text: isGone ? reason : t('onlineUnavailable', { reason }) });
 	}
 
 	private async pickPicture(media: Media, parent: HTMLElement, kind: 'poster' | 'banner'): Promise<void> {

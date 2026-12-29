@@ -44,7 +44,7 @@ export function findGaps(media: Media, isHidden: (name: string) => boolean = () 
 }
 
 export interface Suspicion {
-	reason: 'homonym' | 'unknown' | 'early';
+	reason: 'homonym' | 'unknown' | 'early' | 'gone';
 	votes: number | null;
 	// First viewing, when it comes before the release
 	seenOn: string | null;

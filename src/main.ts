@@ -1,6 +1,7 @@
 import { Notice, parseFrontMatterAliases, Plugin, requestUrl, requireApiVersion, type EventRef, type Menu, type RequestUrlParam, type TFile } from 'obsidian';
 import { platformNames } from './domain/names';
 import { findBookNote } from './domain/bookNote';
+import { failedTitles } from './domain/failures';
 import { isValidDate, parseDate, toLocalDate } from './domain/dates';
 import { changeEpisodeDate, episodeDateProperties, newEpisodeDates, type WatchedEpisode } from './domain/episodeDates';
 import { countSeen, formatSeen, hasAired, joinEpisodes, parseSeen, readSeen, skippedProperty, showStatus, withEpisodes, type Episode, type SeenEpisodes } from './domain/episodes';
@@ -436,7 +437,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		if (await adapter.exists(`${folder}/data.json`)) await adapter.write(copy, await adapter.read(`${folder}/data.json`));
 		this.isDamaged = false;
 		await this.saveSettings();
-		new Notice(t('damagedKept', { path: copy }), 10000);
+		new Notice(t('damagedKept', { path: copy }), 20_000);
 	}
 
 	async saveSettings(): Promise<void> {
@@ -1315,8 +1316,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 
 	private reportFailures(failed: { item: Media; error: unknown }[]): void {
 		if (failed.length === 0) return;
-		const titles = failed.slice(0, 5).map(({ item, error }) => `${item.title} (${this.describeError(error)})`).join(', ');
-		new Notice(t('failed', { count: failed.length, titles: titles + (failed.length > 5 ? '…' : '') }), 15000);
+		new Notice(t('failed', { count: failed.length, titles: failedTitles(failed.map(({ item, error }) => ({ title: item.title, reason: this.describeError(error) }))) }), 15000);
 	}
 
 	// Settings of the plugin this one replaces, when it is installed in the same vault

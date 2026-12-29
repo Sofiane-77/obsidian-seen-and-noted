@@ -5,6 +5,7 @@ import type { TmdbDetails } from './domain/properties';
 import { groupReleases, isCheckDue, type Release } from './domain/schedule';
 import type SeenAndNotedPlugin from './main';
 import { runPool } from './pool';
+import { TmdbError } from './tmdb';
 
 export interface Waiting {
 	media: Media;
@@ -59,12 +60,14 @@ export async function releases(plugin: SeenAndNotedPlugin, isCancelled: () => bo
 		? media.status !== 'Incomplete' && (isDue || !isEnded(media) || settings.ended.back.includes(media.tmdbId))
 		: media.status === 'Watchlist' && (media.releaseDate === null || media.releaseDate >= shiftYear(today))));
 	const { failed } = await runPool(items, 4, media => media.type === 'Series' ? addShow(media, media.tmdbId ?? 0) : addFilm(media, media.tmdbId ?? 0), isCancelled);
-	if (isDue && failed.length === 0 && !isCancelled()) {
+	// Removed from TMDB: it would fail every day
+	const problems = failed.filter(({ error }) => !(error instanceof TmdbError && error.code === 'not-found'));
+	if (isDue && problems.length === 0 && !isCancelled()) {
 		settings.ended = { checkedOn: today, back };
 		await plugin.keepSettings();
 	}
 	schedule.failed = failed.length;
-	schedule.error = failed[0]?.error ?? null;
+	schedule.error = (problems[0] ?? failed[0])?.error ?? null;
 	schedule.releases.sort((a, b) => a.date.localeCompare(b.date) || a.media.title.localeCompare(b.media.title));
 	schedule.waiting.sort((a, b) => (b.next.airDate ?? '').localeCompare(a.next.airDate ?? '') || a.media.title.localeCompare(b.media.title));
 	return schedule;
