@@ -74,6 +74,20 @@ describe('WatchLog', () => {
 		// Without the kind of id, 149 could be a film or a show
 		expect(titles[2]).toMatchObject({ type: null, tmdbId: null, status: 'Watched' });
 	});
+	it('keeps the day a movie was started, when it was not the same day', () => {
+		const film = (dateStarted: string | null) => readWatchLog({ titles: [{ title: 'Heat', type: 'Movie', status: 'Completed', dateStarted, dateFinished: '2024-02-02', watchedEpisodes: [1], notes: 'Long' }] })?.read(5)[0]?.viewings;
+		expect(film('2024-02-01')).toEqual([{ date: '2024-02-02', started: '2024-02-01', rating: null, comment: 'Long' }]);
+		for (const day of ['2024-02-02', '2024-02-03', null]) expect(film(day)?.[0]).not.toHaveProperty('started');
+	});
+	it('adds the start day to a movie already imported and keeps what was written since', () => {
+		const film = readWatchLog({ titles: [{ title: 'Heat', type: 'Movie', status: 'Completed', rating: 3, dateStarted: '2024-02-01', dateFinished: '2024-02-02', watchedEpisodes: [1], notes: 'Long' }] })!.read(5)[0]!;
+		const current = (line: string): Frontmatter => ({ Type: 'Movie', Title: 'Heat', Status: 'Watched', Rating: 4, watched: ['2024-02-02'], watch_notes: [line] });
+		const again = (line: string) => importChanges(current(line), 'Movie', film);
+		expect(again('2024-02-02 · Long')).toEqual({ watched: ['2024-02-02'], watch_notes: ['2024-02-02 · from: 2024-02-01 · Long'] });
+		expect(again('2024-02-02 · 4/5 · with: Ana · Mine')).toEqual({ watched: ['2024-02-02'], watch_notes: ['2024-02-02 · 4/5 · from: 2024-02-01 · with: Ana · Mine'] });
+		// A start day chosen by hand stays and a second import changes nothing
+		for (const day of ['2024-01-31', '2024-02-01']) expect(again(`2024-02-02 · from: ${day} · Long`)).toEqual({});
+	});
 	it('does not take the data of another plugin', () => {
 		expect([null, {}, { titles: [] }, { titles: [{ title: 'x' }] }].map(readWatchLog)).toEqual([null, null, null, null]);
 	});

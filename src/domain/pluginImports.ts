@@ -5,7 +5,7 @@ import { isObject, newTitle, toDay, toObjects, toRating, type ImportedTitle, typ
 import { toList, toNumber, toText, type Frontmatter, type MediaType } from './media';
 import { normalize } from './search';
 import { episodeOf, idsOf, typeOfContent } from './stremio';
-import type { Viewing } from './viewings';
+import { isStartOf, type Viewing } from './viewings';
 
 // What other plugins of the vault saved. Their notes and files are only read.
 export interface PluginSource {
@@ -42,6 +42,8 @@ const imdbOf = (value: unknown) => /\btt\d{5,}\b/.exec(toText(value))?.[0] ?? ''
 const typeOf = (value: unknown): MediaType | null => ({ movie: 'Movie', film: 'Movie', tv: 'Series', series: 'Series', serie: 'Series', 'tv series': 'Series', 'tv-serie': 'Series' } as Record<string, MediaType>)[toText(value).toLowerCase()] ?? null;
 const viewingsOf = (dates: unknown[], comment = ''): Viewing[] => Array.from(new Set(dates.map(dayOf))).filter((date): date is string => date !== null).sort()
 	.map((date, i, all) => ({ date, rating: null, comment: i === all.length - 1 ? comment : '' }));
+
+const startedOn = (started: string | null, date: string): Pick<Viewing, 'started'> => started !== null && isStartOf(started, date) ? { started } : {};
 
 export function guessScale(ratings: unknown[]): number {
 	const most = Math.max(0, ...ratings.map(rating => toNumber(rating) ?? 0));
@@ -395,7 +397,7 @@ export function readWatchLog(data: unknown): PluginSource | null {
 			return title({
 				type, title: toText(item['title']), year: toNumber(toText(item['releaseDate']).slice(0, 4)),
 				tmdbId: typeOf(item['tmdbMediaType']) ? toNumber(item['tmdbId']) : null, imdbId: imdbOf(item['externalLink']), rating: toRating(item['rating'], scale),
-				viewings: isDone ? viewingsOf([item['dateFinished']], toText(item['notes'])) : [], episodes: type === 'Movie' ? [] : episodes, lists: listsFor(toText(item['id'])),
+				viewings: isDone ? viewingsOf([item['dateFinished']], toText(item['notes'])).map(viewing => ({ ...viewing, ...startedOn(dayOf(item['dateStarted']), viewing.date) })) : [], episodes: type === 'Movie' ? [] : episodes, lists: listsFor(toText(item['id'])),
 			}, item['status']);
 		}),
 	};

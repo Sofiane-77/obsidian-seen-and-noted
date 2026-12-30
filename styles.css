@@ -1270,10 +1270,12 @@ ul.seen-and-noted-credits > li { margin: 0; }
 
 /* The date of a viewing opens the day it was started */
 button.seen-and-noted-viewing-date { position: relative; justify-content: flex-start; height: auto; min-height: 28px; padding: 0; background: none; box-shadow: none; color: inherit; font-size: inherit; font-weight: inherit; text-align: start; white-space: normal; }
-button.seen-and-noted-viewing-date > span { text-decoration: underline dotted var(--text-faint); text-underline-offset: 4px; }
+button.seen-and-noted-viewing-date span:only-child { text-decoration: underline dotted var(--text-faint); text-underline-offset: 4px; }
 button.seen-and-noted-viewing-date:is(:hover, :focus-visible, [aria-expanded='true']) { background: none; color: var(--text-accent); }
 .is-mobile button.seen-and-noted-viewing-date::after { position: absolute; top: 50%; inset-inline: -4px; height: max(100%, 40px); transform: translateY(-50%); content: ''; }
-button.seen-and-noted-viewing-date > span { text-wrap: balance; }
+button.seen-and-noted-viewing-date span { display: block; text-wrap: balance; }
+.seen-and-noted-start-hint { margin-top: 2px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+button.seen-and-noted-viewing-date:is(:hover, :focus-visible) .seen-and-noted-start-hint { color: inherit; }
 /* Beside the first line of a long comment, not in its middle */
 .seen-and-noted-viewing.is-dated { align-items: flex-start; }
 .seen-and-noted-viewing > :is(.seen-and-noted-viewing-date, .seen-and-noted-star-input, .clickable-icon) { min-height: var(--input-height); align-items: center; }

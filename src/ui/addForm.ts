@@ -1,8 +1,8 @@
 import { Setting } from 'obsidian';
-import { toLocalDate } from '../domain/dates';
+import { dayBefore, toLocalDate } from '../domain/dates';
 import { shownStatuses, toList, WATCHED_STATUSES, type MediaType } from '../domain/media';
 import type { UserChoices } from '../domain/properties';
-import { statusLabel, t } from '../i18n';
+import { formatDate, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { UserError } from '../userError';
 import { buttonLine } from './components';
@@ -23,6 +23,12 @@ export function renderAddForm(parent: HTMLElement, plugin: SeenAndNotedPlugin, t
 	if (plugin.shows('ratings')) starInput(new Setting(parent).setName(t('rating')).controlEl, plugin, rating, value => rating = value, true);
 	const dateSetting = new Setting(parent).setName(t('viewingDate')).setDesc(t('noDate'));
 	const date = dateSetting.controlEl.createEl('input', { type: 'date', value: today, attr: { max: today, 'aria-label': t('viewingDate') } });
+	// A movie begun one evening and finished after midnight, or another day
+	const startSetting = new Setting(parent).setName(t('startedOn'));
+	const started = startSetting.controlEl.createEl('input', { type: 'date', attr: { 'aria-label': t('startedOn') } });
+	let isStartTyped = false;
+	let isStartShown = false;
+	started.addEventListener('input', () => { isStartTyped = true; });
 	const companySetting = new Setting(parent).setName(t('company')).setClass('seen-and-noted-company');
 	const company = companyInputs(companySetting.controlEl, plugin, [], '');
 	const commentSetting = new Setting(parent).setName(t('comment')).setClass('seen-and-noted-add-comment');
@@ -32,6 +38,11 @@ export function renderAddForm(parent: HTMLElement, plugin: SeenAndNotedPlugin, t
 		const isSeen = WATCHED_STATUSES.includes(status);
 		commentSetting.setDesc(isSeen && date.value ? '' : t('commentInText'));
 		dateSetting.settingEl.toggle(isSeen);
+		const isBegun = status === 'In Progress';
+		isStartShown = type === 'Movie' && plugin.shows('viewingStart') && (isBegun || (isSeen && date.value !== ''));
+		startSetting.setDesc(isBegun ? '' : t('startEmpty')).settingEl.toggle(isStartShown);
+		started.max = isBegun ? today : dayBefore(date.value || today);
+		if (!isStartTyped) started.value = isBegun ? today : '';
 		companySetting.settingEl.toggle(isSeen && plugin.shows('company'));
 	};
 	date.addEventListener('input', toggle);
@@ -42,9 +53,11 @@ export function renderAddForm(parent: HTMLElement, plugin: SeenAndNotedPlugin, t
 		.addButton(button => button.setButtonText(t('save')).setCta().onClick(async () => {
 			button.setDisabled(true);
 			const isAdded = await plugin.run(async () => {
-				if (date.value > today) throw new UserError(t('futureDate'));
+				const start = isStartShown ? started.value : '';
+				if (date.value > today || start > today) throw new UserError(t('futureDate'));
 				const watched = WATCHED_STATUSES.includes(status) && date.value ? [date.value] : [];
-				await onSave({ status, rating, watched, people: toList(company.people.value), place: company.place.value.trim(), comment: comment.value });
+				if (watched[0] && start > watched[0]) throw new UserError(t('startTooLate', { date: formatDate(watched[0]) }));
+				await onSave({ status, rating, watched, started: start || undefined, people: toList(company.people.value), place: company.place.value.trim(), comment: comment.value });
 			});
 			if (isAdded) onAdded();
 			else button.setDisabled(false);

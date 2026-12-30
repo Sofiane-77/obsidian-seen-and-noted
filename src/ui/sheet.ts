@@ -1,7 +1,7 @@
 import { addJustWatch } from './credits';
 import { Menu, Modal, Notice, Platform, Scope, setIcon, Setting, type EventRef } from 'obsidian';
 import { FeaturesModal } from './featuresModal';
-import { toLocalDate } from '../domain/dates';
+import { dayBefore, toLocalDate } from '../domain/dates';
 import { parseMedia, readQuotes, replaceQuote, shownStatuses, toList, toText, type Media, type MediaType } from '../domain/media';
 import { latinTitle } from '../domain/latinTitle';
 import { ageRating } from '../domain/ageRating';
@@ -769,7 +769,10 @@ export class SheetModal extends Modal {
 				const days = viewing.started ? formatDates(viewing.started, viewing.date) : date;
 				const button = row.createEl('button', { cls: 'seen-and-noted-viewing-date', attr: { type: 'button', 'aria-label': t(viewing.started ? 'editStart' : 'addStart', { date: days }), 'aria-expanded': String(isStartOpen), 'data-field': `day-${viewing.date}` } });
 				// On two lines, the dash stays with the first day
-				button.createSpan({ text: days.replace(' – ', '\u00a0– ') });
+				const label = button.createDiv();
+				label.createSpan({ text: days.replace(' – ', '\u00a0– ') });
+				// Said in words: a date alone does not look like something to click
+				if (media.type === 'Movie' && !viewing.started && !isStartOpen) label.createSpan({ cls: 'seen-and-noted-start-hint', text: t('startHint') });
 				button.addEventListener('click', () => {
 					if (isStartOpen) this.startsShown.delete(viewing.date);
 					else this.startsShown.add(viewing.date);
@@ -873,11 +876,11 @@ export class SheetModal extends Modal {
 
 	private renderStart(parent: HTMLElement, media: Media, { date, started }: Viewing, redraw: () => void): void {
 		const { plugin } = this;
-		// Right under the date, before a comment that can be long
+		// Right under the date, before a comment that can be long. Often a movie that went past midnight: the evening before is proposed.
 		parent.addClass('is-start-open');
 		const row = parent.createDiv({ cls: 'seen-and-noted-start-row' });
 		const label = row.createEl('label', { text: t('startedOn') });
-		const input = label.createEl('input', { type: 'date', value: started ?? '', attr: { max: date, 'data-field': `from-${date}` } });
+		const input = label.createEl('input', { type: 'date', value: started ?? dayBefore(date), attr: { max: dayBefore(date), 'data-field': `from-${date}` } });
 		const save = (value: string | null) => void plugin.run(() => plugin.setStart(media, date, value)).then(isDone => {
 			if (!isDone) return;
 			this.startsShown.delete(date);

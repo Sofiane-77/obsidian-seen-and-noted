@@ -14,6 +14,12 @@ export function isValidDate(text: string): boolean {
 	return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 }
 
+export function dayBefore(date: string): string {
+	const day = new Date(`${date}T12:00:00`);
+	day.setDate(day.getDate() - 1);
+	return toLocalDate(day);
+}
+
 export function parseDate(value: unknown): string | null {
 	if (value instanceof Date) {
 		return Number.isNaN(value.getTime()) ? null : value.toISOString().slice(0, 10);

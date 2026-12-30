@@ -594,10 +594,10 @@ export default class SeenAndNotedPlugin extends Plugin {
 
 	private async saveNew(type: MediaType, id: number | null, properties: Frontmatter, choices: UserChoices): Promise<string> {
 		if (choices.planned) properties['planned'] = choices.planned;
-		if (type === 'Movie') Object.assign(properties, startOnStatus(properties, choices.status, toLocalDate(new Date()), this.shows('viewingStart')));
+		if (type === 'Movie') Object.assign(properties, startOnStatus(properties, choices.status, choices.started ?? toLocalDate(new Date()), this.shows('viewingStart')));
 		const [date] = choices.watched;
 		const comment = choices.comment?.trim() ?? '';
-		if (date && (choices.people?.length || choices.place || comment)) Object.assign(properties, viewingProperties([{ date, rating: null, comment, people: choices.people, place: choices.place }], properties));
+		if (date && (choices.started || choices.people?.length || choices.place || comment)) Object.assign(properties, viewingProperties([{ date, started: choices.started, rating: null, comment, people: choices.people, place: choices.place }], properties));
 		const { file, problem } = await this.library.create(type, id, properties, comment && !date ? quoteBlock(comment) : '');
 		if (problem) new Notice(problem, 10000);
 		if (id === null) {

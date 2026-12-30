@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { dayBefore } from '../src/domain/dates';
 import { fullExport } from '../src/domain/export';
 import { readImport } from '../src/domain/imports';
 import { parseMedia } from '../src/domain/media';
@@ -12,6 +13,10 @@ const LINE = '2026-12-26 · 4/5 · from: 2026-12-25 · with: Paul · Long but go
 const note = { Type: 'Movie', 'TMDB ID': 949, Title: 'Heat', Status: 'Watched', watched: ['2026-12-26'], watch_notes: [LINE] };
 const title = { media: parseMedia('Heat.md', note)!, viewings: parseViewings(note), seen: new Map<number, Set<number>>() };
 const read = (name: string, text: string) => readImport([{ name, text }]).titles[0]?.viewings;
+
+it('knows the day before, across months and years', () => {
+	expect(['2026-12-30', '2026-01-01', '2024-03-01', '2026-03-30'].map(dayBefore)).toEqual(['2026-12-29', '2025-12-31', '2024-02-29', '2026-03-29']);
+});
 
 describe('the day a viewing was started', () => {
 	it('is read and written with the rest of the line', () => {

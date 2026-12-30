@@ -160,6 +160,8 @@ export interface UserChoices {
 	status: string;
 	rating: number | null;
 	watched: string[];
+	// When it was not the same day
+	started?: string;
 	people?: string[];
 	place?: string;
 	// The day it will be watched

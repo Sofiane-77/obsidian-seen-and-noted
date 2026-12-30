@@ -160,7 +160,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Give each rating a word (3 = "Time pass"). Change the words in the settings.
 - Put a heart on the titles you love, whatever their rating, then filter, search or play with them.
 - Rate and comment each viewing and say with whom and where.
-- Started a movie one evening and finished it another? Switch it to "In progress": both days are kept. Already logged? Click the date to add the day you started.
+- Started a movie one evening and finished it another? Give the day you started when you add it, or later with "+ Start day" under its date. Or switch it to "In progress" when you start: both days are kept.
 - Keep every viewing of a title, not only the last one.
 - Rate what you have seen without a rating, one title after the other, with the stars or the keys 1 to 5.
 - Keep the lines you like, correct them with the pencil and show one a day in a note.
