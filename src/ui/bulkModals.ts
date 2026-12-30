@@ -7,6 +7,12 @@ import type SeenAndNotedPlugin from '../main';
 // A day with a hundred titles must not hide the other days
 const SHOWN = 8;
 
+// Beside each place that says that dates are missing
+export function addDatesLink(parent: HTMLElement, plugin: SeenAndNotedPlugin, label: 'recapCheck' | 'recapFill' = 'recapCheck'): void {
+	parent.appendText(' ');
+	parent.createEl('button', { cls: 'seen-and-noted-link', text: t(label), attr: { type: 'button' } }).addEventListener('click', () => new GuessDatesModal(plugin).open());
+}
+
 export class GuessDatesModal extends Modal {
 	private isNightOwl = false;
 

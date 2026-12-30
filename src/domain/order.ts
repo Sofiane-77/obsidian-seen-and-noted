@@ -3,6 +3,8 @@ export type TabName = typeof TABS[number];
 
 // Ticking an episode is what a show is opened for. A film has none: its sheet starts with the opinion.
 export const SHEET_BLOCKS = ['episodes', 'opinion', 'mentions', 'overview', 'cast', 'saga', 'facts', 'similar'] as const;
+// On a phone the seasons fill the screen: the opinion comes before them. The next episode stays above it.
+export const PHONE_SHEET_BLOCKS: readonly SheetBlock[] = ['opinion', 'episodes', ...SHEET_BLOCKS.slice(2)];
 export type SheetBlock = typeof SHEET_BLOCKS[number];
 
 export const STATS_BLOCKS = ['goal', 'watchlistTime', 'memories', 'dayGrid', 'months', 'ratings', 'genres', 'directors', 'writers', 'actors', 'countries', 'sagas', 'studios', 'boxOfficeHits', 'networks', 'episodesByShow', 'companions', 'places', 'decades', 'littleFacts', 'surprises'] as const;

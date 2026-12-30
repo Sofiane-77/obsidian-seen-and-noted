@@ -674,7 +674,7 @@ button.seen-and-noted-look-card { display: flex; flex-direction: column; gap: 2p
 /* In a narrow window */
 @container (max-width: 480px) {
 	.seen-and-noted-ranking button { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 2.5em 3em; }
-	.seen-and-noted-column-label { overflow: visible; font-size: 10px; letter-spacing: -0.02em; }
+	.seen-and-noted-column-label { overflow: visible; font-size: 12px; letter-spacing: -0.04em; }
 }
 @media (max-width: 600px) {
 	/* The date and its buttons, then the stars, then the comment */
@@ -789,10 +789,10 @@ button.seen-and-noted-fact:not(.clickable-icon):hover { background: var(--backgr
 
 /* One square a day */
 .seen-and-noted-days-holder { --day: 13px; --gap: 3px; display: grid; grid-template-columns: auto minmax(0, max-content); justify-content: start; gap: var(--size-4-2); }
-.seen-and-noted-days-names { display: grid; grid-template-rows: repeat(7, var(--day)); gap: var(--gap); padding-top: 20px; color: var(--text-muted); font-size: 10px; line-height: var(--day); }
+.seen-and-noted-days-names { display: grid; grid-template-rows: repeat(7, var(--day)); gap: var(--gap); padding-top: 20px; color: var(--text-muted); font-size: 12px; line-height: var(--day); }
 .seen-and-noted-days-scroll { overflow-x: auto; padding-bottom: var(--size-4-1); }
 .seen-and-noted-days-months, .seen-and-noted-days-scroll > .seen-and-noted-days { display: grid; grid-template-columns: repeat(var(--weeks), var(--day)); gap: var(--gap); width: max-content; padding: 0 2px; }
-.seen-and-noted-days-months { height: 18px; color: var(--text-muted); font-size: 10px; line-height: 16px; }
+.seen-and-noted-days-months { height: 18px; color: var(--text-muted); font-size: 12px; line-height: 16px; }
 .seen-and-noted-days-months > span { grid-row: 1; grid-column: var(--week) / span 3; white-space: nowrap; }
 .seen-and-noted-days-scroll > .seen-and-noted-days { max-height: none; overflow: visible; grid-template-rows: repeat(7, var(--day)); grid-auto-flow: column; padding-block: 2px; }
 .seen-and-noted-days-holder .seen-and-noted-day { width: var(--day); height: var(--day); min-width: 0; min-height: 0; padding: 0; border: none; border-radius: 3px; box-shadow: none; background: var(--background-modifier-border); }
@@ -1226,3 +1226,38 @@ ul.seen-and-noted-credits > li { margin: 0; }
 /* The day a viewing was started, under its line */
 .seen-and-noted-start-row > label { display: flex; align-items: center; gap: var(--size-4-2); }
 .seen-and-noted-start-row input[type='date'] { flex: none; width: auto; }
+
+/* Dates that come from the note: said once above the journal, then a mark on each line */
+.seen-and-noted-journal-undated:empty { display: none; }
+.seen-and-noted-journal-undated { display: flex; gap: var(--size-4-2); margin-block: var(--size-4-2); font-size: var(--font-ui-small); --icon-size: 16px; }
+.seen-and-noted-journal-undated > span { display: flex; flex: none; padding-top: 2px; }
+.seen-and-noted-journal-mark { display: inline-flex; margin-inline-start: var(--size-4-1); vertical-align: -2px; --icon-size: 13px; }
+
+/* The sheet on a phone: the status and the stars first, on one line each */
+.seen-and-noted-next-holder:not(:empty) { margin-top: var(--size-4-3); }
+.is-phone .seen-and-noted-sheet .modal-content > .seen-and-noted-actions { margin-top: var(--size-4-3); }
+.is-phone .seen-and-noted-sheet [data-block='opinion'] > .seen-and-noted-section { margin-top: var(--size-4-3); }
+
+/* Small on the screen, easy to reach with a finger */
+.is-mobile :is(.seen-and-noted, .seen-and-noted-modal) :is(button.seen-and-noted-link, button.seen-and-noted-heading-button, .seen-and-noted-title-fact button) { position: relative; overflow: visible; }
+.is-mobile :is(.seen-and-noted, .seen-and-noted-modal) :is(button.seen-and-noted-link, button.seen-and-noted-heading-button, .seen-and-noted-title-fact button)::after { position: absolute; top: 50%; inset-inline: -4px; height: max(100%, 40px); transform: translateY(-50%); content: ''; }
+/* Names on lines that follow each other: no further than the line */
+.is-mobile :is(.seen-and-noted, .seen-and-noted-modal) .seen-and-noted-facts button.seen-and-noted-link::after { height: max(100%, 26px); }
+.is-mobile :is(.seen-and-noted, .seen-and-noted-modal) .seen-and-noted-chips > button { min-height: 36px; }
+.is-mobile :is(.seen-and-noted, .seen-and-noted-modal) .seen-and-noted-chips { gap: var(--size-4-2); }
+.is-mobile .seen-and-noted-episode :is(button.seen-and-noted-rate, button.seen-and-noted-until, button.seen-and-noted-episode-date, .clickable-icon) { min-width: 36px; height: 36px; }
+.is-mobile .seen-and-noted-season summary { min-height: 40px; box-sizing: border-box; }
+.is-mobile .seen-and-noted-viewing .seen-and-noted-star, .is-mobile .seen-and-noted-viewing .seen-and-noted-star button { height: 40px; }
+.is-mobile .seen-and-noted-viewing .seen-and-noted-star button:not(.is-whole) svg { top: 8px; }
+.is-mobile .seen-and-noted-sheet .seen-and-noted-action-icons .clickable-icon { min-width: 40px; height: 40px; }
+.is-mobile :is(.seen-and-noted-viewing, .seen-and-noted-opinion .setting-item-control, .seen-and-noted-toolbar) > .clickable-icon, .is-mobile :is(.seen-and-noted-fold, .seen-and-noted-season-actions .seen-and-noted-rate) { position: relative; overflow: visible; }
+.is-mobile :is(.seen-and-noted-viewing, .seen-and-noted-opinion .setting-item-control, .seen-and-noted-toolbar) > .clickable-icon::after, .is-mobile :is(.seen-and-noted-fold, .seen-and-noted-season-actions .seen-and-noted-rate)::after { position: absolute; top: 50%; inset-inline: -4px; height: 40px; transform: translateY(-50%); content: ''; }
+.is-mobile :is(.seen-and-noted-list, .seen-and-noted-ranking) button { height: 36px; }
+.is-phone .seen-and-noted-opinion .setting-item:has(> .setting-item-control > :is(select[data-field='status'], .seen-and-noted-star-input.is-five)) { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 0 var(--size-4-2); }
+.is-phone .seen-and-noted-opinion .setting-item:has(> .setting-item-control > :is(select[data-field='status'], .seen-and-noted-star-input.is-five)) > .setting-item-info { flex: none; width: auto; margin: 0; }
+.is-phone .seen-and-noted-opinion .setting-item > .setting-item-control:has(> select[data-field='status']) { flex: 0 1 200px; width: auto; }
+.is-phone .seen-and-noted-opinion .setting-item > .setting-item-control:has(> .seen-and-noted-star-input.is-five) { flex: 0 1 auto; align-self: center; width: auto; }
+.is-mobile .seen-and-noted-opinion .seen-and-noted-star-input.is-five .seen-and-noted-star, .is-mobile .seen-and-noted-opinion .seen-and-noted-star-input.is-five .seen-and-noted-star button { height: 40px; }
+.is-mobile .seen-and-noted-opinion .seen-and-noted-star-input.is-five .seen-and-noted-star button:not(.is-whole) svg { top: 8px; }
+.seen-and-noted-days-holder + div + .seen-and-noted-muted { margin-top: var(--size-4-2); }
+.is-phone .seen-and-noted-toolbar > .seen-and-noted-tonight-actions { flex: 1 1 100%; }

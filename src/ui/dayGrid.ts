@@ -3,6 +3,7 @@ import { dayGrid, type GridDay } from '../domain/dayGrid';
 import type { Media } from '../domain/media';
 import { formatDay, monthName, t, weekdayName } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
+import { addDatesLink } from './bulkModals';
 import { openMedia, renderBadge, renderPoster, section } from './components';
 
 const SHOWN_WEEKDAYS = [0, 2, 4];
@@ -73,7 +74,7 @@ export function renderDayGrid(parent: HTMLElement, plugin: SeenAndNotedPlugin, i
 	foot.appendText(t('dayGridLess'));
 	for (let level = 0; level <= 3; level++) foot.createDiv({ cls: 'seen-and-noted-day', attr: { 'data-level': String(level) } });
 	foot.appendText(t('dayGridMore'));
-	if (leftOut > 0) element.createDiv({ cls: 'seen-and-noted-muted', text: t('dayGridLeftOut', { count: leftOut }) });
+	if (leftOut > 0) addDatesLink(element.createDiv({ cls: 'seen-and-noted-muted', text: t('dayGridLeftOut', { count: leftOut }) }), plugin);
 	choose(chosen);
 
 	// Too narrow for a year: what matters is at the end, or around the chosen day

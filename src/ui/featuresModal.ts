@@ -1,6 +1,6 @@
-import { Modal, Setting } from 'obsidian';
+import { Modal, Platform, Setting } from 'obsidian';
 import { canShowStats, FEATURE_GROUPS, hasFeature, missingFor, NOT_ESSENTIAL, presetOf, setFeature, statsFeature, type Feature, type FeatureGroup, type Preset } from '../domain/features';
-import { inOrder, move, SHEET_BLOCKS, STATS_BLOCKS, TABS, type SheetBlock, type StatsBlock, type TabName } from '../domain/order';
+import { inOrder, move, PHONE_SHEET_BLOCKS, SHEET_BLOCKS, STATS_BLOCKS, TABS, type SheetBlock, type StatsBlock, type TabName } from '../domain/order';
 import { QUOTE_STYLES, type QuoteStyle } from '../domain/quote';
 import { QUOTE_LANGUAGES, type QuoteLanguage } from '../domain/wikiquote';
 import { normalize } from '../domain/search';
@@ -125,7 +125,7 @@ export class FeaturesModal extends Modal {
 			if (group === 'tabs') {
 				this.renderOrder('tabOrder', TABS, name => name === 'library' || hasFeature(hidden, name), (name: TabName) => t(name), order => settings.tabOrder = order);
 			} else if (group === 'sheet') {
-				this.renderOrder('sheetOrder', SHEET_BLOCKS, name => name === 'opinion' || name === 'episodes' || (name === 'facts' ? hasFeature(hidden, 'releaseDates') || hasFeature(hidden, 'boxOffice') : hasFeature(hidden, name)), (name: SheetBlock) => t(`block.${name}`), order => settings.sheetOrder = order);
+				this.renderOrder('sheetOrder', Platform.isPhone ? PHONE_SHEET_BLOCKS : SHEET_BLOCKS, name => name === 'opinion' || name === 'episodes' || (name === 'facts' ? hasFeature(hidden, 'releaseDates') || hasFeature(hidden, 'boxOffice') : hasFeature(hidden, name)), (name: SheetBlock) => t(`block.${name}`), order => settings.sheetOrder = order);
 			} else if (group === 'figures') {
 				this.renderOrder('statsOrder', STATS_BLOCKS, name => stats.includes(name), statsBlockName, order => settings.statsOrder = order, (row, name) => this.addStatsSwitch(row, name));
 			}

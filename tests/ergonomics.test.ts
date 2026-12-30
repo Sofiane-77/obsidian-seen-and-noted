@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { episodesAround } from '../src/domain/episodes';
 import { FEATURES, NOT_ESSENTIAL, presetOf } from '../src/domain/features';
 import { menuStatuses } from '../src/domain/media';
-import { inOrder, SHEET_BLOCKS } from '../src/domain/order';
+import { inOrder, PHONE_SHEET_BLOCKS, SHEET_BLOCKS } from '../src/domain/order';
 
 describe('ready-made sets of features', () => {
 	it('knows which one is in use', () => {
@@ -43,4 +43,10 @@ it('keeps the order chosen for the sheet', () => {
 	expect(inOrder(SHEET_BLOCKS, [])[0]).toBe('episodes');
 	const own = ['opinion', 'mentions', 'overview', 'episodes', 'cast', 'saga', 'facts', 'similar'];
 	expect(inOrder(SHEET_BLOCKS, own)).toEqual(own);
+});
+
+it('puts the opinion before the seasons on a phone, unless another order was chosen', () => {
+	expect(inOrder(PHONE_SHEET_BLOCKS, []).slice(0, 2)).toEqual(['opinion', 'episodes']);
+	expect([...PHONE_SHEET_BLOCKS].sort()).toEqual([...SHEET_BLOCKS].sort());
+	expect(inOrder(PHONE_SHEET_BLOCKS, SHEET_BLOCKS)).toEqual([...SHEET_BLOCKS]);
 });

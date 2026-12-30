@@ -1,5 +1,5 @@
 import { addJustWatch } from './credits';
-import { setIcon } from 'obsidian';
+import { Platform, setIcon } from 'obsidian';
 import { findAlike } from '../alike';
 import { ALIKE_WISHES, isEmptySearch, NO_ALIKE, withoutWish } from '../domain/alike';
 import { isForAge } from '../domain/ageRating';
@@ -40,14 +40,25 @@ export class TonightTab {
 	// Titles added meanwhile draw the screen again: that is no reason to ask TMDB again
 	private alikeFound: { key: string; ideas: Idea[] } | null = null;
 	private readonly platforms: HTMLElement;
+	// On a phone the filters are behind a button. The ones in use stay in sight.
+	private readonly panel: HTMLElement | null = null;
+	private readonly chips: HTMLElement | null = null;
+	private filterButton: HTMLButtonElement | null = null;
+	private isPanelOpen = false;
 	private readonly list: HTMLElement;
 	private readonly moment: MomentLists;
 
 	constructor(private readonly plugin: SeenAndNotedPlugin, parent: HTMLElement) {
 		this.source = this.usualSource();
 		this.toolbar = parent.createDiv({ cls: 'seen-and-noted-toolbar' });
-		this.alikeBar = new AlikeBar(plugin, parent.createDiv({ cls: 'seen-and-noted-alike' }), () => void this.renderIdeas());
-		this.platforms = parent.createDiv({ cls: 'seen-and-noted-chips' });
+		const alike = createDiv({ cls: 'seen-and-noted-alike' });
+		this.platforms = createDiv({ cls: 'seen-and-noted-chips' });
+		if (Platform.isPhone) {
+			this.panel = parent.createDiv({ cls: 'seen-and-noted-toolbar seen-and-noted-filters' });
+			this.chips = createDiv({ cls: 'seen-and-noted-chips seen-and-noted-filter-chips' });
+			parent.append(this.platforms, this.chips, alike);
+		} else parent.append(alike, this.platforms);
+		this.alikeBar = new AlikeBar(plugin, alike, () => void this.renderIdeas());
 		this.list = parent.createDiv();
 		this.moment = new MomentLists(plugin, this.list);
 		this.refresh();
@@ -105,6 +116,9 @@ export class TonightTab {
 			button.addEventListener('click', () => this.show(this.source === source ? this.usualSource() : source));
 		}
 		this.platforms.empty();
+		this.panel?.empty();
+		this.filterButton = null;
+		this.renderFilters();
 		this.pickButton = null;
 		if (this.source === 'alike') this.alikeBar.render();
 		else this.alikeBar.hide();
@@ -123,23 +137,31 @@ export class TonightTab {
 			return;
 		}
 		// "Something like…" has its own, among the other wishes
+		const filters = this.panel ?? this.toolbar;
 		if (this.source !== 'alike') {
-			const select = this.toolbar.createEl('select', { cls: 'dropdown', attr: { 'aria-label': t('sort.runtime') } });
+			const select = filters.createEl('select', { cls: 'dropdown', attr: { 'aria-label': t('sort.runtime') } });
 			[0, 90, 120, 150].forEach(minutes => select.createEl('option', { value: String(minutes), text: minutes === 0 ? t('anyLength') : t('lessThan', { time: formatDuration(minutes) }) }));
 			select.value = String(this.maxRuntime);
-			select.addEventListener('change', () => { this.maxRuntime = Number(select.value); void this.renderIdeas(); });
+			select.addEventListener('change', () => { this.maxRuntime = Number(select.value); this.renderFilters(); void this.renderIdeas(); });
 		}
 
 		if (this.plugin.shows('ageRating')) {
-			const ages = this.toolbar.createEl('select', { cls: 'dropdown', attr: { 'aria-label': t('feature.ageRating') } });
+			const ages = filters.createEl('select', { cls: 'dropdown', attr: { 'aria-label': t('feature.ageRating') } });
 			ages.createEl('option', { value: '', text: t('anyAge') });
 			AGES.forEach(age => ages.createEl('option', { value: String(age), text: ageLabel(age) }));
 			ages.value = this.maxAge === null ? '' : String(this.maxAge);
-			ages.addEventListener('change', () => { this.maxAge = ages.value === '' ? null : Number(ages.value); void this.renderIdeas(); });
+			ages.addEventListener('change', () => { this.maxAge = ages.value === '' ? null : Number(ages.value); this.renderFilters(); void this.renderIdeas(); });
 		} else this.maxAge = null;
 
 		// Two ways to let chance decide, together and apart from the filters
 		const actions = this.toolbar.createDiv({ cls: 'seen-and-noted-tonight-actions' });
+		if (this.panel) {
+			this.filterButton = actions.createEl('button', { cls: 'seen-and-noted-pick', attr: { type: 'button' } });
+			this.filterButton.addEventListener('click', () => {
+				this.isPanelOpen = !this.isPanelOpen;
+				this.renderFilters();
+			});
+		}
 		const pick = actions.createEl('button', { cls: 'mod-cta seen-and-noted-pick', attr: { type: 'button' } });
 		setIcon(pick.createSpan(), 'dices');
 		pick.appendText(t('pickForMe'));
@@ -163,27 +185,65 @@ export class TonightTab {
 		const mine = this.plugin.myPlatforms();
 		mine.forEach(name => counts.set(name, counts.get(name) ?? 0));
 		const hasHome = this.plugin.usesJellyfin();
-		if (counts.size === 0 && !hasHome) return;
+		if (counts.size === 0 && !hasHome) return this.renderFilters();
 		this.platforms.createSpan({ cls: 'seen-and-noted-muted', text: t('myPlatforms') });
 		for (const name of Array.from(counts.keys()).sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0)).slice(0, 12)) {
 			const isOn = mine.includes(name);
 			const chip = this.platforms.createEl('button', { text: name, attr: { type: 'button', 'aria-pressed': String(isOn) } });
 			chip.toggleClass('is-active', isOn);
-			chip.addEventListener('click', () => {
-				settings.platforms = isOn ? mine.filter(other => other !== name) : [...mine, name];
-				void this.plugin.saveSettings();
-				this.refresh();
-			});
+			chip.addEventListener('click', () => this.togglePlatform(name));
 		}
+		this.renderFilters();
 		if (!hasHome) return;
 		const isOn = settings.jellyfinTonight;
 		const chip = this.platforms.createEl('button', { text: 'Jellyfin', attr: { type: 'button', 'aria-pressed': String(isOn) } });
 		chip.toggleClass('is-active', isOn);
-		chip.addEventListener('click', () => {
-			settings.jellyfinTonight = !isOn;
-			void this.plugin.keepSettings();
-			this.refresh();
-		});
+		chip.addEventListener('click', () => this.toggleHome());
+	}
+
+	private togglePlatform(name: string): void {
+		const mine = this.plugin.myPlatforms();
+		this.plugin.settings.platforms = mine.includes(name) ? mine.filter(other => other !== name) : [...mine, name];
+		void this.plugin.saveSettings();
+		this.refresh();
+	}
+
+	private toggleHome(): void {
+		const { settings } = this.plugin;
+		settings.jellyfinTonight = !settings.jellyfinTonight;
+		void this.plugin.keepSettings();
+		this.refresh();
+	}
+
+	private renderFilters(): void {
+		const { panel, chips, filterButton, isPanelOpen: isOpen } = this;
+		if (!panel || !chips) return;
+		chips.empty();
+		const hasFilters = filterButton !== null && (panel.hasChildNodes() || this.platforms.hasChildNodes());
+		filterButton?.toggle(hasFilters);
+		panel.toggleClass('is-hidden', !hasFilters || !isOpen);
+		this.platforms.toggleClass('is-hidden', !hasFilters || !isOpen);
+		const active: { name: string; remove: () => void }[] = [];
+		if (this.source !== 'alike' && this.maxRuntime > 0) active.push({ name: t('lessThan', { time: formatDuration(this.maxRuntime) }), remove: () => { this.maxRuntime = 0; this.refresh(); } });
+		if (this.maxAge !== null) active.push({ name: ageLabel(this.maxAge), remove: () => { this.maxAge = null; this.refresh(); } });
+		this.plugin.myPlatforms().forEach(name => active.push({ name, remove: () => this.togglePlatform(name) }));
+		if (this.plugin.usesJellyfin() && this.plugin.settings.jellyfinTonight) active.push({ name: 'Jellyfin', remove: () => this.toggleHome() });
+		chips.toggleClass('is-hidden', !hasFilters || isOpen || active.length === 0);
+		if (!filterButton) return;
+		filterButton.empty();
+		setIcon(filterButton.createSpan(), 'sliders-horizontal');
+		filterButton.appendText(active.length > 0 ? t('filtersCount', { count: active.length }) : t('filters'));
+		filterButton.toggleClass('has-filters', active.length > 0);
+		filterButton.setAttribute('aria-expanded', String(isOpen));
+		if (isOpen) return;
+		for (const { name, remove } of active) {
+			const chip = chips.createEl('button', { cls: 'seen-and-noted-pick', text: name, attr: { type: 'button', 'aria-label': t('removeFilter', { name }) } });
+			setIcon(chip.createSpan(), 'x');
+			chip.addEventListener('click', () => {
+				remove();
+				this.filterButton?.focus();
+			});
+		}
 	}
 
 	// The wheel turns with what is on the screen, and needs two titles

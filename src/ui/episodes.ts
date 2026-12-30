@@ -53,7 +53,9 @@ export class EpisodesSection {
 		// In a note: only what is needed to tick. The name leads to the sheet, which has the rest.
 		private readonly light: { name: string; open: (event: MouseEvent) => void } | null = null,
 		// What was open, to find it again when the user comes back to the page
-		private readonly memory = new Set<string>()) {
+		private readonly memory = new Set<string>(),
+		// Where the next episode goes when it is apart from the seasons
+		private readonly nextHolder: HTMLElement | null = null) {
 		this.element = parent.createDiv();
 		// Specials last
 		this.seasons = (details.seasons ?? []).filter(season => (season.episode_count ?? 0) > 0)
@@ -175,7 +177,8 @@ export class EpisodesSection {
 
 		if (!this.light) this.renderOrders(list);
 		const next = (groups && nextInOrder(groups, done)?.episode) ?? (current === null ? null : nextEpisode(this.loaded.get(current) ?? [], done));
-		const line = list.createDiv({ cls: 'seen-and-noted-next' });
+		this.nextHolder?.empty();
+		const line = (this.nextHolder ?? list).createDiv({ cls: 'seen-and-noted-next' });
 		if (next) {
 			const code = `S${next.season}E${next.number}`;
 			line.createSpan({ text: t('nextEpisode', { code, name: next.name }) });

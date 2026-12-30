@@ -1,4 +1,5 @@
 import { setIcon } from 'obsidian';
+import { addDatesLink } from './bulkModals';
 import type { Media } from '../domain/media';
 import { closestRating, inScale, outOf } from '../domain/rating';
 import { toLocalDate } from '../domain/dates';
@@ -74,9 +75,9 @@ export class StatsTab {
 				if (stats.viewings > 0) {
 					columns(months, stats.months.map((count, month) => ({ label: monthName(month, 'short').replace('.', ''), name: monthName(month, 'long'), count })));
 					const estimated = countEstimated(items, this.year);
-					if (estimated > 0) months.createDiv({ cls: 'seen-and-noted-muted', text: t('estimated', { count: estimated }) });
+					if (estimated > 0) addDatesLink(months.createDiv({ cls: 'seen-and-noted-muted', text: t('estimated', { count: estimated }) }), plugin);
 				} else {
-					months.createDiv({ cls: 'seen-and-noted-muted', text: t('noDates', { command: t('guessDates') }) });
+					addDatesLink(months.createDiv({ cls: 'seen-and-noted-muted', text: t('noDates') }), plugin, 'recapFill');
 				}
 			} },
 			ratings: { place: 'charts', draw: parent => columns(section(parent, t('yourRatings')), stats.ratings.map(({ rating, count }) => ({ label: ratingNumber(rating), name: t('stars', { rating: ratingNumber(rating) }), count })),

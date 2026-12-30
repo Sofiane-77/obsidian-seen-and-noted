@@ -1,4 +1,4 @@
-import { debounce, setIcon } from 'obsidian';
+import { debounce, Platform, setIcon } from 'obsidian';
 import { STATUSES, type Media } from '../domain/media';
 import { isAnime } from '../domain/genres';
 import { toRate } from '../domain/journal';
@@ -202,7 +202,7 @@ export class LibraryTab {
 		const { settings } = this.plugin;
 		const toolbar = this.parent.createDiv({ cls: 'seen-and-noted-toolbar' });
 
-		const search = toolbar.createEl('input', { type: 'search', cls: 'seen-and-noted-search', placeholder: t('search'), attr: { 'aria-label': t('search') } });
+		const search = toolbar.createEl('input', { type: 'search', cls: 'seen-and-noted-search', placeholder: t(Platform.isPhone ? 'searchShort' : 'search'), attr: { 'aria-label': t('search') } });
 		const update = debounce(() => { this.query = search.value; this.renderGrid(); }, 120, true);
 		search.addEventListener('input', update);
 		this.searchInput = search;

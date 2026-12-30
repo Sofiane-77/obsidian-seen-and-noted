@@ -847,6 +847,7 @@ export const en = {
 	recapFile: 'Year in film {year}',
 	recapSaved: 'Saved: {path}',
 
+	searchShort: 'Search (genre:drama)',
 	search: 'Search… (nolan genre:drama year:>2010 -horror)',
 	allTypes: 'Movies and shows',
 	movies: 'Movies',
@@ -1617,7 +1618,7 @@ export const en = {
 	surprises: 'You and TMDB disagree',
 	surpriseLine: 'You {mine} · TMDB {theirs}',
 	noStats: 'Nothing watched yet.',
-	noDates: 'No viewing date yet. The command “{command}” can fill them in.',
+	noDates: 'No viewing date yet.',
 	titleCount: '{count} {count:title|titles}',
 	episodeTotal: '{count} {count:episode|episodes}',
 	episodesByShow: 'Episodes by show',
@@ -2667,6 +2668,7 @@ const fr: Record<Key, string> = {
 	recapFile: 'Bilan cinéma {year}',
 	recapSaved: 'Enregistrée : {path}',
 
+	searchShort: 'Rechercher (genre:drame)',
 	search: 'Rechercher… (nolan genre:drame année:>2010 -horreur)',
 	allTypes: 'Films et séries',
 	movies: 'Films',
@@ -3437,7 +3439,7 @@ const fr: Record<Key, string> = {
 	surprises: 'TMDB et toi, pas d’accord',
 	surpriseLine: 'Toi {mine} · TMDB {theirs}',
 	noStats: 'Rien de vu pour l’instant.',
-	noDates: 'Pas encore de date de visionnage. La commande « {command} » peut les remplir.',
+	noDates: 'Pas encore de date de visionnage.',
 	titleCount: '{count} {count:titre|titres}',
 	episodeTotal: '{count} {count:épisode|épisodes}',
 	episodesByShow: 'Épisodes par série',

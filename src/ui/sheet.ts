@@ -1,5 +1,5 @@
 import { addJustWatch } from './credits';
-import { Menu, Modal, Notice, Scope, setIcon, Setting, type EventRef } from 'obsidian';
+import { Menu, Modal, Notice, Platform, Scope, setIcon, Setting, type EventRef } from 'obsidian';
 import { FeaturesModal } from './featuresModal';
 import { toLocalDate } from '../domain/dates';
 import { parseMedia, readQuotes, replaceQuote, shownStatuses, toList, toText, type Media, type MediaType } from '../domain/media';
@@ -12,7 +12,7 @@ import { boxOffice, releaseDays } from '../domain/releases';
 import { findMentions } from '../mentions';
 import { platformNames, sagaName } from '../domain/names';
 import { jobOf, toggleFollowed } from '../domain/follow';
-import { inOrder, SHEET_BLOCKS, type SheetBlock } from '../domain/order';
+import { inOrder, PHONE_SHEET_BLOCKS, SHEET_BLOCKS, type SheetBlock } from '../domain/order';
 import { hasOwnRating, parseViewings, type Viewing } from '../domain/viewings';
 import { ageLabel, countryLabel, formatDate, formatDates, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, ratingText, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
@@ -357,6 +357,13 @@ export class SheetModal extends Modal {
 		const picker = this.contentEl.createDiv();
 		const blocks = this.renderBlocks();
 		const { opinion } = blocks;
+		// A small screen shows the status and the stars before what is used less often
+		let nextHolder: HTMLElement | null = null;
+		if (Platform.isPhone && !opinion.previousElementSibling?.hasAttribute('data-block')) {
+			opinion.after(actions);
+			nextHolder = createDiv({ cls: 'seen-and-noted-next-holder' });
+			opinion.before(nextHolder);
+		}
 		this.renderOpinion(opinion, media);
 		this.renderOverview(blocks.overview, media.overview);
 		void this.renderMentions(blocks.mentions, media);
@@ -417,7 +424,7 @@ export class SheetModal extends Modal {
 			if (media.networks.length === 0 && media.type === 'Series') this.renderNetworks(network, networksOf(details));
 			void this.renderOtherRatings(otherRatings, media.type, details);
 			message.empty();
-			if (media.type === 'Series') episodes = new EpisodesSection(blocks.episodes, plugin, current, details, () => this.close(), null, this.opened);
+			if (media.type === 'Series') episodes = new EpisodesSection(blocks.episodes, plugin, current, details, () => this.close(), null, this.opened, nextHolder);
 			this.renderOnline(blocks, media.type, details, visit);
 		}).catch(error => {
 			if (visit === this.visit) this.renderOffline(blocks.cast, message, media, error);
@@ -568,7 +575,7 @@ export class SheetModal extends Modal {
 	// An empty place for each part, in the order of the user. They are filled as the answers come.
 	private renderBlocks(): Record<SheetBlock, HTMLElement> {
 		const blocks: Partial<Record<SheetBlock, HTMLElement>> = {};
-		for (const name of inOrder(SHEET_BLOCKS, this.plugin.settings.sheetOrder)) blocks[name] = this.contentEl.createDiv({ attr: { 'data-block': name } });
+		for (const name of inOrder(Platform.isPhone ? PHONE_SHEET_BLOCKS : SHEET_BLOCKS, this.plugin.settings.sheetOrder)) blocks[name] = this.contentEl.createDiv({ attr: { 'data-block': name } });
 		return blocks as Record<SheetBlock, HTMLElement>;
 	}
 
