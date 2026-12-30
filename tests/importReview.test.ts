@@ -16,6 +16,13 @@ describe('What an import will write', () => {
 		expect(previewImport(same, 'Movie', film, false).kind).toBe('same');
 		expect(previewImport(same, 'Movie', film, true)).toMatchObject({ kind: 'changed', hasText: true });
 	});
+	it('tells a start day from a comment', () => {
+		const started = newTitle({ type: 'Movie', title: 'Heat', isWatched: true, viewings: [{ date: '2024-01-02', started: '2024-01-01', rating: null, comment: 'Long' }] });
+		const current = (line: string) => ({ Status: 'Watched', watched: ['2024-01-02'], watch_notes: [line] });
+		expect(previewImport(current('2024-01-02 · Mine'), 'Movie', started, false)).toMatchObject({ kind: 'changed', dates: 0, starts: 1, hasDetails: false });
+		expect(previewImport({ Status: 'Watched', watched: ['2024-01-02'] }, 'Movie', started, false)).toMatchObject({ starts: 1, hasDetails: true });
+		expect(previewImport(current('2024-01-02 · from: 2023-12-31 · Mine'), 'Movie', started, false).kind).toBe('same');
+	});
 	it('counts the episodes that are missing', () => {
 		const show = newTitle({ type: 'Series', title: 'Fargo', status: 'In Progress', episodes: [{ season: 1, number: 1 }, { season: 1, number: 2 }] });
 		expect(previewImport({ Status: 'In Progress', seen_episodes: ['S1E1'] }, 'Series', show, false)).toMatchObject({ kind: 'changed', episodes: 1 });

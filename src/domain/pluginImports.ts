@@ -394,10 +394,12 @@ export function readWatchLog(data: unknown): PluginSource | null {
 				return season ? [{ season: season.season, number: number - season.first }] : [];
 			});
 			const isDone = toText(item['status']) === 'Completed';
+			const comment = Array.from(new Set([toText(item['review']).trim(), toText(item['notes']).trim()])).filter(Boolean).join('\n\n');
+			const viewings = isDone ? viewingsOf([item['dateFinished']], comment).map(viewing => ({ ...viewing, ...startedOn(dayOf(item['dateStarted']), viewing.date) })) : [];
 			return title({
 				type, title: toText(item['title']), year: toNumber(toText(item['releaseDate']).slice(0, 4)),
 				tmdbId: typeOf(item['tmdbMediaType']) ? toNumber(item['tmdbId']) : null, imdbId: imdbOf(item['externalLink']), rating: toRating(item['rating'], scale),
-				viewings: isDone ? viewingsOf([item['dateFinished']], toText(item['notes'])).map(viewing => ({ ...viewing, ...startedOn(dayOf(item['dateStarted']), viewing.date) })) : [], episodes: type === 'Movie' ? [] : episodes, lists: listsFor(toText(item['id'])),
+				viewings, comment: viewings.length > 0 ? '' : comment, episodes: type === 'Movie' ? [] : episodes, lists: listsFor(toText(item['id'])),
 			}, item['status']);
 		}),
 	};

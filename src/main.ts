@@ -481,6 +481,12 @@ export default class SeenAndNotedPlugin extends Plugin {
 		return false;
 	}
 
+	// Their titles are not offered again. The import window still has them.
+	async answerPlugins(names: string[]): Promise<void> {
+		this.settings.answeredPlugins = Array.from(new Set([...this.settings.answeredPlugins, ...names]));
+		await this.saveSettings();
+	}
+
 	needsWelcome(): boolean {
 		return !this.settings.hidesWelcome && (!this.settings.apiKey || this.library.all().length === 0);
 	}

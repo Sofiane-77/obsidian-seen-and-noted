@@ -11,6 +11,8 @@ export interface Preview {
 	status: string;
 	rating: number | null;
 	dates: number;
+	// Days a viewing was started
+	starts: number;
 	episodes: number;
 	// Of episodes, already seen or not
 	episodeDates: number;
@@ -34,16 +36,22 @@ export function previewImport(current: Frontmatter | null, type: MediaType, titl
 	const episodeDates = newEpisodeDates(current ?? {}, watched).length;
 	const isAllSeen = title.status === 'Complete' && title.episodes.length === 0 && toText(current?.['Status']) !== 'Complete';
 	const hasMoreEpisodes = isShow && (title.episodeNames.length > 0 || (title.episodes.length === 0 && (title.seenUpTo !== null || isAllSeen)));
+	const before = new Map(parseViewings(current ?? {}).map(viewing => [viewing.date, viewing]));
+	const after = parseViewings({ ...current, ...changes });
 	const preview: Omit<Preview, 'kind'> = {
 		status: current ? toText(changes['Status']) : title.status || (title.isWatched ? 'Watched' : 'Watchlist'),
 		rating: typeof changes['Rating'] === 'number' ? changes['Rating'] : null,
-		dates: parseViewings({ ...current, ...changes }).length - parseViewings(current ?? {}).length,
+		dates: after.length - before.size,
+		starts: after.filter(({ date, started }) => started && !before.get(date)?.started).length,
 		episodes, episodeDates, hasMoreEpisodes,
-		hasDetails: 'watch_notes' in changes || 'episode_notes' in changes,
+		hasDetails: 'episode_notes' in changes || after.some(({ date, rating, comment, people, place }) => {
+			const known = before.get(date);
+			return rating !== (known?.rating ?? null) || comment !== (known?.comment ?? '') || people?.join() !== known?.people?.join() || place !== known?.place;
+		}),
 		hasText: writesComments && title.comment !== '' && !hasQuote(text, title.comment),
 		planned: toText(changes['planned']),
 	};
-	const isSame = !preview.status && preview.rating === null && preview.dates === 0 && episodes === 0 && episodeDates === 0 && !hasMoreEpisodes && !preview.hasDetails && !preview.hasText && !preview.planned;
+	const isSame = !preview.status && preview.rating === null && preview.dates === 0 && preview.starts === 0 && episodes === 0 && episodeDates === 0 && !hasMoreEpisodes && !preview.hasDetails && !preview.hasText && !preview.planned;
 	return { ...preview, kind: current === null ? 'new' : isSame ? 'same' : 'changed' };
 }
 

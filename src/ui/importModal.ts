@@ -61,9 +61,12 @@ export class ImportModal extends Modal {
 	// A second file dropped while the first is still being read
 	private reading = 0;
 	private areColumnsOpen = false;
+	// The other plugin being imported
+	private source = '';
 
 	// news: what was found on a service, to review at once
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly news: { found: MatchResult; name: string } | null = null) {
+	// from: the plugin whose titles are wanted, to skip the first screen
+	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly news: { found: MatchResult; name: string } | null = null, private readonly from: string | null = null) {
 		super(plugin.app);
 	}
 
@@ -71,6 +74,17 @@ export class ImportModal extends Modal {
 		this.modalEl.addClass('seen-and-noted-modal');
 		this.setTitle(this.news ? t('syncTitle', { name: this.news.name }) : t('importTitle'));
 		if (this.news) this.renderReview(this.news.found, false, new Map(), null);
+		else if (this.from) void this.openSource(this.from);
+		else this.renderStart();
+	}
+
+	// Read again: the other plugin may have changed since
+	private async openSource(name: string): Promise<void> {
+		const reading = this.reading;
+		let source: PluginSource | undefined;
+		await this.plugin.run(async () => { source = (await findPluginSources(this.plugin)).find(found => found.name === name); });
+		if (reading !== this.reading) return;
+		if (source) this.renderSource(source, source.scale);
 		else this.renderStart();
 	}
 
@@ -81,6 +95,7 @@ export class ImportModal extends Modal {
 
 	private renderStart(): void {
 		const { contentEl } = this;
+		this.source = '';
 		contentEl.empty();
 		const drop = contentEl.createEl('label', { cls: 'seen-and-noted-drop' });
 		drop.createEl('strong', { text: t(Platform.isMobile ? 'touchFiles' : 'dropFiles') });
@@ -397,6 +412,7 @@ export class ImportModal extends Modal {
 	}
 
 	private renderSource(source: PluginSource, scale: number): void {
+		this.source = source.name;
 		const titles = source.read(scale);
 		const hasRatings = titles.some(({ rating, episodeNotes }) => rating !== null || episodeNotes.length > 0);
 		this.renderFound(titles, parent => {
@@ -456,6 +472,7 @@ export class ImportModal extends Modal {
 
 	private finish(report: ImportReport | null, writesComments: boolean): boolean {
 		if (!report) return false;
+		if (this.source && !this.plugin.settings.answeredPlugins.includes(this.source)) void this.plugin.answerPlugins([this.source]);
 		// The window may have been closed meanwhile: the result still matters
 		if (!this.contentEl.isConnected) this.open();
 		this.renderReport(report, writesComments);

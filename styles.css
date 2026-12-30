@@ -978,6 +978,15 @@ button.seen-and-noted-customize { display: inline-flex; align-items: center; gap
 .seen-and-noted-welcome-presets button { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: var(--size-4-1); height: auto; padding: var(--size-4-3); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); background: var(--background-secondary); box-shadow: none; text-align: start; white-space: normal; }
 .seen-and-noted-welcome-presets button.is-active { border-color: var(--interactive-accent, var(--text-normal)); box-shadow: 0 0 0 1px var(--interactive-accent, var(--text-normal)); }
 .seen-and-noted-welcome-presets button span { color: var(--text-muted); font-size: var(--font-ui-small); }
+.seen-and-noted-welcome-found { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--size-4-2); margin-bottom: var(--size-4-2); padding: var(--size-4-3); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); }
+.seen-and-noted-welcome-found > :is(span, .seen-and-noted-welcome-offer) { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.seen-and-noted-welcome.is-offer { max-width: none; margin: 0 0 var(--size-4-3); }
+.is-offer .seen-and-noted-welcome-found { padding: var(--size-4-2) var(--size-4-3); }
+.is-offer .seen-and-noted-welcome-found span { display: block; }
+.is-offer .seen-and-noted-welcome-offer { flex-basis: 240px; }
+.is-offer .seen-and-noted-welcome-start { align-items: center; gap: var(--size-4-3); }
+.seen-and-noted-welcome-found button:disabled { opacity: 0.5; cursor: not-allowed; }
+.seen-and-noted-welcome li p.seen-and-noted-welcome-found-help { margin: 0 0 var(--size-4-4); }
 .seen-and-noted-welcome-start { display: flex; flex-wrap: wrap; gap: var(--size-4-2); }
 .seen-and-noted-welcome-start button { max-width: 100%; height: auto; min-height: var(--input-height); padding-block: var(--size-4-1); white-space: normal; }
 .seen-and-noted-welcome-start button:disabled { opacity: 0.5; cursor: not-allowed; }

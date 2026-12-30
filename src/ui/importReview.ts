@@ -7,11 +7,12 @@ import { runPool } from '../pool';
 const PAGE = 100;
 interface Line { key: string; match: Match; name: string; preview: Preview }
 
-function describe({ status, rating, dates, episodes, episodeDates, hasMoreEpisodes, hasDetails, hasText, planned }: Preview): string {
+function describe({ status, rating, dates, starts, episodes, episodeDates, hasMoreEpisodes, hasDetails, hasText, planned }: Preview): string {
 	return [
 		status ? statusLabel(status) : '',
 		rating === null ? '' : formatRating(rating),
 		dates > 0 ? t('previewDates', { count: dates }) : '',
+		starts > 0 ? t('previewStarts', { count: starts }) : '',
 		episodes > 0 ? t('previewEpisodes', { count: episodes }) : hasMoreEpisodes ? t('previewMoreEpisodes') : '',
 		episodeDates > 0 && episodes === 0 ? t('previewEpisodeDates', { count: episodeDates }) : '',
 		hasDetails ? t('previewDetails') : '',

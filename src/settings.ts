@@ -184,6 +184,8 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	customTheme: Theme | null;
 	// The first steps were put away before a first title
 	hidesWelcome: boolean;
+	// Other plugins whose titles were offered once: imported or refused
+	answeredPlugins: string[];
 }
 
 export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
@@ -277,6 +279,7 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	theme: 'obsidian',
 	customTheme: null,
 	hidesWelcome: false,
+	answeredPlugins: [],
 	propertyOrder: [],
 	propertyNames: {},
 	formerNames: {},

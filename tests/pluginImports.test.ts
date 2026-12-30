@@ -79,6 +79,13 @@ describe('WatchLog', () => {
 		expect(film('2024-02-01')).toEqual([{ date: '2024-02-02', started: '2024-02-01', rating: null, comment: 'Long' }]);
 		for (const day of ['2024-02-02', '2024-02-03', null]) expect(film(day)?.[0]).not.toHaveProperty('started');
 	});
+	it('keeps the review and the notes, without a day too', () => {
+		const film = (more: object) => readWatchLog({ titles: [{ title: 'Heat', type: 'Movie', status: 'Completed', dateFinished: '2024-02-02', watchedEpisodes: [1], review: 'Superb', notes: 'At home', ...more }] })!.read(5)[0]!;
+		expect(film({})).toMatchObject({ viewings: [{ date: '2024-02-02', comment: 'Superb\n\nAt home' }], comment: '' });
+		expect(film({ notes: 'Superb' }).viewings[0]?.comment).toBe('Superb');
+		expect(film({ dateFinished: null })).toMatchObject({ viewings: [], comment: 'Superb\n\nAt home' });
+		expect(film({ status: 'Watching', notes: '' })).toMatchObject({ viewings: [], comment: 'Superb' });
+	});
 	it('adds the start day to a movie already imported and keeps what was written since', () => {
 		const film = readWatchLog({ titles: [{ title: 'Heat', type: 'Movie', status: 'Completed', rating: 3, dateStarted: '2024-02-01', dateFinished: '2024-02-02', watchedEpisodes: [1], notes: 'Long' }] })!.read(5)[0]!;
 		const current = (line: string): Frontmatter => ({ Type: 'Movie', Title: 'Heat', Status: 'Watched', Rating: 4, watched: ['2024-02-02'], watch_notes: [line] });

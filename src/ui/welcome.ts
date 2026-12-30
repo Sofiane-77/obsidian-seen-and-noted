@@ -4,15 +4,21 @@ import { languageLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import type { SeenAndNotedSettings } from '../settings';
 import { TmdbError } from '../tmdb';
+import type { PluginSource } from '../domain/pluginImports';
+import { findPluginSources } from '../pluginSources';
 import { ImportModal } from './importModal';
 
 const KEY_PAGE = 'https://www.themoviedb.org/settings/api';
 
-// The first steps, in the library itself while it is empty. With titles already there, only the key is asked for.
+// The first steps, in the library itself while it is empty. With titles already there, only the key is asked for
+// and the titles of another plugin are offered until the user answers.
 export class Welcome {
 	private drawn = '';
 	private isChangingKey = false;
 	private tracker: Partial<SeenAndNotedSettings> | null = null;
+	// Titles kept in this vault by other plugins
+	private sources: Pick<PluginSource, 'name' | 'count'>[] = [];
+	private lookedFor: '' | 'welcome' | 'library' = '';
 
 	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement) {
 		void plugin.readTrackerSettings().then(tracker => {
@@ -28,11 +34,15 @@ export class Welcome {
 		const isShown = plugin.needsWelcome();
 		const isEmpty = plugin.library.all().length === 0;
 		parent.parentElement?.toggleClass('is-welcome', isShown && isEmpty);
-		const state = isShown ? JSON.stringify([isEmpty, settings.apiKey !== '', this.isChangingKey, presetOf(settings.hiddenFeatures), settings.folder, this.tracker !== null]) : '';
+		const place = isShown ? isEmpty ? 'welcome' : '' : settings.apiKey ? 'library' : '';
+		if (place !== this.lookedFor) this.look(place);
+		const offered = place === 'library' ? this.sources.filter(({ name }) => !settings.answeredPlugins.includes(name)) : [];
+		parent.toggleClass('is-offer', !isShown);
+		const state = isShown ? JSON.stringify([isEmpty, settings.apiKey !== '', this.isChangingKey, presetOf(settings.hiddenFeatures), settings.folder, this.tracker !== null, this.sources]) : JSON.stringify(offered);
 		if (state === this.drawn) return;
 		this.drawn = state;
 		parent.empty();
-		if (!isShown) return;
+		if (!isShown) return this.renderOffer(offered);
 		const hasKey = settings.apiKey !== '';
 		parent.createEl('h2', { text: t(isEmpty ? 'welcome' : 'welcomeKeyMissing') });
 		parent.createEl('p', { cls: 'seen-and-noted-muted', text: isEmpty ? t('welcomeHelp', { folder: settings.folder }) : t('welcomeKeyMissingHelp') });
@@ -44,8 +54,32 @@ export class Welcome {
 		}
 		parent.createEl('button', { cls: 'seen-and-noted-link', text: t('welcomeHide'), attr: { type: 'button' } }).addEventListener('click', () => {
 			settings.hidesWelcome = true;
-			void plugin.saveSettings();
+			void plugin.answerPlugins(this.sources.map(({ name }) => name));
 		});
+	}
+
+	private look(place: Welcome['lookedFor']): void {
+		const { plugin } = this;
+		this.lookedFor = place;
+		if (!place) return;
+		plugin.app.workspace.onLayoutReady(async () => {
+			const sources = await findPluginSources(plugin).catch(() => []);
+			this.sources = sources.map(({ name, count }) => ({ name, count }));
+			this.refresh();
+		});
+	}
+
+	private renderOffer(sources: Welcome['sources']): void {
+		const { plugin, parent } = this;
+		for (const { name, count } of sources) {
+			const line = parent.createDiv({ cls: 'seen-and-noted-welcome-found' });
+			const text = line.createDiv({ cls: 'seen-and-noted-welcome-offer' });
+			text.createSpan({ text: t('offerFound', { count, name }) });
+			text.createSpan({ cls: 'seen-and-noted-muted', text: t('offerHelp') });
+			const buttons = line.createDiv({ cls: 'seen-and-noted-welcome-start' });
+			buttons.createEl('button', { text: t('welcomeFoundImport', { count }), attr: { type: 'button' } }).addEventListener('click', () => new ImportModal(plugin, null, name).open());
+			buttons.createEl('button', { cls: 'seen-and-noted-link', text: t('offerRefuse'), attr: { type: 'button' } }).addEventListener('click', () => void plugin.answerPlugins([name]));
+		}
 	}
 
 	private addStep(parent: HTMLElement, name: string, isDone: boolean): HTMLElement {
@@ -128,8 +162,19 @@ export class Welcome {
 
 	private renderStart(parent: HTMLElement, hasKey: boolean): void {
 		const { plugin } = this;
+		const { sources } = this;
+		// With one plugin found, its titles are the obvious way to start
+		const isOnlyOne = sources.length === 1;
+		for (const { name, count } of sources) {
+			const found = parent.createDiv({ cls: 'seen-and-noted-welcome-found' });
+			found.createSpan({ text: t('welcomeFound', { count, name }) });
+			const button = found.createEl('button', { cls: hasKey && isOnlyOne ? 'mod-cta' : '', text: t('welcomeFoundImport', { count }), attr: { type: 'button' } });
+			button.disabled = !hasKey;
+			button.addEventListener('click', () => new ImportModal(plugin, null, name).open());
+		}
+		if (sources.length > 0) parent.createEl('p', { cls: 'seen-and-noted-muted seen-and-noted-welcome-found-help', text: t('welcomeFoundHelp') });
 		const line = parent.createDiv({ cls: 'seen-and-noted-welcome-start' });
-		const add = line.createEl('button', { cls: hasKey ? 'mod-cta' : '', text: t('add'), attr: { type: 'button' } });
+		const add = line.createEl('button', { cls: hasKey && !isOnlyOne ? 'mod-cta' : '', text: t('add'), attr: { type: 'button' } });
 		const load = line.createEl('button', { text: t('importLibrary'), attr: { type: 'button' } });
 		add.disabled = load.disabled = !hasKey;
 		add.addEventListener('click', () => plugin.openAdd());
