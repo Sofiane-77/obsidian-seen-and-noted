@@ -44,7 +44,7 @@ No ratings at all? Turn off "Your ratings" in the features. Nothing asks for one
 
 In the "…" menu of a title, "Change poster" and "Change banner" let you pick another image from TMDB or use your own. For a banner, "Part to show" moves the image up or down.
 
-In the settings:
+In the settings, under "Posters, sheet and ratings" and "Notes and folders":
 
 - "Banner height" makes the banner larger or smaller. "Banner" in the features removes it.
 - "Keep posters offline" and "Keep banners offline" save the images in your vault. Banners take more room than posters.

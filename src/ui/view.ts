@@ -1,7 +1,8 @@
-import { ItemView, Scope, type WorkspaceLeaf } from 'obsidian';
+import { ItemView, Menu, Scope, setIcon, type WorkspaceLeaf } from 'obsidian';
 import { inOrder, TABS, type TabName } from '../domain/order';
 import { t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
+import { FeaturesModal } from './featuresModal';
 import { shownGames } from './games/games';
 import { GamesTab } from './gamesTab';
 import { JournalTab } from './journalTab';
@@ -14,12 +15,16 @@ import { Welcome } from './welcome';
 
 export const VIEW_TYPE = 'seen-and-noted-library';
 
+const TAB_ICONS: Record<TabName, string> = { library: 'layout-grid', tonight: 'popcorn', upcoming: 'calendar-clock', journal: 'book-open', lists: 'list', games: 'gamepad-2', statistics: 'bar-chart-3' };
+
 export class LibraryView extends ItemView {
 	private tabs = new Map<TabName, { button: HTMLElement; panel: HTMLElement; content: LibraryTab | TonightTab | UpcomingTab | JournalTab | ListsTab | GamesTab | StatsTab | null }>();
 	private current: TabName = 'library';
 	// They share what scrolls
 	private readonly tops = new Map<TabName, number>();
 	private bar: HTMLElement | null = null;
+	private row: HTMLElement | null = null;
+	private more: HTMLElement | null = null;
 
 	constructor(leaf: WorkspaceLeaf, private readonly plugin: SeenAndNotedPlugin) {
 		super(leaf);
@@ -33,13 +38,18 @@ export class LibraryView extends ItemView {
 		this.contentEl.empty();
 		this.contentEl.addClass('seen-and-noted');
 		const welcome = new Welcome(this.plugin, this.contentEl.createDiv({ cls: 'seen-and-noted-welcome' }));
-		this.bar = this.contentEl.createDiv({ cls: 'seen-and-noted-tabs', attr: { role: 'tablist' } });
+		this.row = this.contentEl.createDiv({ cls: 'seen-and-noted-tabs-row' });
+		this.bar = this.row.createDiv({ cls: 'seen-and-noted-tabs', attr: { role: 'tablist' } });
 		for (const name of TABS) {
 			// Not aria-label on the panel: Obsidian would show it as a tooltip
 			const button = this.bar.createEl('button', { text: t(name), attr: { role: 'tab', type: 'button', id: `seen-and-noted-tab-${name}` } });
 			button.addEventListener('click', () => this.show(name));
 			this.tabs.set(name, { button, panel: this.contentEl.createDiv({ attr: { role: 'tabpanel', 'aria-labelledby': `seen-and-noted-tab-${name}` } }), content: null });
 		}
+		const more = this.row.createEl('button', { cls: 'seen-and-noted-more-tabs', text: t('moreTabs'), attr: { type: 'button', 'aria-label': t('allTabs'), 'aria-haspopup': 'menu' } });
+		setIcon(more.createSpan(), 'chevron-down');
+		more.addEventListener('click', () => this.openTabMenu(more));
+		this.more = more;
 		this.bar.addEventListener('scroll', () => this.fadeBar());
 		this.scope = new Scope(this.app.scope);
 		this.scope.register(['Mod'], 'f', () => {
@@ -62,11 +72,25 @@ export class LibraryView extends ItemView {
 		this.centerTab();
 	}
 
+	// The ones out of sight are one touch away
+	private openTabMenu(button: HTMLElement): void {
+		const menu = new Menu();
+		for (const name of this.order()) {
+			if (this.isHidden(name)) continue;
+			menu.addItem(item => { item.setTitle(t(name)).setIcon(TAB_ICONS[name]).setChecked(name === this.current).onClick(() => this.show(name)); });
+		}
+		menu.addSeparator();
+		menu.addItem(item => { item.setTitle(t('arrangeTabs')).setIcon('settings-2').onClick(() => new FeaturesModal(this.plugin, () => {}, 'tabs').open()); });
+		const { right, bottom } = button.getBoundingClientRect();
+		menu.showAtPosition({ x: right, y: bottom, left: true }, button.doc);
+	}
+
 	// On a narrow screen the bar slides: the open tab stays in sight and the edges say there is more
 	private centerTab(): void {
 		const { bar } = this;
 		const button = this.tabs.get(this.current)?.button;
 		if (!bar || !button) return;
+		this.fadeBar();
 		const [outer, inner] = [bar.getBoundingClientRect(), button.getBoundingClientRect()];
 		bar.scrollLeft += inner.left + inner.width / 2 - outer.left - outer.width / 2;
 		this.fadeBar();
@@ -75,6 +99,8 @@ export class LibraryView extends ItemView {
 	private fadeBar(): void {
 		const { bar } = this;
 		if (!bar) return;
+		// Compared with the whole row: the button must not be the reason it is needed
+		if (this.row) this.more?.toggle(bar.scrollWidth > this.row.clientWidth + 1);
 		bar.toggleClass('has-before', bar.scrollLeft > 1);
 		bar.toggleClass('has-after', bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 1);
 	}
@@ -101,7 +127,8 @@ export class LibraryView extends ItemView {
 		// Only when it changed: moving a button takes the focus away
 		if (buttons.some((button, i) => this.bar?.children[i] !== button)) this.bar?.append(...buttons);
 		// One tab alone is not a choice
-		this.bar?.toggle(TABS.some(name => name !== 'library' && !this.isHidden(name)));
+		this.row?.toggle(TABS.some(name => name !== 'library' && !this.isHidden(name)));
+		this.fadeBar();
 	}
 
 	openTab(name: TabName): void {

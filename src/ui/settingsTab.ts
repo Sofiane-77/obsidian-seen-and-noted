@@ -32,7 +32,12 @@ interface Row {
 	// What it returns removes what was added outside the usual place of the controls
 	render: (setting: Setting) => void | (() => void);
 }
-interface Group { heading?: string; items: Row[] }
+interface Group {
+	heading?: string;
+	// What is in it, for the groups that have their own page: only what is changed often stays on the first one
+	page?: string;
+	items: Row[];
+}
 
 type KeysOf<T> = { [K in keyof SeenAndNotedSettings]: [T] extends [SeenAndNotedSettings[K]] ? [SeenAndNotedSettings[K]] extends [T] ? K : never : never }[keyof SeenAndNotedSettings];
 
@@ -53,7 +58,11 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 	// Since Obsidian 1.13: these can be found from the search of the settings
 	getSettingDefinitions(): SettingDefinitionItem[] {
 		// A group with nothing to show would leave a hole
-		return this.groups().filter(({ items }) => items.some(({ visible }) => visible?.() !== false)).map(group => ({ type: 'group', ...group }));
+		const groups = this.groups().filter(({ items }) => items.some(({ visible }) => visible?.() !== false));
+		return [
+			...groups.filter(({ page }) => !page).map(({ heading, items }) => ({ type: 'group' as const, heading, items })),
+			{ type: 'group', heading: t('settings.more'), items: groups.flatMap(({ heading, page, items }) => heading && page ? [{ type: 'page' as const, name: heading, desc: page, items }] : []) },
+		];
 	}
 
 	// Before Obsidian 1.13
@@ -177,6 +186,13 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				{ name: t('features'), desc: t('featuresSetting'), aliases: [t('tabOrder'), t('sheetOrder'), ...Object.values(FEATURE_GROUPS).flat().map(feature => t(`feature.${feature}`)), ...STATS_BLOCKS.map(statsBlockName)], render: button(t('customize'), () => new FeaturesModal(plugin, () => this.refresh()).open()) },
 				{ name: t('colors'), desc: t('colorsSetting'), render: button(t('customize'), () => new ThemeModal(plugin).open()) },
 				{ name: t('statuses'), desc: t('statusesSetting'), render: button(t('customize'), () => new StatusModal(plugin).open()) },
+			] },
+			{ heading: t('settings.alerts'), items: [{
+				name: t('platformAlerts'),
+				desc: `${t('platformAlertsDescription')} ${settings.platforms.length > 0 ? t('chosenPlatforms', { names: plugin.myPlatforms().join(', ') }) : t('noPlatforms')}`,
+				render: toggle('platformAlerts'),
+			}] },
+			{ heading: t('settings.look'), page: t('settings.look.help'), items: [
 				{ name: t('posterWidth'), render: setting => { setting.addSlider(slider => slider.setLimits(100, 260, 10).setValue(settings.posterWidth).onChange(value => { settings.posterWidth = value; save(); })); } },
 				{ name: t('cardInfo'), desc: t('cardInfoSetting'), aliases: CARD_INFO.map(name => t(`card.${name}`)), render: button(t('customize'), () => new CardModal(plugin).open()) },
 				{
@@ -209,7 +225,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				},
 				{ name: t('meanings'), desc: t('meaningsDescription'), visible: () => plugin.shows('meanings'), render: setting => this.renderMeanings(setting) },
 			] },
-			{ heading: t('settings.notes'), items: [
+			{ heading: t('settings.notes'), page: t('settings.notes.help'), items: [
 				{ name: t('folder'), render: setting => { text('folder', '/', path)(setting); whenLeft(setting); } },
 				{ name: t('template'), desc: t('templateSetting'), render: button(t('customize'), () => new TemplateModal(plugin).open()) },
 				{ name: t('useCreationDate'), desc: t('useCreationDateDescription'), render: toggle('useCreationDate') },
@@ -235,17 +251,12 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				{ name: t('bannerFolder'), desc: t(greyed === 'bannerFolder' ? 'sharedWithPosters' : 'bannerFolderDescription'), visible: () => plugin.shows('backdrop'), render: pictureFolder('bannerFolder', () => plugin.posters.bannerFolder()) },
 				{ name: t('offlineBanners'), desc: t('offlineBannersDescription'), visible: () => plugin.shows('backdrop'), render: download('offlineBanners', () => plugin.downloadBanners()) },
 			] },
-			{ heading: t('settings.daily'), items: [
+			{ heading: t('settings.daily'), page: t('settings.daily.help'), items: [
 				{ name: t('dailyNote'), desc: t('dailyNoteDescription'), render: toggle('dailyNote', () => this.refresh()) },
 				{ name: t('dailyLine'), desc: t('dailyLineDescription'), visible: isDaily, render: text('dailyLine', t('dailyLineDefault')) },
 				{ name: t('dailyHeading'), desc: t('dailyHeadingDescription'), visible: isDaily, render: text('dailyHeading', t('dailyHeadingExample')) },
 			] },
-			{ heading: t('settings.alerts'), items: [{
-				name: t('platformAlerts'),
-				desc: `${t('platformAlertsDescription')} ${settings.platforms.length > 0 ? t('chosenPlatforms', { names: plugin.myPlatforms().join(', ') }) : t('noPlatforms')}`,
-				render: toggle('platformAlerts'),
-			}] },
-			{ heading: t('settings.transfer'), items: [
+			{ heading: t('settings.transfer'), page: t('settings.transfer.help'), items: [
 				{ name: t('importLibrary'), desc: t('importLibraryDescription'), render: button(t('chooseFiles'), () => new ImportModal(plugin).open()) },
 				{ name: t('export'), render: button(t('chooseExport'), () => new ExportModal(plugin).open()) },
 				player('stremio'),
@@ -273,7 +284,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 					},
 				},
 			] },
-			{ heading: t('settings.advanced'), items: [
+			{ heading: t('settings.advanced'), page: t('settings.advanced.help'), items: [
 				{ name: t('omdbKey'), desc: t('omdbKeyDescription'), aliases: ['OMDb'], visible: () => plugin.shows('otherRatings'), render: key('omdbKey', () => plugin.omdb.checkKey()) },
 				{
 					name: t('secretKeys'), desc: t('secretKeysDescription'), visible: () => plugin.secrets() !== null,
@@ -282,7 +293,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 					},
 				},
 			] },
-			{ heading: t('settings.credits'), items: [
+			{ heading: t('settings.credits'), page: t('settings.credits.help'), items: [
 				{ name: 'TMDB', desc: TMDB_NOTICE, render: renderTmdbCredit },
 				{ name: t('creditsOthers'), desc: 'JustWatch, Wikidata, Wikiquote, Cinemeta, OMDb, anime-lists', render: renderOtherCredits },
 			] },

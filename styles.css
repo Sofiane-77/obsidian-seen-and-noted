@@ -77,7 +77,11 @@ button.seen-and-noted-result:hover, button.seen-and-noted-result:focus-visible {
 .seen-and-noted-days { max-height: 45vh; overflow-y: auto; }
 .seen-and-noted-day { display: flex; gap: var(--size-4-3); padding: var(--size-4-2) 0; border-top: 1px solid var(--background-modifier-border); }
 
-.seen-and-noted-tabs { display: flex; flex-wrap: wrap; gap: 0 var(--size-4-1); margin-bottom: var(--size-4-4); border-bottom: 1px solid var(--background-modifier-border); }
+.seen-and-noted-tabs-row { display: flex; align-items: stretch; margin-bottom: var(--size-4-4); border-bottom: 1px solid var(--background-modifier-border); }
+.seen-and-noted-tabs { display: flex; flex: 1; gap: 0 var(--size-4-1); min-width: 0; }
+button.seen-and-noted-more-tabs { flex: none; gap: 2px; height: auto; padding: 0 0 0 var(--size-4-2); background: none; box-shadow: none; border-radius: 0; color: var(--text-muted); --icon-size: 16px; }
+button.seen-and-noted-more-tabs:is(:hover, :focus-visible) { background: none; color: var(--text-normal); }
+.seen-and-noted-more-tabs > span { display: flex; }
 .seen-and-noted-tabs button { flex: none; background: none; box-shadow: none; border-radius: 0; color: var(--text-muted); border-bottom: 2px solid transparent; }
 .seen-and-noted-tabs button.is-active { color: var(--text-normal); border-bottom-color: var(--interactive-accent); }
 .is-mobile .seen-and-noted-tabs button:hover { background: none; box-shadow: none; }
