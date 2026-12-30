@@ -17,6 +17,7 @@ import { isMalXml } from '../domain/anime';
 import { gunzip, readZip } from '../zip';
 import { UserError } from '../userError';
 import { AddModal } from './addModal';
+import { buttonLine } from './components';
 import { readNotes, renderReview } from './importReview';
 import { renderLogin } from './jellyfinLogin';
 import { renderCodeLogin, type Player } from './codeLogin';
@@ -441,7 +442,7 @@ export class ImportModal extends Modal {
 			if (!await task()) buttons.forEach(other => { other.setDisabled(false); });
 		};
 		const buttons: ButtonComponent[] = [];
-		new Setting(contentEl)
+		buttonLine(contentEl)
 			.addButton(button => buttons.push(button.setButtonText(t('importOther')).onClick(() => this.renderStart())))
 			.addButton(button => buttons.push(button.setButtonText(t('reviewOpen')).setDisabled(titles.length === 0).onClick(() => start(async () => {
 				const found = await this.plugin.matchTitles(chosen());
@@ -475,7 +476,7 @@ export class ImportModal extends Modal {
 			this.renderReview(found, writesComments, texts, onBack, refused);
 		});
 		renderReview(contentEl, this.plugin, found, writesComments, texts, refused, value => { count = value; show(); });
-		new Setting(contentEl).setClass('seen-and-noted-review-end')
+		buttonLine(contentEl).setClass('seen-and-noted-review-end')
 			.addButton(button => button.setButtonText(t(onBack ? 'back' : 'close')).onClick(onBack ?? (() => this.close())))
 			.addButton(button => {
 				submit = button.setCta().onClick(async () => {

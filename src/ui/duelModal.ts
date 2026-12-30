@@ -3,7 +3,7 @@ import { choose, chooseEqual, contenders, duelsLeft, isPlaced, opponent, startRa
 import type { Media, MediaType } from '../domain/media';
 import { t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
-import { renderPoster } from './components';
+import { buttonLine, renderPoster } from './components';
 import { renderStars } from './stars';
 
 export function renderDuelSide(parent: HTMLElement, plugin: SeenAndNotedPlugin, media: Media, onClick: () => void, hasRating = true): void {
@@ -107,7 +107,7 @@ export class DuelModal extends Modal {
 		renderDuelSide(pair, this.plugin, media, () => this.answer(true));
 		renderDuelSide(pair, this.plugin, other, () => this.answer(false));
 		contentEl.createEl('p', { cls: 'seen-and-noted-muted seen-and-noted-duel-left', text: t('duelLeft', { count: duelsLeft(this.range), title: media.title }) });
-		new Setting(contentEl)
+		buttonLine(contentEl)
 			.addButton(button => button.setButtonText(t('undoChoice')).setDisabled(this.past.length === 0).onClick(() => {
 				this.range = this.past.pop() ?? this.range;
 				this.render();

@@ -77,7 +77,9 @@ export function renderSchedule(parent: HTMLElement, plugin: SeenAndNotedPlugin, 
 	if (schedule.releases.length === 0) return;
 	const calendar = section(parent, t('nextWeeks'));
 	if (onCalendar && plugin.shows('calendar')) {
-		calendar.querySelector('h3')?.createEl('button', { cls: 'seen-and-noted-heading-button', text: t('calendar'), attr: { type: 'button' } }).addEventListener('click', () => onCalendar(schedule.releases));
+		const heading = calendar.querySelector('h3');
+		heading?.addClass('has-button');
+		heading?.createEl('button', { cls: 'seen-and-noted-heading-button', text: t('calendar'), attr: { type: 'button' } }).addEventListener('click', () => onCalendar(schedule.releases));
 	}
 	const list = calendar.createDiv({ cls: 'seen-and-noted-waiting seen-and-noted-coming' });
 	for (const { date, media, episodes } of schedule.releases.slice(0, limit)) {

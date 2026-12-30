@@ -6,7 +6,7 @@ import { DEFAULT_FILE_NAME, DEFAULT_TAGS, VARIABLES } from '../domain/template';
 import { t } from '../i18n';
 import { propertyLabel } from './propertyText';
 import type SeenAndNotedPlugin from '../main';
-import { section } from './components';
+import { buttonLine, section } from './components';
 import { renderPropertyOrder } from './propertyOrder';
 
 const EXAMPLE: TmdbDetails = {
@@ -70,17 +70,17 @@ export class TemplateModal extends Modal {
 		contentEl.empty();
 		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('templateDescription') });
 
-		new Setting(contentEl).setName(t('fileName')).setDesc(t('fileNameDescription')).addText(text => text.setPlaceholder(DEFAULT_FILE_NAME)
+		new Setting(contentEl).setClass('seen-and-noted-field').setName(t('fileName')).setDesc(t('fileNameDescription')).addText(text => text.setPlaceholder(DEFAULT_FILE_NAME)
 			.setValue(settings.fileName).onChange(value => { settings.fileName = value.trim(); void this.save(); }));
-		new Setting(contentEl).setName(t('tags')).addText(text => text.setPlaceholder(DEFAULT_TAGS)
+		new Setting(contentEl).setClass('seen-and-noted-field').setName(t('tags')).addText(text => text.setPlaceholder(DEFAULT_TAGS)
 			.setValue(settings.tags).onChange(value => { settings.tags = value.trim(); void this.save(); }));
-		new Setting(contentEl).setName(t('listFormat')).setDesc(t('listFormatDescription')).addDropdown(dropdown => {
+		new Setting(contentEl).setClass('seen-and-noted-field').setName(t('listFormat')).setDesc(t('listFormatDescription')).addDropdown(dropdown => {
 			LIST_FORMATS.forEach(format => { dropdown.addOption(format, t(`listFormat.${format}`)); });
 			dropdown.setValue(settings.listFormat).onChange(value => { settings.listFormat = value as ListFormat; void this.save(); });
 		});
 
 		const setPath = (path: string) => { settings.templatePath = path ? normalizePath(path) : ''; void this.save(); };
-		const file = new Setting(contentEl).setName(t('templateFile')).setDesc(t('templateFileDescription'))
+		const file = new Setting(contentEl).setClass('seen-and-noted-field').setName(t('templateFile')).setDesc(t('templateFileDescription'))
 			.addText(text => {
 				text.setPlaceholder(t('noTemplate')).setValue(settings.templatePath).onChange(value => setPath(value.trim()));
 				new NoteSuggest(this.app, text.inputEl, setPath);
@@ -92,7 +92,7 @@ export class TemplateModal extends Modal {
 
 		const names = section(contentEl, t('properties'));
 		names.createEl('p', { cls: 'seen-and-noted-muted', text: t('propertiesDescription') });
-		new Setting(names)
+		buttonLine(names)
 			.addButton(button => button.setButtonText(t('frenchNames')).onClick(() => void this.setNames(Object.fromEntries(PROPERTIES.map(({ name, french }) => [name, french])))))
 			.addButton(button => button.setButtonText(t('defaultNames')).onClick(() => void this.setNames({})));
 		const table = names.createDiv({ cls: 'seen-and-noted-properties' });

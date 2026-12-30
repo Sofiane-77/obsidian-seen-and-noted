@@ -57,9 +57,9 @@ export class ThemeModal extends Modal {
 			cards: read('--background-secondary'),
 			text: read('--text-normal'),
 			muted: read('--text-muted'),
-			accent: read('--interactive-accent'),
+			accent: read('--interactive-accent') || read('--text-normal'),
 			stars: read('--color-yellow'),
-			charts: read('--interactive-accent'),
+			charts: read('--interactive-accent') || read('--text-normal'),
 		};
 	}
 

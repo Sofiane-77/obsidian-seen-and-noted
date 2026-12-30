@@ -2,7 +2,7 @@ import { Setting } from 'obsidian';
 import type { Media } from '../../domain/media';
 import { t } from '../../i18n';
 import type { GameChoice } from '../../settings';
-import { renderPoster } from '../components';
+import { buttonLine, renderPoster } from '../components';
 import { renderDuelSide } from '../duelModal';
 import { GameModal } from './gameModal';
 
@@ -45,7 +45,7 @@ export class LastOneModal extends GameModal {
 		const [last] = left;
 		contentEl.empty();
 		const actions = createDiv();
-		const back = new Setting(actions).addButton(button => button.setButtonText(t('undoChoice')).setDisabled(this.removed.length === 0).onClick(() => {
+		const back = buttonLine(actions).addButton(button => button.setButtonText(t('undoChoice')).setDisabled(this.removed.length === 0).onClick(() => {
 			this.removed.pop();
 			this.render();
 		}));

@@ -1,4 +1,4 @@
-import { Notice, parseFrontMatterAliases, Plugin, requestUrl, requireApiVersion, type EventRef, type Menu, type RequestUrlParam, type TFile } from 'obsidian';
+import { base64ToArrayBuffer, Notice, parseFrontMatterAliases, Plugin, requestUrl, requireApiVersion, type EventRef, type Menu, type RequestUrlParam, type TFile } from 'obsidian';
 import { platformNames } from './domain/names';
 import { findBookNote } from './domain/bookNote';
 import { failedTitles } from './domain/failures';
@@ -170,7 +170,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 			const { jellyfin: account, jellyfinToken: token } = this.settings;
 			return account && token ? { account, token } : null;
 		}, this.manifest.version);
-		this.stremio = new StremioClient(sendJson, () => this.settings.stremioToken);
+		this.stremio = new StremioClient(sendJson, () => this.settings.stremioToken, base64ToArrayBuffer);
 		this.nuvio = new NuvioClient(sendJson, () => {
 			const { nuvio: account, nuvioToken } = this.settings;
 			const session = readSession(nuvioToken);
@@ -1280,6 +1280,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 				void this.openUpcoming();
 			});
 		}), 20_000);
+		notice.messageEl.addClass('seen-and-noted-message');
 	}
 
 	private async openUpcoming(): Promise<void> {
@@ -1336,6 +1337,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 				update: (done, total) => {
 					text.setText(t('progress', { done, total }));
 					if (text.isConnected) return;
+					notice.messageEl.addClass('seen-and-noted-message');
 					notice.setMessage(createFragment(fragment => fragment.createDiv({ cls: 'seen-and-noted-notice' }).append(text, stop)));
 				},
 				isCancelled: () => isStopped || this.isUnloaded,

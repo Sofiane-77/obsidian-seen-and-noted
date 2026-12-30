@@ -50,7 +50,7 @@ export class TonightTab {
 
 	constructor(private readonly plugin: SeenAndNotedPlugin, parent: HTMLElement) {
 		this.source = this.usualSource();
-		this.toolbar = parent.createDiv({ cls: 'seen-and-noted-toolbar' });
+		this.toolbar = parent.createDiv({ cls: 'seen-and-noted-toolbar seen-and-noted-tonight-bar' });
 		const alike = createDiv({ cls: 'seen-and-noted-alike' });
 		this.platforms = createDiv({ cls: 'seen-and-noted-chips' });
 		if (Platform.isPhone) {
@@ -115,6 +115,7 @@ export class TonightTab {
 			// A second click goes back to the first screen
 			button.addEventListener('click', () => this.show(this.source === source ? this.usualSource() : source));
 		}
+		tabs.toggleClass('is-four', tabs.childElementCount === 4);
 		this.platforms.empty();
 		this.panel?.empty();
 		this.filterButton = null;

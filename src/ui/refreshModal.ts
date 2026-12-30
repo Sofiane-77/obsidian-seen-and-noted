@@ -3,6 +3,7 @@ import { toText } from '../domain/media';
 import { countChanges, withoutSkipped, type RefreshPreview } from '../domain/refreshPreview';
 import { formatNumber, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
+import { buttonLine } from './components';
 import { propertyLabel, valueText } from './propertyText';
 
 const PAGE = 100;
@@ -38,7 +39,7 @@ export class RefreshModal extends Modal {
 		new Setting(contentEl).setName(t('translateTitle')).setDesc(t('translateTitleDescription'))
 			.addToggle(toggle => toggle.setValue(settings.translateTitles).onChange(value => { settings.translateTitles = value; void plugin.saveSettings(); }));
 		if (settings.refreshSkipped.length > 0) contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('refreshSkips', { names: settings.refreshSkipped.map(propertyLabel).join(', ') }) });
-		new Setting(contentEl)
+		buttonLine(contentEl)
 			.addButton(button => button.setButtonText(t('refreshNow')).setDisabled(items.length === 0).onClick(() => {
 				this.close();
 				void plugin.refreshAll(items);

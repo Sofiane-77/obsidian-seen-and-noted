@@ -258,18 +258,25 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 
 Your library stays in your vault. There is no telemetry, no advertising and no server of mine. The plugin only talks to these services:
 
-| Service | What for | When |
-| --- | --- | --- |
-| TMDB | titles, posters, cast, dates, platforms | when you use the plugin and once a day for your platforms, if you chose some |
-| Wikidata | awards and the book behind a movie | when a sheet opens, can be turned off |
-| Cinemeta or OMDb | IMDb rating, other ratings with an OMDb key | when a sheet opens, can be turned off |
-| Wikiquote | quotes | when you click "Find quotes" |
-| YouTube | trailers | when you click a trailer |
-| SensCritique | your public collection | when you import it |
-| GitHub | a public list that links MyAnimeList to TMDB, nothing about you is sent | when you import an anime list |
-| Stremio, Nuvio, your Jellyfin server | what you watched | only if you connect them |
+| Service | What for | When | Address |
+| --- | --- | --- | --- |
+| TMDB | titles, posters, cast, dates, platforms | when you use the plugin and once a day for your platforms, if you chose some | `api.themoviedb.org`, `image.tmdb.org` for the pictures |
+| Wikidata | awards and the book behind a movie | when a sheet opens, can be turned off | `query.wikidata.org` |
+| Cinemeta or OMDb | IMDb rating, other ratings with an OMDb key | when a sheet opens, can be turned off | `v3-cinemeta.strem.io` or `www.omdbapi.com` |
+| Wikiquote | quotes | when you click "Find quotes" | `en.wikiquote.org` and the other languages |
+| YouTube | trailers | when you click a trailer | `www.youtube-nocookie.com` |
+| SensCritique | your public collection | when you import it | `apollo.senscritique.com` |
+| GitHub | a public list that links MyAnimeList to TMDB, nothing about you is sent | when you import an anime list | `raw.githubusercontent.com` |
+| Stremio, Nuvio, your Jellyfin server | what you watched | only if you connect them | `link.stremio.com`, `api.strem.io`, `v3-cinemeta.strem.io`, `api.nuvio.tv` or the address of your server |
 
 What is sent to each one and how to turn it off is in [Network use](docs/network.md).
+
+`www.themoviedb.org`, `www.imdb.com` and the other sites you see in the plugin are only links: they open in your browser when you click them.
+
+On your device, the plugin also uses:
+
+- **The list of your notes**, to find your library, your lists and the notes of another tracker when you import. The search is done on your device and the list is never sent anywhere.
+- **The clipboard**, to copy a link, a list, a picture or a theme when you click the button for it. It never reads your clipboard on its own: it only gets what you paste in its fields.
 
 ## Guides
 

@@ -5,6 +5,7 @@ import type { UserChoices } from '../domain/properties';
 import { statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { UserError } from '../userError';
+import { buttonLine } from './components';
 import { companyInputs } from './nameSuggest';
 import { starInput } from './stars';
 
@@ -36,7 +37,7 @@ export function renderAddForm(parent: HTMLElement, plugin: SeenAndNotedPlugin, t
 	date.addEventListener('input', toggle);
 	toggle();
 
-	new Setting(parent)
+	buttonLine(parent)
 		.addButton(button => button.setButtonText(t('back')).onClick(onBack))
 		.addButton(button => button.setButtonText(t('save')).setCta().onClick(async () => {
 			button.setDisabled(true);

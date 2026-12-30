@@ -2,7 +2,7 @@ import { Setting } from 'obsidian';
 import { answerOf, makeOrder, rightOrder, type Question } from '../../domain/games';
 import type { Media } from '../../domain/media';
 import { t } from '../../i18n';
-import { renderPoster } from '../components';
+import { buttonLine, renderPoster } from '../components';
 import { answerText } from './higherModal';
 import { GameModal } from './gameModal';
 
@@ -84,7 +84,7 @@ export class TimelineModal extends GameModal {
 			tile.addEventListener('click', () => this.openSheet(media));
 		});
 		if (score < COUNT) contentEl.createEl('p', { cls: 'seen-and-noted-muted seen-and-noted-game-line', text: t('orderLegend') });
-		new Setting(contentEl)
+		buttonLine(contentEl)
 			.addButton(button => button.setButtonText(t('changeTitles')).onClick(() => this.playAgain()))
 			.addButton(button => {
 				button.setButtonText(t('next')).setCta().onClick(() => this.render());

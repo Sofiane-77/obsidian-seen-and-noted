@@ -11,6 +11,7 @@ import { parseViewings } from '../domain/viewings';
 import { formatDate, formatNumber, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { UserError } from '../userError';
+import { buttonLine } from './components';
 
 const TARGETS = ['letterboxd', 'trakt', 'simkl', 'senscritique', 'yamtrack', 'all'] as const;
 type Target = typeof TARGETS[number];
@@ -91,6 +92,7 @@ export class ExportModal extends Modal {
 		const { settings } = this.plugin;
 		const found = toRound(titles, sites);
 		parent.empty();
+		parent.toggleClass('seen-and-noted-rounding-part', found.length > 0);
 		if (found.length === 0) return;
 		const names = (all: readonly RatedSite[]) => all.map(site => t(`exportTo.${site}`)).join(', ');
 		const examples = createDiv({ cls: 'seen-and-noted-rounding' });
@@ -183,7 +185,7 @@ export class ExportModal extends Modal {
 		if (withoutDetail > 0 && targets.some(target => ['trakt', 'simkl', 'yamtrack'].includes(target))) this.contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('exportCountOnly', { count: withoutDetail }) });
 		// Obsidian does not list .csv files. Not in the public API, so only when it is there.
 		const { app } = this.plugin as unknown as { app: { showInFolder?(path: string): void } };
-		const setting = new Setting(this.contentEl);
+		const setting = buttonLine(this.contentEl);
 		if (Platform.isDesktopApp && app.showInFolder && paths[0]) setting.addButton(button => button.setButtonText(t('exportShow')).onClick(() => app.showInFolder?.(paths[0] ?? '')));
 		setting.addButton(button => button.setButtonText(t('close')).onClick(() => this.close()));
 	}

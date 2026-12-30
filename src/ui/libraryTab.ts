@@ -200,7 +200,7 @@ export class LibraryTab {
 
 	private renderToolbar(): void {
 		const { settings } = this.plugin;
-		const toolbar = this.parent.createDiv({ cls: 'seen-and-noted-toolbar' });
+		const toolbar = this.parent.createDiv({ cls: 'seen-and-noted-toolbar seen-and-noted-library-bar' });
 
 		const search = toolbar.createEl('input', { type: 'search', cls: 'seen-and-noted-search', placeholder: t(Platform.isPhone ? 'searchShort' : 'search'), attr: { 'aria-label': t('search') } });
 		const update = debounce(() => { this.query = search.value; this.renderGrid(); }, 120, true);

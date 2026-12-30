@@ -1,6 +1,7 @@
 import { Modal, Setting, type TFile } from 'obsidian';
 import { t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
+import { buttonLine } from './components';
 
 export interface PictureMove { kind: 'poster' | 'banner'; from: string; to: string; files: TFile[] }
 export interface PictureFolders { poster: string; banner: string }
@@ -28,7 +29,7 @@ export class MovePicturesModal extends Modal {
 			new Setting(contentEl).setName(t(kind === 'poster' ? 'movePosters' : 'moveBanners', { count: files.length })).setDesc(t('moveFromTo', { from, to }));
 		}
 		contentEl.createEl('p', { cls: 'setting-item-description', text: t('movePicturesHelp') });
-		new Setting(contentEl)
+		buttonLine(contentEl)
 			.addButton(button => button.setButtonText(t('leavePictures')).onClick(() => this.close()))
 			.addButton(button => button.setButtonText(t('moveThem')).setCta().onClick(() => {
 				this.close();

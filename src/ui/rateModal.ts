@@ -1,9 +1,10 @@
-import { Modal, Platform, Setting } from 'obsidian';
+import { Modal, Platform } from 'obsidian';
 import { toRate } from '../domain/journal';
 import type { Media } from '../domain/media';
 import { outOf, RATINGS, ratingScale } from '../domain/rating';
 import { formatDate, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
+import { buttonLine } from './components';
 import { renderDuelSide } from './duelModal';
 import { starInput } from './stars';
 
@@ -85,7 +86,7 @@ export class RateModal extends Modal {
 		const last = media.watched[media.watched.length - 1];
 		if (last && !media.isDateEstimated) contentEl.createDiv({ cls: 'seen-and-noted-game-line seen-and-noted-muted', text: t('seenOn', { date: formatDate(last) }) });
 		starInput(contentEl.createDiv({ cls: 'seen-and-noted-rerate' }), plugin, this.ratings.get(media.path) ?? null, rating => { if (rating !== null) this.rate(rating); }, true);
-		new Setting(contentEl)
+		buttonLine(contentEl)
 			.addButton(button => button.setButtonText(t('back')).setDisabled(this.place === 0).onClick(() => this.go(-1)))
 			.addButton(button => button.setButtonText(t('duelSkip')).onClick(() => this.go(1)));
 		if (!Platform.isMobile) contentEl.createDiv({ cls: 'seen-and-noted-game-line seen-and-noted-muted', text: t(ratingScale() === 'decimal' ? 'rateKeysDecimal' : outOf() === 10 ? 'rateKeysTen' : 'rateKeys') });
@@ -100,7 +101,7 @@ export class RateModal extends Modal {
 	private renderEnd(): void {
 		const { contentEl } = this;
 		contentEl.createEl('p', { cls: 'seen-and-noted-game-title', text: this.queue.length === 0 ? t('rateNothing') : t('rateDone', { count: this.ratings.size }) });
-		const setting = new Setting(contentEl);
+		const setting = buttonLine(contentEl);
 		if (this.queue.length > 0) setting.addButton(button => button.setButtonText(t('back')).onClick(() => this.go(-1)));
 		setting.addButton(button => button.setButtonText(t('close')).setCta().onClick(() => this.close()));
 	}

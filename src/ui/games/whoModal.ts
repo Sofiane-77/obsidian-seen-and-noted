@@ -2,7 +2,7 @@ import { Setting } from 'obsidian';
 import { answersTo, questionsAbout, shuffle, type Asked, type Clue } from '../../domain/games';
 import type { Media } from '../../domain/media';
 import { formatDuration, formatRating, t } from '../../i18n';
-import { renderPoster, section } from '../components';
+import { buttonLine, renderPoster, section } from '../components';
 import { renderDuelSide } from '../duelModal';
 import { GameModal } from './gameModal';
 
@@ -124,7 +124,7 @@ export class WhoModal extends GameModal {
 		contentEl.empty();
 		contentEl.createEl('p', { cls: 'seen-and-noted-game-title', text: title, attr: { role: 'status' } });
 		renderDuelSide(contentEl.createDiv({ cls: 'seen-and-noted-duel is-alone' }), plugin, secret, () => this.openSheet(secret));
-		new Setting(contentEl)
+		buttonLine(contentEl)
 			.addButton(button => button.setButtonText(t('openSheet')).onClick(() => this.openSheet(secret)))
 			.addButton(button => button.setButtonText(t('playAgain')).setCta().onClick(() => this.playAgain()));
 	}

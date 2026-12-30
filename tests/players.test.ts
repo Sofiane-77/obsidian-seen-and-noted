@@ -4,7 +4,7 @@ import { importChanges, newTitle } from '../src/domain/imports';
 import { nuvioTitles, timeAt } from '../src/domain/nuvio';
 import { readPlayer, tickedTogether } from '../src/domain/player';
 import { readWatchSync, readWatchSyncSettings } from '../src/domain/pluginImports';
-import { episodeOf, idsOf, readEpisodes, stremioTitles, type StremioItem, type StremioVideo } from '../src/domain/stremio';
+import { episodeOf, idsOf, readEpisodes, stremioTitles, type StremioItem, type StremioState, type StremioVideo } from '../src/domain/stremio';
 import type { HttpRequest } from '../src/jellyfin';
 import { NuvioClient, readSession, type NuvioSession } from '../src/nuvio';
 import { isPageOf } from '../src/pairing';
@@ -12,6 +12,8 @@ import { StremioClient } from '../src/stremio';
 
 const list = (id: string, ...counts: number[]): StremioVideo[] => counts.flatMap((count, season) => Array.from({ length: count }, (_, i) => ({ id: `${id}:${season + 1}:${i + 1}`, season: season + 1, episode: i + 1, released: `202${season}-01-0${i + 1}` })));
 const bits = (...values: number[]) => deflateSync(Uint8Array.from(Array.from({ length: Math.ceil(values.length / 8) }, (_, i) => values.slice(i * 8, i * 8 + 8).reduce((byte, bit, j) => byte | (bit << j), 0)))).toString('base64');
+const decode = (base64: string) => Uint8Array.from(Buffer.from(base64, 'base64')).buffer;
+const read = (state: StremioState, videos: StremioVideo[]) => readEpisodes(state, videos, decode);
 const at = (day: string) => new Date(`${day}T12:00:00`).toISOString();
 const choices = { withUnseen: true, minutes: 5, language: 'fr-FR' };
 const MIN = 60_000;
@@ -20,24 +22,24 @@ const film = (_id: string, state: StremioItem['state'], more: Partial<StremioIte
 describe('episodes of Stremio', () => {
 	const hijack = { watched: 'tt19854762:2:8:15:eJxrqAcAAYEBAA==', video_id: 'tt19854762:2:8', timesWatched: 8, lastWatched: at('2026-03-10') };
 	it('reads what a real account says', async () => {
-		const seen = await readEpisodes(hijack, list('tt19854762', 7, 8).reverse());
+		const seen = await read(hijack, list('tt19854762', 7, 8).reverse());
 		expect(seen?.map(({ season, number }) => `${season}x${number}`)).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map(number => `2x${number}`));
 		expect(seen?.filter(({ dates }) => dates)).toEqual([{ season: 2, number: 8, dates: ['2026-03-10'] }]);
 	});
 	it('is not lost when episodes are added', async () => {
-		expect(await readEpisodes(hijack, list('tt19854762', 7, 8, 6))).toHaveLength(8);
+		expect(await read(hijack, list('tt19854762', 7, 8, 6))).toHaveLength(8);
 		// One was added before the last one: the count starts from the last one
 		const watched = `tt1:1:3:3:${bits(1, 0, 1)}`;
-		expect((await readEpisodes({ watched }, list('tt1', 3)))?.map(({ number }) => number)).toEqual([1, 3]);
-		expect(await readEpisodes({ watched: `tt1:1:2:3:${bits(0, 1, 1)}` }, list('tt1', 3))).toEqual([{ season: 1, number: 1 }, { season: 1, number: 2 }]);
+		expect((await read({ watched }, list('tt1', 3)))?.map(({ number }) => number)).toEqual([1, 3]);
+		expect(await read({ watched: `tt1:1:2:3:${bits(0, 1, 1)}` }, list('tt1', 3))).toEqual([{ season: 1, number: 1 }, { season: 1, number: 2 }]);
 	});
 	it('ticks nothing when the list does not match', async () => {
-		expect(await readEpisodes(hijack, list('tt19854762', 7))).toBeNull();
-		expect(await readEpisodes({ ...hijack, watched: 'tt19854762:2:8:3:eJxrqAcAAYEBAA==' }, list('tt19854762', 7, 8))).toBeNull();
-		expect(await readEpisodes({ ...hijack, watched: 'tt19854762:2:8:15:AAAA' }, list('tt19854762', 7, 8))).toBeNull();
-		expect(await readEpisodes({ timesWatched: 2 }, list('tt1', 3))).toBeNull();
-		expect(await readEpisodes({ watched: `tt1:1:3:3:${bits(0, 0, 0)}`, timesWatched: 1 }, list('tt1', 3))).toBeNull();
-		expect(await readEpisodes({}, [])).toEqual([]);
+		expect(await read(hijack, list('tt19854762', 7))).toBeNull();
+		expect(await read({ ...hijack, watched: 'tt19854762:2:8:3:eJxrqAcAAYEBAA==' }, list('tt19854762', 7, 8))).toBeNull();
+		expect(await read({ ...hijack, watched: 'tt19854762:2:8:15:AAAA' }, list('tt19854762', 7, 8))).toBeNull();
+		expect(await read({ timesWatched: 2 }, list('tt1', 3))).toBeNull();
+		expect(await read({ watched: `tt1:1:3:3:${bits(0, 0, 0)}`, timesWatched: 1 }, list('tt1', 3))).toBeNull();
+		expect(await read({}, [])).toEqual([]);
 	});
 });
 
@@ -95,7 +97,7 @@ describe('a viewing already in the notes', () => {
 describe('client of Stremio', () => {
 	const make = (answers: (request: HttpRequest) => unknown, status = 200) => {
 		const log: HttpRequest[] = [];
-		return { log, client: new StremioClient(request => { log.push(request); return Promise.resolve({ status, headers: {}, json: answers(request) }); }, () => 'KEY') };
+		return { log, client: new StremioClient(request => { log.push(request); return Promise.resolve({ status, headers: {}, json: answers(request) }); }, () => 'KEY', decode) };
 	};
 	it('waits for the code', async () => {
 		let isAccepted = false;

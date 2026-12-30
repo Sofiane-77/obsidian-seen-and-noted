@@ -21,6 +21,8 @@ export interface StremioVideo { id?: string; season?: number; episode?: number; 
 const SEEN_SHARE = 0.7;
 const MINUTE = 60_000;
 
+export type DecodeBase64 = (base64: string) => ArrayBuffer;
+
 export const typeOfContent = (type: unknown): MediaType | null => {
 	const name = toText(type).toLowerCase();
 	return ['movie', 'film'].includes(name) ? 'Movie' : ['series', 'tv', 'show'].includes(name) ? 'Series' : null;
@@ -46,10 +48,9 @@ export const timeOf = (value: unknown): number | null => {
 	return Number.isFinite(time) && time > 0 ? time : null;
 };
 
-async function inflate(base64: string): Promise<Uint8Array | null> {
+async function inflate(base64: string, decode: DecodeBase64): Promise<Uint8Array | null> {
 	try {
-		const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0));
-		return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+		return new Uint8Array(await new Response(new Blob([decode(base64)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
 	} catch {
 		return null;
 	}
@@ -65,7 +66,7 @@ function inOrder(videos: StremioVideo[]): (WatchedEpisode & { id: string })[] {
 
 // Stremio writes "last episode:count:bits", one bit per episode. Episodes added since then shift nothing: the count starts
 // from the last one. Null: the list of episodes does not match, and a wrong tick is worse than none.
-export async function readEpisodes({ watched, video_id, timesWatched = 0, lastWatched }: StremioState, videos: StremioVideo[]): Promise<WatchedEpisode[] | null> {
+export async function readEpisodes({ watched, video_id, timesWatched = 0, lastWatched }: StremioState, videos: StremioVideo[], decode: DecodeBase64): Promise<WatchedEpisode[] | null> {
 	const [, last = '', length = '', data = ''] = /^(.+):(\d+):([A-Za-z0-9+/=]*)$/.exec(toText(watched)) ?? [];
 	if (!last) return timesWatched > 0 ? null : [];
 	const episodes = inOrder(videos);
@@ -73,7 +74,7 @@ export async function readEpisodes({ watched, video_id, timesWatched = 0, lastWa
 	if (!episodes.some(({ id }) => id === last) || offset < 0) return null;
 	const current = episodeOf(video_id);
 	if (current && current.season > 0 && !episodes.some(({ id }) => id === video_id)) return null;
-	const bits = await inflate(data);
+	const bits = await inflate(data, decode);
 	if (!bits) return null;
 	const seen = episodes.filter((_, i) => (((bits[(i + offset) >> 3] ?? 0) >> ((i + offset) & 7)) & 1) === 1);
 	if (seen.length === 0 && timesWatched > 0) return null;

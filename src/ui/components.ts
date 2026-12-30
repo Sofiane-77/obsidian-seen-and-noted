@@ -1,4 +1,4 @@
-import { Menu, Notice, setIcon } from 'obsidian';
+import { Menu, Notice, setIcon, Setting } from 'obsidian';
 import { isSeen } from '../domain/stats';
 import { COUNTRIES } from '../domain/countries';
 import { toLocalDate } from '../domain/dates';
@@ -69,6 +69,9 @@ export function quickAddButton(parent: HTMLElement, plugin: SeenAndNotedPlugin, 
 	button.addClass('seen-and-noted-quick-add');
 	return button;
 }
+
+// Several buttons without a name: on a phone they share the width
+export const buttonLine = (parent: HTMLElement) => new Setting(parent).setClass('seen-and-noted-buttons');
 
 export async function copyTitleLink(plugin: SeenAndNotedPlugin, type: MediaType, id: number, title: string): Promise<void> {
 	await plugin.run(async () => {

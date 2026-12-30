@@ -3,6 +3,7 @@ import { oldRatings, shuffle } from '../../domain/games';
 import type { Media } from '../../domain/media';
 import { ratingNumber, ratingText, t } from '../../i18n';
 import type SeenAndNotedPlugin from '../../main';
+import { buttonLine } from '../components';
 import { renderDuelSide } from '../duelModal';
 import { starInput } from '../stars';
 
@@ -54,7 +55,7 @@ export class RerateModal extends Modal {
 		actions.empty();
 		input.setAttribute('role', 'status');
 		input.setText(before === rating ? t('rerateSame', { rating: ratingNumber(rating) }) : t('rerateChanged', { before: ratingNumber(before), after: ratingNumber(rating) }));
-		const setting = new Setting(actions);
+		const setting = buttonLine(actions);
 		if (before === rating) setting.addButton(button => button.setButtonText(t('next')).setCta().onClick(() => this.next()));
 		else {
 			setting.addButton(button => button.setButtonText(t('rerateKeep', { rating: ratingText(before) })).onClick(() => this.next()))

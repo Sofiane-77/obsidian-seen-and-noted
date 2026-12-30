@@ -23,10 +23,18 @@ export function renderStars(parent: HTMLElement, plugin: SeenAndNotedPlugin, rat
 	return element;
 }
 
+// The line of a setting makes room for the stars
+function markLine(parent: HTMLElement, scale: string): void {
+	if (!parent.hasClass('setting-item-control')) return;
+	parent.addClasses(['seen-and-noted-stars-control', `is-${scale}`]);
+	parent.closest('.setting-item')?.addClasses(['seen-and-noted-line', 'has-stars', `is-${scale}`]);
+}
+
 // Five stars cut in halves: left half = 3.5, right half = 4. Out of 10: ten whole stars or ten numbers. The meaning of the rating is written
 // beside them when there is room, in the tooltips everywhere.
 export function starInput(parent: HTMLElement, plugin: SeenAndNotedPlugin, initial: number | null, onChange: (rating: number | null) => void, showMeaning = false, label = (text: string) => text, field = 'rating'): void {
 	const scale = ratingScale();
+	markLine(parent, scale);
 	if (scale === 'decimal') return numberInput(parent, plugin, initial, onChange, showMeaning, label, field);
 	const element = parent.createDiv({ cls: `seen-and-noted-star-input is-${scale}` });
 	const meaning = showMeaning && plugin.shows('meanings') ? element.createSpan({ cls: 'seen-and-noted-star-meaning' }) : null;

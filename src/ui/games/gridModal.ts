@@ -2,7 +2,7 @@ import { FuzzySuggestModal, Modal, setIcon, Setting } from 'obsidian';
 import { WATCHED_STATUSES, type Media } from '../../domain/media';
 import { t } from '../../i18n';
 import type SeenAndNotedPlugin from '../../main';
-import { renderPoster } from '../components';
+import { buttonLine, renderPoster } from '../components';
 import { copyPicture, describePicture, renderLooks, savePicture } from '../picture';
 import { SaveListModal } from './gameModal';
 import { drawGrid } from './gridImage';
@@ -132,7 +132,7 @@ export class GridModal extends Modal {
 				this.set(titles.map((other, j) => j === i ? titles[from] ?? null : j === from ? media : other));
 			});
 		});
-		const actions = new Setting(contentEl);
+		const actions = buttonLine(contentEl);
 		if (chosen.length < titles.length) {
 			actions.addButton(button => button.setButtonText(t('gridFill')).onClick(() => {
 				const others = this.others(titles);
@@ -156,7 +156,7 @@ export class GridModal extends Modal {
 		describePicture(canvas, `${grid.name}. ${titles.flatMap(media => media?.title ?? []).join(', ')}`);
 		this.posters = posters;
 		const palette = plugin.themes.palette(contentEl.ownerDocument);
-		new Setting(contentEl)
+		buttonLine(contentEl)
 			.addButton(button => button.setButtonText(t('back')).onClick(() => this.render()))
 			.addButton(button => button.setButtonText(t('recapSave')).onClick(() => void plugin.run(() => savePicture(this.app, canvas, grid.name.replace(/[\\/:*?"<>|#^[\]]/g, ' ').trim() || t('feature.grid')))))
 			.addButton(button => button.setButtonText(t('recapCopy')).setCta().onClick(() => void plugin.run(() => copyPicture(canvas))));

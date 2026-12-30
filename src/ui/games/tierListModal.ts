@@ -2,7 +2,7 @@ import { Setting } from 'obsidian';
 import { TIERS, type Tier } from '../../domain/games';
 import type { Media } from '../../domain/media';
 import { t } from '../../i18n';
-import { renderPoster } from '../components';
+import { buttonLine, renderPoster } from '../components';
 import { copyPicture, describePicture, renderLooks, savePicture } from '../picture';
 import { GameModal, SaveListModal, type GameSource } from './gameModal';
 import { drawTierList } from './tierListImage';
@@ -99,7 +99,7 @@ export class TierListModal extends GameModal {
 		}
 		this.selectNext();
 
-		const actions = new Setting(contentEl).addButton(button => button.setButtonText(t('changeTitles')).onClick(() => {
+		const actions = buttonLine(contentEl).addButton(button => button.setButtonText(t('changeTitles')).onClick(() => {
 			this.keepDraft();
 			this.playAgain();
 		}));
@@ -175,7 +175,7 @@ export class TierListModal extends GameModal {
 		describePicture(canvas, rows.map(({ tier, titles }) => `${tier}: ${titles.map(({ title }) => title).join(', ')}`).join('. '));
 		this.posters = posters;
 		const palette = plugin.themes.palette(contentEl.ownerDocument);
-		new Setting(contentEl)
+		buttonLine(contentEl)
 			.addButton(button => button.setButtonText(t('back')).onClick(() => { if (draft) this.showBoard(draft.name, draft.titles, draft.places); else this.playAgain(); }))
 			.addButton(button => button.setButtonText(t('recapSave')).onClick(() => void plugin.run(() => savePicture(this.app, canvas, `Tier list ${this.shortName()}`.replace(/[\\/:*?"<>|#^[\]]/g, ' ').trim()))))
 			.addButton(button => button.setButtonText(t('recapCopy')).setCta().onClick(() => void plugin.run(() => copyPicture(canvas))));

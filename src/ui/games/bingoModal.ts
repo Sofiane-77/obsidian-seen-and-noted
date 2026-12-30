@@ -5,7 +5,7 @@ import { genreName } from '../../domain/genres';
 import type { Media } from '../../domain/media';
 import { formatDate, monthName, t } from '../../i18n';
 import type SeenAndNotedPlugin from '../../main';
-import { renderPoster } from '../components';
+import { buttonLine, renderPoster } from '../components';
 
 const SIZES = [3, 4];
 const MAX_IDEAS = 12;
@@ -121,7 +121,7 @@ export class BingoModal extends Modal {
 			if (ideas.length > 0) this.renderIdeas(ideas, cell === 'rewatch');
 			else contentEl.createEl('p', { cls: 'seen-and-noted-muted seen-and-noted-game-line', text: t('bingoNoIdea') });
 		}
-		new Setting(contentEl)
+		buttonLine(contentEl)
 			.addButton(button => button.setButtonText(t('bingoOther')).onClick(() => {
 				const other = this.pool().find(name => !card.cells.includes(name));
 				if (other === undefined) return;

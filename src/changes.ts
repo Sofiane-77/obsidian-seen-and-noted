@@ -46,6 +46,7 @@ export class Changes {
 			row.createEl('button', { text: t('undoButton'), attr: { type: 'button' } })
 				.addEventListener('click', () => void this.undo(change));
 		}) : label, SHOWN);
+		if (hasButton) this.notice.messageEl.addClass('seen-and-noted-message');
 	}
 
 	async undo(change = this.last()): Promise<void> {

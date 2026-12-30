@@ -1,7 +1,7 @@
 import type { WatchedEpisode } from './domain/episodeDates';
 import { toText } from './domain/media';
 import type { PlayerTitle } from './domain/player';
-import { hasEpisodes, readEpisodes, stremioTitles, timeOf, type StremioVideo } from './domain/stremio';
+import { hasEpisodes, readEpisodes, stremioTitles, timeOf, type DecodeBase64, type StremioVideo } from './domain/stremio';
 import type { HttpSend, ReadingOptions } from './jellyfin';
 import { ask, isOk, isPageOf, isRecord, PlayerError, type Pairing } from './pairing';
 import { runPool } from './pool';
@@ -20,7 +20,7 @@ export interface StremioReading {
 }
 
 export class StremioClient {
-	constructor(private readonly send: HttpSend, private readonly token: () => string) {}
+	constructor(private readonly send: HttpSend, private readonly token: () => string, private readonly decode: DecodeBase64) {}
 
 	isConnected(): boolean {
 		return this.token() !== '';
@@ -65,7 +65,7 @@ export class StremioClient {
 		const { failed } = await runPool(shows, 4, async ({ _id, state }) => {
 			const id = toText(_id);
 			const videos = /^tt\d+$/.test(id) ? await this.videos(id) : null;
-			seen.set(id, videos && await readEpisodes(state ?? {}, videos));
+			seen.set(id, videos && await readEpisodes(state ?? {}, videos, this.decode));
 			onProgress?.(++done, shows.length);
 		}, isCancelled);
 		if (isCancelled?.()) return null;

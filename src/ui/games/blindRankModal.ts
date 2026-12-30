@@ -1,8 +1,7 @@
-import { Setting } from 'obsidian';
 import { agreement } from '../../domain/games';
 import type { Media } from '../../domain/media';
 import { formatPercent, t } from '../../i18n';
-import { renderPoster } from '../components';
+import { buttonLine, renderPoster } from '../components';
 import { renderStars } from '../stars';
 import { GameModal, SaveListModal } from './gameModal';
 
@@ -65,7 +64,7 @@ export class BlindRankModal extends GameModal {
 			if (media.rating !== null) renderStars(line, plugin, media.rating);
 			button.addEventListener('click', () => this.openSheet(media));
 		});
-		const actions = new Setting(contentEl);
+		const actions = buttonLine(contentEl);
 		if (plugin.shows('lists')) actions.addButton(button => button.setButtonText(t('saveAsList')).onClick(() => new SaveListModal(plugin, t('feature.blindRank'), titles.map(media => ({ media }))).open()));
 		actions.addButton(button => button.setButtonText(t('playAgain')).setCta().onClick(() => this.playAgain()));
 	}

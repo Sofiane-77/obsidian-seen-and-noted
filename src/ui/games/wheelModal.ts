@@ -4,6 +4,7 @@ import type { Media } from '../../domain/media';
 import { t } from '../../i18n';
 import type SeenAndNotedPlugin from '../../main';
 import type { GameChoice } from '../../settings';
+import { buttonLine } from '../components';
 import { renderDuelSide } from '../duelModal';
 import { GameModal } from './gameModal';
 
@@ -167,7 +168,7 @@ export class WheelModal extends GameModal {
 		contentEl.createEl('p', { cls: 'seen-and-noted-game-title', text: t('wheelResult', { title: media.title }), attr: { role: 'status' } });
 		renderDuelSide(contentEl.createDiv({ cls: 'seen-and-noted-duel is-alone' }), plugin, media, () => this.openSheet(media));
 		this.renderFacts(contentEl, media);
-		const actions = new Setting(contentEl)
+		const actions = buttonLine(contentEl)
 			.addButton(button => button.setButtonText(t('changeTitles')).onClick(() => this.playAgain()))
 			.addButton(button => button.setButtonText(t('openSheet')).onClick(() => this.openSheet(media)));
 		// The last one can only be taken, or changed for other titles

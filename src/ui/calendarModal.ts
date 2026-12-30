@@ -6,6 +6,7 @@ import type { Release } from '../domain/schedule';
 import { t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { TmdbError } from '../tmdb';
+import { buttonLine } from './components';
 
 export class CalendarModal extends Modal {
 	constructor(private readonly plugin: SeenAndNotedPlugin, private releases: Release[] | null = null) {
@@ -83,7 +84,7 @@ export class CalendarModal extends Modal {
 		this.contentEl.createEl('p', { text: t('calendarNext') });
 		// Not in the public API, so only when they are there
 		const { app } = this.plugin as unknown as { app: { showInFolder?(path: string): void; openWithDefaultApp?(path: string): void } };
-		const setting = new Setting(this.contentEl);
+		const setting = buttonLine(this.contentEl);
 		if (Platform.isDesktopApp && app.showInFolder) setting.addButton(button => button.setButtonText(t('exportShow')).onClick(() => app.showInFolder?.(path)));
 		if (app.openWithDefaultApp) setting.addButton(button => button.setButtonText(t('calendarOpen')).setCta().onClick(() => app.openWithDefaultApp?.(path)));
 		else setting.addButton(button => button.setButtonText(t('close')).onClick(() => this.close()));

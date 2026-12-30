@@ -29,7 +29,10 @@ export class StatusModal extends Modal {
 			});
 			const help = HELP[status];
 			if (help) setting.setDesc(t(help));
-			if (NEEDED_STATUSES.includes(status)) continue;
+			if (NEEDED_STATUSES.includes(status)) {
+				setting.setClass('is-needed');
+				continue;
+			}
 			setting.addToggle(toggle => {
 				toggle.setValue(!settings.hiddenStatuses.includes(status)).onChange(isShown => {
 					const others = settings.hiddenStatuses.filter(hidden => hidden !== status);
