@@ -5,6 +5,7 @@ import { fullExport, letterboxdFilms, letterboxdWatchlist } from '../domain/expo
 import { lineKeys, onlyNew, splitLines, type SentLines } from '../domain/exportDiff';
 import { ratingFor, RATING_RULES, ROUNDINGS, type RatedSite } from '../domain/exportRatings';
 import { ratingOf } from '../domain/media';
+import type { TitleList } from '../lists';
 import { inScale, outOf } from '../domain/rating';
 import { countOnly, sensCritiqueFile, simklFile, toRound, TRAKT_LINES, traktFile, withEstimatedDay, yamtrackFile, type TitleToSend } from '../domain/siteExports';
 import { parseViewings } from '../domain/viewings';
@@ -21,6 +22,7 @@ const FILES: Record<Target, string> = { letterboxd: 'letterboxd', trakt: 'trakt'
 const WITH_DATES: readonly Target[] = ['letterboxd', 'trakt', 'simkl', 'yamtrack'];
 
 const EXAMPLES = 3;
+type LibraryTitle = TitleToSend & { lists: string[] };
 
 export class ExportModal extends Modal {
 	constructor(private readonly plugin: SeenAndNotedPlugin) {
@@ -28,17 +30,22 @@ export class ExportModal extends Modal {
 	}
 
 	onOpen(): void {
-		void this.plugin.run(async () => this.renderChoices(await this.readSent()));
+		void this.plugin.run(async () => {
+			const lists = await this.plugin.lists.all();
+			this.renderChoices(await this.readSent(), lists);
+		});
 	}
 
-	private renderChoices(sent: SentLines): void {
+	private renderChoices(sent: SentLines, lists: TitleList[]): void {
 		const { plugin, contentEl } = this;
 		this.modalEl.addClass('seen-and-noted-window');
 		this.setTitle(t('export'));
-		const titles: TitleToSend[] = plugin.library.all().map(media => {
+		const listsOf = new Map<string, string[]>();
+		for (const { name, entries } of lists) for (const { media } of entries) if (media) listsOf.set(media.path, [...(listsOf.get(media.path) ?? []), name]);
+		const titles: LibraryTitle[] = plugin.library.all().map(media => {
 			const current = plugin.library.frontmatter(media);
 			// With the ratings, even hidden: they are still in the notes
-			return { media: { ...media, rating: ratingOf(current) }, viewings: parseViewings(current), seen: media.type === 'Series' ? everSeen(current) : new Map() };
+			return { media: { ...media, rating: ratingOf(current) }, viewings: parseViewings(current), seen: media.type === 'Series' ? everSeen(current) : new Map(), lists: listsOf.get(media.path) ?? [] };
 		});
 		const estimated = titles.filter(({ media }) => media.type === 'Movie' && media.isDateEstimated).length;
 		const chosen = new Set<Target>();
@@ -123,7 +130,7 @@ export class ExportModal extends Modal {
 		this.contentEl.empty();
 	}
 
-	private filesFor(target: Target, titles: TitleToSend[], useEstimated: boolean): [string, string][] {
+	private filesFor(target: Target, titles: LibraryTitle[], useEstimated: boolean): [string, string][] {
 		const rounding = this.plugin.settings.exportRounding;
 		const dated = useEstimated ? titles.map(withEstimatedDay) : titles;
 		switch (target) {

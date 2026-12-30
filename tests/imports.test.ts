@@ -63,14 +63,15 @@ it('reads Trakt', () => {
 		{ name: 'collection-movies.json', text: JSON.stringify([{ collected_at: '2024-02-01T12:00:00.000Z', movie: { title: 'Owned', year: 1985, ids: { tmdb: 6 } } }]) },
 		{ name: 'broken.json', text: '{' },
 	]);
-	expect(titles).toHaveLength(4);
+	expect(titles).toHaveLength(5);
+	expect(titles[4]).toMatchObject({ title: 'Owned', isOnlyListed: true, isWatched: false, lists: [{ name: 'Collection' }] });
 	expect(titles[3]).toMatchObject({ title: 'Other', isOnlyListed: true, lists: [{ name: 'Best' }] });
 	expect(titles[0]).toMatchObject({ tmdbId: 949, rating: 3.5, isWatched: true, viewings: [{ date: '2024-02-01' }] });
 	expect(titles[0]?.viewings).toHaveLength(1);
 	expect(titles[1]).toMatchObject({ type: 'Series', rating: null, viewings: [], episodes: [{ season: 1, number: 2 }, { season: 1, number: 1 }] });
 	expect(titles[2]).toMatchObject({ title: 'Ran', isWatched: false });
 	expect(titles[1]?.episodeNotes).toEqual([{ season: 1, number: 1, rating: 1, comment: '' }]);
-	expect(ignored).toEqual(['collection-movies.json', 'broken.json']);
+	expect(ignored).toEqual(['broken.json']);
 });
 
 describe('existing notes', () => {

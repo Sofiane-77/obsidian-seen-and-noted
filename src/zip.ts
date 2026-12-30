@@ -15,7 +15,8 @@ export async function gunzip(file: Blob): Promise<string> {
 	return new Blob(parts).text();
 }
 
-const TEXT_FILES = /\.(csv|json|tsv|txt|xml|bak)$/i;
+// .md: the pages of Notion
+const TEXT_FILES = /\.(csv|json|tsv|txt|xml|bak|md)$/i;
 
 // Reads the text files of a zip archive, with what the browser already knows how to do
 export function readZip(buffer: ArrayBuffer, wanted = TEXT_FILES): Promise<TextFile[]> {

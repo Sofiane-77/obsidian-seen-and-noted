@@ -1317,7 +1317,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		return followedNews(this, () => this.isUnloaded);
 	}
 
-	private async undo(): Promise<void> {
+	async undo(): Promise<void> {
 		const last = this.changes.last();
 		const bulk = await this.library.bulkDate();
 		// Kept in a file: still there after Obsidian was closed

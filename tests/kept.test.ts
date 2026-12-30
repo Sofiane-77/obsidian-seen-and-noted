@@ -229,6 +229,6 @@ describe('each source gives all it has', () => {
 	});
 	it('says which site it comes from', () => {
 		expect(readImport([{ name: 'zip/diary.csv', text: 'Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n2024-02-02,Heat,1995,z,4,Yes,,2024-02-01' }]).titles[0]).toMatchObject({ from: 'Letterboxd', extras: [{ name: 'Rewatch', value: 'Yes' }] });
-		expect(readImport([{ name: 'Films 0123456789abcdef0123456789abcdef.csv', text: 'Title,Year\nHeat,1995' }]).titles[0]?.from).toBe('Films');
+		expect(readImport([{ name: 'Films 0123456789abcdef0123456789abcdef.csv', text: 'Title,Year\nHeat,1995' }]).titles[0]?.from).toBe('Notion');
 	});
 });

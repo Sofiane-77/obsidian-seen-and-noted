@@ -4,15 +4,45 @@
 
 ## Import
 
-Run "Import from a site or another plugin" and drop the file there, as it is (`.zip`) or the files inside. Seen & Noted recognizes where it comes from. The window shows what it found before anything is written. "Import everything" does just that, "Choose the titles" lists what is new and what would be completed, to untick what you do not want.
+Run "Import from a site or another plugin". The window goes step by step:
 
-Ratings are kept as they are: 8.7 out of 10 stays 8.7, even if you rate with stars. Titles you already have are only completed. A title without a sure match is listed instead of guessed: click it to choose the right one, its rating, dates and comment follow. Netflix episodes that TMDB calls something else are listed by show. Comments without a date can go in the text of the notes, if you ask for it. "Undo the last change" takes the whole import back.
+1. **Source**: choose your site in the menu to see how to get its file, then drop it as it is (`.zip`) or the files inside. If you already have the file, just drop it: Seen & Noted recognizes where it comes from. A tracker already used in this vault is listed below.
+2. **Check**: what was found and, only when the file does not say it, a few questions like the scale of its ratings.
+3. **Choose**: what is new and what would be completed, to untick what you do not want. "Import everything" skips this step.
+4. **Done**: what was added, with a button to undo it all.
 
-Your hearts, lists, comments and start days come over when the file has them.
+Nothing is written before you confirm.
 
-What has no place of its own here is kept too: tags, priority, mood, times seen, your own fields or columns and the text of the original note. The window names it, then it goes in a folded block at the end of the note, "Imported from WatchLog" for example. It is a callout of Obsidian: click to open it, with or without the plugin. Settings → Notes and folders can also show it in the sheet of the title or stop keeping it. Import again and the block is completed: what you wrote, changed or removed in it stays that way. If the original changed too, the version that has everything is kept. When each one says something else, the window asks: yours, the other one or both. If you then ask for the comments in the text of the note, they leave the block. Posters, casts, plots and the like are left out, because TMDB gives them. So are embedded pictures and blocks of code that run, like Dataview.
+### What happens to your titles
 
-Some titles are only liked, commented on or in a list: nothing says you have seen them, so they are added to your watchlist only if you ask for it. Otherwise, your lists keep them as links to TMDB. A list you already have is not changed.
+- Ratings are kept as they are: 8.7 out of 10 stays 8.7, even if you rate with stars.
+- Hearts, lists, comments and start days come over when the file has them.
+- Titles you already have are only completed. A list you already have is not changed.
+- When several titles have the same name, the year decides, then the one that is much better known. "Not the right one?" is next to these titles in the Choose step, to take another one.
+- A title without a sure match is listed instead of guessed. Click it to choose the right one: its rating, dates and comment follow.
+- Titles only liked, commented on or in a list are added to your watchlist only if you ask for it: nothing says you have seen them. Otherwise, your lists keep them as links to TMDB.
+- Comments without a date can go in the text of the notes, if you ask for it.
+- Netflix episodes that TMDB calls something else are listed by show.
+
+### What has no place here
+
+Tags, priority, mood, times seen, your own fields or columns and the text of the original note are kept too. The window names them, then they go in a folded block at the end of the note, "Imported from WatchLog" for example. It is a callout of Obsidian: click to open it, with or without the plugin.
+
+In Settings → Notes and folders, you can show this block in the sheet of the title or stop keeping it.
+
+Posters, casts, plots and the like are left out, because TMDB gives them. So are embedded pictures and blocks of code that run, like Dataview.
+
+### Importing again
+
+The folded block is completed. What you wrote, changed or removed in it stays that way.
+
+- Only one version changed: that one is kept.
+- One version has everything the other says: the most complete one is kept.
+- Each one says something else: the window asks. Yours, the other one or both, with the differences in bold. From three questions on, you can answer for all of them at once.
+
+If you ask for the comments in the text of the note later, they leave the block.
+
+### Which file to use
 
 | Your movies are on | The file to use |
 |---|---|
@@ -23,12 +53,16 @@ Some titles are only liked, commented on or in a list: nothing says you have see
 | Stremio, Nuvio | nothing: accept the code shown in the window on their site. |
 | Jellyfin | nothing: type the address of your server, your username and your password. |
 | AlloCiné, Prime Video, MUBI, Must, JustWatch, Plex, Rotten Tomatoes, FilmAffinity, Listal, Filmweb, ČSFD, Filmow, Cineplayers, Moviepilot, Douban | the file written by a free tool, linked in the window. These tools are made by other people. |
-| Notion | ••• › Export › "Markdown & CSV", then the `.zip` as it is. The table is read. The text inside each page is not. |
+| Notion | ••• › Export › "Markdown & CSV", then the `.zip` as it is. The table and the text of each page are read. When nothing tells two pages with the same name apart, the texts of both are kept. |
 | A spreadsheet of yours | the Excel file (`.xlsx`) as it is or a `.csv`, with a `Title` column. If it has several sheets, choose the ones to read. Your file is never changed. The year, rating (numbers, `4/5` or stars), date watched, status, type, review and a TMDB or IMDb link are read too, under their usual names in English or French. For any other name, say what the column has before you import. A column left as it is goes in the folded block. |
 
 Any file made for the import of Letterboxd works, whatever the tool. When a file does not say it, the window asks what its ratings are out of and whether its titles were seen.
 
 From Netflix, "Download all" at the bottom of "Viewing activity" gives titles and dates. Your thumbs are only in the `.zip` you get by [asking for all your data](https://www.netflix.com/account/getmyinfo), which can take 30 days. Drop it as it is: old stars become ratings and you choose what a thumb is worth or leave these titles without a rating. Netflix gives the names of the episodes, rarely their numbers and sometimes forgets the season. Seen & Noted looks for them on TMDB, in the other seasons too. What it cannot find is listed at the end. Prime Video has no ratings.
+
+From Letterboxd, short series like Chernobyl are added as shows. Episodes it lists as movies, like the ones of Black Mirror, are ticked in their show with your rating and review. A movie with another release year or another name on TMDB is found too, when nothing else could be the one.
+
+From Trakt, choose the `.zip` of Settings › Data as it is. What you own there becomes a list called "Collection", with the format and the day in the folded block. It does not count as watched and you can turn this list off in the window. Shows you dropped after a few episodes are marked as stopped.
 
 From TV Time, choose the `.zip` you get when you ask for your data. Movies, episodes, shows stopped or kept for later are read. So are its lists, favorites and comments. Its reactions are not ratings and are left out. When more than five movies were ticked on the same day, that day is not taken for a viewing unless you ask for it. From Simkl, the `.zip` gives more than the `.csv`, which only knows the last episode of each show.
 
@@ -63,7 +97,7 @@ Settings → "Tell me what is new on my services", off by default. Once a day, S
 - Simkl or TMDB: movies and shows. The format only has room for the last episode seen of each show.
 - SensCritique: movies and shows with their ratings. It does not take dates.
 - Yamtrack: movies, shows and each episode seen.
-- Everything, for a spreadsheet. Seen & Noted can read this one again.
+- Everything, for a spreadsheet: favorites, titles to rewatch, plans, lists and episodes seen included. Seen & Noted can read this one again.
 
 When a site does not take a rating as precise as yours (8.7 on Trakt for example), the window says how many titles are concerned and shows what they become: to the nearest, always up or always down. Your notes keep the exact rating, so does the spreadsheet.
 

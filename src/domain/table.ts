@@ -1,7 +1,10 @@
 import { isValidDate } from './dates';
+import { OWN_COLUMNS } from './export';
+import { parseSeen } from './episodes';
 import type { EpisodeNote } from './episodeNotes';
-import { dated, joinExtras, newTitle, plainLines, plainText, toDay, toRating, type ImportedTitle } from './imports';
+import { dated, joinExtras, newTitle, plainLines, plainText, toDay, toRating, type ImportedTitle, type TextFile } from './imports';
 import { isPublic } from './kept';
+import { isNotionTable, notionPages, notionText } from './notion';
 import { toNumber, type MediaType } from './media';
 import { normalize } from './search';
 import { isStartOf } from './viewings';
@@ -158,8 +161,6 @@ export function guessScale(ratings: (number | null)[]): number {
 const WATCHLIST_FILE = /watch[-_ ]?list|wish[-_ ]?list|a[-_ ]voir|to[-_ ]?watch|quero[-_ ]?ver|do[-_ ]obejrzenia|(^|[^a-z])want([^a-z]|$)/i;
 const WATCHED_FILE = /watched|seen|ratings?|history|diary|vus|assistidos/i;
 
-// Notion ends the name of its files with an id
-const NOTION_FILE = /[ _-][0-9a-f]{32}(_all)?\.csv$/i;
 const FILM_WORDS = /film|movie|serie|show|cinema|watch|anime|(^|[^a-z])tv([^a-z]|$)/;
 const FILM_COLUMNS = ['director', 'directors', 'directedby', 'realisateur', 'realisateurs', 'realisation', 'runtime', 'actors', 'cast', 'acteurs', 'seasons', 'saisons'];
 
@@ -171,7 +172,7 @@ export interface TableResult {
 	columns: TableColumn[];
 }
 
-export function readTable(name: string, rows: Row[], scale: number | null = null, days = new Map<string, string>(), chosen: ChosenColumns = {}): TableResult {
+export function readTable(name: string, rows: Row[], scale: number | null = null, days = new Map<string, string>(), chosen: ChosenColumns = {}, files: TextFile[] = []): TableResult {
 	const header = new Map(Object.keys(rows[0] ?? {}).map(column => [columnKey(column), column] as const));
 	const columnOf = (field: Field) => COLUMNS[field].map(key => header.get(key)).find(column => column !== undefined);
 	const columns = Object.fromEntries((Object.keys(COLUMNS) as Field[]).map(field => [field, columnOf(field)])) as Record<Field, string | undefined>;
@@ -202,9 +203,13 @@ export function readTable(name: string, rows: Row[], scale: number | null = null
 	// Personal lists say nothing of what was seen
 	if (/^tvtime-.*lists/i.test(file)) return { titles: [], guessedScale: null, columns: [] };
 	const fileName = normalize(file);
-	const isNotion = NOTION_FILE.test(file);
+	const isNotion = isNotionTable(file);
+	const pages = isNotion ? notionPages(files, name) : [];
 	// A whole space of Notion also has tables of tasks or recipes
 	if (isNotion && name.includes('/') && !FILM_WORDS.test(fileName) && !columns.tmdb && !columns.imdb && !FILM_COLUMNS.some(key => header.has(key))) return { titles: [], guessedScale: null, columns: [] };
+	// Our own export: everything has its place
+	const isOwn = OWN_COLUMNS.every(column => names.includes(column));
+	const own = (row: Row, column: string) => isOwn ? (row[column] ?? '').trim() : '';
 	const isWishFile = WATCHLIST_FILE.test(fileName) || (has('movieid', 'averagerating') && !header.has('rating'));
 	const isWatchedFile = !isWishFile && WATCHED_FILE.test(file);
 	// These columns only exist for films
@@ -217,7 +222,7 @@ export function readTable(name: string, rows: Row[], scale: number | null = null
 		: isFilms || ['votedate', 'directors', 'episodesseen'].some(key => header.has(key)) ? 5 : null;
 	const guess = guessScale(ratings);
 	const isSure = expected !== null && ratings.every(rating => (rating ?? 0) <= expected);
-	const outOf = scale ?? (isSure ? expected : guess);
+	const outOf = isOwn ? 5 : scale ?? (isSure ? expected : guess);
 
 	const toDate = dateReader(rows.flatMap(row => [read(row, 'watchedOn'), read(row, 'isWatched'), read(row, 'markedOn')]));
 	const numbers = rows.map(row => ({ season: toNumber(read(row, 'season')), number: toNumber(read(row, 'episode')) }));
@@ -291,26 +296,36 @@ export function readTable(name: string, rows: Row[], scale: number | null = null
 		// "2024-01-01: …" for each viewing, in our own export
 		const comments = commentsByDay(comment);
 		const isSaid = dates.length === 1 || comments !== null;
-		const startedOn = toDate(read(row, 'startedOn'));
+		// "2024-01-01 → 2024-01-02, 2024-03-03": the last one is not finished
+		const startedOn = isOwn ? /(?:^|, )(\d{4}-\d{2}-\d{2})$/.exec(read(row, 'startedOn'))?.[1] ?? null : toDate(read(row, 'startedOn'));
 		// "2024-01-01 → 2024-01-02" in our own export
 		const starts = new Map(Array.from(read(row, 'startedOn').matchAll(/(\d{4}-\d{2}-\d{2}) → (\d{4}-\d{2}-\d{2})/g), ([, start = '', end = '']) => [end, start]));
 		const startOf = (date: string) => {
 			const started = starts.get(date) ?? (dates.length === 1 && starts.size === 0 ? toDate(read(row, 'startedOn')) ?? undefined : undefined);
 			return isStartOf(started, date) ? { started } : {};
 		};
+		const ratings = commentsByDay(own(row, 'Ratings by date'));
+		const seen = Array.from(parseSeen(own(row, 'Episodes list'))).flatMap(([season, numbers]) => Array.from(numbers, number => ({ season, number })));
+		const [day0] = dates.length === 1 ? dates : [];
+		// With several dates, nothing says which one it was
+		const company = isOwn && day0 ? { ...(own(row, 'With') ? { people: own(row, 'With').split(', ') } : {}), ...(own(row, 'Where') ? { place: own(row, 'Where') } : {}) } : {};
+		const kept = isOwn ? ['Quotes', ...(day0 ? [] : ['With', 'Where'])] : described.filter(({ isKept }) => isKept).map(({ name }) => name);
 		return [newTitle({
 			...base, status: base.type === 'Movie' && status === 'Complete' ? 'Watched' : status, isWatched,
 			// The rating of a dated line belongs to that viewing
-			rating: dates.length === 1 && isWatched ? null : rating,
-			viewings: isWatched ? dates.map(date => ({ date, ...startOf(date), rating: dates.length === 1 ? rating : null, comment: comments ? comments.get(date) ?? '' : dates.length === 1 ? comment : '' })) : [],
+			rating: dates.length === 1 && isWatched && !isOwn ? null : rating,
+			viewings: isWatched ? dates.map(date => ({ date, ...startOf(date), ...company, rating: isOwn ? toNumber(ratings?.get(date)) : dates.length === 1 ? rating : null, comment: comments ? comments.get(date) ?? '' : dates.length === 1 ? comment : '' })) : [],
 			markedOn: isWatched && dates.length === 0 ? toDate(read(row, 'markedOn')) ?? days.get(row['movie_id'] ?? '') ?? null : null,
 			comment: isWatched && isSaid && dates.length > 0 ? '' : comment,
 			started: status === 'In Progress' ? startedOn : null,
+			text: pages.length > 0 && columns.title ? notionText(pages, row[columns.title] ?? '', row, [comment]) : '',
 			isFavorite: isYes(read(row, 'favorite')),
-			extras: joinExtras([{ name: 'tags', value: read(row, 'tags') }, ...described.filter(({ isKept }) => isKept).map(({ name }) => ({ name, value: (row[name] ?? '').trim() }))]),
-			seenUpTo: count > 0 && status !== 'Complete' ? { count } : null,
+			extras: joinExtras([{ name: 'tags', value: read(row, 'tags') }, ...kept.map(name => ({ name, value: (row[name] ?? '').trim() }))]),
+			episodes: seen, isRewatch: isYes(own(row, 'To rewatch')), planned: isValidDate(own(row, 'Planned for')) ? { date: own(row, 'Planned for'), place: own(row, 'Planned at') } : null,
+			lists: own(row, 'Lists').split('\n').filter(Boolean).map(name => ({ name: name.trim(), position: i })),
+			seenUpTo: seen.length === 0 && count > 0 && status !== 'Complete' ? { count } : null,
 			isUnsure: !status && !isKnownSeen && !isToWatch && !isWatchedFile,
 		})];
 	});
-	return { titles, guessedScale: isSure || ratings.every(rating => !rating) ? null : guess, columns: described };
+	return { titles, guessedScale: isOwn || isSure || ratings.every(rating => !rating) ? null : guess, columns: isOwn ? [] : described };
 }

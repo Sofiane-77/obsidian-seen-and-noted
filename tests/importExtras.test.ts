@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { hashOf } from '../src/autoSync';
 import { previewImport } from '../src/domain/importPreview';
-import { importChanges, joinExtras, mergeTitles, newTitle, readImport, type ImportedTitle } from '../src/domain/imports';
+import { importChanges, joinExtras, mergeTitles, newTitle, readImport, type ImportedTitle, type TextFile } from '../src/domain/imports';
 import type { Frontmatter } from '../src/domain/media';
 import { readNotes, readPluginFile, readWatchLog } from '../src/domain/pluginImports';
 import { withoutListed, writeMatches, type Match } from '../src/importer';
@@ -41,6 +41,39 @@ describe('what the sites also know', () => {
 		expect(named(titles, 'B')).toMatchObject({ isFavorite: true, lists: [], isOnlyListed: true });
 		// Commented, not ticked
 		expect(named(titles, 'Fargo')).toMatchObject({ episodes: [], comment: '', episodeNotes: [{ season: 1, number: 2, rating: null, comment: 'Cold' }] });
+	});
+	it('Trakt: a long list cut in several files, found by its number', () => {
+		const film = (tmdb: number) => ({ movie: { title: `Film ${tmdb}`, year: 2000, ids: { tmdb } } });
+		const titles = files(
+			['lists-list-12-old-name-2.json', JSON.stringify([film(3)])], ['lists-list-12-old-name-1.json', JSON.stringify([film(1), film(2)])],
+			['lists-lists.json', JSON.stringify([{ name: 'New name', ids: { trakt: 12, slug: 'new-name' } }])],
+		);
+		expect(titles).toHaveLength(3);
+		expect(new Set(titles.flatMap(({ lists }) => lists.map(({ name }) => name)))).toEqual(new Set(['New name']));
+		expect([...titles].sort((a, b) => a.lists[0]!.position - b.lists[0]!.position).map(({ title }) => title)).toEqual(['Film 1', 'Film 2', 'Film 3']);
+	});
+	it('Trakt: the collection is a list, never something seen', () => {
+		const movie = { title: 'Heat', year: 1995, ids: { tmdb: 949 } };
+		const show = { title: 'Fargo', year: 2014, ids: { tmdb: 60622 } };
+		const all: TextFile[] = [
+			{ name: 'zip/collection-movies.json', text: JSON.stringify([{ collected_at: '2024-01-02T12:00:00.000Z', movie, metadata: { media_type: 'bluray', resolution: 'uhd_4k' } }]) },
+			{ name: 'zip/collection-shows.json', text: JSON.stringify([{ last_collected_at: '2024-01-03T12:00:00.000Z', show, seasons: [{ number: 1, episodes: [{ number: 1, collected_at: '2024-01-03T12:00:00.000Z' }] }] }]) },
+		];
+		const { titles, owned } = readImport(all);
+		expect(owned).toBe(2);
+		expect(named(titles, 'Heat')).toMatchObject({ isWatched: false, isOnlyListed: true, lists: [{ name: 'Collection' }], extras: [{ name: 'owned', value: 'bluray, uhd_4k, 2024-01-02' }] });
+		expect(named(titles, 'Fargo')).toMatchObject({ isWatched: false, status: '', episodes: [], isOnlyListed: true });
+		expect(readImport(all, { listsOwned: false })).toMatchObject({ titles: [], owned: 2 });
+	});
+	it('Trakt: shows given up', () => {
+		const show = (tmdb: number) => ({ show: { title: `Show ${tmdb}`, year: 2014, ids: { tmdb } } });
+		const seen = (tmdb: number) => ({ ...show(tmdb), type: 'episode', watched_at: '2024-01-02T12:00:00.000Z', episode: { season: 1, number: 1 } });
+		const titles = files(
+			['watched-history-1.json', JSON.stringify([seen(1), seen(2), seen(3), seen(4)])],
+			['hidden-dropped.json', JSON.stringify([show(1), show(9)])], ['hidden-calendar.json', JSON.stringify([show(2), show(3)])], ['hidden-progress-watched.json', JSON.stringify([show(2)])],
+		);
+		// Hidden from the calendar alone says nothing. Never started: not imported.
+		expect(titles.map(({ title, status }) => [title, status])).toEqual([['Show 1', 'Incomplete'], ['Show 2', 'Incomplete'], ['Show 3', 'In Progress'], ['Show 4', 'In Progress']]);
 	});
 	it('TV Time: lists, favorites and comments', () => {
 		const titles = files(

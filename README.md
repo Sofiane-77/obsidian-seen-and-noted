@@ -79,7 +79,7 @@ The same library in your pocket. Tick the episode you just finished, find someth
 
 Drop the file a site gives you, as it is. You see what was found before anything is written and one click takes it all back.
 
-<p align="center"><img src="docs/images/import.webp" alt="The import window: the sites and plugins it can read" width="560"></p>
+<p align="center"><img src="docs/images/import.webp" alt="The import window: choose a site, drop a file or take what is already in the vault" width="560"></p>
 
 The [import guide](docs/import.md) says which file to use for each site. You can leave as easily: [export](docs/import.md#export) to Letterboxd, Trakt, Simkl and others or to a plain `.csv` file.
 

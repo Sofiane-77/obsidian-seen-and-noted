@@ -237,6 +237,12 @@ export class TmdbClient {
 		}));
 	}
 
+	// Its names in the other countries
+	async otherTitles(id: number): Promise<string[]> {
+		const data = await this.fetch<{ titles?: { title?: string }[] }>(`/movie/${id}/alternative_titles`, {});
+		return (data.titles ?? []).flatMap(({ title }) => title ?? []);
+	}
+
 	async findByImdb(imdbId: string): Promise<{ type: MediaType; id: number } | null> {
 		const data = await this.fetch<{ movie_results?: RawTitle[]; tv_results?: RawTitle[] }>(`/find/${encodeURIComponent(imdbId)}`, { external_source: 'imdb_id' });
 		const [movie] = data.movie_results ?? [];

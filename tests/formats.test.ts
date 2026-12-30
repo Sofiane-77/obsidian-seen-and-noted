@@ -180,7 +180,7 @@ describe('Exports', () => {
 	});
 	it('reads its own spreadsheet again', () => {
 		expect(shape(fullExport(library), 'seen-and-noted.csv')).toMatchObject([
-			{ type: 'Movie', tmdbId: 949, rating: 4.5, viewings: [{ date: '2020-01-01' }, { date: '2024-01-01' }] }, { rating: 3 }, { isWatched: false, status: 'Watchlist' }, { seenUpTo: { count: 3 } }, { seenUpTo: { count: 7 } },
+			{ type: 'Movie', tmdbId: 949, rating: 4.5, viewings: [{ date: '2020-01-01' }, { date: '2024-01-01' }] }, { rating: 3 }, { isWatched: false, status: 'Watchlist' }, { seenUpTo: null, episodes: [{}, {}, {}] }, { seenUpTo: { count: 7 } },
 		]);
 	});
 	it('can take the day the note was created', () => {
