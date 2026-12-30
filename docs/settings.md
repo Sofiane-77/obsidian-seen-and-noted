@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-[Features](#features) · [Order](#order) · [Library](#library) · [Ratings](#ratings) · [Posters and banners](#posters-and-banners) · [Colors](#colors) · [Notes](#notes)
+[Features](#features) · [Order](#order) · [Library](#library) · [Ratings](#ratings) · [Posters and banners](#posters-and-banners) · [Colors](#colors) · [Notes](#notes) · [Every day](#every-day)
 
 Everything below is in Settings → Seen & Noted, unless said otherwise.
 
@@ -59,3 +59,10 @@ Seen & Noted follows the colors of your vault. "Colors" offers other themes, in 
 ## Notes
 
 The names of the statuses, the goal of movies for the year and the [note template](notes.md#note-template) have their own settings.
+
+## Every day
+
+In this group of the settings, two things can happen once a day while Obsidian is open:
+
+- "Tell me when a title can be streamed" looks for titles of your watchlist that arrived on your platforms. Nothing is written in your notes.
+- "Keep shows up to date" writes the new number of episodes and seasons in the notes of shows that have not ended and writes when a show has ended. It is off until you turn it on. Your ratings, statuses, dates and texts are not touched. A message names the shows that changed and "Undo" puts everything back, until Obsidian is closed.

@@ -1,4 +1,4 @@
-import { toNumber, type Frontmatter, type Media } from './media';
+import { toNumber, toText, type Frontmatter, type Media } from './media';
 
 // What an update from TMDB would write in one note, under the names of the plugin
 export interface RefreshPreview {
@@ -24,6 +24,14 @@ export function countChanges(previews: RefreshPreview[]): { name: string; count:
 	}
 	return Array.from(counts, ([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
+
+// The daily update of the shows writes nothing else
+const COUNTS: readonly string[] = ['total_episodes', 'total_seasons', 'in_production'];
+export const onlyCounts = (changes: Frontmatter): Frontmatter => Object.fromEntries(Object.entries(changes).filter(([name]) => COUNTS.includes(name)));
+
+// Nothing changes any more for a show that has ended. When a note does not say it, better ask.
+export const isRunning = ({ type, tmdbId }: Pick<Media, 'type' | 'tmdbId'>, frontmatter: Frontmatter): boolean =>
+	type === 'Series' && tmdbId !== null && toText(frontmatter['in_production']) !== 'No';
 
 // "4 to 5 seasons". A show without a number of seasons until now has no news.
 export interface SeasonNews { title: string; from: number; to: number }

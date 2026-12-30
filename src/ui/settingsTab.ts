@@ -191,6 +191,15 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				name: t('platformAlerts'),
 				desc: `${t('platformAlertsDescription')} ${settings.platforms.length > 0 ? t('chosenPlatforms', { names: plugin.myPlatforms().join(', ') }) : t('noPlatforms')}`,
 				render: toggle('platformAlerts'),
+			}, {
+				name: t('keepShows'), desc: t('keepShowsDescription'),
+				render: setting => {
+					setting.addToggle(input => input.setValue(settings.keepShows).onChange(async value => {
+						settings.keepShows = value;
+						await plugin.keepSettings();
+						if (value) await plugin.run(() => plugin.showKeeper.check(true));
+					}));
+				},
 			}] },
 			{ heading: t('settings.look'), page: t('settings.look.help'), items: [
 				{ name: t('posterWidth'), render: setting => { setting.addSlider(slider => slider.setLimits(100, 260, 10).setValue(settings.posterWidth).onChange(value => { settings.posterWidth = value; save(); })); } },

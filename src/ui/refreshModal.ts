@@ -1,6 +1,5 @@
 import { Modal, Setting } from 'obsidian';
-import { toText } from '../domain/media';
-import { countChanges, withoutSkipped, type RefreshPreview } from '../domain/refreshPreview';
+import { countChanges, isRunning, withoutSkipped, type RefreshPreview } from '../domain/refreshPreview';
 import { formatNumber, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { buttonLine } from './components';
@@ -24,8 +23,7 @@ export class RefreshModal extends Modal {
 		const { settings } = plugin;
 		contentEl.empty();
 		const all = plugin.library.all().filter(media => media.tmdbId !== null);
-		// Nothing changes any more for a show that has ended. When a note does not say it, better ask.
-		const running = all.filter(media => media.type === 'Series' && toText(plugin.library.frontmatter(media)['in_production']) !== 'No');
+		const running = all.filter(media => isRunning(media, plugin.library.frontmatter(media)));
 		const items = onlyRunning ? running : all;
 		contentEl.createEl('p', { text: t('refreshDescription', { language: plugin.language(), count: items.length }) });
 		if (running.length > 0 && running.length < all.length) {

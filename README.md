@@ -196,6 +196,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Know what comes next: episodes waiting for you, new episodes and movie releases in your country.
 - Follow a director or an actor: their next titles are in “Coming up”, one click away from your watchlist. The ones you like the most are suggested.
 - Get told when a title of your watchlist arrives on one of your streaming platforms.
+- Keep the number of episodes and seasons of your shows up to date in your notes, once a day, if you turn it on.
 - Put the next episodes and releases in your calendar, with a `.ics` file.
 
 </details>
@@ -260,7 +261,7 @@ Your library stays in your vault. There is no telemetry, no advertising and no s
 
 | Service | What for | When | Address |
 | --- | --- | --- | --- |
-| TMDB | titles, posters, cast, dates, platforms | when you use the plugin and once a day for your platforms, if you chose some | `api.themoviedb.org`, `image.tmdb.org` for the pictures |
+| TMDB | titles, posters, cast, dates, platforms | when you use the plugin. Once a day too, if you chose your platforms or turned on "Keep shows up to date" | `api.themoviedb.org`, `image.tmdb.org` for the pictures |
 | Wikidata | awards and the book behind a movie | when a sheet opens, can be turned off | `query.wikidata.org` |
 | Cinemeta or OMDb | IMDb rating, other ratings with an OMDb key | when a sheet opens, can be turned off | `v3-cinemeta.strem.io` or `www.omdbapi.com` |
 | Wikiquote | quotes | when you click "Find quotes" | `en.wikiquote.org` and the other languages |

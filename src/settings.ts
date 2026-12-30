@@ -85,6 +85,8 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	mergeChannels: boolean;
 	// Tells when a title of the watchlist arrives on one of them
 	platformAlerts: boolean;
+	// Once a day, writes the new numbers of episodes and seasons in the notes
+	keepShows: boolean;
 	// Films to watch this year. 0: no goal
 	goal: number;
 	// The same, year by year, also the one chosen ahead for the next
@@ -218,6 +220,7 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	platforms: [],
 	mergeChannels: true,
 	platformAlerts: true,
+	keepShows: false,
 	goal: 0,
 	goals: {},
 	ratingMeanings: {},

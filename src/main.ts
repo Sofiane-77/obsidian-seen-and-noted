@@ -29,6 +29,7 @@ import { runPool } from './pool';
 import { Posters } from './posters';
 import { followedNews, type FollowedNews } from './followed';
 import { releases, type Schedule } from './schedule';
+import { ShowKeeper } from './showKeeper';
 import { matchTitles, writeMatches, type ImportOptions, type ImportReport, type MatchResult } from './importer';
 import type { ImportedTitle } from './domain/imports';
 import { quoteBlock } from './domain/importPreview';
@@ -115,6 +116,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	stremio!: StremioClient;
 	nuvio!: NuvioClient;
 	autoSync!: AutoSync;
+	readonly showKeeper = new ShowKeeper(this);
 	wikiquote!: WikiquoteClient;
 	wikidata!: WikidataClient;
 	suggestions!: Suggestions;
@@ -125,7 +127,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	private isBusy = false;
 	// Said once until Obsidian is opened again
 	private readonly toldLost = new Set<string>();
-	private isUnloaded = false;
+	isUnloaded = false;
 
 	async onload(): Promise<void> {
 		const saved = readSaved(DEFAULT_SETTINGS, await this.loadData().catch(() => undefined) as unknown);
@@ -1072,12 +1074,12 @@ export default class SeenAndNotedPlugin extends Plugin {
 		});
 	}
 
-	private refreshed(media: Media, details: TmdbDetails, skipped = this.settings.refreshSkipped): (current: Frontmatter) => Frontmatter {
+	refreshed(media: Media, details: TmdbDetails, skipped = this.settings.refreshSkipped): (current: Frontmatter) => Frontmatter {
 		const options = { language: this.language(), country: this.settings.country, translateTitle: this.settings.translateTitles };
 		return current => withoutSkipped(refreshChanges(current, media.type, details, options), skipped);
 	}
 
-	private announceSeasons(entries: UndoEntry[]): void {
+	announceSeasons(entries: UndoEntry[]): void {
 		const map = this.library.properties();
 		const news = entries.map(({ path, before, after }) => seasonNews(this.library.at(path)?.title ?? '', map.read(before), map.read(after)))
 			.filter((item): item is SeasonNews => item !== null).sort((a, b) => a.title.localeCompare(b.title));
@@ -1218,6 +1220,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	// In the background, a problem stays silent: the next hour tries again
 	private async checkDaily(): Promise<void> {
 		await this.checkPlatforms(false);
+		if (!this.isBusy && !this.isDamaged) await this.showKeeper.check(false).catch(error => console.warn('Seen & Noted: shows not updated', error));
 		if (this.settings.autoSync && this.settings.apiKey && !this.isBusy) await this.checkServices(false);
 	}
 
