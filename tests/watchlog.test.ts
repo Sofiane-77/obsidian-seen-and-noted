@@ -62,9 +62,9 @@ describe('Added by hand', () => {
 	it('counts the episodes of a show', () => {
 		const show = parseMedia('S.md', handProperties({ ...values, type: 'Series', episodes: '6' }, { status: 'Complete', rating: null, watched: [] }));
 		expect(show).toMatchObject({ episodesSeen: 6, episodesTotal: 6, runtime: 12, year: 1987 });
-		expect(handProgress({ status: 'Watchlist', episodesTotal: 6 }, 1)).toEqual({ episodes_seen: 1, Status: 'In Progress' });
-		expect(handProgress({ status: 'In Progress', episodesTotal: 6 }, 9)).toEqual({ episodes_seen: 6, Status: 'Complete' });
-		expect(handProgress({ status: 'Paused', episodesTotal: null }, 3)).toEqual({ episodes_seen: 3, Status: 'Paused' });
+		expect(handProgress({ statusText: 'Watchlist', episodesTotal: 6 }, 1)).toEqual({ episodes_seen: 1, Status: 'In Progress' });
+		expect(handProgress({ statusText: 'In Progress', episodesTotal: 6 }, 9)).toEqual({ episodes_seen: 6, Status: 'Complete' });
+		expect(handProgress({ statusText: 'Paused', episodesTotal: null }, 3)).toEqual({ episodes_seen: 3, Status: 'Paused' });
 	});
 });
 

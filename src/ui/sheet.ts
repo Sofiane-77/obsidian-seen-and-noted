@@ -782,8 +782,8 @@ export class SheetModal extends Modal {
 		const element = section(parent, t('yourOpinion'));
 		element.addClass('seen-and-noted-opinion');
 		new Setting(element).setClass('seen-and-noted-line').setClass('has-status').setName(t('status')).addDropdown(dropdown => {
-			shownStatuses(plugin.settings.hiddenStatuses, media.status).forEach(status => { dropdown.addOption(status, statusLabel(status) || '—'); });
-			dropdown.setValue(media.status).onChange(status => void plugin.run(() => plugin.setStatus(media, status, null)));
+			shownStatuses(plugin.settings.hiddenStatuses, media.statusText, media.type).forEach(status => { dropdown.addOption(status, statusLabel(status) || '—'); });
+			dropdown.setValue(media.statusText).onChange(status => void plugin.run(() => plugin.setStatus(media, status, null)));
 			dropdown.selectEl.dataset['field'] = 'status';
 		});
 		if (plugin.shows('ratings')) starInput(new Setting(element).setName(t('rating')).controlEl, plugin, media.rating, value => void plugin.run(() => plugin.setRating(media, value)), true, undefined, 'rating');

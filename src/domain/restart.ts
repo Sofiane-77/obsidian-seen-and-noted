@@ -1,6 +1,6 @@
 import { parseEpisodeDates } from './episodeDates';
 import { readSeen } from './episodes';
-import { ratingOf, toDates, type Frontmatter } from './media';
+import { keepOwn, ratingOf, toDates, toText, type Frontmatter } from './media';
 import { formatRun, linesOf, runsEnd } from './runs';
 
 // The show starts again from its first episode. What was seen becomes a line of "earlier_runs":
@@ -13,7 +13,7 @@ export function restartProperties(current: Frontmatter, seasons: { season: numbe
 	// Shows made before the dates of episodes often have the day of the end only
 	const known = days.length > 0 ? days : toDates(current['watched']).filter(date => date > end);
 	const run = formatRun({ from: known[0] ?? null, to: known[known.length - 1] ?? null, episodes, rating: ratingOf(current) });
-	return { earlier_runs: [...linesOf(current['earlier_runs']), run], seen_episodes: [], episodes_seen: 0, Status: 'In Progress', ...withoutRewatch(current) };
+	return { earlier_runs: [...linesOf(current['earlier_runs']), run], seen_episodes: [], episodes_seen: 0, Status: keepOwn(toText(current['Status']), 'In Progress'), ...withoutRewatch(current) };
 }
 
 // Seeing it again was the plan. A date of the past only completes the history.

@@ -9,7 +9,7 @@ import { propertyLabel, valueText } from './propertyText';
 
 export function noteFacts(media: Media): string {
 	const { rating, watched } = media;
-	return [media.path, statusLabel(media.status), rating === null ? '' : t('stars', { rating: ratingNumber(rating) }), media.isDateEstimated ? '' : watched.map(formatDate).join(', ')].filter(Boolean).join(' · ');
+	return [media.path, statusLabel(media.statusText), rating === null ? '' : t('stars', { rating: ratingNumber(rating) }), media.isDateEstimated ? '' : watched.map(formatDate).join(', ')].filter(Boolean).join(' · ');
 }
 
 // The user chooses the note that stays and sees what it receives before anything is written

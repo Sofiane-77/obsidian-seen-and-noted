@@ -85,7 +85,7 @@ export function renderBadge(parent: HTMLElement, plugin: SeenAndNotedPlugin, med
 	if (!media) return;
 	const badge = parent.createDiv({ cls: 'seen-and-noted-badge' });
 	if (media.rating !== null) renderStars(badge, plugin, media.rating);
-	else badge.setText(statusLabel(media.status));
+	else badge.setText(statusLabel(media.statusText));
 }
 
 export function renderTile(parent: HTMLElement, plugin: SeenAndNotedPlugin, title: SearchResult, subtitle: string, onClick: () => void): HTMLElement {
@@ -109,8 +109,8 @@ export function renderCard(parent: Node, plugin: SeenAndNotedPlugin, media: Medi
 	card.toggleClass('has-motion', plugin.shows('cardMotion'));
 	if (rank !== null) poster.createDiv({ cls: 'seen-and-noted-poster-rank', text: String(rank) });
 	if (rank === null && media.isFavorite) setIcon(poster.createDiv({ cls: 'seen-and-noted-poster-heart', attr: { 'aria-label': t('favorite') } }), 'heart');
-	const status = statusLabel(media.status);
-	const hasMark = plugin.shows('cardStatus') && status !== '' && !WATCHED_STATUSES.includes(media.status);
+	const status = statusLabel(media.statusText);
+	const hasMark = plugin.shows('cardStatus') && status !== '' && !WATCHED_STATUSES.includes(media.statusText);
 	if (hasMark) poster.createDiv({ cls: 'seen-and-noted-poster-mark', text: status });
 	const { episodesSeen, episodesTotal } = media;
 	if (media.type === 'Series' && plugin.shows('cardProgress') && episodesTotal && episodesSeen > 0 && episodesSeen < episodesTotal) {
@@ -170,16 +170,16 @@ export function lastEvent(media: Media): string {
 	if (last && media.isDateEstimated) return t('noteCreated', { date: formatDate(last) });
 	if (last) return `${formatDate(last)}${media.watched.length > 1 ? ` · ×${media.watched.length}` : ''}`;
 	if (media.type === 'Series' && media.episodesSeen > 0) {
-		return `${statusLabel(media.status)} · ${media.episodesSeen}${media.episodesTotal ? ` / ${media.episodesTotal}` : ''}`;
+		return `${statusLabel(media.statusText)} · ${media.episodesSeen}${media.episodesTotal ? ` / ${media.episodesTotal}` : ''}`;
 	}
-	return media.status === 'Watched' ? '' : statusLabel(media.status);
+	return media.statusText === 'Watched' ? '' : statusLabel(media.statusText);
 }
 
 export function openMediaMenu(plugin: SeenAndNotedPlugin, media: Media, event: MouseEvent): void {
 	event.preventDefault();
 	const menu = new Menu();
 	for (const status of menuStatuses(plugin.settings.hiddenStatuses, media)) {
-		menu.addItem(item => item.setTitle(statusLabel(status) || '—').setChecked(media.status === status)
+		menu.addItem(item => item.setTitle(statusLabel(status) || '—').setChecked(media.statusText === status)
 			.onClick(() => void plugin.run(() => plugin.setStatus(media, status, toLocalDate(new Date())))));
 	}
 	menu.addSeparator();

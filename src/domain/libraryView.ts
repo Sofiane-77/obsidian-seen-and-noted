@@ -43,7 +43,7 @@ const VALUES: Record<Exclude<Grouping, ''>, (media: Media) => string | number | 
 	watched: media => Number(media.watched[media.watched.length - 1]?.slice(0, 4)) || null,
 	rating: media => media.rating === null ? null : inScale(closestRating(media.rating)),
 	saga: media => media.collection || null,
-	status: media => media.status || null,
+	status: media => media.statusText || null,
 };
 
 export interface Group { value: string | number | null; items: Media[] }

@@ -1,7 +1,7 @@
 import { isMalXml, readMal, type AnimeList, type EpisodePart } from './anime';
 import { parseCsv } from './csv';
 import { parseDate, toLocalDate } from './dates';
-import { toNumber, toText, type Frontmatter, type MediaType } from './media';
+import { keepOwn, meaningOf, ownStatus, toNumber, toText, type Frontmatter, type MediaType } from './media';
 import { episodeKey, episodeNoteProperties, parseEpisodeNotes, type EpisodeNote } from './episodeNotes';
 import { joinDates, type WatchedEpisode } from './episodeDates';
 import { normalize } from './search';
@@ -57,6 +57,8 @@ export interface ImportedTitle {
 	isUnsure: boolean;
 	// Empty: only isWatched is known
 	status: string;
+	// The one added by the user, when the file names it
+	ownStatus?: string;
 	lists: { name: string; position: number }[];
 	isFavorite: boolean;
 	// To see again
@@ -118,6 +120,14 @@ export function joinExtras(extras: Extra[]): Extra[] {
 	});
 }
 
+// It goes with the status that is kept
+function ownStatusOf(a: ImportedTitle, b: ImportedTitle): Pick<ImportedTitle, 'ownStatus'> {
+	const kept = (a.status === 'Watchlist' && b.status) || !a.status ? b : a;
+	const name = kept.ownStatus ?? (a.status === b.status ? a.ownStatus ?? b.ownStatus : undefined);
+	return name ? { ownStatus: name } : {};
+}
+export const namedStatus = ({ ownStatus }: Pick<ImportedTitle, 'ownStatus'>, status: string) => ownStatus ? keepOwn(ownStatus, status) : status;
+
 export function mergeTitles(a: ImportedTitle, b: ImportedTitle): ImportedTitle {
 	const episodes = new Map<string, WatchedEpisode>();
 	for (const episode of [...a.episodes, ...b.episodes]) {
@@ -153,6 +163,7 @@ export function mergeTitles(a: ImportedTitle, b: ImportedTitle): ImportedTitle {
 		episodeNames: [...a.episodeNames, ...b.episodeNames],
 		episodeNotes: Array.from(notes.values()),
 		status: (a.status === 'Watchlist' ? b.status : '') || a.status || b.status,
+		...ownStatusOf(a, b),
 		lists: [...a.lists, ...b.lists.filter(({ name }) => !a.lists.some(list => list.name === name))],
 		isFavorite: a.isFavorite || b.isFavorite,
 		isRewatch: a.isRewatch || b.isRewatch,
@@ -530,7 +541,8 @@ export function importChanges(current: Frontmatter, type: MediaType, title: Impo
 	}
 	if (title.rating !== null && !((toNumber(current['Rating']) ?? 0) > 0)) changes['Rating'] = title.rating;
 	const status = title.status || (title.isWatched ? 'Watched' : 'Watchlist');
-	if (status !== 'Watchlist' && ['', 'Watchlist'].includes(toText(current['Status']))) changes['Status'] = status;
+	const [known, named] = [toText(current['Status']), namedStatus(title, status)];
+	if (['', 'Watchlist'].includes(meaningOf(known)) && (status !== 'Watchlist' || (named !== status && !ownStatus(known)))) changes['Status'] = named;
 	if (title.planned && !toText(current['planned'])) Object.assign(changes, plannedProperties(title.planned));
 	return { ...changes, ...markProperties({ ...current, ...changes }, type, title) };
 }
@@ -541,7 +553,7 @@ export function markProperties(current: Frontmatter, type: MediaType, title: Imp
 	return {
 		...(title.isFavorite && !isOn('favorite') ? { favorite: true } : {}),
 		...(title.isRewatch && !isOn('rewatch') ? { rewatch: true } : {}),
-		...(type === 'Movie' && title.started && toText(current['Status']) === 'In Progress' && !toText(current['started']) ? { started: title.started } : {}),
+		...(type === 'Movie' && title.started && meaningOf(toText(current['Status'])) === 'In Progress' && !toText(current['started']) ? { started: title.started } : {}),
 	};
 }
 

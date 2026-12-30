@@ -12,15 +12,37 @@ export const WATCHED_STATUSES: readonly string[] = ['Watched', 'Complete'];
 // Chosen by the user: importing or removing episodes does not change them
 export const STOPPED_STATUSES: readonly string[] = ['Paused', 'Incomplete'];
 
+// Added by the user. The notes hold its name as it is and it works like one of ours: "With Sam" is a title in progress.
+export interface OwnStatus { name: string; as: string; type: MediaType | '' }
+export const STATUS_MEANINGS: readonly string[] = ['Watchlist', 'In Progress', 'Paused', 'Incomplete', 'Watched'];
+let ownStatuses: () => readonly OwnStatus[] = () => [];
+export function useOwnStatuses(read: () => readonly OwnStatus[]): void {
+	ownStatuses = () => read().filter(({ name, as }) => typeof name === 'string' && name !== '' && STATUS_MEANINGS.includes(as));
+}
+export const isSameStatus = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const ownStatus = (status: string): OwnStatus | undefined => status === '' || (STATUSES as readonly string[]).includes(status) ? undefined : ownStatuses().find(({ name }) => isSameStatus(name, status));
+
+export const isKnownStatus = (status: string) => (STATUSES as readonly string[]).includes(status) || ownStatus(status) !== undefined;
+
+// What the plugin goes by. A show that was seen is complete.
+export function meaningOf(status: string, type?: MediaType): string {
+	const own = ownStatus(status);
+	return !own ? status : own.as === 'Watched' && type === 'Series' ? 'Complete' : own.as;
+}
+const isSameMeaning = (own: string, status: string) => ownStatus(own) !== undefined && meaningOf(own) === (status === 'Complete' ? 'Watched' : status);
+// The status of the user stays as long as it says the same thing as the new one
+export const keepOwn = (current: string, next: string): string => isSameMeaning(current, next) ? current : next;
+
 // The ones to choose from. A title keeps its own, even hidden since or typed by hand.
-export function shownStatuses(hidden: string[], current?: string): string[] {
-	const shown = STATUSES.filter(status => status === current || NEEDED_STATUSES.includes(status) || !hidden.includes(status));
-	return current === undefined || (shown as string[]).includes(current) ? shown : [...shown, current];
+export function shownStatuses(hidden: string[], current?: string, type: MediaType | '' = ''): string[] {
+	const own = (as: string) => ownStatuses().filter(status => status.as === as && (!type || !status.type || status.type === type)).map(({ name }) => name);
+	const shown = STATUSES.flatMap(status => [status, ...own(status)]).filter(status => status === current || NEEDED_STATUSES.includes(status) || !hidden.includes(status));
+	return current === undefined || shown.includes(current) ? shown : [...shown, current];
 }
 // In the quick menu, a film is seen or not: the ones made for shows stay in its sheet
 const SHOW_STATUSES: readonly string[] = ['Paused', 'Complete'];
-export function menuStatuses(hidden: string[], { type, status: current }: { type: MediaType; status: string }): string[] {
-	return shownStatuses(hidden, current).filter(status => type === 'Series' || status === current || !SHOW_STATUSES.includes(status));
+export function menuStatuses(hidden: string[], { type, statusText: current }: Pick<Media, 'type' | 'statusText'>): string[] {
+	return shownStatuses(hidden, current, type).filter(status => type === 'Series' || status === current || !SHOW_STATUSES.includes(status));
 }
 export const DEFAULT_TAG = 'tvtracker';
 
@@ -39,7 +61,10 @@ export interface Media {
 	// The heart, whatever the rating
 	isFavorite: boolean;
 	isRewatch: boolean;
+	// What it means here. The one to test
 	status: string;
+	// What the note says: a status added by the user has its own name. The one to show
+	statusText: string;
 	poster: string;
 	// Chosen by the user. Empty: the picture of TMDB
 	banner: string;
@@ -172,7 +197,8 @@ export function parseMedia(path: string, frontmatter: Frontmatter | undefined): 
 		rating: ratingOf(frontmatter),
 		isFavorite: isYes(frontmatter['favorite']),
 		isRewatch: isYes(frontmatter['rewatch']),
-		status: toText(frontmatter['Status']),
+		status: meaningOf(toText(frontmatter['Status']), type),
+		statusText: toText(frontmatter['Status']),
 		poster: toText(frontmatter['Poster']),
 		banner: toText(frontmatter['banner']),
 		bannerPosition: position === null ? null : Math.min(100, Math.max(0, position)),

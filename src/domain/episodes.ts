@@ -1,5 +1,5 @@
 import type { SeenUpTo } from './imports';
-import { toNumber, type Frontmatter } from './media';
+import { keepOwn, meaningOf, toNumber, type Frontmatter } from './media';
 
 // Seen episodes are saved as ranges: ["S1E1-10", "S2E3"]. A long show stays readable in its note.
 export type SeenEpisodes = Map<number, Set<number>>;
@@ -107,8 +107,8 @@ export function episodesUpTo(seasons: { season: number; episodes: number }[], up
 
 // A show is complete when it has ended and everything was seen. A new season reopens it.
 export function showStatus(current: string, seenCount: number, leftCount: number, airedCount: number, hasEnded: boolean): string {
-	if (seenCount === 0) return ['Complete', 'In Progress', 'Watched'].includes(current) ? 'Watchlist' : current;
-	return hasEnded && airedCount > 0 && leftCount <= 0 ? 'Complete' : 'In Progress';
+	if (seenCount === 0) return ['Complete', 'In Progress', 'Watched'].includes(meaningOf(current)) ? 'Watchlist' : current;
+	return keepOwn(current, hasEnded && airedCount > 0 && leftCount <= 0 ? 'Complete' : 'In Progress');
 }
 
 const AROUND_BEFORE = 2;

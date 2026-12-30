@@ -60,6 +60,19 @@ Seen & Noted follows the colors of your vault. "Colors" offers other themes, in 
 
 The names of the statuses, the goal of movies for the year and the [note template](notes.md#note-template) have their own settings.
 
+## Your own statuses
+
+"Statuses" in the settings lets you rename the usual ones, hide the ones you do not use and add yours, like "With Sam" or "On holiday". For each one you choose:
+
+- **Counts as.** To watch, in progress, paused, dropped or watched. A status that counts as "to watch" can come up for tonight and one that counts as "watched" is in your statistics. It is also what other sites receive when you export.
+- **For.** Movies, shows or both.
+
+The note keeps your own word in `Status`. When you tick an episode, "With Sam" stays as long as you are in the middle of the show, then it becomes "Complete" once you have seen all of a show that has ended.
+
+Rename one and the notes that have it are updated. Remove one and you choose: go back to the usual status or leave the word in the notes. "Undo the last change" puts the notes back. If your notes already have words of yours in `Status`, the window lists them so you can add them in one click.
+
+Only Seen & Noted knows them: the "Movie and TV show tracker" plugin does not understand a status you added.
+
 ## Every day
 
 In this group of the settings, two things can happen once a day while Obsidian is open:

@@ -17,13 +17,13 @@ describe('ready-made sets of features', () => {
 
 describe('statuses of the quick menu', () => {
 	it('leaves out the ones made for shows, for a film', () => {
-		expect(menuStatuses([], { type: 'Movie', status: 'Watched' })).toEqual(['Watched', 'Watchlist', 'In Progress', 'Incomplete']);
-		expect(menuStatuses([], { type: 'Series', status: 'Watched' })).toHaveLength(6);
+		expect(menuStatuses([], { type: 'Movie', statusText: 'Watched' })).toEqual(['Watched', 'Watchlist', 'In Progress', 'Incomplete']);
+		expect(menuStatuses([], { type: 'Series', statusText: 'Watched' })).toHaveLength(6);
 	});
 	it('keeps the one the film has', () => {
-		expect(menuStatuses([], { type: 'Movie', status: 'Paused' })).toContain('Paused');
-		expect(menuStatuses(['Complete'], { type: 'Movie', status: 'Complete' })).toContain('Complete');
-		expect(menuStatuses([], { type: 'Movie', status: 'À revoir' })).toContain('À revoir');
+		expect(menuStatuses([], { type: 'Movie', statusText: 'Paused' })).toContain('Paused');
+		expect(menuStatuses(['Complete'], { type: 'Movie', statusText: 'Complete' })).toContain('Complete');
+		expect(menuStatuses([], { type: 'Movie', statusText: 'À revoir' })).toContain('À revoir');
 	});
 });
 

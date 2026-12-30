@@ -1,6 +1,6 @@
 import { Setting } from 'obsidian';
 import { dayBefore, toLocalDate } from '../domain/dates';
-import { shownStatuses, toList, WATCHED_STATUSES, type MediaType } from '../domain/media';
+import { meaningOf, shownStatuses, toList, WATCHED_STATUSES, type MediaType } from '../domain/media';
 import type { UserChoices } from '../domain/properties';
 import { formatDate, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
@@ -11,7 +11,7 @@ import { starInput } from './stars';
 
 export function renderAddForm(parent: HTMLElement, plugin: SeenAndNotedPlugin, type: MediaType, onSave: (choices: UserChoices) => Promise<unknown>, onBack: () => void, onAdded: () => void): void {
 	const today = toLocalDate(new Date());
-	const statuses = shownStatuses(plugin.settings.hiddenStatuses);
+	const statuses = shownStatuses(plugin.settings.hiddenStatuses, undefined, type);
 	const usual = type === 'Movie' ? 'Watched' : 'In Progress';
 	let status = statuses.includes(usual) ? usual : 'Watchlist';
 	let rating: number | null = null;
@@ -35,10 +35,10 @@ export function renderAddForm(parent: HTMLElement, plugin: SeenAndNotedPlugin, t
 	const comment = commentSetting.controlEl.createEl('textarea', { attr: { rows: '2', placeholder: t('commentIdea'), 'aria-label': t('comment') } });
 	commentSetting.settingEl.toggle(plugin.shows('viewingNotes'));
 	const toggle = () => {
-		const isSeen = WATCHED_STATUSES.includes(status);
+		const isSeen = WATCHED_STATUSES.includes(meaningOf(status));
 		commentSetting.setDesc(isSeen && date.value ? '' : t('commentInText'));
 		dateSetting.settingEl.toggle(isSeen);
-		const isBegun = status === 'In Progress';
+		const isBegun = meaningOf(status) === 'In Progress';
 		isStartShown = type === 'Movie' && plugin.shows('viewingStart') && (isBegun || (isSeen && date.value !== ''));
 		startSetting.setDesc(isBegun ? '' : t('startEmpty')).settingEl.toggle(isStartShown);
 		started.max = isBegun ? today : dayBefore(date.value || today);
@@ -55,7 +55,7 @@ export function renderAddForm(parent: HTMLElement, plugin: SeenAndNotedPlugin, t
 			const isAdded = await plugin.run(async () => {
 				const start = isStartShown ? started.value : '';
 				if (date.value > today || start > today) throw new UserError(t('futureDate'));
-				const watched = WATCHED_STATUSES.includes(status) && date.value ? [date.value] : [];
+				const watched = WATCHED_STATUSES.includes(meaningOf(status)) && date.value ? [date.value] : [];
 				if (watched[0] && start > watched[0]) throw new UserError(t('startTooLate', { date: formatDate(watched[0]) }));
 				await onSave({ status, rating, watched, started: start || undefined, people: toList(company.people.value), place: company.place.value.trim(), comment: comment.value });
 			});

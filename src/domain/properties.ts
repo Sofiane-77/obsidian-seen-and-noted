@@ -1,7 +1,7 @@
 import { ageRating, type RawAges } from './ageRating';
 import type { RawOrder } from './episodeOrder';
 import { latinTitle } from './latinTitle';
-import { DEFAULT_TAG, toList, toText, type Frontmatter, type Media, type MediaType } from './media';
+import { DEFAULT_TAG, keepOwn, meaningOf, toList, toText, type Frontmatter, type Media, type MediaType } from './media';
 
 interface Named { name: string }
 export interface CastMember extends Named { id: number; character?: string; profile_path?: string | null }
@@ -206,16 +206,16 @@ export function handProperties({ type, title, year, minutes, episodes, directors
 		// Only the year is known: no day is made up
 		...(/^\d{4}$/.test(year) ? { [isMovie ? 'release_date' : 'First Air Date']: year } : {}),
 		...(length > 0 ? isMovie ? { Duration: `${length} minutes` } : { episode_runtime: length } : {}),
-		...(isMovie ? {} : { ...(total > 0 ? { total_episodes: total } : {}), episodes_seen: ['Watched', 'Complete'].includes(choices.status) ? total : 0 }),
+		...(isMovie ? {} : { ...(total > 0 ? { total_episodes: total } : {}), episodes_seen: ['Watched', 'Complete'].includes(meaningOf(choices.status)) ? total : 0 }),
 	};
 }
 
 // A show without a list of episodes: only how many were seen
-export function handProgress({ status, episodesTotal }: Pick<Media, 'status' | 'episodesTotal'>, seen: number): Frontmatter {
+export function handProgress({ statusText, episodesTotal }: Pick<Media, 'statusText' | 'episodesTotal'>, seen: number): Frontmatter {
 	const count = Math.max(0, Math.min(Math.floor(seen) || 0, episodesTotal || Infinity));
 	const isOver = Boolean(episodesTotal) && count === episodesTotal;
-	const next = isOver ? 'Complete' : count > 0 && ['Watchlist', 'Watched', 'Complete', ''].includes(status) ? 'In Progress' : status;
-	return { episodes_seen: count, Status: next };
+	const next = isOver ? 'Complete' : count > 0 && ['Watchlist', 'Watched', 'Complete', ''].includes(meaningOf(statusText)) ? 'In Progress' : statusText;
+	return { episodes_seen: count, Status: keepOwn(statusText, next) };
 }
 
 export interface RefreshOptions {

@@ -2,7 +2,7 @@ import { placeParts } from './domain/anime';
 import type { UserChoices } from './domain/properties';
 import { newNoteProperties } from './domain/properties';
 import { missingQuote, quoteBlock } from './domain/importPreview';
-import { hasViewings, importChanges, markProperties, mergeTitles, namesakes, plannedProperties, newTitle, pickMatch, pickReleased, clearest, simplify, withoutEpisodeDates, type Candidate, type EpisodeName, type ImportedTitle } from './domain/imports';
+import { hasViewings, importChanges, markProperties, mergeTitles, namedStatus, namesakes, plannedProperties, newTitle, pickMatch, pickReleased, clearest, simplify, withoutEpisodeDates, type Candidate, type EpisodeName, type ImportedTitle } from './domain/imports';
 import { keptOf, nameInBlock, putBlock, type Answer, type Kept } from './domain/kept';
 import { inEveryLanguage, t } from './i18n';
 import { episodeKeys } from './domain/netflix';
@@ -399,7 +399,7 @@ export async function writeMatches(plugin: SeenAndNotedPlugin, { matches, outsid
 			// Seen until the end, without the detail
 			if (type === 'Series' && title.status === 'Complete' && episodes.length === 0) episodes = await plugin.airedEpisodes(await tmdb.details(type, id));
 			// The episodes seen decide the status, unless the user stopped watching or made a break
-			const stopped: Frontmatter = STOPPED_STATUSES.includes(title.status) ? { Status: title.status } : {};
+			const stopped: Frontmatter = STOPPED_STATUSES.includes(title.status) ? { Status: namedStatus(title, title.status) } : {};
 			const comment = options.writesComments ? title.comment.trim() : '';
 			if (existing) {
 				paths.set(mediaKey(type, id), existing);
@@ -423,7 +423,7 @@ export async function writeMatches(plugin: SeenAndNotedPlugin, { matches, outsid
 				return;
 			}
 			const details = await tmdb.noteDetails(type, id);
-			const choices: UserChoices = { status: title.status || (title.isWatched ? 'Watched' : 'Watchlist'), rating: title.rating, watched: [] };
+			const choices: UserChoices = { status: namedStatus(title, title.status || (title.isWatched ? 'Watched' : 'Watchlist')), rating: title.rating, watched: [] };
 			const properties: Frontmatter = newNoteProperties(type, details, choices, plugin.language(), settings.country);
 			if (hasViewings(type, title)) Object.assign(properties, viewingProperties(title.viewings, properties));
 			if (title.planned) Object.assign(properties, plannedProperties(title.planned));

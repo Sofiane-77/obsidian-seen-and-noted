@@ -1,11 +1,11 @@
 import { isValidDate } from './dates';
-import { OWN_COLUMNS } from './export';
+import { OWN_COLUMNS, OWN_STATUS } from './export';
 import { parseSeen } from './episodes';
 import type { EpisodeNote } from './episodeNotes';
 import { dated, joinExtras, newTitle, plainLines, plainText, toDay, toRating, type ImportedTitle, type TextFile } from './imports';
 import { isPublic } from './kept';
 import { isNotionTable, notionPages, notionText } from './notion';
-import { toNumber, type MediaType } from './media';
+import { meaningOf, ownStatus, toNumber, type MediaType } from './media';
 import { normalize } from './search';
 import { isStartOf } from './viewings';
 
@@ -280,7 +280,9 @@ export function readTable(name: string, rows: Row[], scale: number | null = null
 		// "2024-01-01, 2024-02-02" in our own export
 		const listed = flag.split(/,\s*/).filter(isValidDate);
 		const day = toDate(read(row, 'watchedOn')) ?? toDate(flag);
-		const said = statusOf(read(row, 'status'));
+		// A status added by the user, in our own export or in a file of theirs
+		const named = ownStatus(own(row, OWN_STATUS)) ?? ownStatus(read(row, 'status'));
+		const said = named ? meaningOf(named.name, 'Series') : statusOf(read(row, 'status'));
 		// Must writes a date in its lists of films to watch too
 		const dates = isWishFile && said !== 'Complete' && !isYes(flag) ? [] : listed.length > 0 ? listed : day ? [day] : [];
 		const count = toNumber(read(row, 'seenCount')) ?? 0;
@@ -309,9 +311,9 @@ export function readTable(name: string, rows: Row[], scale: number | null = null
 		const [day0] = dates.length === 1 ? dates : [];
 		// With several dates, nothing says which one it was
 		const company = isOwn && day0 ? { ...(own(row, 'With') ? { people: own(row, 'With').split(', ') } : {}), ...(own(row, 'Where') ? { place: own(row, 'Where') } : {}) } : {};
-		const kept = isOwn ? ['Quotes', ...(day0 ? [] : ['With', 'Where'])] : described.filter(({ isKept }) => isKept).map(({ name }) => name);
+		const kept = isOwn ? ['Quotes', ...(named ? [] : [OWN_STATUS]), ...(day0 ? [] : ['With', 'Where'])] : described.filter(({ isKept }) => isKept).map(({ name }) => name);
 		return [newTitle({
-			...base, status: base.type === 'Movie' && status === 'Complete' ? 'Watched' : status, isWatched,
+			...base, status: base.type === 'Movie' && status === 'Complete' ? 'Watched' : status, isWatched, ...(named ? { ownStatus: named.name } : {}),
 			// The rating of a dated line belongs to that viewing
 			rating: dates.length === 1 && isWatched && !isOwn ? null : rating,
 			viewings: isWatched ? dates.map(date => ({ date, ...startOf(date), ...company, rating: isOwn ? toNumber(ratings?.get(date)) : dates.length === 1 ? rating : null, comment: comments ? comments.get(date) ?? '' : dates.length === 1 ? comment : '' })) : [],

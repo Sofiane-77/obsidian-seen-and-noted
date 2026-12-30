@@ -36,8 +36,12 @@ export function letterboxdWatchlist(titles: ExportedTitle[]): string {
 
 // Everything, for a spreadsheet. The mark at the start gives Excel the accents.
 export const OWN_COLUMNS = ['Number in the saga', 'Note created'];
+// Only when there are some: the usual column says what they mean, for the other apps
+export const OWN_STATUS = 'Own status';
 export function fullExport(titles: (ExportedTitle & { seen?: SeenEpisodes; lists?: string[] })[]): string {
 	const header = ['Type', 'Title', 'Original title', 'Year', 'TMDB ID', 'IMDb ID', 'Status', 'Rating', 'Watched', 'Started', 'Comments', 'With', 'Where', 'Quotes', 'Note created', 'Episodes seen', 'Episodes', 'Genres', 'Directors', 'Writers', 'Cast', 'Runtime', 'Age', 'Saga', 'Number in the saga', 'Network', 'Note', 'Favorite', 'To rewatch', 'Planned for', 'Planned at', 'Ratings by date', 'Episodes list', 'Lists'];
+	const hasOwn = titles.some(({ media }) => media.statusText !== media.status);
+	if (hasOwn) header.push(OWN_STATUS);
 	return '\uFEFF' + writeCsv(header, titles.map(({ media, viewings, seen, lists }) => [
 		media.type, media.title, media.originalTitle, media.year, media.tmdbId, media.imdbId, media.status, media.rating,
 		viewings.map(({ date }) => date).join(', '), [...viewings.flatMap(({ date, started }) => started ? [`${started} → ${date}`] : []), ...(media.started ? [media.started] : [])].join(', '), viewings.filter(({ comment }) => comment).map(({ date, comment }) => `${date}: ${comment}`).join('\n'),
@@ -46,6 +50,6 @@ export function fullExport(titles: (ExportedTitle & { seen?: SeenEpisodes; lists
 		media.type === 'Series' ? media.episodesSeen : null, media.episodesTotal,
 		media.genres.join(', '), media.directors.join(', '), media.writers.join(', '), media.cast.join(', '), media.runtime, media.age, media.collection, media.sagaNumber, media.networks.join(', '), media.path,
 		media.isFavorite ? 'yes' : '', media.isRewatch ? 'yes' : '', media.planned, media.plannedAt,
-		viewings.flatMap(({ date, rating }) => rating === null ? [] : [`${date}: ${rating}`]).join('\n'), seen ? formatSeen(seen).join(', ') : '', (lists ?? []).join('\n'),
+		viewings.flatMap(({ date, rating }) => rating === null ? [] : [`${date}: ${rating}`]).join('\n'), seen ? formatSeen(seen).join(', ') : '', (lists ?? []).join('\n'), ...(hasOwn ? [media.statusText === media.status ? '' : media.statusText] : []),
 	]));
 }

@@ -80,7 +80,7 @@ export async function createBase(plugin: SeenAndNotedPlugin): Promise<void> {
 			filters: { and: [...(folder === '/' ? [] : [`file.inFolder(${JSON.stringify(folder)})`]), `!${value('Type')}.isEmpty()`] },
 			views: [
 				{ type: BASES_VIEW, name: t('baseAll'), sort: byDate },
-				{ type: BASES_VIEW, name: statusLabel('Watchlist'), filters: { and: [`${value('Status')} == "Watchlist"`] }, sort: [{ property: id('Title'), direction: 'ASC' }] },
+				{ type: BASES_VIEW, name: statusLabel('Watchlist'), filters: { or: ['Watchlist', ...settings.ownStatuses.filter(({ as }) => as === 'Watchlist').map(({ name }) => name)].map(status => `${value('Status')} == ${JSON.stringify(status)}`) }, sort: [{ property: id('Title'), direction: 'ASC' }] },
 				...(hasRatings ? [{ type: BASES_VIEW, name: t('baseBest'), filters: { and: [`${value('Rating')} >= 4`] }, sort: [{ property: id('Rating'), direction: 'DESC' }] }] : []),
 				{ type: 'table', name: t('widget.list'), order: ['Title', 'Type', ...(hasRatings ? ['Rating'] : []), 'Status', 'watched', 'Genre', 'Director'].map(id), sort: byDate },
 			],

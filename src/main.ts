@@ -5,7 +5,7 @@ import { failedTitles } from './domain/failures';
 import { isValidDate, parseDate, toLocalDate } from './domain/dates';
 import { changeEpisodeDate, episodeDateProperties, newEpisodeDates, type WatchedEpisode } from './domain/episodeDates';
 import { countSeen, formatSeen, hasAired, joinEpisodes, parseSeen, readSeen, skippedProperty, showStatus, withEpisodes, type Episode, type SeenEpisodes } from './domain/episodes';
-import { ratingOf, toDates, toText, STOPPED_STATUSES, WATCHED_STATUSES, type Frontmatter, type Media, type MediaType } from './domain/media';
+import { isKnownStatus, isSameStatus, keepOwn, meaningOf, type OwnStatus, ratingOf, toDates, toText, useOwnStatuses, STOPPED_STATUSES, WATCHED_STATUSES, type Frontmatter, type Media, type MediaType } from './domain/media';
 import { detailsTitle, handProperties, originCountries, newNoteProperties, refreshChanges, tmdbTitle, type ByHand, type TmdbDetails, type UserChoices } from './domain/properties';
 import { normalize } from './domain/search';
 import type { PictureMove } from './ui/movePicturesModal';
@@ -160,6 +160,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 			return { status: response.status, headers: response.headers, json };
 		};
 		const get: HttpGet = (url, headers) => send({ url, headers });
+		useOwnStatuses(() => this.settings.ownStatuses);
 		nameStatuses(() => this.settings.statusNames);
 		useScale(() => this.settings.ratingScale);
 		this.suggestions = new Suggestions(this);
@@ -734,7 +735,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 			}
 			// Marking a title of the watchlist as watched is a first viewing. Without a date, the empty
 			// list tells that the creation of the note is not the day it was seen.
-			isFirst = WATCHED_STATUSES.includes(status) && !WATCHED_STATUSES.includes(media.status) && toDates(current['watched']).length === 0;
+			isFirst = WATCHED_STATUSES.includes(meaningOf(status)) && !WATCHED_STATUSES.includes(media.status) && toDates(current['watched']).length === 0;
 			const start = isMovie ? startOnStatus(current, status, today, isStartShown) : {};
 			if (!isFirst) return { Status: status, ...start };
 			return { Status: status, ...start, ...NO_PLAN, ...(watchedOn ? viewingProperties([{ date: watchedOn, rating: null, comment: '', place: this.plannedPlace(current) }], current) : { watched: [] }) };
@@ -764,7 +765,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 			...plan,
 			...(start ? NO_START : {}),
 			...viewingProperties([...(this.shows('viewingNotes') ? keepRating(viewings, date, ratingOf(current)) : viewings), { date, ...start, rating: null, comment: '', place: plan ? this.plannedPlace(current) : '' }], current),
-			...(isMovie && (media.status === 'Watchlist' || start) ? { Status: 'Watched' } : {}),
+			...(isMovie && (media.status === 'Watchlist' || start) ? { Status: keepOwn(toText(current['Status']), 'Watched') } : {}),
 			...rewatched(current, date, today),
 		};
 	}
@@ -901,7 +902,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 			episodes_seen: count,
 			total_episodes: details.number_of_episodes ?? current['total_episodes'] ?? 0,
 			// Unticking an episode is not starting again
-			Status: isAgain || (!isSeen && count > 0 && STOPPED_STATUSES.includes(toText(current['Status']))) ? current['Status'] : showStatus(toText(current['Status']), count, left, aired, details.in_production === false),
+			Status: isAgain || (!isSeen && count > 0 && STOPPED_STATUSES.includes(meaningOf(toText(current['Status'])))) ? current['Status'] : showStatus(toText(current['Status']), count, left, aired, details.in_production === false),
 		};
 	}
 
@@ -1054,6 +1055,43 @@ export default class SeenAndNotedPlugin extends Plugin {
 		await this.openLibrary();
 		const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
 		if (view instanceof LibraryView) view.search(query);
+	}
+
+	private withStatus(status: string): Media[] {
+		return this.library.all().filter(({ statusText }) => isSameStatus(statusText, status));
+	}
+
+	// Words written by hand, or left by a status removed since
+	foundStatuses(): Map<string, number> {
+		const found = new Map<string, number>();
+		for (const { statusText } of this.library.all()) if (statusText && !isKnownStatus(statusText)) found.set(statusText, (found.get(statusText) ?? 0) + 1);
+		return found;
+	}
+
+	countStatus(status: string): number {
+		return this.withStatus(status).length;
+	}
+
+	// Null for one of them: added, or removed. False: nothing was done
+	async saveOwnStatus(before: OwnStatus | null, after: OwnStatus | null, isReplaced = true): Promise<boolean> {
+		const { settings } = this;
+		const isRenamed = before !== null && after !== null && before.name !== after.name;
+		if (before && (isRenamed || (!after && isReplaced))) {
+			const titles = this.withStatus(before.name);
+			// The notes first: they can be busy, and the status is needed until they are done
+			const count = titles.length === 0 ? 0 : await this.bulk(titles, 4, async ({ type }) => ({ Status: after?.name ?? meaningOf(before.name, type) }));
+			if (count === null) return false;
+			if (count > 0) new Notice(t('refreshed', { count }));
+		}
+		const { ownStatuses } = settings;
+		settings.ownStatuses = !before ? [...ownStatuses, ...(after ? [after] : [])] : ownStatuses.flatMap(status => status.name !== before.name ? status : after ?? []);
+		if (before) {
+			settings.hiddenStatuses = settings.hiddenStatuses.flatMap(name => name !== before.name ? name : after?.name ?? []);
+			if (after) settings.views = settings.views.map(view => view.status === before.name ? { ...view, status: after.name } : view);
+		}
+		await this.saveSettings();
+		this.library.invalidate();
+		return true;
 	}
 
 	// Changes many notes, with progress and undo. Returns the number of changed notes.

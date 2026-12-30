@@ -1,5 +1,5 @@
 import { debounce, Platform, setIcon } from 'obsidian';
-import { STATUSES, type Media } from '../domain/media';
+import { meaningOf, ownStatus, STATUSES, type Media } from '../domain/media';
 import { isAnime } from '../domain/genres';
 import { toRate } from '../domain/journal';
 import { parseSearch } from '../domain/search';
@@ -14,7 +14,8 @@ import { iconButton, renderCard, renderRow } from './components';
 import { NearbyPlaces } from './nearby';
 import { ViewNameModal } from './viewNameModal';
 
-const rankOf = (status: string) => (STATUSES as readonly string[]).indexOf(status) + 1 || STATUSES.length + 1;
+// The ones of the user come right after the one they stand for
+const rankOf = (status: string) => ((STATUSES as readonly string[]).indexOf(meaningOf(status)) + 1 || STATUSES.length + 1) + (ownStatus(status) ? 0.5 : 0);
 // On this device: what is being looked at on a phone is not what is on the computer
 const MEMORY = 'seen-and-noted-library';
 const inOrder = (statuses: string[]) => statuses.sort((a, b) => rankOf(a) - rankOf(b));
@@ -358,7 +359,7 @@ export class LibraryTab {
 			select.value = this[name];
 			select.toggleClass('is-hidden', options.length === 0);
 		};
-		fill('status', t('allStatuses'), inOrder(unique(items.map(media => media.status))), statusLabel);
+		fill('status', t('allStatuses'), inOrder(unique(items.map(media => media.statusText))), statusLabel);
 		fill('genre', t('allGenres'), unique(items.flatMap(media => media.genres)));
 		fill('provider', t('allProviders'), unique(items.flatMap(media => media.providers)));
 		this.renderGrid();
@@ -390,7 +391,7 @@ export class LibraryTab {
 			(!this.onlyFavorites || media.isFavorite) &&
 			(!this.onlyRewatch || media.isRewatch) &&
 			(!this.type || (this.type === 'Anime' ? isAnime(media) : media.type === this.type)) &&
-			(!this.status || media.status === this.status) &&
+			(!this.status || media.statusText === this.status) &&
 			(!this.genre || media.genres.includes(this.genre)) &&
 			(!this.provider || media.providers.includes(this.provider)) &&
 			matches(media)

@@ -1,7 +1,7 @@
 import { mergeEpisodeDates } from './episodeDates';
 import { episodeNoteProperties, parseEpisodeNotes } from './episodeNotes';
 import { countSeen, formatSeen, joinEpisodes, parseSeen, readSeen, withEpisodes, type SeenEpisodes } from './episodes';
-import { isYes, ratingOf, readQuotes, toList, toNumber, toTags, toText, WATCHED_STATUSES, type Frontmatter } from './media';
+import { isYes, keepOwn, meaningOf, ownStatus, ratingOf, readQuotes, toList, toNumber, toTags, toText, WATCHED_STATUSES, type Frontmatter } from './media';
 import { isTmdbImage } from './poster';
 import { PROPERTIES } from './propertyMap';
 import { linesOf } from './runs';
@@ -69,7 +69,10 @@ function mergeStatus(kept: Frontmatter, other: Frontmatter): string {
 	const [mine, theirs] = [toText(kept['Status']), toText(other['Status'])];
 	if (!theirs || !mine) return mine || theirs;
 	// Already seen or started in the other note: it is no longer a title to discover
-	return mine === 'Watchlist' || (toText(kept['Type']).toLowerCase() === 'movie' && theirs === 'Watched') ? theirs : mine;
+	const [own, said] = [meaningOf(mine), meaningOf(theirs)];
+	// The same thing said twice: the words of the user say more
+	if (own === said) return ownStatus(mine) ? mine : ownStatus(theirs) ? theirs : mine;
+	return own === 'Watchlist' ? theirs : toText(kept['Type']).toLowerCase() === 'movie' && said === 'Watched' ? keepOwn(mine, theirs) : mine;
 }
 
 // Movie and TV show tracker only counts the episodes: their numbers come from the size of the seasons
@@ -128,7 +131,7 @@ export function mergeProperties(kept: Frontmatter, other: Frontmatter, seasons: 
 	}
 
 	// Watched in one of the notes: the start goes to the viewing that came next
-	if (WATCHED_STATUSES.includes(status)) {
+	if (WATCHED_STATUSES.includes(meaningOf(status))) {
 		const isEnded = !isEmpty(kept['started']) && status !== toText(kept['Status']);
 		if (isEnded) changes['started'] = undefined;
 		const all = parseViewings({ ...kept, ...changes });
@@ -210,6 +213,6 @@ export function textsToAdd(kept: string, others: string[]): string[] {
 // The note to propose: the one where the user did the most
 export function weight(note: Frontmatter, body: string): number {
 	const lines = ['watched', 'watch_notes', 'quotes', 'episode_dates', 'episode_notes', 'earlier_runs'].reduce((total, name) => total + linesOf(note[name]).length, 0);
-	const isSeen = WATCHED_STATUSES.includes(toText(note['Status']));
+	const isSeen = WATCHED_STATUSES.includes(meaningOf(toText(note['Status'])));
 	return lines * 10 + (isSeen ? 5 : 0) + (toNumber(note['episodes_seen']) ?? 0) + (ratingOf(note) === null ? 0 : 5) + Math.min(bodyOf(body).length / 20, 50);
 }

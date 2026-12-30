@@ -75,7 +75,7 @@ export class MomentLists {
 		// Drawn again only when something changed: adding a title must not send the row back to its start
 		const shown = JSON.stringify([plugin.settings.country, ...titles.map(({ type, id, title }) => {
 			const media = library.find(type, id);
-			return [type, id, title, media?.path, media?.status, media?.rating];
+			return [type, id, title, media?.path, media?.statusText, media?.rating];
 		})]);
 		if (shown === block.shown) return;
 		const { element } = block;

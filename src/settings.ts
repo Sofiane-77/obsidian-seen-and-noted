@@ -1,3 +1,4 @@
+import type { OwnStatus } from './domain/media';
 import type { Grouping, SavedView } from './domain/libraryView';
 import type { Rounding } from './domain/exportRatings';
 import type { RatingScale } from './domain/rating';
@@ -104,6 +105,7 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	statusNames: Record<string, string>;
 	// Not proposed any more. The titles that have them keep them
 	hiddenStatuses: string[];
+	ownStatuses: OwnStatus[];
 	// Right answers in a row, in “Higher or lower”
 	bestStreak: number;
 	gameChoices: Partial<Record<Game, GameChoice>>;
@@ -236,6 +238,7 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	exportRounding: 'nearest',
 	statusNames: {},
 	hiddenStatuses: [],
+	ownStatuses: [],
 	bestStreak: 0,
 	gameChoices: {},
 	bingo: null,

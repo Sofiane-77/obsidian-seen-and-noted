@@ -2,8 +2,8 @@ import { withoutBlocks } from './kept';
 import { newEpisodeDates } from './episodeDates';
 import { parseSeen } from './episodes';
 import { onlyNew } from './runs';
-import { importChanges, type ImportedTitle } from './imports';
-import { toText, type Frontmatter, type MediaType } from './media';
+import { importChanges, namedStatus, type ImportedTitle } from './imports';
+import { meaningOf, toText, type Frontmatter, type MediaType } from './media';
 import { parseViewings } from './viewings';
 
 // What an import would write for one title, before writing it
@@ -42,12 +42,12 @@ export function previewImport(current: Frontmatter | null, type: MediaType, titl
 	const watched = isShow ? onlyNew(current ?? {}, title.episodes) : [];
 	const episodes = watched.filter(({ season, number }) => !seen.get(season)?.has(number)).length;
 	const episodeDates = newEpisodeDates(current ?? {}, watched).length;
-	const isAllSeen = title.status === 'Complete' && title.episodes.length === 0 && toText(current?.['Status']) !== 'Complete';
+	const isAllSeen = title.status === 'Complete' && title.episodes.length === 0 && meaningOf(toText(current?.['Status']), 'Series') !== 'Complete';
 	const hasMoreEpisodes = isShow && (title.episodeNames.length > 0 || (title.episodes.length === 0 && (title.seenUpTo !== null || isAllSeen)));
 	const before = new Map(parseViewings(current ?? {}).map(viewing => [viewing.date, viewing]));
 	const after = parseViewings({ ...current, ...changes });
 	const preview: Omit<Preview, 'kind'> = {
-		status: current ? toText(changes['Status']) : title.status || (title.isWatched ? 'Watched' : 'Watchlist'),
+		status: current ? toText(changes['Status']) : namedStatus(title, title.status || (title.isWatched ? 'Watched' : 'Watchlist')),
 		rating: typeof changes['Rating'] === 'number' ? changes['Rating'] : null,
 		dates: after.length - before.size,
 		starts: after.filter(({ date, started }) => started && !before.get(date)?.started).length + ('started' in changes ? 1 : 0),
