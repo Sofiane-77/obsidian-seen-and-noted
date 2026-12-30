@@ -20,6 +20,7 @@ import { SERVICES } from '../autoSync';
 import { OPENED_MINUTES } from '../domain/player';
 import { MovePicturesModal, pictureFoldersOf, pictureMoves, type PictureFolders } from './movePicturesModal';
 import { StatusModal } from './statusModal';
+import { WarningSettingsModal } from './warningModals';
 import { TemplateModal } from './templateModal';
 import { ThemeModal } from './themeModal';
 
@@ -186,6 +187,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				{ name: t('features'), desc: t('featuresSetting'), aliases: [t('tabOrder'), t('sheetOrder'), ...Object.values(FEATURE_GROUPS).flat().map(feature => t(`feature.${feature}`)), ...STATS_BLOCKS.map(statsBlockName)], render: button(t('customize'), () => new FeaturesModal(plugin, () => this.refresh()).open()) },
 				{ name: t('colors'), desc: t('colorsSetting'), render: button(t('customize'), () => new ThemeModal(plugin).open()) },
 				{ name: t('statuses'), desc: t('statusesSetting'), render: button(t('customize'), () => new StatusModal(plugin).open()) },
+				{ name: t('warnings'), desc: `${t('warningsSetting')} ${t(settings.warnings ? 'warningsOn' : 'warningsOff')}`, render: button(t('customize'), () => new WarningSettingsModal(plugin, () => this.refresh()).open()) },
 			] },
 			{ heading: t('settings.alerts'), items: [{
 				name: t('platformAlerts'),

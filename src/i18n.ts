@@ -1,6 +1,7 @@
 import { toBritish } from './domain/british';
 import { countryName } from './domain/countries';
 import { inScale, outOf } from './domain/rating';
+import { warningIn } from './domain/warnings';
 import { getLanguage } from 'obsidian';
 
 export const en = {
@@ -943,6 +944,34 @@ export const en = {
 	statusAutomatic: 'Even hidden, it is set when you tick episodes of a show.',
 	statusCompleteAutomatic: 'Even hidden, it is set when you have seen all of a show that has ended.',
 	statusPausedHelp: 'For a show you will go back to. New seasons are announced but the episodes you are behind on are not listed.',
+	warnings: 'Content warnings',
+	warningsSetting: 'Note what you would rather know before watching: the death of an animal, flashing lights…',
+	warningsOn: 'In use.',
+	warningsOff: 'Off.',
+	warningsHelp: 'You write them yourself, title by title. They stay in your notes and nothing is sent. A title without a warning is only a title where you noted nothing: it does not mean there is nothing in it.',
+	warningsUse: 'Use content warnings',
+	warningsUseHelp: 'Turned off, they are no longer shown but stay in your notes.',
+	warningsOpen: 'Show them right away',
+	warningsOpenHelp: 'Otherwise the sheet only gives their number and a click shows them, so as not to give the story away.',
+	warningsTonight: 'In “What to watch”',
+	warningsTonightHelp: 'For the titles where you noted a warning.',
+	'warningsTonight.mark': 'Show their number',
+	'warningsTonight.hide': 'Leave these titles out',
+	'warningsTonight.nothing': 'Show nothing',
+	warningSubjects: 'Your subjects',
+	warningSubjectsHelp: 'The ones you choose are offered first on a title. Choose none to have them all.',
+	warningOwn: 'Another subject',
+	warningOwnExample: 'Drowning, clowns…',
+	warningsOf: 'Warnings for “{title}”',
+	warningsAll: 'See the other subjects',
+	warningAdd: '+ Content warning',
+	warningsCount: '{count} {count:warning|warnings}',
+	warningsEdit: 'Change',
+	'change.warnings': 'content warnings',
+	warnedHidden: '{count} {count:title with a warning is|titles with a warning are} left out.',
+	warnedShown: '{count} {count:title has|titles have} a warning.',
+	warnedShow: 'Show {count:it|them}',
+	warnedHide: 'Leave {count:it|them} out',
 	ownStatuses: 'Your statuses',
 	ownStatusesHelp: 'Seen & Noted treats each one like the usual status you choose for it. Your note keeps your own words.',
 	ownStatusAdd: 'Add a status',
@@ -2874,6 +2903,34 @@ const fr: Record<Key, string> = {
 	statusAutomatic: 'Même masqué, il est mis quand tu coches des épisodes d’une série.',
 	statusCompleteAutomatic: 'Même masqué, il est mis quand tu as tout vu d’une série qui est finie.',
 	statusPausedHelp: 'Pour une série que tu reprendras. Les nouvelles saisons sont annoncées mais ses épisodes en retard ne sont pas listés.',
+	warnings: 'Avertissements de contenu',
+	warningsSetting: 'Note ce que tu préfères savoir avant de regarder : la mort d’un animal, des lumières qui clignotent…',
+	warningsOn: 'Activés.',
+	warningsOff: 'Désactivés.',
+	warningsHelp: 'C’est toi qui les notes, titre par titre. Ils restent dans tes fichiers et rien n’est envoyé. Un titre sans avertissement est juste un titre où tu n’as rien noté : ça ne veut pas dire qu’il n’y a rien.',
+	warningsUse: 'Utiliser les avertissements',
+	warningsUseHelp: 'Désactivés, ils ne s’affichent plus mais restent dans tes fichiers.',
+	warningsOpen: 'Les afficher tout de suite',
+	warningsOpenHelp: 'Sinon la fiche donne juste leur nombre et un clic les montre, pour ne rien dévoiler de l’histoire.',
+	warningsTonight: 'Dans « Quoi regarder »',
+	warningsTonightHelp: 'Pour les titres où tu as noté un avertissement.',
+	'warningsTonight.mark': 'Afficher leur nombre',
+	'warningsTonight.hide': 'Ne pas proposer ces titres',
+	'warningsTonight.nothing': 'Ne rien afficher',
+	warningSubjects: 'Tes sujets',
+	warningSubjectsHelp: 'Ceux que tu choisis sont proposés en premier sur un titre. N’en choisis aucun pour les avoir tous.',
+	warningOwn: 'Un autre sujet',
+	warningOwnExample: 'Noyade, clowns…',
+	warningsOf: 'Avertissements pour « {title} »',
+	warningsAll: 'Voir les autres sujets',
+	warningAdd: '+ Avertissement',
+	warningsCount: '{count} {count:avertissement|avertissements}',
+	warningsEdit: 'Modifier',
+	'change.warnings': 'avertissements',
+	warnedHidden: '{count} {count:titre avec un avertissement n’est pas proposé|titres avec un avertissement ne sont pas proposés}.',
+	warnedShown: '{count} {count:titre a|titres ont} un avertissement.',
+	warnedShow: '{count:Le montrer|Les montrer}',
+	warnedHide: '{count:Le masquer|Les masquer}',
 	ownStatuses: 'Tes statuts',
 	ownStatusesHelp: 'Seen & Noted traite chacun comme le statut habituel que tu lui choisis. Ton fichier garde tes mots à toi.',
 	ownStatusAdd: 'Ajouter un statut',
@@ -3902,6 +3959,8 @@ export function usualStatusLabel(status: string): string {
 export function statusLabel(status: string): string {
 	return ownStatusNames()[status] || usualStatusLabel(status);
 }
+
+export const warningLabel = (name: string): string => warningIn(name, isFrench());
 
 export function isFrench(): boolean {
 	return getLanguage() === 'fr';

@@ -1,5 +1,5 @@
 import { isValidDate } from './dates';
-import { OWN_COLUMNS, OWN_STATUS } from './export';
+import { OWN_COLUMNS, OWN_STATUS, WARNINGS } from './export';
 import { parseSeen } from './episodes';
 import type { EpisodeNote } from './episodeNotes';
 import { dated, joinExtras, newTitle, plainLines, plainText, toDay, toRating, type ImportedTitle, type TextFile } from './imports';
@@ -8,6 +8,7 @@ import { isNotionTable, notionPages, notionText } from './notion';
 import { meaningOf, ownStatus, toNumber, type MediaType } from './media';
 import { normalize } from './search';
 import { isStartOf } from './viewings';
+import { readWarnings } from './warnings';
 
 // Most sites give a table with the same facts under other names. The first names win.
 const COLUMNS = {
@@ -313,7 +314,7 @@ export function readTable(name: string, rows: Row[], scale: number | null = null
 		const company = isOwn && day0 ? { ...(own(row, 'With') ? { people: own(row, 'With').split(', ') } : {}), ...(own(row, 'Where') ? { place: own(row, 'Where') } : {}) } : {};
 		const kept = isOwn ? ['Quotes', ...(named ? [] : [OWN_STATUS]), ...(day0 ? [] : ['With', 'Where'])] : described.filter(({ isKept }) => isKept).map(({ name }) => name);
 		return [newTitle({
-			...base, status: base.type === 'Movie' && status === 'Complete' ? 'Watched' : status, isWatched, ...(named ? { ownStatus: named.name } : {}),
+			...base, status: base.type === 'Movie' && status === 'Complete' ? 'Watched' : status, isWatched, ...(named ? { ownStatus: named.name } : {}), ...(own(row, WARNINGS) ? { warnings: readWarnings(own(row, WARNINGS)) } : {}),
 			// The rating of a dated line belongs to that viewing
 			rating: dates.length === 1 && isWatched && !isOwn ? null : rating,
 			viewings: isWatched ? dates.map(date => ({ date, ...startOf(date), ...company, rating: isOwn ? toNumber(ratings?.get(date)) : dates.length === 1 ? rating : null, comment: comments ? comments.get(date) ?? '' : dates.length === 1 ? comment : '' })) : [],

@@ -32,6 +32,8 @@ export class TonightTab {
 	// null: no limit
 	private maxAge: number | null = null;
 	private request = 0;
+	// Left out for their warnings, and asked for this time
+	private showsWarned = false;
 	private shown: Media[] = [];
 	private wheel: HTMLElement | null = null;
 	private pickButton: HTMLButtonElement | null = null;
@@ -315,13 +317,19 @@ export class TonightTab {
 			const media = this.plugin.library.find(page.type, page.id);
 			return (!media || (this.source === 'alike' && media.status === 'Watchlist')) && !this.plugin.suggestions.isRefused(page.type, page.id);
 		};
-		const all = (this.source === 'watchlist' ? ideas : ideas.filter(isNew)).filter(accepts).map(idea => isHome(idea) ? { ...idea, providers: ['Jellyfin', ...idea.providers] } : idea);
+		const found = (this.source === 'watchlist' ? ideas : ideas.filter(isNew)).filter(accepts).map(idea => isHome(idea) ? { ...idea, providers: ['Jellyfin', ...idea.providers] } : idea);
+		const { warningsTonight } = this.plugin.settings;
+		const warned = warningsTonight === 'hide' ? found.filter(idea => this.warningsOf(idea) > 0).length : 0;
+		const all = warned > 0 && !this.showsWarned ? found.filter(idea => this.warningsOf(idea) === 0) : found;
 		const picks = this.source === 'watchlist' && this.plugin.shows('dailyPicks') ? this.dailyPicks(all) : [];
 		const matching = [...picks, ...all.filter(idea => !picks.some(({ media }) => media === idea.media))].slice(0, SHOWN);
 
 		this.list.empty();
 		if (homeProblem) this.list.createEl('p', { cls: 'seen-and-noted-muted', text: homeProblem });
+		if (warned > 0) this.renderWarned(warned);
 		if (matching.length === 0) {
+			// They are all left out, and it is said above
+			if (warned > 0) return;
 			// Notes made before this property do not have it
 			const lacksAges = this.maxAge !== null && ideas.length > 0 && ideas.every(({ media }) => (media?.age ?? null) === null);
 			if (homeProblem && mine.length === 0) return;
@@ -353,6 +361,19 @@ export class TonightTab {
 			rest.forEach(idea => this.renderIdea(grid, idea));
 		}
 		if (matching.some(({ providers }) => providers.length > 0)) addJustWatch(this.list.createEl('p'));
+	}
+
+	private warningsOf({ page, media }: Idea): number {
+		return (media ?? (page.kind === 'title' ? this.plugin.library.find(page.type, page.id) : undefined))?.warnings.length ?? 0;
+	}
+
+	// A title that seems to be missing has its reason
+	private renderWarned(count: number): void {
+		const line = this.list.createEl('p', { cls: 'seen-and-noted-muted', text: `${t(this.showsWarned ? 'warnedShown' : 'warnedHidden', { count })} ` });
+		line.createEl('button', { cls: 'seen-and-noted-link', text: t(this.showsWarned ? 'warnedHide' : 'warnedShow', { count }), attr: { type: 'button' } }).addEventListener('click', () => {
+			this.showsWarned = !this.showsWarned;
+			void this.renderIdeas().then(() => this.list.querySelector<HTMLElement>('.seen-and-noted-muted button.seen-and-noted-link')?.focus());
+		});
 	}
 
 	// Three of the watchlist, others tomorrow
@@ -406,6 +427,12 @@ export class TonightTab {
 		if (idea.reasons.length > 0) text.createDiv({ cls: 'seen-and-noted-reason', text: idea.reasons.map(({ kind, name }) => t(kind === 'similar' && !this.plugin.shows('ratings') ? 'reason.seen' : `reason.${kind}`, { name })).join(', ') });
 		if (idea.media?.planned) text.createDiv({ cls: 'seen-and-noted-reason', text: t('plannedFor', { date: formatDate(idea.media.planned) }) });
 		if (idea.providers.length > 0) text.createDiv({ cls: 'seen-and-noted-facts', text: idea.providers.slice(0, 3).join(', ') });
+		const warnings = this.warningsOf(idea);
+		if (warnings > 0 && this.plugin.settings.warningsTonight !== 'nothing') {
+			const line = text.createDiv({ cls: 'seen-and-noted-idea-warning' });
+			setIcon(line.createSpan(), 'triangle-alert');
+			line.createSpan({ text: t('warningsCount', { count: warnings }) });
+		}
 		card.addEventListener('click', () => this.plugin.openSheet(page));
 		if (page.kind !== 'title') return card;
 		if (this.plugin.library.find(page.type, page.id)) {

@@ -98,6 +98,8 @@ watch_notes:
   - 2026-12-20 · 4.5/5 · from: 2026-12-19 · with: Paul, Marie · at: Cinema · Even better the second time
 quotes:
   - I'll be back.
+content_warnings:
+  - Animal death
 seen_episodes:
   - S1E1-10
   - S2E1-5

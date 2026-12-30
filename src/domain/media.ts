@@ -110,6 +110,8 @@ export interface Media {
 	// Where: a platform, a cinema, a disc… Empty: not said
 	plannedAt: string;
 	quotes: string[];
+	// What the user wants to be told before watching
+	warnings: string[];
 	company: { date: string; people: string[]; place: string }[];
 }
 
@@ -231,6 +233,7 @@ export function parseMedia(path: string, frontmatter: Frontmatter | undefined): 
 		planned: parseDate(frontmatter['planned']),
 		plannedAt: toText(frontmatter['planned_at']),
 		quotes: readQuotes(frontmatter),
+		warnings: toList(frontmatter['content_warnings']),
 		company: [],
 	};
 }

@@ -7,6 +7,7 @@ import { PROPERTIES } from './propertyMap';
 import { linesOf } from './runs';
 import { startOf } from './started';
 import { parseViewings, viewingProperties, type Viewing } from './viewings';
+import { joinWarnings, readWarnings } from './warnings';
 
 // Two notes about the same title become one. Nothing of the user is lost without a word:
 // what cannot be in one note twice is listed in "differs".
@@ -17,7 +18,7 @@ export type SeasonSize = { season: number; episodes: number };
 const KNOWN = new Set(PROPERTIES.map(({ name }) => name));
 // Each has its own rule below
 const RULED = new Set([
-	'Title', 'Type', 'Status', 'Rating', 'watched', 'watch_notes', 'favorite', 'rewatch', 'started', 'planned', 'planned_at', 'quotes', 'aliases', 'tags', 'position',
+	'Title', 'Type', 'Status', 'Rating', 'watched', 'watch_notes', 'favorite', 'rewatch', 'started', 'planned', 'planned_at', 'quotes', 'content_warnings', 'aliases', 'tags', 'position',
 	'banner_position', 'episodes_seen', 'seen_episodes', 'skipped_episodes', 'episode_dates', 'episode_notes', 'earlier_runs',
 ]);
 
@@ -154,6 +155,10 @@ export function mergeProperties(kept: Frontmatter, other: Frontmatter, seasons: 
 	const quotes = readQuotes(kept);
 	const allQuotes = union(quotes, readQuotes(other));
 	if (allQuotes.length > quotes.length) changes['quotes'] = allQuotes;
+
+	const warnings = readWarnings(kept['content_warnings']);
+	const allWarnings = joinWarnings(warnings, readWarnings(other['content_warnings']));
+	if (allWarnings.length > warnings.length) changes['content_warnings'] = allWarnings;
 
 	const names = toList(kept['aliases']);
 	const lower = (text: string) => text.toLowerCase();

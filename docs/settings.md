@@ -60,6 +60,18 @@ Seen & Noted follows the colors of your vault. "Colors" offers other themes, in 
 
 The names of the statuses, the goal of movies for the year and the [note template](notes.md#note-template) have their own settings.
 
+## Content warnings
+
+Some things are better known before watching: the death of an animal, sexual violence, flashing lights… "Content warnings" lets you note them. It is off until you turn it on.
+
+- On the sheet of a title, "+ Content warning" opens the list. Choose from it or write your own words.
+- The sheet then gives their number and a click shows which ones, so the story is not given away. "Show them right away" skips the click.
+- In "What to watch", these titles show the number of warnings or are left out: you choose. When some are left out, it says how many and one click brings them back. "Right now" shows lists from TMDB and does not follow this choice.
+- "Your subjects" are the ones offered first. Add any you miss.
+- In the library, `warning:animal` finds them and `-warning:animal` leaves them out.
+
+You are the one who writes them. They stay in your notes under `content_warnings` and nothing is sent. A title without a warning is only a title where you noted nothing. Turned off, they are no longer shown but stay in your notes.
+
 ## Your own statuses
 
 "Statuses" in the settings lets you rename the usual ones, hide the ones you do not use and add yours, like "With Sam" or "On holiday". For each one you choose:

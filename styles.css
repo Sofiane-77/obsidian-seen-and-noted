@@ -1391,3 +1391,18 @@ span.seen-and-noted-viewing-date { display: flex; }
 
 /* A phone on its side: the whole window scrolls, the days had no room left */
 @media (max-height: 560px) { .seen-and-noted-modal .modal-content > .seen-and-noted-days { flex: none; max-height: none; } }
+
+/* Content warnings. Their number, then their names one click away. */
+.seen-and-noted-warnings { margin: var(--size-4-2) 0; font-size: var(--font-ui-small); }
+button.seen-and-noted-warnings-button { display: inline-flex; align-items: center; gap: var(--size-4-1); height: auto; min-height: 28px; padding: var(--size-2-1) var(--size-4-2); font-size: var(--font-ui-small); --icon-size: 15px; }
+.seen-and-noted-warnings-button > span, .seen-and-noted-idea-warning > span { display: inline-flex; align-items: center; }
+.seen-and-noted-warnings-arrow svg { transition: transform 0.15s; }
+.seen-and-noted-warnings-button[aria-expanded="true"] .seen-and-noted-warnings-arrow svg { transform: rotate(180deg); }
+/* Beside the poster, not around it */
+.seen-and-noted-warnings-list { display: flow-root; }
+.seen-and-noted-warnings-list ul { margin: var(--size-4-2) 0 var(--size-4-1); padding-inline-start: 1.3em; }
+.seen-and-noted-warnings-list li { overflow-wrap: anywhere; }
+.seen-and-noted-idea-warning { display: flex; align-items: center; gap: var(--size-4-1); color: var(--text-normal); font-size: var(--font-ui-smaller); line-height: 1.5; --icon-size: 13px; }
+.modal.seen-and-noted-window button.seen-and-noted-warnings-all { display: block; width: auto; padding: 0; margin: var(--size-4-2) 0 var(--size-4-3); text-align: start; }
+.seen-and-noted-warning-row .setting-item-name { overflow-wrap: anywhere; }
+.is-mobile .seen-and-noted-warnings-button { min-height: 36px; }

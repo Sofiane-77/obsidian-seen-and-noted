@@ -702,6 +702,10 @@ export default class SeenAndNotedPlugin extends Plugin {
 		await this.edit(media, t(isRewatch ? 'change.rewatch' : 'change.notRewatch'), { rewatch: isRewatch || undefined });
 	}
 
+	async setWarnings(media: Media, warnings: string[]): Promise<void> {
+		await this.edit(media, t('change.warnings'), { content_warnings: warnings.length > 0 ? warnings : undefined });
+	}
+
 	async setFavorite(media: Media, isFavorite: boolean): Promise<void> {
 		await this.edit(media, t(isFavorite ? 'change.favorite' : 'change.notFavorite'), { favorite: isFavorite || undefined });
 	}

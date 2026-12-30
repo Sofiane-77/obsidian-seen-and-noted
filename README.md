@@ -229,6 +229,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Group the library by release year, decade, year of viewing, rating, saga or status. Show it as posters or as a compact list.
 - Choose what is written under the posters and whether a click opens the sheet or the note.
 - Show posters, lists, a goal or the calendar in any note and use the poster view in Bases.
+- Note content warnings (the death of an animal, flashing lights…) and see them before you watch. Off until you [turn them on](docs/settings.md#content-warnings).
 - Rename the statuses, add your own or hide the ones you do not use, like "Paused" or "Dropped".
 - Update every note from TMDB without touching your ratings, statuses, dates or text. See each change before it is written and leave out what you want. It can be undone. You can also update only the shows that have not ended: Seen & Noted names the ones with new seasons.
 - Reading the note of a movie? Its menu opens its sheet and a command updates it.

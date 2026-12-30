@@ -21,6 +21,7 @@ import type { Refused } from './domain/refused';
 import type { JellyfinAccount } from './domain/jellyfin';
 import type { Sort } from './domain/sort';
 import type { QuoteLanguage } from './domain/wikiquote';
+import type { TonightWarnings } from './domain/warnings';
 import type { YearTitleChoice } from './domain/yearTitle';
 
 // What was chosen the last time, so that a game starts in one click
@@ -106,6 +107,13 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	// Not proposed any more. The titles that have them keep them
 	hiddenStatuses: string[];
 	ownStatuses: OwnStatus[];
+	// Content warnings, only for who asks for them. Off: they stay in the notes and are shown nowhere
+	warnings: boolean;
+	// The ones offered first, ours or the words of the user. Empty: all of ours
+	warningSubjects: string[];
+	// On the sheet without a click
+	warningsOpen: boolean;
+	warningsTonight: TonightWarnings;
 	// Right answers in a row, in “Higher or lower”
 	bestStreak: number;
 	gameChoices: Partial<Record<Game, GameChoice>>;
@@ -239,6 +247,10 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	statusNames: {},
 	hiddenStatuses: [],
 	ownStatuses: [],
+	warnings: false,
+	warningSubjects: [],
+	warningsOpen: false,
+	warningsTonight: 'mark',
 	bestStreak: 0,
 	gameChoices: {},
 	bingo: null,

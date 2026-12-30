@@ -9,6 +9,7 @@ import { toLocalDate } from './domain/dates';
 import { putBlock, type BlockOptions, type Kept } from './domain/kept';
 import { missingQuote, quoteBlock } from './domain/importPreview';
 import { countEarlier } from './domain/runs';
+import { readWarnings } from './domain/warnings';
 import { withEstimate } from './domain/watchDates';
 import { PropertyMap, renameKeys, sortKeys } from './domain/propertyMap';
 import { DEFAULT_TAGS, fillFileName, fillTags, fillText, mergeTemplate, noteVariables, quoteVariables, safeProperties, splitTemplate } from './domain/template';
@@ -114,6 +115,7 @@ export class Library extends Events {
 		if (media && !hasFeature(settings.hiddenFeatures, 'ratings')) media.rating = null;
 		if (media && !hasFeature(settings.hiddenFeatures, 'heart')) media.isFavorite = false;
 		if (media && !hasFeature(settings.hiddenFeatures, 'rewatch')) media.isRewatch = false;
+		if (media) media.warnings = settings.warnings ? readWarnings(media.warnings) : [];
 		return media && settings.useCreationDate && !('watched' in (properties ?? {})) ? withEstimate(media, this.createdAt(media) ?? 0) : media;
 	}
 

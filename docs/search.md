@@ -19,4 +19,4 @@ Type these in the search of the library or after `search:` in a [widget](notes.m
 | `is:rewatch` | marked to rewatch |
 | `is:anime` | Japanese animation. `-is:anime` hides it |
 
-Other fields: `title`, `actor`, `director`, `writer`, `studio`, `saga`, `network` (the channel a show was made for), `on` (platform), `with`, `at`, `quote`, `lang`, `country`. French names work too (`est:favori`, `année`, `note`, `durée`, `acteur`, `réal`, `sur`, `vu`…). Accents do not matter.
+Other fields: `title`, `actor`, `director`, `writer`, `studio`, `saga`, `network` (the channel a show was made for), `on` (platform), `with`, `at`, `quote`, `warning` (your [content warnings](settings.md#content-warnings), once turned on), `lang`, `country`. French names work too (`est:favori`, `année`, `note`, `durée`, `acteur`, `réal`, `sur`, `vu`…). Accents do not matter.

@@ -13,6 +13,7 @@ import { readTable, toImdbId, type ChosenColumns, type Row, type TableColumn } f
 import { isTvTime, readTvTime, withoutBulkDays } from './tvTime';
 import { tidyRating } from './rating';
 import { parseViewings, viewingProperties, type Viewing } from './viewings';
+import { joinWarnings, readWarnings } from './warnings';
 
 // Netflix and Prime Video give the name of an episode, not its number. null: the season is not said either.
 // rating and comment: Letterboxd has a few episodes among its films
@@ -59,6 +60,7 @@ export interface ImportedTitle {
 	status: string;
 	// The one added by the user, when the file names it
 	ownStatus?: string;
+	warnings?: string[];
 	lists: { name: string; position: number }[];
 	isFavorite: boolean;
 	// To see again
@@ -164,6 +166,7 @@ export function mergeTitles(a: ImportedTitle, b: ImportedTitle): ImportedTitle {
 		episodeNotes: Array.from(notes.values()),
 		status: (a.status === 'Watchlist' ? b.status : '') || a.status || b.status,
 		...ownStatusOf(a, b),
+		...(a.warnings || b.warnings ? { warnings: joinWarnings(a.warnings ?? [], b.warnings ?? []) } : {}),
 		lists: [...a.lists, ...b.lists.filter(({ name }) => !a.lists.some(list => list.name === name))],
 		isFavorite: a.isFavorite || b.isFavorite,
 		isRewatch: a.isRewatch || b.isRewatch,
@@ -549,10 +552,13 @@ export function importChanges(current: Frontmatter, type: MediaType, title: Impo
 
 // Only added: what the user took off here can come back with a new import, never the other way round
 export function markProperties(current: Frontmatter, type: MediaType, title: ImportedTitle): Frontmatter {
+	const known = readWarnings(current['content_warnings']);
+	const warnings = joinWarnings(known, title.warnings ?? []);
 	const isOn = (name: string) => [true, 'true'].includes(current[name] as boolean);
 	return {
 		...(title.isFavorite && !isOn('favorite') ? { favorite: true } : {}),
 		...(title.isRewatch && !isOn('rewatch') ? { rewatch: true } : {}),
+		...(warnings.length > known.length ? { content_warnings: warnings } : {}),
 		...(type === 'Movie' && title.started && meaningOf(toText(current['Status'])) === 'In Progress' && !toText(current['started']) ? { started: title.started } : {}),
 	};
 }

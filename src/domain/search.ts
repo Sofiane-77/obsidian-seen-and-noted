@@ -2,6 +2,10 @@ import { countryNames } from './countries';
 import { genreNames, isAnime } from './genres';
 import type { Media } from './media';
 import { inScale } from './rating';
+import { normalize } from './text';
+import { warningWords } from './warnings';
+
+export { normalize };
 
 // nolan genre:drame year:>2010 -"science fiction" pacino|"de niro"
 // Words are all required, | means either, - excludes.
@@ -32,6 +36,7 @@ const FIELDS: Field[] = [
 	{ names: ['with', 'avec'], text: media => media.company.flatMap(({ people }) => people) },
 	{ names: ['at', 'lieu'], text: media => media.company.map(({ place }) => place) },
 	{ names: ['quote', 'citation'], text: media => media.quotes },
+	{ names: ['warning', 'avertissement'], text: media => media.warnings.flatMap(warningWords) },
 	{ names: ['is', 'est'], text: media => [...(media.isFavorite ? ['favorite', 'favourite', 'favori'] : []), ...(media.isRewatch ? ['rewatch', 'a revoir', 'revoir'] : []), ...(isAnime(media) ? ['animes'] : [])] },
 	{ names: ['watched', 'vu'], text: media => media.watched },
 ];
@@ -41,10 +46,6 @@ const TOKEN = /(\|)|(-?)(?:([\p{L}]+):)?(?:"([^"]*)"|([^\s|"]+))/gu;
 const COMPARISON = /^(>=|<=|>|<|=)?(\d+(?:[.,]\d+)?)$/;
 
 type Matcher = (media: Media) => boolean;
-
-export function normalize(text: string): string {
-	return text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[’‘]/g, "'").toLowerCase();
-}
 
 function findField(prefix: string): Field | undefined {
 	return FIELDS.find(({ names }) => names.includes(normalize(prefix)));

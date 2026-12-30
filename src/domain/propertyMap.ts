@@ -27,6 +27,7 @@ export const PROPERTIES: Property[] = [
 	{ name: 'planned', french: 'Prévu le', isRequired: true },
 	{ name: 'planned_at', french: 'Prévu où', isRequired: true },
 	{ name: 'quotes', french: 'Citations', isRequired: true },
+	{ name: 'content_warnings', french: 'Avertissements', isRequired: true },
 	{ name: 'TMDB ID', french: 'Numéro TMDB', isRequired: true },
 	{ name: 'imdb_id', french: 'Numéro IMDb' },
 	{ name: 'Poster', french: 'Affiche', isRequired: true },
@@ -70,7 +71,7 @@ export const USUAL_ORDER = [
 	'Title', 'aliases', 'Rating', 'Status', 'watched', 'Type', 'TMDB ID', 'tags', 'original_title', 'latin_title', 'Poster', 'banner', 'banner_position', 'Genre', 'Duration', 'First Air Date', 'Avg vote', 'Popularity',
 	'Cast', 'Director', 'Writer', 'original_language', 'origin_country', 'overview', 'trailer', 'budget', 'revenue', 'imdb_id', 'age_rating', 'belongs_to_collection', 'saga_number', 'production_company',
 	'network', 'Available On', 'release_date', 'total_episodes', 'total_seasons', 'episode_runtime', 'last_episode_date', 'in_production', 'episodes_seen', 'seen_episodes', 'skipped_episodes',
-	'episode_dates', 'episode_notes', 'earlier_runs', 'watch_notes', 'started', 'planned', 'planned_at', 'quotes', 'favorite', 'rewatch',
+	'episode_dates', 'episode_notes', 'earlier_runs', 'watch_notes', 'started', 'planned', 'planned_at', 'quotes', 'content_warnings', 'favorite', 'rewatch',
 ];
 const BY_NAME = new Map(PROPERTIES.map(property => [property.name, property]));
 // Obsidian gives these a meaning
