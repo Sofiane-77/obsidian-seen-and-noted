@@ -813,7 +813,10 @@ export class SheetModal extends Modal {
 		}
 
 		const field = focus ? parent.querySelector<HTMLElement>(`[data-field="${focus}"]`) : null;
-		if ((field?.instanceOf(HTMLInputElement) || field?.instanceOf(HTMLTextAreaElement)) && typed !== null) field.value = typed;
+		if ((field?.instanceOf(HTMLInputElement) || field?.instanceOf(HTMLTextAreaElement)) && typed !== null && field.value !== typed) {
+			field.value = typed;
+			field.dispatchEvent(new Event('input'));
+		}
 		field?.focus();
 	}
 
@@ -857,8 +860,12 @@ export class SheetModal extends Modal {
 			this.detailsShown.delete(date);
 			redraw();
 		});
-		// A date typed by hand is not whole before the end
-		row.createEl('button', { text: t('episodeSaveDate'), attr: { type: 'button' } }).addEventListener('click', () => { if (input.value) save(input.value); });
+		// A date typed by hand is not whole before the end: a button saves it, once it changed
+		const button = row.createEl('button', { text: t('episodeSaveDate'), attr: { type: 'button' } });
+		button.addEventListener('click', () => save(input.value));
+		const update = () => button.toggle(input.value !== '' && input.value !== started);
+		input.addEventListener('input', update);
+		update();
 		if (started) row.createEl('button', { cls: 'seen-and-noted-link', text: t('removeStart'), attr: { type: 'button' } }).addEventListener('click', () => save(null));
 	}
 

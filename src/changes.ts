@@ -41,8 +41,9 @@ export class Changes {
 		// Only the last one: ticking ten episodes must not fill the screen
 		this.notice?.hide();
 		this.notice = new Notice(hasButton ? createFragment(fragment => {
-			fragment.append(label);
-			fragment.createEl('button', { cls: 'seen-and-noted-stop', text: t('undoButton'), attr: { type: 'button' } })
+			const row = fragment.createDiv({ cls: 'seen-and-noted-notice' });
+			row.createSpan({ text: label });
+			row.createEl('button', { text: t('undoButton'), attr: { type: 'button' } })
 				.addEventListener('click', () => void this.undo(change));
 		}) : label, SHOWN);
 	}

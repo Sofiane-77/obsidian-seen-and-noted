@@ -1272,9 +1272,10 @@ export default class SeenAndNotedPlugin extends Plugin {
 	private announce(found: Arrival[]): void {
 		const titles = found.slice(0, 4).map(({ media, platforms }) => `${media.title} (${platforms.join(', ')})`).join(', ') + (found.length > 4 ? '…' : '');
 		const notice = new Notice(createFragment(fragment => {
-			fragment.append(t('arrived', { titles }));
+			const row = fragment.createDiv({ cls: 'seen-and-noted-notice' });
+			row.createSpan({ text: t('arrived', { titles }) });
 			if (!this.shows('upcoming')) return;
-			fragment.createEl('button', { cls: 'seen-and-noted-stop', text: t('see'), attr: { type: 'button' } }).addEventListener('click', () => {
+			row.createEl('button', { text: t('see'), attr: { type: 'button' } }).addEventListener('click', () => {
 				notice.hide();
 				void this.openUpcoming();
 			});
@@ -1328,14 +1329,14 @@ export default class SeenAndNotedPlugin extends Plugin {
 		const notice = new Notice('…', 0);
 		let isStopped = false;
 		const text = createSpan();
-		const stop = createEl('button', { cls: 'seen-and-noted-stop', text: t('stop'), attr: { type: 'button' } });
+		const stop = createEl('button', { text: t('stop'), attr: { type: 'button' } });
 		stop.addEventListener('click', () => { isStopped = true; stop.disabled = true; });
 		try {
 			return await task({
 				update: (done, total) => {
 					text.setText(t('progress', { done, total }));
 					if (text.isConnected) return;
-					notice.setMessage(createFragment(fragment => fragment.append(text, stop)));
+					notice.setMessage(createFragment(fragment => fragment.createDiv({ cls: 'seen-and-noted-notice' }).append(text, stop)));
 				},
 				isCancelled: () => isStopped || this.isUnloaded,
 			});
