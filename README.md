@@ -229,7 +229,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Group the library by release year, decade, year of viewing, rating, saga or status. Show it as posters or as a compact list.
 - Choose what is written under the posters and whether a click opens the sheet or the note.
 - Show posters, lists, a goal or the calendar in any note and use the poster view in Bases.
-- Note content warnings (the death of an animal, flashing lights…) and see them before you watch. Off until you [turn them on](docs/settings.md#content-warnings).
+- Note content warnings (the death of an animal, flashing lights…) and see them before you watch. The votes of DoesTheDogDie.com can be added with a free key. Off until you [turn them on](docs/settings.md#content-warnings).
 - Rename the statuses, add your own or hide the ones you do not use, like "Paused" or "Dropped".
 - Update every note from TMDB without touching your ratings, statuses, dates or text. See each change before it is written and leave out what you want. It can be undone. You can also update only the shows that have not ended: Seen & Noted names the ones with new seasons.
 - Reading the note of a movie? Its menu opens its sheet and a command updates it.
@@ -265,6 +265,7 @@ Your library stays in your vault. There is no telemetry, no advertising and no s
 | TMDB | titles, posters, cast, dates, platforms | when you use the plugin. Once a day too, if you chose your platforms or turned on "Keep shows up to date" | `api.themoviedb.org`, `image.tmdb.org` for the pictures |
 | Wikidata | awards and the book behind a movie | when a sheet opens, can be turned off | `query.wikidata.org` |
 | Cinemeta or OMDb | IMDb rating, other ratings with an OMDb key | when a sheet opens, can be turned off | `v3-cinemeta.strem.io` or `www.omdbapi.com` |
+| DoesTheDogDie | votes about content warnings | only if you turn them on and add your key: when a sheet opens and in their settings | `www.doesthedogdie.com` |
 | Wikiquote | quotes | when you click "Find quotes" | `en.wikiquote.org` and the other languages |
 | YouTube | trailers | when you click a trailer | `www.youtube-nocookie.com` |
 | SensCritique | your public collection | when you import it | `apollo.senscritique.com` |
@@ -295,6 +296,6 @@ Found a bug or missing something? [Open an issue](https://github.com/Sofiane-77/
 
 ## Credits
 
-This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming platforms come from JustWatch, awards from [Wikidata](https://www.wikidata.org/) and quotes from [Wikiquote](https://www.wikiquote.org/). The link between MyAnimeList and TMDB comes from [anime-lists](https://github.com/Fribb/anime-lists) (ODbL). Seen & Noted is not affiliated with any of the sites named here.
+This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming platforms come from JustWatch, awards from [Wikidata](https://www.wikidata.org/) and quotes from [Wikiquote](https://www.wikiquote.org/). Votes on content warnings are powered by [DoesTheDogDie.com](https://www.doesthedogdie.com). The link between MyAnimeList and TMDB comes from [anime-lists](https://github.com/Fribb/anime-lists) (ODbL). Seen & Noted is not affiliated with any of the sites named here.
 
 The code is under the [MIT License](LICENSE). The TMDB logo belongs to TMDB: it is only here to credit them and is not covered by this license.

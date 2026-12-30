@@ -1,4 +1,4 @@
-import { addJustWatch } from './credits';
+import { addDogDie, addJustWatch } from './credits';
 import { Platform, setIcon } from 'obsidian';
 import { findAlike } from '../alike';
 import { ALIKE_WISHES, isEmptySearch, NO_ALIKE, withoutWish } from '../domain/alike';
@@ -319,14 +319,20 @@ export class TonightTab {
 		};
 		const found = (this.source === 'watchlist' ? ideas : ideas.filter(isNew)).filter(accepts).map(idea => isHome(idea) ? { ...idea, providers: ['Jellyfin', ...idea.providers] } : idea);
 		const { warningsTonight } = this.plugin.settings;
-		const warned = warningsTonight === 'hide' ? found.filter(idea => this.warningsOf(idea) > 0).length : 0;
-		const all = warned > 0 && !this.showsWarned ? found.filter(idea => this.warningsOf(idea) === 0) : found;
+		if (this.plugin.usesDogDie()) await this.plugin.dogDie.load();
+		if (request !== this.request) return;
+		const warnings = new Map(warningsTonight === 'nothing' ? [] : found.map(idea => [idea, this.warningsOf(idea)]));
+		const isWarned = (idea: Idea) => (warnings.get(idea)?.count ?? 0) > 0;
+		const warned = warningsTonight === 'hide' ? found.filter(isWarned).length : 0;
+		const all = warned > 0 && !this.showsWarned ? found.filter(idea => !isWarned(idea)) : found;
 		const picks = this.source === 'watchlist' && this.plugin.shows('dailyPicks') ? this.dailyPicks(all) : [];
 		const matching = [...picks, ...all.filter(idea => !picks.some(({ media }) => media === idea.media))].slice(0, SHOWN);
 
 		this.list.empty();
 		if (homeProblem) this.list.createEl('p', { cls: 'seen-and-noted-muted', text: homeProblem });
 		if (warned > 0) this.renderWarned(warned);
+		// Theirs, for the titles shown and for the ones left out
+		if (warned > 0 && Array.from(warnings.values()).some(({ isFromSite }) => isFromSite)) addDogDie(this.list);
 		if (matching.length === 0) {
 			// They are all left out, and it is said above
 			if (warned > 0) return;
@@ -361,10 +367,13 @@ export class TonightTab {
 			rest.forEach(idea => this.renderIdea(grid, idea));
 		}
 		if (matching.some(({ providers }) => providers.length > 0)) addJustWatch(this.list.createEl('p'));
+		if (warned === 0 && matching.some(idea => warningsTonight !== 'nothing' && this.warningsOf(idea).isFromSite)) addDogDie(this.list);
 	}
 
-	private warningsOf({ page, media }: Idea): number {
-		return (media ?? (page.kind === 'title' ? this.plugin.library.find(page.type, page.id) : undefined))?.warnings.length ?? 0;
+	private warningsOf({ page, media }: Idea): { count: number; isFromSite: boolean } {
+		const known = media ?? (page.kind === 'title' ? this.plugin.library.find(page.type, page.id) : undefined);
+		const title = known ?? (page.kind === 'title' ? { type: page.type, tmdbId: page.id } : null);
+		return title ? this.plugin.warningsOf(known, title) : { count: 0, isFromSite: false };
 	}
 
 	// A title that seems to be missing has its reason
@@ -427,11 +436,11 @@ export class TonightTab {
 		if (idea.reasons.length > 0) text.createDiv({ cls: 'seen-and-noted-reason', text: idea.reasons.map(({ kind, name }) => t(kind === 'similar' && !this.plugin.shows('ratings') ? 'reason.seen' : `reason.${kind}`, { name })).join(', ') });
 		if (idea.media?.planned) text.createDiv({ cls: 'seen-and-noted-reason', text: t('plannedFor', { date: formatDate(idea.media.planned) }) });
 		if (idea.providers.length > 0) text.createDiv({ cls: 'seen-and-noted-facts', text: idea.providers.slice(0, 3).join(', ') });
-		const warnings = this.warningsOf(idea);
-		if (warnings > 0 && this.plugin.settings.warningsTonight !== 'nothing') {
+		const { count } = this.plugin.settings.warningsTonight === 'nothing' ? { count: 0 } : this.warningsOf(idea);
+		if (count > 0) {
 			const line = text.createDiv({ cls: 'seen-and-noted-idea-warning' });
 			setIcon(line.createSpan(), 'triangle-alert');
-			line.createSpan({ text: t('warningsCount', { count: warnings }) });
+			line.createSpan({ text: t('warningsCount', { count }) });
 		}
 		card.addEventListener('click', () => this.plugin.openSheet(page));
 		if (page.kind !== 'title') return card;

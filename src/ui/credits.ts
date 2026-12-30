@@ -11,6 +11,7 @@ const SOURCES = [
 	['Wikiquote', 'https://www.wikiquote.org', 'creditsQuotes'],
 	['Cinemeta', 'https://v3-cinemeta.strem.io', 'creditsImdb'],
 	['OMDb', 'https://www.omdbapi.com', 'creditsRatings'],
+	['DoesTheDogDie', 'https://www.doesthedogdie.com', 'creditsWarnings'],
 	['anime-lists', 'https://github.com/Fribb/anime-lists', 'creditsAnime'],
 ] as const;
 
@@ -31,6 +32,11 @@ export function renderOtherCredits({ descEl }: Setting): void {
 		line.createEl('a', { text: name, href });
 		line.appendText(` · ${t(what)}`);
 	}
+}
+
+// The words and the link their terms ask for, wherever something of theirs is shown
+export function addDogDie(parent: HTMLElement): void {
+	parent.createDiv({ cls: 'seen-and-noted-dogdie', text: 'Powered by ', attr: { lang: 'en' } }).createEl('a', { text: 'DoesTheDogDie.com', href: 'https://www.doesthedogdie.com' });
 }
 
 // TMDB gets the platforms from JustWatch and asks to say so where they are shown

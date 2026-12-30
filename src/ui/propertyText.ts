@@ -10,7 +10,7 @@ const LONGEST = 240;
 
 const ENGLISH: Record<string, string> = {
 	original_title: 'Original title', latin_title: 'Title in Latin letters', Rating: 'My rating', favorite: 'Favorite', rewatch: 'To rewatch', watched: 'Watched on',
-	watch_notes: 'Opinions by viewing', started: 'Started on', planned: 'Planned for', planned_at: 'Planned where', quotes: 'Quotes', content_warnings: 'Content warnings', 'TMDB ID': 'TMDB number', imdb_id: 'IMDb number',
+	watch_notes: 'Opinions by viewing', started: 'Started on', planned: 'Planned for', planned_at: 'Planned where', quotes: 'Quotes', content_warnings: 'Content warnings', reported_warnings: 'Reported warnings', disputed_warnings: 'Disputed warnings', unlikely_warnings: 'Unlikely warnings', warnings_page: 'Page of the warnings', warnings_checked: 'Warnings checked on', 'TMDB ID': 'TMDB number', imdb_id: 'IMDb number',
 	banner: 'Banner', banner_position: 'Banner position', overview: 'Overview', release_date: 'Release date', age_rating: 'Age rating', 'Avg vote': 'TMDB rating',
 	original_language: 'Original language', origin_country: 'Country', trailer: 'Trailer', belongs_to_collection: 'Saga', saga_number: 'Number in the saga',
 	production_company: 'Studios', network: 'Original network', 'Available On': 'Available on', budget: 'Budget', revenue: 'Revenue', 'First Air Date': 'First aired',
@@ -46,7 +46,7 @@ const oneLine = (name: string, value: unknown): string => {
 export function valueText(name: string, value: unknown): string {
 	if (name === 'Rating') return typeof value === 'number' && value > 0 ? formatRating(value) : '—';
 	if (name === 'Status' && toText(value)) return statusLabel(toText(value));
-	if (name === 'content_warnings') return readWarnings(value).map(warningLabel).join(', ') || '—';
+	if (name === 'content_warnings' || /^(?:reported|disputed|unlikely)_warnings$/.test(name)) return readWarnings(value).map(warningLabel).join(', ') || '—';
 	const text = Array.isArray(value) ? value.map(item => oneLine(name, item)).join(LINES.includes(name) ? '\n' : ', ') : oneLine(name, value);
 	return text.length > LONGEST ? `${text.slice(0, LONGEST).trimEnd()}…` : text || '—';
 }

@@ -12,6 +12,8 @@ If you add an [OMDb](https://www.omdbapi.com/apikey.aspx) key, the IMDb identifi
 
 The lists of movies in theaters and coming soon also send TMDB the country chosen in the settings. Turn off "Right now" in the features and none of these lists is asked for.
 
+If you turn on the content warnings and add a [DoesTheDogDie](https://www.doesthedogdie.com) key, opening the sheet of a title asks `www.doesthedogdie.com` for its votes. It gets your key and the IMDb number of the title, then its TMDB number or its name when it does not find it. The settings of the warnings ask it for the list of its subjects. The subjects you chose are never sent. The answers are kept in the folder of the plugin for 30 days at most and deleted when you remove the key or turn off the warnings. If you choose to keep these warnings in your notes, they stay there until you remove them and the site is asked less often. Without a key, this site is never contacted. Your key is personal: read [their terms](https://www.doesthedogdie.com/api/terms) before you ask for one. Powered by DoesTheDogDie.com. Seen & Noted is not affiliated with it.
+
 A trailer opened in Obsidian is played by YouTube (`www.youtube-nocookie.com`). Nothing is asked to YouTube before you click. You can choose to open trailers in your browser instead.
 
 When a sheet opens, the TMDB number of the title is sent to `query.wikidata.org`, for its awards and the book it comes from. Turn off “Awards” and “The book behind it” in the features and this request is never made. [Wikidata](https://www.wikidata.org/) is in the public domain.

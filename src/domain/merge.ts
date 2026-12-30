@@ -1,3 +1,4 @@
+import { readNotedVotes, VOTES_PROPERTIES } from './dogDie';
 import { mergeEpisodeDates } from './episodeDates';
 import { episodeNoteProperties, parseEpisodeNotes } from './episodeNotes';
 import { countSeen, formatSeen, joinEpisodes, parseSeen, readSeen, withEpisodes, type SeenEpisodes } from './episodes';
@@ -18,7 +19,7 @@ export type SeasonSize = { season: number; episodes: number };
 const KNOWN = new Set(PROPERTIES.map(({ name }) => name));
 // Each has its own rule below
 const RULED = new Set([
-	'Title', 'Type', 'Status', 'Rating', 'watched', 'watch_notes', 'favorite', 'rewatch', 'started', 'planned', 'planned_at', 'quotes', 'content_warnings', 'aliases', 'tags', 'position',
+	'Title', 'Type', 'Status', 'Rating', 'watched', 'watch_notes', 'favorite', 'rewatch', 'started', 'planned', 'planned_at', 'quotes', 'content_warnings', 'reported_warnings', 'disputed_warnings', 'unlikely_warnings', 'warnings_page', 'warnings_checked', 'aliases', 'tags', 'position',
 	'banner_position', 'episodes_seen', 'seen_episodes', 'skipped_episodes', 'episode_dates', 'episode_notes', 'earlier_runs',
 ]);
 
@@ -159,6 +160,9 @@ export function mergeProperties(kept: Frontmatter, other: Frontmatter, seasons: 
 	const warnings = readWarnings(kept['content_warnings']);
 	const allWarnings = joinWarnings(warnings, readWarnings(other['content_warnings']));
 	if (allWarnings.length > warnings.length) changes['content_warnings'] = allWarnings;
+
+	// What was read on one page stays together
+	if (!readNotedVotes(kept) && readNotedVotes(other)) for (const name of VOTES_PROPERTIES) if (!isEmpty(other[name]) || !isEmpty(kept[name])) changes[name] = other[name];
 
 	const names = toList(kept['aliases']);
 	const lower = (text: string) => text.toLowerCase();

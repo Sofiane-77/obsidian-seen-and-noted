@@ -1,11 +1,16 @@
-import { debounce, Modal, Setting } from 'obsidian';
+import { debounce, Modal, Notice, Setting } from 'obsidian';
 import type { Media } from '../domain/media';
+import { isAbout, type Topic } from '../domain/dogDie';
+import { toLocalDate } from '../domain/dates';
 import { joinWarnings, TONIGHT_WARNINGS, WARNING_SUBJECTS, warningName } from '../domain/warnings';
 import { t, warningLabel } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
+import { DOG_DIE } from '../dogDie';
 import { buttonLine } from './components';
+import { TopicPicker } from './warningPanel';
 
 const LONGEST = 40;
+const TOPICS = 6;
 
 // A subject in the words of the user. "take" gives back what is typed and not added yet.
 function ownSubject(parent: HTMLElement, onAdd: (name: string) => void): () => string {
@@ -36,6 +41,8 @@ function focusOwn(parent: HTMLElement): void {
 // Whether the content warnings are used, which ones and where
 export class WarningSettingsModal extends Modal {
 	private readonly save = debounce(() => void this.plugin.saveSettings(), 400, true);
+	// Their subjects, once read
+	private topics: Topic[] | null = null;
 
 	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly onDone: () => void = () => {}) {
 		super(plugin.app);
@@ -45,12 +52,31 @@ export class WarningSettingsModal extends Modal {
 		this.modalEl.addClass('seen-and-noted-modal');
 		this.setTitle(t('warnings'));
 		this.render();
+		void this.readTopics();
+	}
+
+	// To tell which of their subjects go with each one. Without them the window works all the same.
+	private async readTopics(isAsked = false): Promise<void> {
+		if (!this.plugin.usesDogDie()) return;
+		const read = async () => { this.topics = await this.plugin.dogDie.topics(); };
+		if (isAsked ? !await this.plugin.run(read) : !await read().then(() => true, () => false)) return;
+		// Not under the fingers of someone who is typing
+		if (this.contentEl.isShown() && !this.contentEl.querySelector('input:focus')) this.render();
 	}
 
 	onClose(): void {
 		this.save.run();
+		const { plugin } = this;
+		// Not used any more: nothing of theirs is kept
+		if (!plugin.usesDogDie()) void plugin.dogDie.forget();
 		this.contentEl.empty();
 		this.onDone();
+	}
+
+	// The notes read before lack the new subjects
+	private saveSubjects(): void {
+		this.plugin.settings.dogDieSubjectsOn = toLocalDate(new Date());
+		this.save();
 	}
 
 	private render(): void {
@@ -76,27 +102,92 @@ export class WarningSettingsModal extends Modal {
 				this.save();
 			});
 		});
+		this.renderDogDie();
 		new Setting(contentEl).setHeading().setName(t('warningSubjects')).setDesc(t('warningSubjectsHelp'));
 		const chosen = settings.warningSubjects;
 		const names = joinWarnings(chosen.filter(name => !WARNING_SUBJECTS.includes(name)), WARNING_SUBJECTS);
 		ownSubject(contentEl, name => {
 			settings.warningSubjects = joinWarnings(settings.warningSubjects, [name]);
-			this.save();
+			this.saveSubjects();
 			this.render();
 			focusOwn(contentEl);
 		});
 		for (const name of names) {
 			const label = warningLabel(name);
-			new Setting(contentEl).setClass('seen-and-noted-warning-row').setName(label).addToggle(toggle => {
+			new Setting(contentEl).setClass('seen-and-noted-warning-row').setName(label).setDesc(this.topicsOf(name)).addToggle(toggle => {
 				toggle.setValue(chosen.includes(name)).onChange(isOn => {
 					const others = settings.warningSubjects.filter(other => other !== name);
 					settings.warningSubjects = isOn ? [...others, name] : others;
-					this.save();
+					this.saveSubjects();
 				});
 				toggle.toggleEl.setAttribute('aria-label', label);
 			});
 		}
 		this.modalEl.scrollTop = scrollTop;
+	}
+
+	private topicsOf(subject: string): string {
+		if (!this.topics) return '';
+		const names = this.topics.filter(({ name }) => isAbout(subject, name)).map(({ name }) => name);
+		return names.length === 0 ? t('dogDieNoTopic') : `DoesTheDogDie · ${names.slice(0, TOPICS).join(', ')}${names.length > TOPICS ? '…' : ''}`;
+	}
+
+	private renderDogDie(): void {
+		const { contentEl, plugin } = this;
+		const { settings } = plugin;
+		new Setting(contentEl).setHeading().setName('DoesTheDogDie').setDesc(t('dogDieHelp'));
+		const key = new Setting(contentEl).setName(t('dogDieKey')).addText(text => {
+			text.inputEl.type = 'password';
+			text.inputEl.setAttribute('aria-label', t('dogDieKey'));
+			text.setValue(settings.dogDieKey).onChange(value => {
+				settings.dogDieKey = value.trim();
+				this.save();
+			});
+		}).addButton(button => button.setButtonText(t('checkKey')).onClick(() => void plugin.run(async () => {
+			await plugin.dogDie.checkKey();
+			new Notice(t('keyWorks'));
+			this.render();
+			await this.readTopics();
+		})));
+		key.descEl.appendText(`${t('dogDieKeyHelp')} `);
+		key.descEl.createEl('a', { text: t('dogDieGetKey'), href: `${DOG_DIE}/profile` });
+		key.descEl.appendText(' · ');
+		key.descEl.createEl('a', { text: t('dogDieTerms'), href: `${DOG_DIE}/api/terms` });
+		const count = plugin.notesWithVotes().length;
+		if (plugin.showsDogDie() || count > 0) {
+			new Setting(contentEl).setName(t('dogDieNotes')).setDesc(t('dogDieNotesHelp')).addToggle(toggle => toggle.setValue(settings.dogDieNotes).onChange(value => {
+				settings.dogDieNotes = value;
+				this.save();
+			}));
+			if (count > 0) new Setting(contentEl).setName(t('dogDieNotesKept', { count })).setDesc(t('dogDieNotesKeptHelp')).addButton(button => button.setButtonText(t('dogDieNotesRemove')).onClick(async () => {
+				button.setDisabled(true);
+				settings.dogDieNotes = false;
+				await plugin.run(async () => {
+					await plugin.saveSettings();
+					await plugin.removeVotes();
+				});
+				this.render();
+			}));
+		}
+		if (!plugin.usesDogDie()) return;
+		const drop = (id: number) => {
+			settings.dogDieTopics = settings.dogDieTopics.filter(topic => topic.id !== id);
+			this.saveSubjects();
+			this.render();
+		};
+		new Setting(contentEl).setName(t('dogDieTopics')).setDesc(t('dogDieTopicsHelp')).addButton(button => button.setButtonText(t('dogDieTopicAdd')).onClick(async () => {
+			if (!this.topics) await this.readTopics(true);
+			if (!this.topics) return;
+			new TopicPicker(plugin, this.topics.filter(({ id }) => !settings.dogDieTopics.some(topic => topic.id === id)), topic => {
+				settings.dogDieTopics = [...settings.dogDieTopics, topic];
+				this.saveSubjects();
+				this.render();
+			}).open();
+		}));
+		for (const { id, name } of settings.dogDieTopics) {
+			new Setting(contentEl).setClass('seen-and-noted-own-status').setName(name)
+				.addExtraButton(button => button.setIcon('x').setTooltip(t('dogDieTopicRemove', { name })).onClick(() => drop(id)));
+		}
 	}
 }
 

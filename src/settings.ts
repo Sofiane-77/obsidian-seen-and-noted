@@ -13,6 +13,7 @@ import type { ShownTonight } from './domain/tonight';
 import type { CalendarChoices } from './domain/calendar';
 import type { BingoCard, OwnChallenge } from './domain/bingo';
 import type { Conditions } from './domain/conditions';
+import type { Topic } from './domain/dogDie';
 import type { Game } from './domain/features';
 import type { Followed } from './domain/follow';
 import type { PropertyOptions } from './domain/propertyMap';
@@ -114,6 +115,16 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	// On the sheet without a click
 	warningsOpen: boolean;
 	warningsTonight: TonightWarnings;
+	// Optional. Empty: DoesTheDogDie is never contacted
+	dogDieKey: string;
+	// Their own subjects, added to the ones above
+	dogDieTopics: Topic[];
+	// The votes are written in the notes, and read there
+	dogDieNotes: boolean;
+	// The day the subjects changed: notes read before lack some
+	dogDieSubjectsOn: string;
+	// The page of a title, when the wrong one was found. 0: none is right
+	dogDiePages: Record<string, number>;
 	// Right answers in a row, in “Higher or lower”
 	bestStreak: number;
 	gameChoices: Partial<Record<Game, GameChoice>>;
@@ -251,6 +262,11 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	warningSubjects: [],
 	warningsOpen: false,
 	warningsTonight: 'mark',
+	dogDieKey: '',
+	dogDieTopics: [],
+	dogDieNotes: false,
+	dogDieSubjectsOn: '',
+	dogDiePages: {},
 	bestStreak: 0,
 	gameChoices: {},
 	bingo: null,

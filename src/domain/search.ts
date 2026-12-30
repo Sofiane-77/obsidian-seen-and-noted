@@ -36,7 +36,7 @@ const FIELDS: Field[] = [
 	{ names: ['with', 'avec'], text: media => media.company.flatMap(({ people }) => people) },
 	{ names: ['at', 'lieu'], text: media => media.company.map(({ place }) => place) },
 	{ names: ['quote', 'citation'], text: media => media.quotes },
-	{ names: ['warning', 'avertissement'], text: media => media.warnings.flatMap(warningWords) },
+	{ names: ['warning', 'avertissement'], text: media => [...media.warnings, ...media.reported].flatMap(warningWords) },
 	{ names: ['is', 'est'], text: media => [...(media.isFavorite ? ['favorite', 'favourite', 'favori'] : []), ...(media.isRewatch ? ['rewatch', 'a revoir', 'revoir'] : []), ...(isAnime(media) ? ['animes'] : [])] },
 	{ names: ['watched', 'vu'], text: media => media.watched },
 ];

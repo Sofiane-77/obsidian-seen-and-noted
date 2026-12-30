@@ -100,6 +100,14 @@ quotes:
   - I'll be back.
 content_warnings:
   - Animal death
+reported_warnings:
+  - Suicide
+disputed_warnings:
+  - Jump scares
+unlikely_warnings:
+  - Vomiting
+warnings_page: https://www.doesthedogdie.com/media/10752
+warnings_checked: 2026-12-30
 seen_episodes:
   - S1E1-10
   - S2E1-5

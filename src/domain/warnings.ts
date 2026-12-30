@@ -8,6 +8,7 @@ const SUBJECTS: readonly [english: string, french: string][] = [
 	['Sexual violence', 'Violences sexuelles'],
 	['Domestic violence', 'Violences conjugales'],
 	['Violence against children', 'Violences sur un enfant'],
+	['Death of a child', 'Mort d’un enfant'],
 	['Suicide', 'Suicide'],
 	['Self-harm', 'Automutilation'],
 	['Death of a loved one', 'Mort d’un proche'],

@@ -187,7 +187,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				{ name: t('features'), desc: t('featuresSetting'), aliases: [t('tabOrder'), t('sheetOrder'), ...Object.values(FEATURE_GROUPS).flat().map(feature => t(`feature.${feature}`)), ...STATS_BLOCKS.map(statsBlockName)], render: button(t('customize'), () => new FeaturesModal(plugin, () => this.refresh()).open()) },
 				{ name: t('colors'), desc: t('colorsSetting'), render: button(t('customize'), () => new ThemeModal(plugin).open()) },
 				{ name: t('statuses'), desc: t('statusesSetting'), render: button(t('customize'), () => new StatusModal(plugin).open()) },
-				{ name: t('warnings'), desc: `${t('warningsSetting')} ${t(settings.warnings ? 'warningsOn' : 'warningsOff')}`, render: button(t('customize'), () => new WarningSettingsModal(plugin, () => this.refresh()).open()) },
+				{ name: t('warnings'), aliases: ['DoesTheDogDie', 'trigger warnings'], desc: `${t('warningsSetting')} ${t(settings.warnings ? 'warningsOn' : 'warningsOff')}`, render: button(t('customize'), () => new WarningSettingsModal(plugin, () => this.refresh()).open()) },
 			] },
 			{ heading: t('settings.alerts'), items: [{
 				name: t('platformAlerts'),
@@ -308,7 +308,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 			] },
 			{ heading: t('settings.credits'), page: t('settings.credits.help'), items: [
 				{ name: 'TMDB', desc: TMDB_NOTICE, render: renderTmdbCredit },
-				{ name: t('creditsOthers'), desc: 'JustWatch, Wikidata, Wikiquote, Cinemeta, OMDb, anime-lists', render: renderOtherCredits },
+				{ name: t('creditsOthers'), desc: 'JustWatch, Wikidata, Wikiquote, Cinemeta, OMDb, DoesTheDogDie, anime-lists', render: renderOtherCredits },
 			] },
 		];
 	}

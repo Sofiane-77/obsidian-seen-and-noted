@@ -15,7 +15,7 @@ import { jobOf, toggleFollowed } from '../domain/follow';
 import { readBlocks } from '../domain/kept';
 import { inOrder, PHONE_SHEET_BLOCKS, SHEET_BLOCKS, type SheetBlock } from '../domain/order';
 import { hasOwnRating, parseViewings, type Viewing } from '../domain/viewings';
-import { ageLabel, countryLabel, formatDate, formatDates, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, ratingText, statusLabel, t, warningLabel } from '../i18n';
+import { ageLabel, countryLabel, formatDate, formatDates, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, ratingText, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { isImdbId, OmdbError } from '../omdb';
 import { TmdbError, toResult, type SearchResult } from '../tmdb';
@@ -32,7 +32,8 @@ import { QuoteModal } from './quoteModal';
 import { starInput } from './stars';
 import { renderTitleFact } from './titleFact';
 import { openTrailer } from './trailerModal';
-import { WarningsModal } from './warningModals';
+import { WarningPanel } from './warningPanel';
+import { wantedTitle } from '../dogDie';
 
 export type Page =
 	| { kind: 'media'; path: string }
@@ -76,7 +77,6 @@ export class SheetModal extends Modal {
 	private releaseQuote: () => void = () => {};
 	// The field for a quote was asked for
 	private isQuoteShown = false;
-	private areWarningsShown = false;
 	private onLibraryChange: () => void = () => {};
 	// The window to choose a poster or a banner stays open: it follows the note
 	private paintPictures: (media: Media) => void = () => {};
@@ -225,7 +225,6 @@ export class SheetModal extends Modal {
 		this.releaseQuote();
 		this.editedQuotes.clear();
 		this.isQuoteShown = false;
-		this.areWarningsShown = this.plugin.settings.warningsOpen;
 		this.setTint(null);
 		this.onLibraryChange = () => {};
 		this.paintPictures = () => {};
@@ -311,8 +310,7 @@ export class SheetModal extends Modal {
 				media.year, media.runtime ? formatDuration(media.runtime) : null, plugin.shows('ageRating') ? age : null, ...media.genres, media.average ? `TMDB ${formatNumber(media.average)}` : null,
 			]);
 		};
-		const warnings = text.createDiv();
-		this.renderWarnings(warnings, media);
+		const warnings = new WarningPanel(plugin, text.createDiv(), wantedTitle(media), media);
 		showFacts(media.age === null ? '' : ageLabel(media.age));
 		const otherRatings = text.createDiv({ cls: 'seen-and-noted-facts' });
 		const directors = text.createDiv({ cls: 'seen-and-noted-facts', text: media.directors.join(', ') });
@@ -410,7 +408,7 @@ export class SheetModal extends Modal {
 			this.paintPictures(updated);
 			showHeart(updated);
 			showRewatch(updated);
-			this.renderWarnings(warnings, updated);
+			warnings.update(updated);
 			this.renderOpinion(opinion, updated);
 			if (updated.tmdbId === null) this.renderHandEpisodes(blocks.episodes, updated);
 			episodes?.update(updated);
@@ -442,40 +440,6 @@ export class SheetModal extends Modal {
 		}).catch(error => {
 			if (visit === this.visit) this.renderOffline(blocks.cast, message, media, error);
 		});
-	}
-
-	// Their number first: which ones can already tell the story
-	private renderWarnings(parent: HTMLElement, media: Media): void {
-		if (!this.plugin.settings.warnings) return;
-		const hadFocus = parent.contains(parent.doc.activeElement);
-		const edit = () => new WarningsModal(this.plugin, media).open();
-		parent.empty();
-		parent.addClass('seen-and-noted-warnings');
-		const { warnings } = media;
-		if (warnings.length === 0) {
-			const add = parent.createEl('button', { cls: 'seen-and-noted-link', text: t('warningAdd'), attr: { type: 'button' } });
-			add.addEventListener('click', edit);
-			if (hadFocus) add.focus();
-			return;
-		}
-		const button = parent.createEl('button', { cls: 'seen-and-noted-warnings-button', attr: { type: 'button' } });
-		setIcon(button.createSpan(), 'triangle-alert');
-		button.createSpan({ text: t('warningsCount', { count: warnings.length }) });
-		setIcon(button.createSpan({ cls: 'seen-and-noted-warnings-arrow' }), 'chevron-down');
-		const list = parent.createDiv({ cls: 'seen-and-noted-warnings-list' });
-		const names = list.createEl('ul');
-		warnings.forEach(name => names.createEl('li', { text: warningLabel(name) }));
-		list.createEl('button', { cls: 'seen-and-noted-link', text: t('warningsEdit'), attr: { type: 'button' } }).addEventListener('click', edit);
-		const update = () => {
-			list.toggle(this.areWarningsShown);
-			button.setAttribute('aria-expanded', String(this.areWarningsShown));
-		};
-		button.addEventListener('click', () => {
-			this.areWarningsShown = !this.areWarningsShown;
-			update();
-		});
-		update();
-		if (hadFocus) button.focus();
 	}
 
 	private moreActions(media: Media, picker: HTMLElement): Menu {
@@ -576,13 +540,15 @@ export class SheetModal extends Modal {
 			(details.release_date || details.first_air_date || '').slice(0, 4), details.runtime ? formatDuration(details.runtime) : null,
 			plugin.shows('ageRating') ? this.ageText(details)?.text ?? null : null, ...toList(properties['Genre']), details.vote_average ? `TMDB ${formatNumber(details.vote_average)}` : null,
 		]);
+		const media = parseMedia('', { ...properties, Type: type, Title: detailsTitle(details), 'TMDB ID': id });
+		// Before it is added: this is when it matters
+		if (media && plugin.usesDogDie()) new WarningPanel(plugin, text.createDiv(), wantedTitle(media), null);
 		void this.renderOtherRatings(text.createDiv({ cls: 'seen-and-noted-facts' }), type, details);
 		this.renderDirectors(text.createDiv({ cls: 'seen-and-noted-facts' }), type, details);
 		if (type === 'Series') this.renderNetworks(text.createDiv({ cls: 'seen-and-noted-facts' }), networksOf(details));
 		void this.renderBackground(text.createDiv(), type, id, detailsTitle(details));
 		if (properties['Available On'] && plugin.shows('whereToWatch')) addJustWatch(text.createDiv({ cls: 'seen-and-noted-facts', text: `${t('whereToWatch')} ${platformNames(toList(properties['Available On']), plugin.settings).join(', ')}` }));
 
-		const media = parseMedia('', { ...properties, Type: type, Title: detailsTitle(details), 'TMDB ID': id });
 		if (media) renderTitleFact(text, plugin, media);
 		const actions = text.createDiv({ cls: 'seen-and-noted-actions' });
 		void this.renderHome(actions, { type, tmdbId: id, imdbId: imdbIdOf(details) });

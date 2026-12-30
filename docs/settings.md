@@ -70,7 +70,25 @@ Some things are better known before watching: the death of an animal, sexual vio
 - "Your subjects" are the ones offered first. Add any you miss.
 - In the library, `warning:animal` finds them and `-warning:animal` leaves them out.
 
-You are the one who writes them. They stay in your notes under `content_warnings` and nothing is sent. A title without a warning is only a title where you noted nothing. Turned off, they are no longer shown but stay in your notes.
+The ones you write stay in your notes under `content_warnings` and are never sent. Turned off, they are no longer shown but stay in your notes.
+
+### Votes from DoesTheDogDie
+
+On [DoesTheDogDie.com](https://www.doesthedogdie.com), visitors vote on more than 200 subjects for each title. With a free key of your own, Seen & Noted shows their votes for your subjects on the sheet, also before you add a title.
+
+1. Create an account on their site, read [their terms](https://www.doesthedogdie.com/api/terms) and copy the key from [your profile](https://www.doesthedogdie.com/profile).
+2. Paste it in the settings, under "Content warnings", then choose "Check".
+
+- Votes are shown with their numbers and sorted: reported, mixed opinions, not enough votes, most say no. A subject is reported from 3 yes when they are at least 60% of the votes. "Most say no" needs 5 votes with 20% of yes at most.
+- The settings show which of their subjects go with each of yours. "More subjects from DoesTheDogDie" adds any other.
+- The wrong title? "Not the right title?" lets you give the address of the right page.
+- For a show, the votes are for the whole show, not for an episode.
+- In "What to watch", only the votes already read on a sheet count. Asking for a whole library would use up your key.
+- The search of the library knows the warnings you wrote and the reported ones when they are kept in your notes.
+
+"Keep these warnings in my notes" is off until you turn it on. Opening a sheet then writes what the site says about your subjects in the note: `reported_warnings`, `disputed_warnings` for the mixed opinions and `unlikely_warnings` when most say no. `warnings_page` and `warnings_checked` give the page and the day. A subject without enough votes is left out. The numbers of votes are not written. After that the note is read. The site is asked again when you choose "Update" or change your subjects. It is also asked once a month for a title of this year or the last one. The warnings stay readable offline, on your other devices and without a key. A button removes them from all your notes and can be undone. The terms of DoesTheDogDie ask to keep their data 30 days at most, so read them before you turn this on.
+
+No vote does not mean there is nothing in it. Votes can be wrong too. What is sent is in [Network use](network.md).
 
 ## Your own statuses
 

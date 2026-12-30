@@ -6,13 +6,14 @@ export interface SecretStore {
 export interface Keys {
 	apiKey: string;
 	omdbKey: string;
+	dogDieKey: string;
 	jellyfinToken: string;
 	stremioToken: string;
 	nuvioToken: string;
 	secretKeys: boolean;
 }
 
-const IDS = { apiKey: 'seen-and-noted-tmdb', omdbKey: 'seen-and-noted-omdb', jellyfinToken: 'seen-and-noted-jellyfin', stremioToken: 'seen-and-noted-stremio', nuvioToken: 'seen-and-noted-nuvio' } as const;
+const IDS = { apiKey: 'seen-and-noted-tmdb', omdbKey: 'seen-and-noted-omdb', dogDieKey: 'seen-and-noted-doesthedogdie', jellyfinToken: 'seen-and-noted-jellyfin', stremioToken: 'seen-and-noted-stremio', nuvioToken: 'seen-and-noted-nuvio' } as const;
 const NAMES = Object.keys(IDS) as (keyof typeof IDS)[];
 
 function store(secrets: SecretStore, id: string, value: string): boolean {

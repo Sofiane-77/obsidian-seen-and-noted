@@ -54,6 +54,8 @@ import { StremioClient } from './stremio';
 import { itemOf, pageUrl, type HomeTitle } from './domain/jellyfin';
 import { CinemetaClient } from './cinemeta';
 import { OmdbClient, OmdbError } from './omdb';
+import { DogDieClient, DogDieError, dogDieKey, type TitleVotes, wantedTitle, type WantedTitle } from './dogDie';
+import { isNoteOld, readNotedVotes, type SubjectVotes, toldBySubject, VOTES_PROPERTIES, votesBySubject, writeVotes } from './domain/dogDie';
 import { SensCritiqueClient, SensCritiqueError } from './sensCritique';
 import { WikidataClient } from './wikidata';
 import { WikiquoteClient, WikiquoteError } from './wikiquote';
@@ -98,6 +100,8 @@ async function withLimit<T>(answer: Promise<T>): Promise<T> {
 	}
 }
 
+const NO_VOTES = Object.fromEntries(VOTES_PROPERTIES.map(name => [name, undefined]));
+
 export default class SeenAndNotedPlugin extends Plugin {
 	settings: SeenAndNotedSettings = { ...DEFAULT_SETTINGS };
 	library!: Library;
@@ -109,6 +113,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	themes!: Themes;
 	episodePages!: EpisodePages;
 	omdb!: OmdbClient;
+	dogDie!: DogDieClient;
 	animeList!: AnimeListClient;
 	cinemeta!: CinemetaClient;
 	sensCritique!: SensCritiqueClient;
@@ -167,6 +172,13 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.cinemeta = new CinemetaClient(get);
 		this.animeList = new AnimeListClient(get);
 		this.omdb = new OmdbClient(get, () => this.settings.omdbKey);
+		const votesPath = `${folder}/doesthedogdie.json`;
+		const { adapter } = this.app.vault;
+		this.dogDie = new DogDieClient(get, {
+			read: async () => await adapter.exists(votesPath) ? JSON.parse(await adapter.read(votesPath)) as unknown : null,
+			write: data => adapter.write(votesPath, JSON.stringify(data)),
+			remove: async () => { if (await adapter.exists(votesPath)) await adapter.remove(votesPath); },
+		}, () => this.settings.dogDieKey, () => this.settings.dogDiePages);
 		this.sensCritique = new SensCritiqueClient((url, body, headers) => send({ url, method: 'POST', contentType: 'application/json', body, headers }));
 		const sendJson: HttpSend = ({ body, ...request }) => withLimit(send({ ...request, ...(body ? { body, contentType: 'application/json' } : {}) }));
 		this.jellyfin = new JellyfinClient(sendJson, () => {
@@ -356,6 +368,83 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.settings.jellyfinTonight = false;
 		await this.saveSettings();
 		await goodbye;
+	}
+
+	usesDogDie(): boolean {
+		return this.settings.warnings && this.settings.dogDieKey.trim() !== '';
+	}
+
+	// With the votes in the notes, they are still there without a key
+	showsDogDie(): boolean {
+		return this.usesDogDie() || (this.settings.warnings && this.settings.dogDieNotes);
+	}
+
+	private notedVotes(title: WantedTitle, media: Media | null): TitleVotes | null {
+		if (!media || !this.settings.warnings || !this.settings.dogDieNotes) return null;
+		const noted = readNotedVotes(this.library.frontmatter(media));
+		const page = this.settings.dogDiePages[dogDieKey(title)];
+		// Another page was chosen since
+		if (!noted || (page !== undefined && page !== noted.id)) return null;
+		// The numbers, as long as they are still here
+		const known = this.usesDogDie() ? this.dogDie.known(title) : null;
+		return known?.id === noted.id && known.checkedOn >= noted.checkedOn ? known : { ...noted, name: '', year: null, votes: [] };
+	}
+
+	subjectsOf({ told, votes }: TitleVotes): SubjectVotes[] {
+		const { warningSubjects, dogDieTopics } = this.settings;
+		return told ? toldBySubject({ told }, warningSubjects, dogDieTopics) : votesBySubject(votes, warningSubjects, dogDieTopics);
+	}
+
+	knownVotes(title: WantedTitle, media: Media | null): TitleVotes | null {
+		return this.notedVotes(title, media) ?? (this.usesDogDie() ? this.dogDie.known(title) : null);
+	}
+
+	// The note first, when the user keeps them there. Their site is asked once, then only for a recent title, other subjects or "Update".
+	async readVotes(title: WantedTitle, media: Media | null, isAgain = false): Promise<TitleVotes | null> {
+		const { settings } = this;
+		const noted = this.notedVotes(title, media);
+		if (noted && !isAgain && (!this.usesDogDie() || !isNoteOld(noted, title.year, settings.dogDieSubjectsOn, Date.now()))) return noted;
+		let votes: TitleVotes | null;
+		try {
+			votes = await this.dogDie.votes(title, isAgain);
+		} catch (error) {
+			if (noted && !isAgain) return noted;
+			throw error;
+		}
+		if (media && settings.warnings && settings.dogDieNotes) {
+			const isRefused = settings.dogDiePages[dogDieKey(title)] === 0;
+			// Gone from their site: what was read stays
+			if (!votes && noted && !isRefused) return noted;
+			// The votes are shown even if the note cannot be written
+			await this.library.update(media, votes ? writeVotes(votes.id, votes.checkedOn, this.subjectsOf(votes)) : NO_VOTES, true).catch(error => console.warn('Seen & Noted: votes not written', error));
+		}
+		return votes;
+	}
+
+	notesWithVotes(): Media[] {
+		return this.library.all().filter(media => VOTES_PROPERTIES.some(name => name in this.library.frontmatter(media)));
+	}
+
+	async removeVotes(): Promise<void> {
+		const entries: { entry: UndoEntry; file: TFile | null }[] = [];
+		for (const media of this.notesWithVotes()) {
+			const entry = await this.library.update(media, NO_VOTES);
+			if (entry) entries.push({ entry, file: this.library.file(media) });
+		}
+		if (entries.length === 0) return;
+		this.changes.record(t('dogDieNotesRemoved', { count: entries.length }), async () => {
+			let isDone = false;
+			for (const { entry, file } of entries) isDone = await this.library.restore({ ...entry, path: file?.path ?? entry.path }) === true || isDone;
+			return isDone;
+		}, { always: true });
+	}
+
+	// The warnings of the user, then the votes already read: nothing is asked for a list
+	warningsOf(media: Media | undefined, title: Pick<WantedTitle, 'type' | 'tmdbId'>): { count: number; isFromSite: boolean } {
+		const own = media?.warnings ?? [];
+		const votes = this.knownVotes(media ? wantedTitle(media) : { ...title, imdbId: '', titles: [], year: null }, media ?? null);
+		const told = votes ? this.subjectsOf(votes).filter(({ verdict, subject }) => verdict === 'yes' && !own.includes(subject)) : [];
+		return { count: own.length + told.length, isFromSite: told.length > 0 };
 	}
 
 	usesJellyfin(): boolean {
@@ -561,6 +650,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 
 	describeError(error: unknown): string {
 		if (error instanceof TmdbError) return t(`error.${error.code}`);
+		if (error instanceof DogDieError) return t(`dogDie.${error.code}`);
 		if (error instanceof OmdbError) return t(`omdb.${error.code}`);
 		if (error instanceof SensCritiqueError) return t(`senscritique.${error.code}`);
 		if (error instanceof PlayerError) return t(`player.${error.code}`, { name: error.player });
