@@ -19,6 +19,10 @@ export interface EpisodeName { season: number | null; name: string; dates?: stri
 export type SeenUpTo = { season: number; number: number } | { count: number };
 
 // One title of an export, whatever the site
+// What has no place here. It is kept in a folded block of the note.
+export const EXTRAS = ['priority', 'mood', 'tags', 'reason', 'timesSeen', 'place'] as const;
+export interface Extra { name: typeof EXTRAS[number] | (string & {}); value: string }
+
 export interface ImportedTitle {
 	// null: IMDb and TMDB decide
 	type: MediaType | null;
@@ -52,6 +56,17 @@ export interface ImportedTitle {
 	// Empty: only isWatched is known
 	status: string;
 	lists: { name: string; position: number }[];
+	isFavorite: boolean;
+	// To see again
+	isRewatch: boolean;
+	// The day a movie in progress was started
+	started: string | null;
+	extras: Extra[];
+	// The site, the plugin or the file, and what the user wrote in its note
+	from: string;
+	text: string;
+	// In a list, liked or commented, and nothing says that it was seen or is to be
+	isOnlyListed: boolean;
 	// Named in the language of the account, and a show with something seen is not a show finished
 	isNetflix: boolean;
 	// When no film has this title, it is an episode of this show
@@ -65,7 +80,7 @@ export interface ImportedTitle {
 export type Json = Record<string, unknown>;
 
 export function newTitle(values: Partial<ImportedTitle>): ImportedTitle {
-	return { type: null, title: '', original: '', language: '', year: null, tmdbId: null, tvdbId: null, imdbId: '', rating: null, isWatched: false, viewings: [], markedOn: null, episodes: [], seenUpTo: null, parts: [], episodeNames: [], episodeNotes: [], comment: '', isUnsure: false, status: '', lists: [], isNetflix: false, maybeEpisode: null, isFromPlayer: false, isAnime: false, ...values };
+	return { type: null, title: '', original: '', language: '', year: null, tmdbId: null, tvdbId: null, imdbId: '', rating: null, isWatched: false, viewings: [], markedOn: null, episodes: [], seenUpTo: null, parts: [], episodeNames: [], episodeNotes: [], comment: '', isUnsure: false, status: '', lists: [], isFavorite: false, isRewatch: false, started: null, extras: [], from: '', text: '', isOnlyListed: false, isNetflix: false, maybeEpisode: null, isFromPlayer: false, isAnime: false, ...values };
 }
 
 // Out of 5, exactly: 8.7 out of 10 is 4.35
@@ -93,6 +108,14 @@ export function mergeViewings(...lists: Viewing[][]): Viewing[] {
 	return Array.from(viewings.values()).sort((a, b) => a.date.localeCompare(b.date));
 }
 
+// One line for each name
+export function joinExtras(extras: Extra[]): Extra[] {
+	return Array.from(new Set<string>([...EXTRAS, ...extras.map(({ name }) => name)])).flatMap(name => {
+		const values = new Set(extras.filter(extra => extra.name === name && extra.value.trim()).flatMap(({ value }) => name === 'tags' ? value.split(',').map(tag => tag.trim()).filter(Boolean) : [value.trim()]));
+		return values.size > 0 ? [{ name, value: Array.from(values).join(', ') }] : [];
+	});
+}
+
 export function mergeTitles(a: ImportedTitle, b: ImportedTitle): ImportedTitle {
 	const episodes = new Map<string, WatchedEpisode>();
 	for (const episode of [...a.episodes, ...b.episodes]) {
@@ -100,7 +123,11 @@ export function mergeTitles(a: ImportedTitle, b: ImportedTitle): ImportedTitle {
 		const dates = joinDates(episodes.get(key)?.dates, episode.dates);
 		episodes.set(key, { season: episode.season, number: episode.number, ...(dates.length > 0 ? { dates } : {}) });
 	}
-	const notes = new Map([...b.episodeNotes, ...a.episodeNotes].map(note => [episodeKey(note), note]));
+	const notes = new Map<string, EpisodeNote>();
+	for (const note of [...a.episodeNotes, ...b.episodeNotes]) {
+		const known = notes.get(episodeKey(note));
+		notes.set(episodeKey(note), known ? { ...known, rating: known.rating ?? note.rating, comment: known.comment || note.comment } : note);
+	}
 	return {
 		type: a.type ?? b.type,
 		title: a.title || b.title,
@@ -114,7 +141,7 @@ export function mergeTitles(a: ImportedTitle, b: ImportedTitle): ImportedTitle {
 		// A file that knows beats one that does not
 		isWatched: a.isUnsure === b.isUnsure ? a.isWatched || b.isWatched : a.isUnsure ? b.isWatched : a.isWatched,
 		isUnsure: a.isUnsure && b.isUnsure,
-		comment: a.comment || b.comment,
+		comment: Array.from(new Set([a.comment, b.comment])).filter(Boolean).join('\n\n'),
 		viewings: mergeViewings(a.viewings, b.viewings),
 		planned: a.planned ?? b.planned ?? null,
 		markedOn: a.markedOn ?? b.markedOn,
@@ -125,6 +152,13 @@ export function mergeTitles(a: ImportedTitle, b: ImportedTitle): ImportedTitle {
 		episodeNotes: Array.from(notes.values()),
 		status: (a.status === 'Watchlist' ? b.status : '') || a.status || b.status,
 		lists: [...a.lists, ...b.lists.filter(({ name }) => !a.lists.some(list => list.name === name))],
+		isFavorite: a.isFavorite || b.isFavorite,
+		isRewatch: a.isRewatch || b.isRewatch,
+		started: a.started ?? b.started,
+		extras: joinExtras([...a.extras, ...b.extras]),
+		from: a.from || b.from,
+		text: Array.from(new Set([a.text, b.text])).filter(Boolean).join('\n\n'),
+		isOnlyListed: a.isOnlyListed && b.isOnlyListed,
 		isNetflix: a.isNetflix || b.isNetflix,
 		maybeEpisode: a.maybeEpisode ?? b.maybeEpisode,
 		isFromPlayer: a.isFromPlayer && b.isFromPlayer,
@@ -153,9 +187,24 @@ function readLetterboxd(rows: Row[], isWatchlist: boolean): ImportedTitle[] {
 			rating: isDiary ? null : rating,
 			isWatched: !isWatchlist,
 			viewings: date ? [{ date, rating, comment: plainLines(row['Review'] ?? '') }] : [],
+			comment: date ? '' : plainLines(row['Review'] ?? ''),
+			extras: joinExtras([{ name: 'tags', value: row['Tags'] ?? '' }, { name: 'Rewatch', value: row['Rewatch'] ?? '' }]),
 			markedOn: isWatchlist || isDiary ? null : parseDate(row['Date']),
 		});
 	});
+}
+
+// likes/films.csv
+const readLikes = (rows: Row[]): ImportedTitle[] => rows.map(row => newTitle({ type: 'Movie', title: row['Name'] ?? '', year: toNumber(row['Year']), isFavorite: true, isOnlyListed: true }));
+
+// lists/*.csv: two tables, one about the list and one with its films
+const LIST_COLUMNS = /^Position,Name,Year,/m;
+const isLetterboxdList = (text: string) => /^\uFEFF?Letterboxd list export/.test(text) && LIST_COLUMNS.test(text);
+function readLetterboxdList(text: string): ImportedTitle[] {
+	const start = text.search(LIST_COLUMNS);
+	const name = parseCsv(text.slice(0, start).replace(/^.*\r?\n/, ''))[0]?.['Name']?.trim();
+	if (!name) return [];
+	return parseCsv(text.slice(start)).map((row, i) => newTitle({ type: 'Movie', title: row['Name'] ?? '', year: toNumber(row['Year']), lists: [{ name, position: toNumber(row['Position']) ?? i + 1 }], comment: plainLines(row['Description'] ?? ''), isOnlyListed: true }));
 }
 
 const IMDB_IGNORED = /episode|game|music|podcast/i;
@@ -171,6 +220,8 @@ function readImdb(rows: Row[], isWatchlist: boolean): ImportedTitle[] {
 			rating,
 			isWatched: !isWatchlist || rating !== null,
 			markedOn: parseDate(row['Date Rated']),
+			// What the user wrote next to a title of a list
+			comment: plainLines(row['Description'] ?? ''),
 		});
 	});
 }
@@ -186,24 +237,27 @@ export function toDay(value: unknown): string | null {
 }
 
 // The files of Trakt are lists of { movie | show, episode?, seasons?, watched_at?, rating?, listed_at? }
-function readTrakt(items: Json[], isWatchlist: boolean): ImportedTitle[] {
-	return items.flatMap(item => {
+// list: the name of a list of the user. comments and notes say { comment: { comment } } and { note: { notes } }.
+function readTrakt(items: Json[], isWatchlist: boolean, { list = '', isFavorite = false } = {}): ImportedTitle[] {
+	return items.flatMap((item, i) => {
 		const isMovie = isObject(item['movie']);
 		const media = isMovie ? item['movie'] : item['show'];
 		if (!isObject(media)) return [];
 		const watchedAt = item['watched_at'] ?? item['last_watched_at'];
 		const hasRating = item['rating'] !== undefined;
-		if (!watchedAt && !hasRating && !isWatchlist) return [];
+		const comment = (isObject(item['comment']) ? toText(item['comment']['comment']) : isObject(item['note']) ? toText(item['note']['notes']) : toText(item['notes'])).trim();
+		const isOnlyListed = !watchedAt && !hasRating && !isWatchlist;
+		if (isOnlyListed && !comment && !list && !isFavorite) return [];
 		const episode = isObject(item['episode']) ? item['episode'] : null;
 		const season = isObject(item['season']) ? item['season'] : null;
 		// The rating of an episode or of a season is not the one of the show
 		const part = isMovie ? null : episode ?? season;
-		if (part && !watchedAt && !hasRating) return [];
+		if (part && !watchedAt && !hasRating && !comment) return [];
 
 		const episodes = toObjects(item['seasons']).flatMap(season => toObjects(season['episodes']).map((seen): WatchedEpisode => ({ season: toNumber(season['number']) ?? -1, number: toNumber(seen['number']) ?? 0, ...dated(toDay(seen['last_watched_at'])) })));
-		if (episode) episodes.push({ season: toNumber(episode['season']) ?? -1, number: toNumber(episode['number']) ?? 0, ...dated(toDay(watchedAt)) });
+		if (episode && !isOnlyListed) episodes.push({ season: toNumber(episode['season']) ?? -1, number: toNumber(episode['number']) ?? 0, ...dated(toDay(watchedAt)) });
 		const partNote: EpisodeNote | null = part && {
-			season: toNumber(episode ? episode['season'] : part['number']) ?? -1, number: episode ? toNumber(episode['number']) ?? 0 : null, rating: toRating(item['rating'], 10), comment: '',
+			season: toNumber(episode ? episode['season'] : part['number']) ?? -1, number: episode ? toNumber(episode['number']) ?? 0 : null, rating: toRating(item['rating'], 10), comment,
 		};
 		const ids = isObject(media['ids']) ? media['ids'] : {};
 		const date = isMovie ? toDay(watchedAt) : null;
@@ -214,13 +268,38 @@ function readTrakt(items: Json[], isWatchlist: boolean): ImportedTitle[] {
 			tmdbId: toNumber(ids['tmdb']),
 			imdbId: toText(ids['imdb']),
 			rating: part ? null : toRating(item['rating'], 10),
-			isWatched: !isWatchlist,
+			isWatched: !isWatchlist && !isOnlyListed,
+			isOnlyListed,
+			isFavorite,
+			comment: part ? '' : comment,
+			extras: isMovie ? joinExtras([{ name: 'timesSeen', value: (toNumber(item['plays']) ?? 0) > 1 ? String(item['plays']) : '' }]) : [],
+			lists: list ? [{ name: list, position: toNumber(item['rank']) ?? i + 1 }] : [],
 			viewings: date ? [{ date, rating: null, comment: '' }] : [],
 			markedOn: isMovie ? toDay(item['rated_at']) : null,
 			episodes: episodes.filter(({ season, number }) => season >= 0 && number > 0),
-			episodeNotes: partNote && partNote.rating !== null && partNote.season >= 0 && partNote.number !== 0 ? [partNote] : [],
+			episodeNotes: partNote && (partNote.rating !== null || partNote.comment) && partNote.season >= 0 && partNote.number !== 0 ? [partNote] : [],
 		})];
 	});
+}
+
+// "lists-list-12-best-of-2024.json". Its real name is in the file that describes the lists.
+function traktListName(path: string, names: ReadonlyMap<string, string> = new Map()): string {
+	const slug = (path.split('/').pop() ?? path).replace(/\.json$/, '').replace(/^lists?-(?:list-)?(?:\d+-)?/, '');
+	const words = slug.replace(/-/g, ' ').trim();
+	return names.get(slug) ?? words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function traktListNames(files: TextFile[]): Map<string, string> {
+	const names = new Map<string, string>();
+	for (const { name, text } of files) {
+		if (!/(^|\/)lists?[^/]*\.json$/i.test(name)) continue;
+		try {
+			for (const list of toObjects(JSON.parse(text))) if (!list['movie'] && !list['show'] && isObject(list['ids']) && toText(list['name'])) names.set(toText(list['ids']['slug']), toText(list['name']));
+		} catch {
+			// Reported with the other files
+		}
+	}
+	return names;
 }
 
 export interface TextFile { name: string; text: string }
@@ -237,6 +316,8 @@ export interface ImportOptions {
 	animeList?: AnimeList;
 	// Its seasons are rated one by one: the show gets their average
 	ratesShow?: boolean;
+	// Names of the lists of Trakt, by their place in its addresses
+	listNames?: ReadonlyMap<string, string>;
 }
 export interface ImportResult {
 	titles: ImportedTitle[];
@@ -249,32 +330,37 @@ export interface ImportResult {
 	// Shows with several ratings, one for each season
 	averaged: number;
 }
-interface Reading { averaged?: number; titles: ImportedTitle[]; guessedScale?: number | null; profiles?: string[]; thumbs?: Thumb[]; columns?: TableColumn[] }
+// site: null when only the name of the file says something
+interface Reading { site?: string; averaged?: number; titles: ImportedTitle[]; guessedScale?: number | null; profiles?: string[]; thumbs?: Thumb[]; columns?: TableColumn[] }
 
 // isKnownOnly: a zip is full of side files, and a guess would find films in them
 function readFile({ name, text }: TextFile, options: ImportOptions, days: Map<string, string>, isKnownOnly: boolean): Reading {
 	const path = name.toLowerCase();
-	// Likes, personal lists and deleted entries have the same columns as the films seen
-	if (/(^|\/)(likes|lists|deleted|orphaned)\//.test(path)) return { titles: [] };
+	if (/(^|\/)(deleted|orphaned)\//.test(path)) return { titles: [] };
+	if (isLetterboxdList(text)) return { site: 'Letterboxd', titles: readLetterboxdList(text) };
+	// Likes have the same columns as the films seen. The ones of reviews and lists are about other people.
+	if (/(^|\/)likes\/films\.csv$/.test(path)) return { site: 'Letterboxd', titles: readLikes(parseCsv(text)) };
+	if (/(^|\/)(likes|lists)\/[^/]*\.csv$/.test(path)) return { titles: [] };
 	const isWatchlist = path.includes('watchlist');
-	if (isMalXml(text)) return readMal(text, options.animeList ?? new Map<number, never>(), options.ratesShow);
-	if (isCritickerXml(text)) return { titles: readCritickerXml(text) };
+	if (isMalXml(text)) return { site: 'MyAnimeList', ...readMal(text, options.animeList ?? new Map<number, never>(), options.ratesShow) };
+	if (isCritickerXml(text)) return { site: 'Criticker', titles: readCritickerXml(text) };
 	let rows: Row[];
 	if (/^\uFEFF?\s*[[{]/.test(text)) {
 		const data: unknown = JSON.parse(text.replace(/^\uFEFF/, ''));
-		if (isSimklJson(data)) return { titles: readSimklJson(data) };
+		if (isSimklJson(data)) return { site: 'Simkl', titles: readSimklJson(data) };
 		if (toObjects(data).some(item => isObject(item['movie']) || isObject(item['show']))) {
 			const isPersonalList = /(^|\/)lists?-/.test(path) && !isWatchlist;
-			return { titles: isPersonalList ? [] : readTrakt(toObjects(data), isWatchlist) };
+			const isFavorite = /favorites/.test(path);
+			return { site: 'Trakt', titles: readTrakt(toObjects(data), isWatchlist, { isFavorite, list: isPersonalList && !isFavorite ? traktListName(path, options.listNames) : '' }) };
 		}
 		const known = readJson(name, data);
 		if ('titles' in known) return known;
 		({ rows } = known);
 	} else rows = parseCsv(repairFilmtipset(text));
 	const columns = rows[0] ?? {};
-	if (isSimklCsv(columns)) return { titles: readSimklCsv(rows) };
-	if ('Const' in columns) return { titles: readImdb(rows, isWatchlist || 'Position' in columns) };
-	if ('Name' in columns && 'Letterboxd URI' in columns) return { titles: readLetterboxd(rows, isWatchlist) };
+	if (isSimklCsv(columns)) return { site: 'Simkl', titles: readSimklCsv(rows) };
+	if ('Const' in columns) return { site: 'IMDb', titles: readImdb(rows, isWatchlist || 'Position' in columns) };
+	if ('Name' in columns && 'Letterboxd URI' in columns) return { site: 'Letterboxd', titles: readLetterboxd(rows, isWatchlist) };
 	if (isPrime(columns)) return { titles: readPrime(rows) };
 	if (isNetflixRatings(columns)) return { ...readNetflixRatings(rows, options.profile ?? null, options.thumbs ?? {}), profiles: netflixProfiles(rows) };
 	if (isNetflix(columns)) return { titles: readNetflix(rows, options.profile ?? null), profiles: netflixProfiles(rows) };
@@ -283,6 +369,7 @@ function readFile({ name, text }: TextFile, options: ImportOptions, days: Map<st
 	return /tv-?time/.test(path) ? { ...table, titles: withoutBulkDays(table.titles) } : table;
 }
 
+const fileTitle = (name: string) => (name.split('/').pop() ?? name).replace(/\.\w+$/, '').replace(/[ _-][0-9a-f]{32}(_all)?$/i, '');
 const hasIdentity = ({ title, tmdbId, tvdbId, imdbId }: ImportedTitle) => Boolean(title || tmdbId || tvdbId || imdbId);
 
 function keyOf(title: ImportedTitle): string {
@@ -303,10 +390,11 @@ export function readImport(files: TextFile[], options: ImportOptions = {}): Impo
 			titles.set(key, known ? mergeTitles(known, title) : title);
 		}
 	};
+	const listNames = traktListNames(files);
 	const attempt = (name: string, read: () => Reading): boolean => {
 		try {
-			const { titles: found, guessedScale, profiles, thumbs = [], columns = [], averaged = 0 } = read();
-			add(found);
+			const { site = fileTitle(name), titles: found, guessedScale, profiles, thumbs = [], columns = [], averaged = 0 } = read();
+			add(found.map(title => ({ ...title, from: title.from || site })));
 			result.averaged += averaged;
 			result.guessedScale ??= guessedScale ?? null;
 			result.profiles = Array.from(new Set([...result.profiles, ...profiles ?? []]));
@@ -324,7 +412,7 @@ export function readImport(files: TextFile[], options: ImportOptions = {}): Impo
 	const logs = files.filter(isLog);
 	const days = new Map(logs.flatMap(({ text }) => Array.from(readMovieLensLog(parseCsv(text)))));
 	const others = files.filter(file => !tvTime.includes(file) && !logs.includes(file));
-	const unknown = others.filter(file => !attempt(file.name, () => readFile(file, options, days, true)));
+	const unknown = others.filter(file => !attempt(file.name, () => readFile(file, { ...options, listNames }, days, true)));
 	if (tvTime.length > 0) attempt('TV Time', () => ({ titles: readTvTime(tvTime) }));
 	const hasKnown = titles.size > 0;
 	for (const file of unknown) {
@@ -368,15 +456,28 @@ export function importChanges(current: Frontmatter, type: MediaType, title: Impo
 	}
 	if (type === 'Series' && title.episodeNotes.length > 0) {
 		const known = parseEpisodeNotes(current['episode_notes']);
-		const added = title.episodeNotes.filter(note => (known.get(episodeKey(note))?.rating ?? null) === null)
-			.map(note => ({ ...note, comment: known.get(episodeKey(note))?.comment ?? note.comment }));
+		const added = title.episodeNotes.filter(note => {
+			const own = known.get(episodeKey(note));
+			return (note.rating !== null && (own?.rating ?? null) === null) || (note.comment !== '' && !own?.comment);
+		})
+			.map(note => ({ ...note, rating: known.get(episodeKey(note))?.rating ?? note.rating, comment: known.get(episodeKey(note))?.comment ?? note.comment }));
 		if (added.length > 0) Object.assign(changes, episodeNoteProperties(current, added));
 	}
 	if (title.rating !== null && !((toNumber(current['Rating']) ?? 0) > 0)) changes['Rating'] = title.rating;
 	const status = title.status || (title.isWatched ? 'Watched' : 'Watchlist');
 	if (status !== 'Watchlist' && ['', 'Watchlist'].includes(toText(current['Status']))) changes['Status'] = status;
 	if (title.planned && !toText(current['planned'])) Object.assign(changes, plannedProperties(title.planned));
-	return changes;
+	return { ...changes, ...markProperties({ ...current, ...changes }, type, title) };
+}
+
+// Only added: what the user took off here can come back with a new import, never the other way round
+export function markProperties(current: Frontmatter, type: MediaType, title: ImportedTitle): Frontmatter {
+	const isOn = (name: string) => [true, 'true'].includes(current[name] as boolean);
+	return {
+		...(title.isFavorite && !isOn('favorite') ? { favorite: true } : {}),
+		...(title.isRewatch && !isOn('rewatch') ? { rewatch: true } : {}),
+		...(type === 'Movie' && title.started && toText(current['Status']) === 'In Progress' && !toText(current['started']) ? { started: title.started } : {}),
+	};
 }
 
 export interface Candidate {

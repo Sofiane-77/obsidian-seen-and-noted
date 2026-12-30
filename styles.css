@@ -220,6 +220,17 @@ button.seen-and-noted-until { height: 24px; padding: 0 var(--size-4-2); }
 .seen-and-noted-review-row .seen-and-noted-muted { grid-column: 2; }
 .seen-and-noted-review-list > button { display: block; margin: var(--size-4-2) auto; }
 .seen-and-noted-review input[type="checkbox"] { flex: none; margin: 0; }
+.seen-and-noted-conflicts { margin-bottom: var(--size-4-4); }
+.seen-and-noted-conflicts > p { margin: 0 var(--size-4-2) var(--size-4-2); }
+.seen-and-noted-conflict { min-width: 0; margin: 0 0 var(--size-4-3); padding: var(--size-4-1) var(--size-4-2); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); }
+.seen-and-noted-conflict:disabled { opacity: 0.5; }
+.seen-and-noted-conflict legend { padding: 0 var(--size-4-1); font-weight: var(--font-medium); overflow-wrap: anywhere; }
+.seen-and-noted-conflict label { display: flex; align-items: flex-start; gap: var(--size-4-2); padding: var(--size-4-2) var(--size-4-1); border-radius: var(--radius-s); }
+.seen-and-noted-conflict label:hover { background: var(--background-modifier-hover); }
+.is-mobile .seen-and-noted-conflict label { min-height: 44px; }
+.seen-and-noted-conflict input[type="radio"] { flex: none; margin: var(--size-2-1) 0 0; }
+.seen-and-noted-conflict label > div { min-width: 0; }
+.seen-and-noted-conflict-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .seen-and-noted-lost { margin-bottom: var(--size-4-2); }
 .seen-and-noted-lost summary { cursor: pointer; }
 .seen-and-noted-found { font-size: var(--font-ui-large); font-weight: var(--font-semibold); }
@@ -868,6 +879,12 @@ button.seen-and-noted-add-many { display: block; margin-bottom: var(--size-4-3);
 .seen-and-noted-mentions { display: grid; gap: var(--size-4-2); justify-items: start; }
 button.seen-and-noted-mention { display: block; width: 100%; height: auto; padding: var(--size-4-2) var(--size-4-3); border-inline-start: 3px solid var(--background-modifier-border-hover); border-radius: 0 var(--radius-s) var(--radius-s) 0; background: none; box-shadow: none; text-align: start; white-space: normal; font-weight: inherit; }
 button.seen-and-noted-mention:hover { background: var(--background-modifier-hover); }
+.seen-and-noted-imported dl { margin: 0; }
+.seen-and-noted-imported dl > div { display: flex; flex-wrap: wrap; gap: 0 var(--size-4-2); padding: var(--size-2-1) 0; }
+.seen-and-noted-imported dt { color: var(--text-muted); }
+.seen-and-noted-imported dt, .seen-and-noted-imported dd { margin: 0; font-weight: normal; overflow-wrap: anywhere; }
+.seen-and-noted-imported .markdown-rendered { margin-block-start: var(--size-4-2); overflow-wrap: anywhere; }
+.seen-and-noted-imported .markdown-rendered :is(h1, h2, h3, h4, h5, h6) { margin: var(--size-4-3) 0 var(--size-4-1); font-size: var(--font-ui-medium); font-weight: var(--font-semibold); }
 .seen-and-noted-mention-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; color: var(--text-muted); font-size: var(--font-ui-small); overflow-wrap: anywhere; }
 .seen-and-noted-releases { display: flex; flex-wrap: wrap; gap: var(--size-4-3) var(--size-4-8); margin: 0; }
 .seen-and-noted-releases dt { color: var(--text-muted); font-size: var(--font-ui-smaller); font-weight: var(--font-normal); }

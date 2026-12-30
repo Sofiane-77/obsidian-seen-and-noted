@@ -15,7 +15,7 @@ function lastSeen(value: unknown): SeenUpTo | null {
 
 function finish(title: ImportedTitle, date: string | null, comment: string): ImportedTitle {
 	const isDone = title.status === 'Complete';
-	return { ...title, isWatched: isDone, viewings: isDone && date ? [{ date, rating: null, comment }] : [] };
+	return { ...title, isWatched: isDone, viewings: isDone && date ? [{ date, rating: null, comment }] : [], comment: isDone && date ? '' : comment };
 }
 
 export const isSimklCsv = (columns: Record<string, string>) => 'SIMKL_ID' in columns;
@@ -72,7 +72,8 @@ function joinSeasons(titles: ImportedTitle[]): ImportedTitle[] {
 		const [first, ...others] = group;
 		const joined = others.reduce(mergeTitles, first as ImportedTitle);
 		if (others.length === 0 || group.every(({ status }) => status === joined.status)) return withCount(joined, group);
-		return withCount({ ...joined, isWatched: false, viewings: [], status: group.some(({ status }) => status !== 'Watchlist') ? 'In Progress' : 'Watchlist' }, group);
+		const comment = Array.from(new Set([joined.comment, ...joined.viewings.map(viewing => viewing.comment)])).filter(Boolean).join('\n\n');
+		return withCount({ ...joined, comment, isWatched: false, viewings: [], status: group.some(({ status }) => status !== 'Watchlist') ? 'In Progress' : 'Watchlist' }, group);
 	});
 }
 

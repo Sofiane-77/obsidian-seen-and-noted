@@ -63,7 +63,7 @@ export class Welcome {
 		this.lookedFor = place;
 		if (!place) return;
 		plugin.app.workspace.onLayoutReady(async () => {
-			const sources = await findPluginSources(plugin).catch(() => []);
+			const sources = await findPluginSources(plugin, false).catch(() => []);
 			this.sources = sources.map(({ name, count }) => ({ name, count }));
 			this.refresh();
 		});

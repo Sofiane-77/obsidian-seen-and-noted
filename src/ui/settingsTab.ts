@@ -246,6 +246,8 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 						if (count > 0) setting.addExtraButton(input => input.setIcon('rotate-ccw').setTooltip(t('notedTakeBack', { count })).onClick(() => void plugin.noted.takeBack().then(() => this.refresh())));
 					},
 				},
+				{ name: t('keepsImported'), desc: t('keepsImportedDescription'), render: toggle('keepsImported') },
+				{ name: t('showsImported'), desc: t('showsImportedDescription'), render: toggle('showsImported') },
 				{ name: t('posterFolder'), desc: t(greyed === 'posterFolder' ? 'sharedWithBanners' : 'posterFolderDescription'), render: pictureFolder('posterFolder', () => plugin.posters.folder()) },
 				{ name: t('offlinePosters'), desc: t('offlinePostersDescription'), render: download('offlinePosters', () => plugin.downloadPosters()) },
 				{ name: t('sharedFolder'), desc: t('sharedFolderDescription'), visible: () => plugin.shows('backdrop'), render: setting => {

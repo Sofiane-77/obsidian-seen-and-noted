@@ -96,7 +96,7 @@ describe('WatchLog', () => {
 		for (const day of ['2024-01-31', '2024-02-01']) expect(again(`2024-02-02 · from: ${day} · Long`)).toEqual({});
 	});
 	it('does not take the data of another plugin', () => {
-		expect([null, {}, { titles: [] }, { titles: [{ title: 'x' }] }].map(readWatchLog)).toEqual([null, null, null, null]);
+		expect([null, {}, { titles: [] }, { titles: [{ title: 'x' }] }].map(data => readWatchLog(data))).toEqual([null, null, null, null]);
 	});
 });
 

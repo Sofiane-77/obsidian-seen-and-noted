@@ -30,7 +30,7 @@ import { Posters } from './posters';
 import { followedNews, type FollowedNews } from './followed';
 import { releases, type Schedule } from './schedule';
 import { ShowKeeper } from './showKeeper';
-import { matchTitles, writeMatches, type ImportOptions, type ImportReport, type MatchResult } from './importer';
+import { matchTitles, withoutListed, writeMatches, type ImportOptions, type ImportReport, type MatchResult } from './importer';
 import type { ImportedTitle } from './domain/imports';
 import { quoteBlock } from './domain/importPreview';
 import { hasFeature, type Feature } from './domain/features';
@@ -1197,15 +1197,20 @@ export default class SeenAndNotedPlugin extends Plugin {
 	}
 
 	// Null when it was stopped: half a list would look complete
-	async matchTitles(titles: ImportedTitle[]): Promise<MatchResult | null> {
+	async matchTitles(titles: ImportedTitle[], { skipsListed }: ImportOptions = {}): Promise<MatchResult | null> {
 		return this.exclusive(async progress => {
 			const result = await matchTitles(this, titles, progress);
-			return progress.isCancelled() ? null : result;
+			return progress.isCancelled() ? null : skipsListed ? withoutListed(this, result) : result;
 		});
 	}
 
 	async importTitles(titles: ImportedTitle[], options: ImportOptions = {}): Promise<ImportReport | null> {
-		return this.exclusive(async progress => this.writeImport(await matchTitles(this, titles, progress), options, progress));
+		return this.exclusive(async progress => {
+			const all = await matchTitles(this, titles, progress);
+			const found = options.skipsListed ? withoutListed(this, all) : all;
+			if (!progress.isCancelled() && await options.takesOver?.(found)) return null;
+			return this.writeImport(found, options, progress);
+		});
 	}
 
 	async importMatches(found: MatchResult, options: ImportOptions = {}): Promise<ImportReport | null> {

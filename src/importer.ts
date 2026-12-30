@@ -1,8 +1,10 @@
 import { placeParts } from './domain/anime';
 import type { UserChoices } from './domain/properties';
 import { newNoteProperties } from './domain/properties';
-import { quoteBlock } from './domain/importPreview';
-import { hasViewings, importChanges, mergeTitles, plannedProperties, newTitle, pickMatch, simplify, withoutEpisodeDates, type EpisodeName, type ImportedTitle } from './domain/imports';
+import { missingQuote, quoteBlock } from './domain/importPreview';
+import { hasViewings, importChanges, markProperties, mergeTitles, plannedProperties, newTitle, pickMatch, simplify, withoutEpisodeDates, type EpisodeName, type ImportedTitle } from './domain/imports';
+import { keptOf, nameInBlock, putBlock, type Answer, type Kept } from './domain/kept';
+import { inEveryLanguage, t } from './i18n';
 import { episodeKeys } from './domain/netflix';
 import { episodesUpTo, type Episode } from './domain/episodes';
 import { joinDates, type WatchedEpisode } from './domain/episodeDates';
@@ -38,6 +40,12 @@ export interface ImportOptions {
 	writesComments?: boolean;
 	// Undone together with the previous import
 	isMore?: boolean;
+	// Titles that are only liked, commented or in a list are not added. The ones of the library are still completed.
+	skipsListed?: boolean;
+	// What the user chose when a note and its original both changed, by title
+	answers?: ReadonlyMap<string, ReadonlyMap<string, Answer>>;
+	// Sees what was found before anything is written. True: it takes over.
+	takesOver?: (found: MatchResult) => Promise<boolean>;
 }
 
 // Some files only have ids
@@ -45,7 +53,8 @@ export const nameOf = ({ title, imdbId, tmdbId, tvdbId }: ImportedTitle) => titl
 
 // lost: episodes of an anime site that TMDB does not have
 export interface Match { type: MediaType; id: number; title: ImportedTitle; lost?: EpisodeName[] }
-export interface MatchResult { matches: Map<string, Match>; notFound: ImportedTitle[]; failed: ImportReport['failed'] }
+// outside: titles that are not added, but have their place in a list
+export interface MatchResult { matches: Map<string, Match>; outside?: Map<string, Match>; notFound: ImportedTitle[]; failed: ImportReport['failed'] }
 
 async function findAnime(plugin: SeenAndNotedPlugin, { type, title, imdbId }: ImportedTitle): Promise<{ type: MediaType; id: number } | null> {
 	// The list can give a film the number of its show
@@ -91,16 +100,18 @@ export async function findOnTmdb(plugin: SeenAndNotedPlugin, title: ImportedTitl
 }
 
 // A list that already exists is left alone
-async function createLists(plugin: SeenAndNotedPlugin, matches: Map<string, Match>, paths: Map<string, Pick<Media, 'path' | 'title'>>, created: CreatedNote[]): Promise<void> {
-	const lists = new Map<string, { position: number; media: Pick<Media, 'path' | 'title'> }[]>();
-	for (const [key, { title }] of matches) {
-		const media = paths.get(key);
-		if (media) for (const { name, position } of title.lists) lists.set(name, [...(lists.get(name) ?? []), { position, media }]);
+async function createLists(plugin: SeenAndNotedPlugin, matches: Map<string, Match>, outside: Map<string, Match>, paths: Map<string, Pick<Media, 'path' | 'title'>>, created: CreatedNote[]): Promise<void> {
+	const lists = new Map<string, { position: number; media: Pick<Media, 'path' | 'title'> | null; match: Match }[]>();
+	for (const [key, match] of [...matches, ...outside]) {
+		const { title } = match;
+		const media = paths.get(key) ?? null;
+		if (media || outside.has(key)) for (const { name, position } of title.lists) lists.set(name, [...(lists.get(name) ?? []), { position, media, match }]);
 	}
 	for (const [name, items] of lists) {
 		if (await plugin.lists.find(name)) continue;
 		try {
-			const path = await plugin.lists.create(name, false, items.sort((a, b) => a.position - b.position).map(({ media }) => media));
+			const path = await plugin.lists.createShared(name, false, items.sort((a, b) => a.position - b.position)
+				.map(({ media, match: { type, id, title } }) => ({ type, id, title: nameOf(title), year: String(title.year ?? ''), comment: '', media })));
 			const file = plugin.library.file({ path });
 			if (file) created.push({ path, mtime: file.stat.mtime });
 		} catch (error) {
@@ -233,6 +244,16 @@ export async function matchTitles(plugin: SeenAndNotedPlugin, lines: ImportedTit
 	return result;
 }
 
+export function withoutListed(plugin: SeenAndNotedPlugin, { matches, notFound, failed }: MatchResult): MatchResult {
+	const isKept = ({ type, id, title }: Match) => !title.isOnlyListed || plugin.library.find(type, id) !== undefined;
+	const all = Array.from(matches);
+	return {
+		matches: new Map(all.filter(([, match]) => isKept(match))),
+		outside: new Map(all.filter(([, match]) => !isKept(match))),
+		notFound: notFound.filter(({ isOnlyListed }) => !isOnlyListed), failed,
+	};
+}
+
 export function addMatch(matches: Map<string, Match>, { type, id, title: line }: Match): void {
 	const title = type === 'Series' ? toEpisode(line) : line;
 	const key = mediaKey(type, id);
@@ -244,7 +265,17 @@ export function addMatch(matches: Map<string, Match>, { type, id, title: line }:
 	matches.set(key, { type, id, title: { ...merged, status }, ...(known?.lost ? { lost: known.lost } : {}) });
 }
 
-export async function writeMatches(plugin: SeenAndNotedPlugin, { matches, notFound, failed }: MatchResult, options: ImportOptions, progress: Progress, entries: UndoEntry[], created: CreatedNote[]): Promise<ImportReport> {
+export const keptHeading = ({ from }: Kept) => t('importedFrom', { name: from });
+
+// What goes in the folded block. text: the note, where a comment can already be quoted.
+export function keptIn(plugin: SeenAndNotedPlugin, title: ImportedTitle, writesComments: boolean, text = ''): Kept | null {
+	if (!title.from) return null;
+	// Turned off, nothing is added. A comment still leaves the block when it is quoted.
+	if (!plugin.settings.keepsImported) return { from: title.from, fields: [], text: '' };
+	return keptOf(title, name => nameInBlock(text, title.from, inEveryLanguage(`extra.${name}`)), writesComments ? '' : missingQuote(text, title.comment.trim()));
+}
+
+export async function writeMatches(plugin: SeenAndNotedPlugin, { matches, outside = new Map<string, Match>(), notFound, failed }: MatchResult, options: ImportOptions, progress: Progress, entries: UndoEntry[], created: CreatedNote[]): Promise<ImportReport> {
 	const { library, tmdb, settings } = plugin;
 	const report: ImportReport = { created: 0, updated: 0, notFound: [...notFound], failed: [...failed], lostEpisodes: [], isStopped: false, paths: new Map() };
 	const { paths } = report;
@@ -286,8 +317,11 @@ export async function writeMatches(plugin: SeenAndNotedPlugin, { matches, notFou
 				}, true);
 				const added = comment ? await library.appendQuote(existing.path, comment) : '';
 				if (lost.length > 0) report.lostEpisodes.push({ path: existing.path, title: existing.title, names: lost });
-				if (!entry && !added) return;
-				entries.push({ ...entry ?? { path: existing.path, before: {}, after: {} }, ...(added ? { added } : {}) });
+				const file = library.file(existing);
+				const kept = file && (settings.keepsImported || comment) ? keptIn(plugin, title, options.writesComments === true, await plugin.app.vault.read(file)) : null;
+				const block = kept && await library.writeKept(existing.path, kept, keptHeading(kept), { quoted: comment, answers: options.answers?.get(mediaKey(type, id)) });
+				if (!entry && !added && !block) return;
+				entries.push({ ...entry ?? { path: existing.path, before: {}, after: {} }, ...(added ? { added } : {}), ...(block ? { block } : {}) });
 				report.updated++;
 				return;
 			}
@@ -296,9 +330,11 @@ export async function writeMatches(plugin: SeenAndNotedPlugin, { matches, notFou
 			const properties: Frontmatter = newNoteProperties(type, details, choices, plugin.language(), settings.country);
 			if (hasViewings(type, title)) Object.assign(properties, viewingProperties(title.viewings, properties));
 			if (title.planned) Object.assign(properties, plannedProperties(title.planned));
+			Object.assign(properties, markProperties(properties, type, title));
 			if (type === 'Series') Object.assign(properties, episodeNoteProperties(properties, title.episodeNotes));
 			if (episodes.length > 0) Object.assign(properties, (await plugin.episodeChanges(details, episodes, true))(properties), stopped);
-			const { file } = await library.create(type, id, properties, comment ? quoteBlock(comment) : '');
+			const kept = keptIn(plugin, title, options.writesComments === true);
+			const { file } = await library.create(type, id, properties, [comment ? quoteBlock(comment) : '', kept ? putBlock('', kept, keptHeading(kept))?.after ?? '' : ''].filter(Boolean).join('\n\n'));
 			created.push({ path: file.path, mtime: file.stat.mtime });
 			const name = String(properties['Title']);
 			paths.set(mediaKey(type, id), { path: file.path, title: name });
@@ -309,7 +345,7 @@ export async function writeMatches(plugin: SeenAndNotedPlugin, { matches, notFou
 		}
 	}, progress.isCancelled);
 
-	if (!progress.isCancelled()) await createLists(plugin, matches, paths, created);
+	if (!progress.isCancelled()) await createLists(plugin, matches, outside, paths, created);
 
 	for (const { item, error } of write.failed) {
 		if (isMissing(error)) report.notFound.push(item.title);

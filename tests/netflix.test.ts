@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readImport, type ImportedTitle } from '../src/domain/imports';
 import { episodeKeys, toCount } from '../src/domain/netflix';
 import { addMatch, matchTitles, type Match } from '../src/importer';
 import type SeenAndNotedPlugin from '../src/main';
+
+vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 
 const history = (...titles: string[]) => readImport([{ name: 'NetflixViewingHistory.csv', text: `Title,Date\n${titles.map(title => `"${title}","7/4/26"`).join('\n')}` }]).titles;
 

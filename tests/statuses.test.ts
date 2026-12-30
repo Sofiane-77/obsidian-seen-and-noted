@@ -55,12 +55,12 @@ it('reads TV Time', () => {
 	expect(of('Ran')).toMatchObject({ isWatched: false, status: 'Watchlist', viewings: [] });
 	expect(of('Film 1')).toMatchObject({ isWatched: true, viewings: [], markedOn: '2020-05-05' });
 	expect(of('Y: The Last Man')).toBeUndefined();
-	expect(of('Lost')).toBeUndefined();
+	expect(of('Lost')).toMatchObject({ isOnlyListed: true, episodes: [], episodeNotes: [{ season: 1, number: 2, comment: 'hi' }] });
 	expect(of('Fringe')).toMatchObject({ tvdbId: 82066, status: 'In Progress', episodes: [], seenUpTo: { season: 5, number: 13 } });
 	expect(of('The Office (US)')).toMatchObject({ tvdbId: 73244, status: 'Paused', episodes: [{ season: 1, number: 1 }, { season: 1, number: 2 }], seenUpTo: null });
 	expect(of('BattleBots')).toMatchObject({ year: 2015, status: 'Incomplete' });
 	expect(of('Dark')).toMatchObject({ status: 'Watchlist' });
-	expect(ignored).toEqual(['gdpr/episode_comment.csv']);
+	expect(ignored).toEqual([]);
 });
 
 it('reads the csv of Simkl', () => {

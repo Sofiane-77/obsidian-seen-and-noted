@@ -87,6 +87,10 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	platformAlerts: boolean;
 	// Once a day, writes the new numbers of episodes and seasons in the notes
 	keepShows: boolean;
+	// What an import finds and has no place here goes in a folded block of the note
+	keepsImported: boolean;
+	// The sheet shows this block too
+	showsImported: boolean;
 	// Films to watch this year. 0: no goal
 	goal: number;
 	// The same, year by year, also the one chosen ahead for the next
@@ -223,6 +227,8 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	mergeChannels: true,
 	platformAlerts: true,
 	keepShows: false,
+	keepsImported: true,
+	showsImported: false,
 	goal: 0,
 	goals: {},
 	ratingMeanings: {},

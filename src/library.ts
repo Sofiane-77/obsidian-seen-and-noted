@@ -6,7 +6,8 @@ import { DEFAULT_TAG, parseMedia, toTags, toText, type Frontmatter, type Media, 
 import { sanitizeFileName } from './domain/filename';
 import { withShownNames } from './domain/names';
 import { toLocalDate } from './domain/dates';
-import { hasQuote, quoteBlock } from './domain/importPreview';
+import { putBlock, type BlockOptions, type Kept } from './domain/kept';
+import { missingQuote, quoteBlock } from './domain/importPreview';
 import { countEarlier } from './domain/runs';
 import { withEstimate } from './domain/watchDates';
 import { PropertyMap, renameKeys, sortKeys } from './domain/propertyMap';
@@ -29,6 +30,8 @@ export interface UndoEntry {
 	order?: string[];
 	// Added at the end of the text
 	added?: string;
+	// The folded block of an import: [before, after]. Empty before: it was added.
+	block?: [string, string];
 }
 // mtime tells whether a new note was changed since
 export interface CreatedNote {
@@ -314,26 +317,53 @@ export class Library extends Events {
 
 	// At the end of the note, once. Returns what was added.
 	async appendQuote(path: string, comment: string): Promise<string> {
-		const text = quoteBlock(comment);
 		const file = this.file({ path });
 		if (!file) return '';
 		let added = '';
 		await this.app.vault.process(file, content => {
-			if (hasQuote(content, comment)) return content;
-			added = `${content.endsWith('\n') ? '' : '\n'}\n${text}\n`;
+			const missing = missingQuote(content, comment);
+			if (!missing) return content;
+			added = `${content.endsWith('\n') ? '' : '\n'}\n${quoteBlock(missing)}\n`;
 			return content + added;
 		});
 		return added;
 	}
 
-	private async removeText(path: string, text: string): Promise<boolean> {
+	// Returns what restore() needs. Null when the note already had everything.
+	async writeKept(path: string, kept: Kept, heading: string, options: BlockOptions): Promise<[string, string] | null> {
+		const file = this.file({ path });
+		if (!file) return null;
+		let change: [string, string] | null = null;
+		await this.app.vault.process(file, content => {
+			const block = putBlock(content, kept, heading, options);
+			if (!block) return content;
+			if (block.before && !block.after) {
+				// Undo finds its place again with the line that follows
+				const start = content.indexOf(block.before);
+				const [gap = ''] = /^\s*/.exec(content.slice(start + block.before.length)) ?? [];
+				const rest = content.slice(start + block.before.length + gap.length);
+				const [next = ''] = /^.*/.exec(rest) ?? [];
+				change = [block.before + gap + next, next];
+				return content.slice(0, start) + rest;
+			}
+			if (block.before) {
+				change = [block.before, block.after];
+				return content.split(block.before).join(block.after);
+			}
+			change = ['', `${content.endsWith('\n') ? '' : '\n'}\n${block.after}\n`];
+			return content + change[1];
+		});
+		return change;
+	}
+
+	private async removeText(path: string, text: string, before = ''): Promise<boolean> {
 		const file = this.file({ path });
 		if (!file) return false;
 		let isFound = false;
 		await this.app.vault.process(file, content => {
 			const start = content.lastIndexOf(text);
 			isFound = start >= 0;
-			return isFound ? content.slice(0, start) + content.slice(start + text.length) : content;
+			return isFound ? content.slice(0, start) + before + content.slice(start + text.length) : content;
 		});
 		return isFound;
 	}
@@ -371,11 +401,12 @@ export class Library extends Events {
 	}
 
 	// Puts back what one change replaced. Null: the note is gone. False: everything was changed again since then.
-	async restore({ path, before, after, oldPath, links, names, order, added }: UndoEntry): Promise<boolean | null> {
+	async restore({ path, before, after, oldPath, links, names, order, added, block }: UndoEntry): Promise<boolean | null> {
 		const file = this.file({ path });
 		if (!file) return null;
 		let isDone = false;
-		if (added) isDone = await this.removeText(path, added);
+		if (block) isDone = await this.removeText(path, block[1], block[0]);
+		if (added) isDone = await this.removeText(path, added) || isDone;
 		if (Object.keys(after).length + (names ?? []).length + (order ?? []).length > 0) await this.app.fileManager.processFrontMatter(file, (frontmatter: Frontmatter) => {
 			for (const [name, value] of Object.entries(after)) {
 				// Changed again since then: keep the newer value

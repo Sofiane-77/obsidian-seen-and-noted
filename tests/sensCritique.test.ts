@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ImportedTitle } from '../src/domain/imports';
 import { newTitle } from '../src/domain/imports';
 import { findOnTmdb } from '../src/importer';
 import type SeenAndNotedPlugin from '../src/main';
 import { parisDay, readProduct, readUsername, SensCritiqueClient } from '../src/sensCritique';
 import type { HttpResponse } from '../src/tmdb';
+
+vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 
 const product = (id: number, infos: object = { rating: 8, isDone: true }, more: object = {}) => ({ id, title: `Titre ${id}`, originalTitle: null, yearOfProduction: 1995, otherUserInfos: infos, ...more });
 const page = (total: number, products: unknown[]): Partial<HttpResponse> => ({ json: { data: { user: { collection: { total, products } } } } });

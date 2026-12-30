@@ -1,6 +1,7 @@
 import { isValidDate } from './dates';
 import type { EpisodeNote } from './episodeNotes';
-import { dated, newTitle, plainLines, plainText, toDay, toRating, type ImportedTitle } from './imports';
+import { dated, joinExtras, newTitle, plainLines, plainText, toDay, toRating, type ImportedTitle } from './imports';
+import { isPublic } from './kept';
 import { toNumber, type MediaType } from './media';
 import { normalize } from './search';
 import { isStartOf } from './viewings';
@@ -22,6 +23,8 @@ const COLUMNS = {
 	markedOn: ['daterated', 'ratedat', 'votedate', 'catalogdate', 'dateadded', 'date', '标记日期'],
 	listedOn: ['listedat', 'watchlistedat'],
 	comment: ['review', 'minireview', 'comment', 'comments', 'notes', 'thoughts', 'impressions', 'commentaire', 'commentaires', 'avis', 'monavis', 'critique', '短评'],
+	favorite: ['favorite', 'favourite', 'isfavorite', 'isfavourite', 'favorited', 'liked', 'loved', 'heart', 'favori', 'coupdecoeur'],
+	tags: ['tags', 'labels', 'etiquettes'],
 	mediaType: ['mediatype', 'universe', 'type', 'kind', 'typedemedia'],
 	action: ['action', 'type'],
 	season: ['season', 'seasonnumber'],
@@ -37,7 +40,7 @@ const COLUMNS = {
 } as const;
 type Field = keyof typeof COLUMNS;
 // What the user can say of a column whose name was not understood
-export const COLUMN_CHOICES = ['title', 'year', 'rating', 'watchedOn', 'markedOn', 'status', 'isWatched', 'mediaType', 'comment', 'link', 'tmdb', 'imdb'] as const satisfies readonly Field[];
+export const COLUMN_CHOICES = ['title', 'year', 'rating', 'watchedOn', 'markedOn', 'status', 'isWatched', 'mediaType', 'comment', 'favorite', 'tags', 'link', 'tmdb', 'imdb'] as const satisfies readonly Field[];
 export type ColumnChoice = typeof COLUMN_CHOICES[number];
 // By name of column. '': not read.
 export type ChosenColumns = Record<string, ColumnChoice | ''>;
@@ -45,6 +48,8 @@ export interface TableColumn {
 	name: string;
 	field: ColumnChoice | '';
 	example: string;
+	// Not read, but worth keeping
+	isKept: boolean;
 }
 export type Row = Record<string, string>;
 
@@ -85,6 +90,12 @@ export function toImdbId(value: string): string {
 	const known = /tt\d{5,}/.exec(value)?.[0];
 	if (known) return known;
 	return /^\d{2,8}$/.test(value.trim()) && Number(value) > 0 ? `tt${value.trim().padStart(7, '0')}` : '';
+}
+
+function commentsByDay(text: string): Map<string, string> | null {
+	const parts = text.split(/^(\d{4}-\d{2}-\d{2}): /m);
+	if (parts[0] !== '' || parts.length < 3) return null;
+	return new Map(parts.flatMap((part, i): [string, string][] => i % 2 === 1 ? [[part, (parts[i + 1] ?? '').trim()]] : []));
 }
 
 export function splitYear(name: string): { title: string; year: number | null } {
@@ -183,7 +194,7 @@ export function readTable(name: string, rows: Row[], scale: number | null = null
 		// Seasons, numbers of other sites: read, with nothing to choose
 		if (!field && Object.values(columns).includes(column)) return [];
 		const example = rows.map(row => (row[column] ?? '').trim()).find(Boolean) ?? '';
-		return example || field ? [{ name: column, field, example }] : [];
+		return example || field ? [{ name: column, field, example, isKept: !field && example !== '' && !isPublic(column) }] : [];
 	});
 	if (!isTitled) return { titles: [], guessedScale: null, columns: names.length > 1 && /\.(csv|tsv|txt)$/i.test(name) ? described : [] };
 
@@ -257,8 +268,8 @@ export function readTable(name: string, rows: Row[], scale: number | null = null
 		const rating = toRating(value, ownScale === null ? outOf : /\d/.test(read(row, 'rating10') || read(row, 'rating')) ? ownScale : starScale);
 		if (isEpisode || isSeason) {
 			if (isNo(flag) || isWished) return [];
-			const note: EpisodeNote = { season, number: isEpisode ? number : null, rating, comment: '' };
-			return [newTitle({ ...base, type: 'Series', isWatched: isEpisode, episodes: isEpisode ? [{ season, number, ...dated(toDate(read(row, 'watchedOn'))) }] : [], episodeNotes: rating === null ? [] : [note] })];
+			const note: EpisodeNote = { season, number: isEpisode ? number : null, rating, comment: plainLines(read(row, 'comment')) };
+			return [newTitle({ ...base, type: 'Series', isWatched: isEpisode, episodes: isEpisode ? [{ season, number, ...dated(toDate(read(row, 'watchedOn'))) }] : [], episodeNotes: rating === null && !note.comment ? [] : [note] })];
 		}
 
 		// "2024-01-01, 2024-02-02" in our own export
@@ -277,6 +288,10 @@ export function readTable(name: string, rows: Row[], scale: number | null = null
 		const isToWatch = isWished ? !isYes(flag) && dates.length === 0 : !isKnownSeen && (isWishFile || isNo(flag));
 		const isWatched = status ? status === 'Complete' : !isToWatch;
 		const comment = plainLines(read(row, 'comment'));
+		// "2024-01-01: …" for each viewing, in our own export
+		const comments = commentsByDay(comment);
+		const isSaid = dates.length === 1 || comments !== null;
+		const startedOn = toDate(read(row, 'startedOn'));
 		// "2024-01-01 → 2024-01-02" in our own export
 		const starts = new Map(Array.from(read(row, 'startedOn').matchAll(/(\d{4}-\d{2}-\d{2}) → (\d{4}-\d{2}-\d{2})/g), ([, start = '', end = '']) => [end, start]));
 		const startOf = (date: string) => {
@@ -287,9 +302,12 @@ export function readTable(name: string, rows: Row[], scale: number | null = null
 			...base, status: base.type === 'Movie' && status === 'Complete' ? 'Watched' : status, isWatched,
 			// The rating of a dated line belongs to that viewing
 			rating: dates.length === 1 && isWatched ? null : rating,
-			viewings: isWatched ? dates.map(date => ({ date, ...startOf(date), rating: dates.length === 1 ? rating : null, comment: dates.length === 1 ? comment : '' })) : [],
+			viewings: isWatched ? dates.map(date => ({ date, ...startOf(date), rating: dates.length === 1 ? rating : null, comment: comments ? comments.get(date) ?? '' : dates.length === 1 ? comment : '' })) : [],
 			markedOn: isWatched && dates.length === 0 ? toDate(read(row, 'markedOn')) ?? days.get(row['movie_id'] ?? '') ?? null : null,
-			comment: isWatched && dates.length === 0 ? comment : '',
+			comment: isWatched && isSaid && dates.length > 0 ? '' : comment,
+			started: status === 'In Progress' ? startedOn : null,
+			isFavorite: isYes(read(row, 'favorite')),
+			extras: joinExtras([{ name: 'tags', value: read(row, 'tags') }, ...described.filter(({ isKept }) => isKept).map(({ name }) => ({ name, value: (row[name] ?? '').trim() }))]),
 			seenUpTo: count > 0 && status !== 'Complete' ? { count } : null,
 			isUnsure: !status && !isKnownSeen && !isToWatch && !isWatchedFile,
 		})];

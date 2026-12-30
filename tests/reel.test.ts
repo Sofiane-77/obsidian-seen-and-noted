@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { insertedText, insertLine } from '../src/domain/dailyNote';
 import { byMonth, firstMonths, journal, toRate } from '../src/domain/journal';
 import type { Frontmatter } from '../src/domain/media';
-import { keepsReviews, readNotes, readReelCalendar, type Note } from '../src/domain/pluginImports';
+import { isFromPlugin, readNotes, readReelCalendar, type Note } from '../src/domain/pluginImports';
 import { isRefused, withoutRefused, withRefused } from '../src/domain/refused';
 import { readSaved } from '../src/domain/savedSettings';
 import { parseViewings } from '../src/domain/viewings';
@@ -79,7 +79,7 @@ it.each([['', ''], ['a\n', ''], ['# Day\n\n## Films\n\n- x\n\n## Next\n', '## Fi
 describe('notes of other plugins', () => {
 	it('reads the films of Reel, with a review for each viewing', () => {
 		const properties = { tmdb_id: 438631, type: 'film', title: 'Dune', year: 2021, status: 'watched', rating: 4.5, lists: ['Desert'], imdb_id: 'tt1160419', watched: [{ date: '2024-03-11', rating: 4, rewatch: false }, { date: '2025-01-02', rating: 5, rewatch: true }] };
-		expect(keepsReviews(properties)).toBe(true);
+		expect(isFromPlugin(properties)).toBe(true);
 		const [source, ...others] = read(note('Dune.md', properties, 'Mine\n\n## 11 Mar 2024 · ★★★★\n\nThe desert holds up.\n\nReally.\n\n## 3 Feb 2020\n\nThe book.\n\n## Ideas\n\nnot a review\n'));
 		expect(others).toEqual([]);
 		expect(source).toMatchObject({ name: 'Reel', scale: 5 });

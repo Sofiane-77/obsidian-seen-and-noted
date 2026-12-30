@@ -25,10 +25,11 @@ describe('Letterboxd', () => {
 	];
 	const { titles, ignored } = readImport(files);
 	it('puts the files together', () => {
-		expect(titles.map(({ title }) => title)).toEqual(['Heat', 'Alien', 'Ran']);
+		expect(titles.map(({ title }) => title)).toEqual(['Heat', 'Alien', 'Ran', 'Never seen']);
 		expect(titles[0]).toMatchObject({ type: 'Movie', year: 1995, rating: 4.5, isWatched: true, viewings: [{ date: '2024-02-01', rating: 4, comment: 'Great & long' }] });
 		expect(titles[2]).toMatchObject({ isWatched: false, viewings: [] });
-		expect(ignored).toEqual(['likes/films.csv', 'profile.csv']);
+		expect(titles[3]).toMatchObject({ isFavorite: true, isOnlyListed: true });
+		expect(ignored).toEqual(['profile.csv']);
 	});
 	it('does not take the day of the tick for a viewing, unless asked', () => {
 		expect(titles[1]?.viewings).toEqual([]);
@@ -62,13 +63,14 @@ it('reads Trakt', () => {
 		{ name: 'collection-movies.json', text: JSON.stringify([{ collected_at: '2024-02-01T12:00:00.000Z', movie: { title: 'Owned', year: 1985, ids: { tmdb: 6 } } }]) },
 		{ name: 'broken.json', text: '{' },
 	]);
-	expect(titles).toHaveLength(3);
+	expect(titles).toHaveLength(4);
+	expect(titles[3]).toMatchObject({ title: 'Other', isOnlyListed: true, lists: [{ name: 'Best' }] });
 	expect(titles[0]).toMatchObject({ tmdbId: 949, rating: 3.5, isWatched: true, viewings: [{ date: '2024-02-01' }] });
 	expect(titles[0]?.viewings).toHaveLength(1);
 	expect(titles[1]).toMatchObject({ type: 'Series', rating: null, viewings: [], episodes: [{ season: 1, number: 2 }, { season: 1, number: 1 }] });
 	expect(titles[2]).toMatchObject({ title: 'Ran', isWatched: false });
 	expect(titles[1]?.episodeNotes).toEqual([{ season: 1, number: 1, rating: 1, comment: '' }]);
-	expect(ignored).toEqual(['lists-list-12-best.json', 'collection-movies.json', 'broken.json']);
+	expect(ignored).toEqual(['collection-movies.json', 'broken.json']);
 });
 
 describe('existing notes', () => {

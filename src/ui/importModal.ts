@@ -1,6 +1,6 @@
 import { Modal, Platform, Setting, type ButtonComponent } from 'obsidian';
 import type { MediaType } from '../domain/media';
-import { readImport, withMarkedDate, type ImportedTitle, type ImportOptions, type TextFile } from '../domain/imports';
+import { EXTRAS, readImport, withMarkedDate, type ImportedTitle, type ImportOptions, type TextFile } from '../domain/imports';
 import { OWN_EXPORT, WITH_TOOL, type Site } from '../domain/sites';
 import { readJellyfin, type JellyfinLibrary } from '../domain/jellyfin';
 import type { Thumb, ThumbValues } from '../domain/netflix';
@@ -18,7 +18,7 @@ import { gunzip, readZip } from '../zip';
 import { UserError } from '../userError';
 import { AddModal } from './addModal';
 import { buttonLine } from './components';
-import { readNotes, renderReview } from './importReview';
+import { findNewLists, hasConflicts, readNotes, renderReview, type Choices, type Known } from './importReview';
 import { renderLogin } from './jellyfinLogin';
 import { renderCodeLogin, type Player } from './codeLogin';
 import { COLUMN_CHOICES, isOtherMedia, type ColumnChoice, type TableColumn } from '../domain/table';
@@ -57,12 +57,17 @@ async function readFiles(files: File[]): Promise<ImportedFile[]> {
 // Counted when the lines of the file do not say it
 type Unsure = 'seen' | 'watchlist';
 
+const NO_CHOICE: { usesMarkedDate: boolean; writesComments: boolean; addsListed: boolean | null } = { usesMarkedDate: false, writesComments: false, addsListed: null };
+const NOTHING_KNOWN: Known = { texts: new Map(), newLists: new Set() };
+
 export class ImportModal extends Modal {
 	// A second file dropped while the first is still being read
 	private reading = 0;
 	private areColumnsOpen = false;
 	// The other plugin being imported
 	private source = '';
+	// Kept when the window is drawn again. addsListed: null until the user says it.
+	private choices = NO_CHOICE;
 
 	// news: what was found on a service, to review at once
 	// from: the plugin whose titles are wanted, to skip the first screen
@@ -73,7 +78,7 @@ export class ImportModal extends Modal {
 	onOpen(): void {
 		this.modalEl.addClass('seen-and-noted-modal');
 		this.setTitle(this.news ? t('syncTitle', { name: this.news.name }) : t('importTitle'));
-		if (this.news) this.renderReview(this.news.found, false, new Map(), null);
+		if (this.news) this.renderReview(this.news.found, false, NOTHING_KNOWN, null);
 		else if (this.from) void this.openSource(this.from);
 		else this.renderStart();
 	}
@@ -96,6 +101,7 @@ export class ImportModal extends Modal {
 	private renderStart(): void {
 		const { contentEl } = this;
 		this.source = '';
+		this.choices = NO_CHOICE;
 		contentEl.empty();
 		const drop = contentEl.createEl('label', { cls: 'seen-and-noted-drop' });
 		drop.createEl('strong', { text: t(Platform.isMobile ? 'touchFiles' : 'dropFiles') });
@@ -360,7 +366,7 @@ export class ImportModal extends Modal {
 					.setValue(unsure).onChange(value => this.renderFiles(files, options, value as Unsure)));
 			}
 			if (guessedScale !== null) this.addScale(parent, t('importFileScale'), options.scale ?? guessedScale, scale => again({ scale }));
-		});
+		}, columns.filter(({ isKept }) => isKept).map(({ name }) => name));
 	}
 
 	private addSheets(parent: HTMLElement, sheets: NonNullable<ImportedFile['sheet']>[], onChange: () => void): void {
@@ -378,14 +384,15 @@ export class ImportModal extends Modal {
 	}
 
 	private addColumns(parent: HTMLElement, columns: TableColumn[], isOpen: boolean, onChange: (name: string, field: ColumnChoice | '') => void): void {
-		const unread = columns.filter(({ field }) => !field).map(({ name }) => name);
+		const { keepsImported } = this.plugin.settings;
+		const unread = columns.filter(({ field, isKept }) => !field && (isKept || !keepsImported)).map(({ name }) => name);
 		const details = parent.createEl('details', { cls: 'seen-and-noted-file-columns', attr: isOpen || this.areColumnsOpen ? { open: '' } : {} });
 		details.addEventListener('toggle', () => this.areColumnsOpen = details.open);
-		details.createEl('summary', { text: unread.length > 0 ? t('columnsUnread', { count: unread.length, names: unread.slice(0, 5).join(', ') + (unread.length > 5 ? '…' : '') }) : t('columnsRead') });
+		details.createEl('summary', { text: unread.length > 0 ? t(keepsImported ? 'columnsKept' : 'columnsUnread', { count: unread.length, names: unread.slice(0, 5).join(', ') + (unread.length > 5 ? '…' : '') }) : t('columnsRead') });
 		details.createEl('p', { cls: 'seen-and-noted-muted', text: t('columnsHelp') });
-		for (const { name, field, example } of columns) {
+		for (const { name, field, example, isKept } of columns) {
 			const setting = new Setting(details).setClass('seen-and-noted-option').setName(name).addDropdown(dropdown => {
-				dropdown.addOption('', t('columnNone'));
+				dropdown.addOption('', t(keepsImported && (isKept || field) ? 'columnKept' : 'columnNone'));
 				COLUMN_CHOICES.forEach(choice => { dropdown.addOption(choice, t(`column.${choice}`)); });
 				dropdown.setValue(field).onChange(value => {
 					this.areColumnsOpen = true;
@@ -413,7 +420,7 @@ export class ImportModal extends Modal {
 
 	private renderSource(source: PluginSource, scale: number): void {
 		this.source = source.name;
-		const titles = source.read(scale);
+		const titles = source.read(scale).map(title => ({ ...title, from: source.name }));
 		const hasRatings = titles.some(({ rating, episodeNotes }) => rating !== null || episodeNotes.length > 0);
 		this.renderFound(titles, parent => {
 			if (hasRatings) this.addScale(parent, t('importScale', { name: source.name }), scale, value => this.renderSource(source, value));
@@ -427,47 +434,89 @@ export class ImportModal extends Modal {
 		});
 	}
 
-	private renderFound(titles: ImportedTitle[], addChoices: (parent: HTMLElement) => void): void {
+	// named: what the window already says it keeps
+	private renderFound(titles: ImportedTitle[], addChoices: (parent: HTMLElement) => void, named: string[] = []): void {
 		const { contentEl } = this;
 		contentEl.empty();
-		const watched = titles.filter(({ isWatched }) => isWatched).length;
-		const started = titles.filter(({ status }) => ['In Progress', 'Paused', 'Incomplete'].includes(status)).length;
-		contentEl.createEl('p', { cls: 'seen-and-noted-found', text: t('importFound', { count: titles.length, watched, watchlist: titles.length - watched - started }) });
+		const choose = (choice: Partial<typeof NO_CHOICE>) => { this.choices = { ...this.choices, ...choice }; };
+		const sure = titles.filter(({ isOnlyListed }) => !isOnlyListed);
+		const listed = titles.length - sure.length;
+		// A file with only a list: its titles are what the user wants
+		const addsListed = () => this.choices.addsListed ?? sure.length === 0;
+		const watched = sure.filter(({ isWatched }) => isWatched).length;
+		const started = sure.filter(({ status }) => ['In Progress', 'Paused', 'Incomplete'].includes(status)).length;
+		if (sure.length > 0 || listed === 0) contentEl.createEl('p', { cls: 'seen-and-noted-found', text: t('importFound', { count: sure.length, watched, watchlist: sure.length - watched - started }) });
 		if (started > 0) contentEl.createEl('p', { text: t('importStarted', { count: started }) });
-		const sample = titles.slice(0, 5).map(title => title.year ? `${nameOf(title)} (${title.year})` : nameOf(title)).join(', ');
-		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: titles.length > 5 ? `${sample}…` : sample });
+		const samples = sure.length > 0 ? sure : titles;
+		const sample = samples.slice(0, 5).map(title => title.year ? `${nameOf(title)} (${title.year})` : nameOf(title)).join(', ');
+		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: samples.length > 5 ? `${sample}…` : sample });
 		addChoices(contentEl);
-		let useMarkedDate = false;
+		if (listed > 0) {
+			new Setting(contentEl).setName(t('addListed', { count: listed })).setDesc(`${t('addListedDescription')} ${t(titles.some(({ isOnlyListed, lists }) => isOnlyListed && lists.length > 0) ? 'addListedLists' : 'addListedNone')}`)
+				.addToggle(toggle => toggle.setValue(addsListed()).onChange(value => choose({ addsListed: value })));
+		}
 		const dated = titles.map(withMarkedDate);
-		let writesComments = false;
-		const comments = new Setting(contentEl).setDesc(t('importCommentsDescription')).addToggle(toggle => toggle.onChange(value => writesComments = value));
+		const comments = new Setting(contentEl).setDesc(t(this.plugin.settings.keepsImported ? 'importCommentsKept' : 'importCommentsDescription')).addToggle(toggle => toggle.setValue(this.choices.writesComments).onChange(value => choose({ writesComments: value })));
 		const showComments = () => {
-			const count = (useMarkedDate ? dated : titles).filter(({ comment }) => comment).length;
+			const count = (this.choices.usesMarkedDate ? dated : titles).filter(({ comment }) => comment).length;
 			comments.setName(t('importComments', { count }));
 			comments.settingEl.toggleClass('is-hidden', count === 0);
 		};
 		if (dated.some((title, i) => title !== titles[i])) {
-			const setting = new Setting(contentEl).setName(t('useMarkedDate')).setDesc(t('useMarkedDateDescription')).addToggle(toggle => toggle.onChange(value => { useMarkedDate = value; showComments(); }));
+			const setting = new Setting(contentEl).setName(t('useMarkedDate')).setDesc(t('useMarkedDateDescription')).addToggle(toggle => toggle.setValue(this.choices.usesMarkedDate).onChange(value => { choose({ usesMarkedDate: value }); showComments(); }));
 			setting.settingEl.after(comments.settingEl);
 		}
 		showComments();
+		const rest = this.describeRest(titles, named);
+		if (rest) contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t(this.plugin.settings.keepsImported ? 'importKept' : 'importNotKept', { names: rest }) });
 		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('importExisting') });
-		const chosen = () => useMarkedDate ? dated : titles;
+		const chosen = () => {
+			const { usesMarkedDate } = this.choices;
+			return usesMarkedDate ? dated : titles;
+		};
+		const optionsOf = () => ({ writesComments: this.choices.writesComments, skipsListed: listed > 0 && !addsListed() });
 		const start = async (task: () => Promise<boolean>) => {
 			buttons.forEach(other => { other.setDisabled(true); });
 			if (!await task()) buttons.forEach(other => { other.setDisabled(false); });
+		};
+		const review = async (found: MatchResult, texts: Known['texts']) => {
+			const { writesComments } = optionsOf();
+			const newLists = await findNewLists(this.plugin, found);
+			// Closed meanwhile: nothing was written, nothing to say
+			if (contentEl.isConnected) this.renderReview(found, writesComments, { texts, newLists }, () => this.renderFound(titles, addChoices, named));
 		};
 		const buttons: ButtonComponent[] = [];
 		buttonLine(contentEl)
 			.addButton(button => buttons.push(button.setButtonText(t('importOther')).onClick(() => this.renderStart())))
 			.addButton(button => buttons.push(button.setButtonText(t('reviewOpen')).setDisabled(titles.length === 0).onClick(() => start(async () => {
-				const found = await this.plugin.matchTitles(chosen());
-				// Closed meanwhile: nothing was written, nothing to say
-				const texts = found && writesComments ? await readNotes(this.plugin, found) : new Map<string, string>();
-				if (found && contentEl.isConnected) this.renderReview(found, writesComments, texts, () => this.renderFound(titles, addChoices));
+				const found = await this.plugin.matchTitles(chosen(), optionsOf());
+				if (found) await review(found, await readNotes(this.plugin, found));
 				return found !== null;
 			}))))
-			.addButton(button => buttons.push(button.setButtonText(t('importEverything')).setCta().setDisabled(titles.length === 0).onClick(() => start(async () => this.finish(await this.plugin.importTitles(chosen(), { writesComments }), writesComments)))));
+			.addButton(button => buttons.push(button.setButtonText(t('importEverything')).setCta().setDisabled(titles.length === 0).onClick(() => start(async () => {
+				const options = optionsOf();
+				let isAsking = false;
+				const report = await this.plugin.importTitles(chosen(), { ...options, takesOver: async found => {
+					const texts = await readNotes(this.plugin, found);
+					// Only when the user has something to settle
+					if (!contentEl.isConnected || !hasConflicts(this.plugin, found, options.writesComments, texts)) return false;
+					await review(found, texts);
+					return isAsking = true;
+				} });
+				return isAsking || this.finish(report, options.writesComments);
+			}))));
+	}
+
+	// "priority (12), mood (3), text of the note (5)"
+	private describeRest(titles: ImportedTitle[], named: string[]): string {
+		const counts = new Map<string, number>();
+		const add = (name: string) => counts.set(name, (counts.get(name) ?? 0) + 1);
+		for (const { extras, text } of titles) {
+			new Set(extras.map(({ name }) => name).filter(name => !named.includes(name))).forEach(name => { const known = EXTRAS.find(extra => extra === name); add(known ? t(`extra.${known}`).toLowerCase() : name); });
+			if (text) add(t('extraText'));
+		}
+		const all = Array.from(counts).sort(([, a], [, b]) => b - a).map(([name, count]) => `${name} (${count})`);
+		return all.slice(0, 6).join(', ') + (all.length > 6 ? '…' : '');
 	}
 
 	private finish(report: ImportReport | null, writesComments: boolean): boolean {
@@ -479,7 +528,7 @@ export class ImportModal extends Modal {
 		return true;
 	}
 
-	private renderReview(found: MatchResult, writesComments: boolean, texts: Map<string, string>, onBack: (() => void) | null, refused = new Set<string>()): void {
+	private renderReview(found: MatchResult, writesComments: boolean, known: Known, onBack: (() => void) | null, choices: Choices = { refused: new Set(), answers: new Map() }): void {
 		const { contentEl } = this;
 		contentEl.empty();
 		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('reviewHelp') });
@@ -490,16 +539,16 @@ export class ImportModal extends Modal {
 		this.renderUnsure(found.notFound, title => (type, id) => {
 			found.notFound = found.notFound.filter(other => other !== title);
 			addMatch(found.matches, { type, id, title: { ...title, type, tmdbId: id } });
-			this.renderReview(found, writesComments, texts, onBack, refused);
+			this.renderReview(found, writesComments, known, onBack, choices);
 		});
-		renderReview(contentEl, this.plugin, found, writesComments, texts, refused, value => { count = value; show(); });
+		renderReview(contentEl, this.plugin, found, writesComments, known, choices, value => { count = value; show(); });
 		buttonLine(contentEl).setClass('seen-and-noted-review-end')
 			.addButton(button => button.setButtonText(t(onBack ? 'back' : 'close')).onClick(onBack ?? (() => this.close())))
 			.addButton(button => {
 				submit = button.setCta().onClick(async () => {
 					button.setDisabled(true);
-					const matches = new Map(Array.from(found.matches).filter(([key]) => !refused.has(key)));
-					if (!this.finish(await this.plugin.importMatches({ ...found, matches }, { writesComments }), writesComments)) button.setDisabled(false);
+					const matches = new Map(Array.from(found.matches).filter(([key]) => !choices.refused.has(key)));
+					if (!this.finish(await this.plugin.importMatches({ ...found, matches }, { writesComments, answers: choices.answers }), writesComments)) button.setDisabled(false);
 				});
 				show();
 			});

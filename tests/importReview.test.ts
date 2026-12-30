@@ -32,7 +32,7 @@ describe('What an import will write', () => {
 	it('sees that a comment is already in the note', () => {
 		const comment = 'Un\n\ntexte  long';
 		for (const text of ['x\n\n> Un\n> \n> texte long\n', '> Un texte long', 'a\r\n> Un\r\n> texte long\r\nfin']) expect(hasQuote(text, comment)).toBe(true);
-		for (const text of ['', 'Un texte long', '> Un texte long et plus', '> Un\n\n> texte long']) expect(hasQuote(text, comment)).toBe(false);
+		for (const text of ['', 'Un texte long', '> Un texte long et plus', '> Un']) expect(hasQuote(text, comment)).toBe(false);
 		expect(previewImport({ Status: 'Watched' }, 'Movie', newTitle({ isWatched: true, comment }), true, '> Un texte long').kind).toBe('same');
 	});
 	it('quotes each line', () => expect(quoteBlock('a\nb ')).toBe('> a\n> b'));

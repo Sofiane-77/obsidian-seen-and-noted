@@ -34,7 +34,9 @@ export interface News {
 }
 
 const keyOf = ({ type, imdbId, tmdbId, title, year }: ImportedTitle) => imdbId || `${type ?? ''}-${tmdbId ?? `${title}-${year ?? ''}`}`;
-const hashOf = ({ language: _, ...title }: ImportedTitle) => hash(JSON.stringify(title));
+// The services say nothing of these ones: with them, all that was already told would look new after an update
+const UNSAID: (keyof ImportedTitle)[] = ['language', 'isFavorite', 'isRewatch', 'started', 'extras', 'from', 'text', 'isOnlyListed'];
+export const hashOf = (title: ImportedTitle) => hash(JSON.stringify(title, (key, value: unknown) => (UNSAID as string[]).includes(key) ? undefined : value));
 
 // Looks at the services the user is connected to and tells what is new. Its memory is a file of the plugin: it never writes a note.
 export class AutoSync {

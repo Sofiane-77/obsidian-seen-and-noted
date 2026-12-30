@@ -28,8 +28,8 @@ describe('columns the user explains', () => {
 	const text = 'Titre,Mon ressenti,Vu le,Humeur\nHeat,8,2024-03-05,calme\nRan,10,2024-03-06,\n';
 	it('says what was read and what was not', () => {
 		expect(read(text).columns).toEqual([
-			{ name: 'Titre', field: 'title', example: 'Heat' }, { name: 'Mon ressenti', field: '', example: '8' },
-			{ name: 'Vu le', field: 'watchedOn', example: '2024-03-05' }, { name: 'Humeur', field: '', example: 'calme' },
+			{ name: 'Titre', field: 'title', example: 'Heat', isKept: false }, { name: 'Mon ressenti', field: '', example: '8', isKept: true },
+			{ name: 'Vu le', field: 'watchedOn', example: '2024-03-05', isKept: false }, { name: 'Humeur', field: '', example: 'calme', isKept: true },
 		]);
 	});
 	it('reads a column once it is explained', () => {

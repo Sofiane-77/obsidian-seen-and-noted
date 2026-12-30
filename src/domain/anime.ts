@@ -1,9 +1,10 @@
 import { parseDate } from './dates';
 import type { EpisodeNote } from './episodeNotes';
 import type { WatchedEpisode } from './episodeDates';
-import { newTitle, toObjects, toRating, isObject, type EpisodeName, type ImportedTitle, type Json } from './imports';
+import { joinExtras, newTitle, toObjects, toRating, isObject, type EpisodeName, type Extra, type ImportedTitle, type Json } from './imports';
 import { toNumber } from './media';
 import { tidyRating } from './rating';
+import { isStartOf } from './viewings';
 
 // Anime sites have one title per season, TMDB has one per show. Where the episodes of one of their titles go.
 export interface EpisodePart {
@@ -65,7 +66,7 @@ type Status = 'watching' | 'completed' | 'paused' | 'dropped' | 'planned';
 // Not on TMDB
 const LEFT_OUT = /^(music|cm|pv)$/i;
 
-interface Entry { id: number; title: string; kind: string; total: number; seen: number; start: string | null; end: string | null; rating: number | null; status: Status; comment: string }
+interface Entry { id: number; title: string; kind: string; total: number; seen: number; start: string | null; end: string | null; rating: number | null; status: Status; comment: string; extras: Extra[] }
 
 const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&#39;': "'", '&#039;': "'" };
 
@@ -90,6 +91,9 @@ function readEntries(text: string): Entry[] {
 			// "0000-00-00": not said
 			start: parseDate(field(anime, 'my_start_date')), end: status === 'completed' ? parseDate(field(anime, 'my_finish_date')) : null,
 			rating: toRating(field(anime, 'my_score'), 10), status, comment: field(anime, 'my_comments'),
+			extras: joinExtras([{ name: 'tags', value: field(anime, 'my_tags') }, { name: 'timesSeen', value: count('my_times_watched') > 0 ? String(count('my_times_watched') + 1) : '' },
+				// LOW is what everybody has
+				{ name: 'priority', value: field(anime, 'my_priority').replace(/^low$/i, '') }, { name: 'Rewatch value', value: field(anime, 'my_rewatch_value') }, { name: 'Storage', value: [field(anime, 'my_storage'), field(anime, 'my_storage_value').replace(/^0(\.0+)?$/, '')].filter(Boolean).join(' ') }]),
 		};
 	}).filter(({ title, kind }) => title && !LEFT_OUT.test(kind));
 }
@@ -102,7 +106,7 @@ function toFilm(entry: Entry, ids: AnimeIds | undefined): ImportedTitle {
 	const status = isWatched ? 'Watched' : entry.status === 'dropped' ? 'Incomplete' : 'Watchlist';
 	return newTitle({
 		type: 'Movie', isAnime: true, title: entry.title, tmdbId: ids?.movie ?? null, imdbId: ids?.movie ? '' : ids?.imdb ?? '', rating: entry.rating, isWatched, status,
-		viewings: isWatched && entry.end ? [{ date: entry.end, rating: null, comment: entry.comment }] : [], comment: isWatched && entry.end ? '' : entry.comment,
+		viewings: isWatched && entry.end ? [{ date: entry.end, rating: null, comment: entry.comment, ...(entry.start && isStartOf(entry.start, entry.end) ? { started: entry.start } : {}) }] : [], extras: entry.extras, comment: isWatched && entry.end ? '' : entry.comment,
 	});
 }
 
@@ -144,6 +148,8 @@ function toShow(tv: number | null, titles: Placed[], ratesShow: boolean): { titl
 			type: 'Series', isAnime: true, title: first.entry.title, tmdbId: tv, status, parts,
 			rating: regular.length === 0 || rated.length === 0 || (isAveraged && !ratesShow) ? null : average(rated.flatMap(({ entry }) => entry.rating ?? [])),
 			episodeNotes: Array.from(notes.values(), ({ note }) => note),
+			// Counted season by season: only a show in one piece has one number
+			extras: joinExtras(sorted.flatMap(({ entry }) => entry.extras.filter(({ name }) => name !== 'timesSeen' || sorted.length === 1))),
 			comment: comments.map(({ entry }) => sorted.length > 1 ? `${entry.title}: ${entry.comment}` : entry.comment).join('\n\n'),
 		}),
 		isAveraged,

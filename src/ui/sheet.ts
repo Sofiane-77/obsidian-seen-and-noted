@@ -1,5 +1,5 @@
 import { addJustWatch } from './credits';
-import { Menu, Modal, Notice, Platform, Scope, setIcon, Setting, type EventRef } from 'obsidian';
+import { Component, MarkdownRenderer, Menu, Modal, Notice, Platform, Scope, setIcon, Setting, type EventRef } from 'obsidian';
 import { FeaturesModal } from './featuresModal';
 import { dayBefore, toLocalDate } from '../domain/dates';
 import { parseMedia, readQuotes, replaceQuote, shownStatuses, toList, toText, type Media, type MediaType } from '../domain/media';
@@ -12,6 +12,7 @@ import { boxOffice, releaseDays } from '../domain/releases';
 import { findMentions } from '../mentions';
 import { platformNames, sagaName } from '../domain/names';
 import { jobOf, toggleFollowed } from '../domain/follow';
+import { readBlocks } from '../domain/kept';
 import { inOrder, PHONE_SHEET_BLOCKS, SHEET_BLOCKS, type SheetBlock } from '../domain/order';
 import { hasOwnRating, parseViewings, type Viewing } from '../domain/viewings';
 import { ageLabel, countryLabel, formatDate, formatDates, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, ratingText, statusLabel, t } from '../i18n';
@@ -80,6 +81,8 @@ export class SheetModal extends Modal {
 	private backButton: HTMLElement | null = null;
 	// From the note, or from TMDB for the notes made before
 	private imdbId = '';
+	// The text of the imported notes lives as long as the window
+	private readonly drawn = new Component();
 
 	private pager: HTMLElement | null = null;
 	private bar: HTMLElement | null = null;
@@ -116,6 +119,7 @@ export class SheetModal extends Modal {
 	}
 
 	onClose(): void {
+		this.drawn.unload();
 		this.releaseQuote();
 		this.visit++;
 		this.stopReturning();
@@ -368,7 +372,8 @@ export class SheetModal extends Modal {
 		}
 		this.renderOpinion(opinion, media);
 		this.renderOverview(blocks.overview, media.overview);
-		void this.renderMentions(blocks.mentions, media);
+		void this.renderMentions(blocks.mentions.createDiv(), media);
+		void this.renderImported(blocks.mentions.createDiv(), media);
 		const message = this.contentEl.createDiv();
 
 		let current = media;
@@ -607,6 +612,40 @@ export class SheetModal extends Modal {
 			if (mentions.length > count) list.createEl('button', { cls: 'seen-and-noted-link', text: t('mentionsMore', { count: mentions.length - count }), attr: { type: 'button' } }).addEventListener('click', () => render(mentions.length));
 		};
 		render(MENTIONS);
+	}
+
+	// What an import kept for the user, if they want to see it here
+	private async renderImported(parent: HTMLElement, media: Media): Promise<void> {
+		const { plugin, visit } = this;
+		const file = plugin.settings.showsImported ? plugin.library.file(media) : null;
+		if (!file) return;
+		const blocks = readBlocks(await plugin.app.vault.cachedRead(file));
+		if (visit !== this.visit) return;
+		for (const { from, fields, text } of blocks) {
+			const element = section(parent, t('importedFrom', { name: from }));
+			element.addClass('seen-and-noted-imported');
+			if (fields.length > 0) {
+				const list = element.createEl('dl');
+				for (const [name, value] of fields) {
+					const row = list.createDiv();
+					row.createEl('dt', { text: name });
+					row.createEl('dd', { text: value });
+				}
+			}
+			if (!text) continue;
+			const body = element.createDiv({ cls: 'markdown-rendered' });
+			this.drawn.load();
+			await MarkdownRenderer.render(plugin.app, text, body, file.path, this.drawn);
+			// They are ticked in the note
+			body.findAll('input').forEach(input => input.setAttribute('disabled', ''));
+			body.addEventListener('click', event => {
+				const link = (event.target as Element | null)?.closest('a.internal-link')?.getAttribute('data-href');
+				if (!link) return;
+				event.preventDefault();
+				this.close();
+				void plugin.app.workspace.openLinkText(link, file.path, 'tab');
+			});
+		}
 	}
 
 	private renderReleases(parent: HTMLElement, type: MediaType, details: TmdbDetails): void {
