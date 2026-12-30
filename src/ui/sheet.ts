@@ -63,8 +63,9 @@ export class SheetModal extends Modal {
 	// Answers for a page that was left are ignored
 	private visit = 0;
 	// Viewings whose "with" and "where" were asked for
-	// Viewings whose optional fields were opened
 	private detailsShown = new Set<string>();
+	// Viewings whose first day is being written
+	private startsShown = new Set<string>();
 	// A start day chosen and not saved yet
 	private typedStart: { path: string; value: string } | null = null;
 	// Quotes being corrected and not saved yet: what the note has, then what is typed
@@ -213,6 +214,7 @@ export class SheetModal extends Modal {
 		this.modalEl.toggleClass('has-back', this.history.length > 0);
 		this.modalEl.toggleClass('has-pager', this.pager?.isShown() ?? false);
 		this.detailsShown.clear();
+		this.startsShown.clear();
 		this.typedStart = null;
 		this.releaseQuote();
 		this.editedQuotes.clear();
@@ -761,7 +763,20 @@ export class SheetModal extends Modal {
 			const row = element.createDiv({ cls: 'seen-and-noted-viewing' });
 			const date = formatDate(viewing.date);
 			const isStartOn = plugin.shows('viewingStart');
-			row.createSpan({ cls: 'seen-and-noted-viewing-date', text: viewing.started && isStartOn ? formatDates(viewing.started, viewing.date) : date });
+			const isStartOpen = isStartOn && this.startsShown.has(viewing.date);
+			if (isStartOn) {
+				// The date is where one looks to change it
+				const days = viewing.started ? formatDates(viewing.started, viewing.date) : date;
+				const button = row.createEl('button', { cls: 'seen-and-noted-viewing-date', attr: { type: 'button', 'aria-label': t(viewing.started ? 'editStart' : 'addStart', { date: days }), 'aria-expanded': String(isStartOpen), 'data-field': `day-${viewing.date}` } });
+				// On two lines, the dash stays with the first day
+				button.createSpan({ text: days.replace(' – ', '\u00a0– ') });
+				button.addEventListener('click', () => {
+					if (isStartOpen) this.startsShown.delete(viewing.date);
+					else this.startsShown.add(viewing.date);
+					this.renderOpinion(parent, media);
+					parent.querySelector<HTMLElement>(`[data-field="${isStartOpen ? 'day' : 'from'}-${viewing.date}"]`)?.focus();
+				});
+			} else row.createSpan({ cls: 'seen-and-noted-viewing-date', text: date });
 			if (plugin.shows('viewingNotes')) this.renderViewingNote(row, media, viewing, date, hasOwnRating(viewing, viewings));
 			else row.addClass('is-plain');
 			const people = viewing.people ?? [];
@@ -770,17 +785,15 @@ export class SheetModal extends Modal {
 			const isCompanyOn = plugin.shows('company');
 			const isOpen = this.detailsShown.has(viewing.date);
 			const needsCompany = isCompanyOn && !hasCompany;
-			// One button for all that is optional. With the company known, only the start is left.
-			if (!isOpen && (needsCompany || isStartOn)) {
-				const label = t(!needsCompany ? 'addStart' : isStartOn ? 'addDetails' : 'addCompany', { date });
-				iconButton(row, needsCompany ? 'users' : 'calendar-range', label, () => {
+			if (!isOpen && needsCompany) {
+				iconButton(row, 'users', t('addCompany', { date }), () => {
 					this.detailsShown.add(viewing.date);
 					this.renderOpinion(parent, media);
-					parent.querySelector<HTMLElement>(`[data-field="${needsCompany ? 'with' : 'from'}-${viewing.date}"]`)?.focus();
+					parent.querySelector<HTMLElement>(`[data-field="with-${viewing.date}"]`)?.focus();
 				});
 			}
 			iconButton(row, 'x', t('removeDate', { date }), () => void plugin.run(() => plugin.removeViewing(media, viewing.date)));
-			if (isOpen && isStartOn) this.renderStart(element, media, viewing, () => this.renderOpinion(parent, plugin.library.at(media.path) ?? media));
+			if (isStartOpen) this.renderStart(row, media, viewing, () => this.renderOpinion(parent, plugin.library.at(media.path) ?? media));
 			if (!isCompanyOn || (!hasCompany && !isOpen)) continue;
 			const inputs = companyInputs(element.createDiv({ cls: 'seen-and-noted-viewing seen-and-noted-company-row' }), plugin, people, place);
 			inputs.people.dataset['field'] = `with-${viewing.date}`;
@@ -859,13 +872,16 @@ export class SheetModal extends Modal {
 
 	private renderStart(parent: HTMLElement, media: Media, { date, started }: Viewing, redraw: () => void): void {
 		const { plugin } = this;
-		const row = parent.createDiv({ cls: 'seen-and-noted-viewing seen-and-noted-company-row seen-and-noted-start-row' });
+		// Right under the date, before a comment that can be long
+		parent.addClass('is-start-open');
+		const row = parent.createDiv({ cls: 'seen-and-noted-start-row' });
 		const label = row.createEl('label', { text: t('startedOn') });
 		const input = label.createEl('input', { type: 'date', value: started ?? '', attr: { max: date, 'data-field': `from-${date}` } });
 		const save = (value: string | null) => void plugin.run(() => plugin.setStart(media, date, value)).then(isDone => {
 			if (!isDone) return;
-			this.detailsShown.delete(date);
+			this.startsShown.delete(date);
 			redraw();
+			this.contentEl.querySelector<HTMLElement>(`[data-field="day-${date}"]`)?.focus();
 		});
 		// A date typed by hand is not whole before the end: a button saves it, once it changed
 		const button = row.createEl('button', { text: t('episodeSaveDate'), attr: { type: 'button' } });

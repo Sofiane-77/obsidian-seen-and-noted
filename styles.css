@@ -1228,6 +1228,7 @@ ul.seen-and-noted-credits > li { margin: 0; }
 .is-phone .seen-and-noted-opinion .setting-item.seen-and-noted-movie-start > .setting-item-control > button { flex: none; width: auto; }
 
 /* The day a viewing was started, under its line */
+.seen-and-noted-start-row { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: var(--size-4-2) var(--size-4-3); order: -1; }
 .seen-and-noted-start-row > label { display: flex; align-items: center; gap: var(--size-4-2); }
 .seen-and-noted-start-row input[type='date'] { flex: none; width: auto; }
 
@@ -1265,3 +1266,26 @@ ul.seen-and-noted-credits > li { margin: 0; }
 .is-mobile .seen-and-noted-opinion .seen-and-noted-star-input.is-five .seen-and-noted-star button:not(.is-whole) svg { top: 8px; }
 .seen-and-noted-days-holder + div + .seen-and-noted-muted { margin-top: var(--size-4-2); }
 .is-phone .seen-and-noted-toolbar > .seen-and-noted-tonight-actions { flex: 1 1 100%; }
+
+/* The date of a viewing opens the day it was started */
+button.seen-and-noted-viewing-date { position: relative; justify-content: flex-start; height: auto; min-height: 28px; padding: 0; background: none; box-shadow: none; color: inherit; font-size: inherit; font-weight: inherit; text-align: start; white-space: normal; }
+button.seen-and-noted-viewing-date > span { text-decoration: underline dotted var(--text-faint); text-underline-offset: 4px; }
+button.seen-and-noted-viewing-date:is(:hover, :focus-visible, [aria-expanded='true']) { background: none; color: var(--text-accent); }
+.is-mobile button.seen-and-noted-viewing-date::after { position: absolute; top: 50%; inset-inline: -4px; height: max(100%, 40px); transform: translateY(-50%); content: ''; }
+button.seen-and-noted-viewing-date > span { text-wrap: balance; }
+/* Beside the first line of a long comment, not in its middle */
+.seen-and-noted-viewing:has(> .seen-and-noted-viewing-date) { align-items: flex-start; }
+.seen-and-noted-viewing > :is(.seen-and-noted-viewing-date, .seen-and-noted-star-input, .clickable-icon) { min-height: var(--input-height); align-items: center; }
+span.seen-and-noted-viewing-date { display: flex; }
+/* With the start day open, everything about the dates comes first */
+.seen-and-noted-viewing.is-start-open > .seen-and-noted-viewing-date { order: -3; flex: 1 1 50%; }
+.seen-and-noted-viewing.is-start-open > .clickable-icon { order: -2; }
+/* A tablet or a phone on its side: the comment has the whole width too */
+@media (max-width: 860px) {
+	.seen-and-noted-viewing:has(> .seen-and-noted-viewing-date) { gap: var(--size-4-1) var(--size-4-2); padding: var(--size-4-2) 0; }
+	.seen-and-noted-viewing > .seen-and-noted-viewing-date { order: -3; flex: 1 1 50%; }
+	.seen-and-noted-viewing > .seen-and-noted-viewing-date ~ .clickable-icon { order: -2; }
+	.seen-and-noted-viewing-date ~ .seen-and-noted-star-input, .seen-and-noted-viewing-date ~ textarea { flex: 1 1 100%; }
+	.seen-and-noted-company-row { padding-inline-start: 0; }
+}
+.is-mobile .seen-and-noted-sheet .seen-and-noted-viewing > button.seen-and-noted-viewing-date { padding-inline: 0; }
