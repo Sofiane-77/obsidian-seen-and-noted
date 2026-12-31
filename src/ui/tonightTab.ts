@@ -5,14 +5,16 @@ import { ALIKE_WISHES, isEmptySearch, NO_ALIKE, withoutWish } from '../domain/al
 import { isForAge } from '../domain/ageRating';
 import { itemOf } from '../domain/jellyfin';
 import type { Media } from '../domain/media';
+import { allMoods, matchesMoods, type Mood } from '../domain/moods';
 import { dailyPicks, libraryIdeas } from '../evening';
-import { ageLabel, formatDate, formatDuration, formatRating, type Key, ratingNumber, t } from '../i18n';
+import { ageLabel, formatDate, formatDuration, formatRating, type Key, moodName, ratingNumber, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { hasTaste, type Idea } from '../suggestions';
 import { AlikeBar } from './alikeBar';
 import { iconButton, quickAddButton, renderPoster, renderWarned, renderWarningsCount, section } from './components';
 import { MomentLists } from './momentLists';
 import { findTogether, type SharedIdea, type TogetherIdeas } from '../together';
+import { MoodsModal } from './moodModals';
 import { RefreshModal } from './refreshModal';
 import { RefusedModal } from './refusedModal';
 import { openWheel } from './games/games';
@@ -45,6 +47,9 @@ export class TonightTab {
 	// On a phone the filters are behind a button. The ones in use stay in sight.
 	private readonly panel: HTMLElement;
 	private readonly chips: HTMLElement;
+	// What one feels like tonight
+	private readonly moodLine: HTMLElement;
+	private readonly moods = new Set<string>();
 	private filterButton: HTMLButtonElement | null = null;
 	private isPanelOpen = false;
 	private readonly list: HTMLElement;
@@ -59,7 +64,8 @@ export class TonightTab {
 		// The titles stay in sight: the choices come when they are asked for
 		this.panel = parent.createDiv({ cls: 'seen-and-noted-toolbar seen-and-noted-filters' });
 		this.chips = createDiv({ cls: 'seen-and-noted-chips seen-and-noted-filter-chips' });
-		parent.append(this.people, this.panel, this.platforms, this.chips, alike);
+		this.moodLine = createDiv({ cls: 'seen-and-noted-chips seen-and-noted-moods' });
+		parent.append(this.moodLine, this.people, this.panel, this.platforms, this.chips, alike);
 		this.alikeBar = new AlikeBar(plugin, alike, () => void this.renderIdeas());
 		this.list = parent.createDiv();
 		this.moment = new MomentLists(plugin, this.list);
@@ -75,6 +81,7 @@ export class TonightTab {
 		if ((this.source === 'moment' || this.source === 'alike') && !this.plugin.shows(this.source)) this.source = this.usualSource();
 		if (this.source === 'rewatch' && this.rewatch().length === 0) this.source = this.usualSource();
 		this.renderToolbar();
+		this.renderMoods();
 		void this.renderPeople();
 		void this.renderIdeas();
 	}
@@ -230,6 +237,36 @@ export class TonightTab {
 		more.addEventListener('click', () => plugin.openFriends(() => this.refresh()));
 	}
 
+	// “Something like…” has its own wishes and the lists of the moment do not say enough
+	private chosenMoods(): Mood[] {
+		if (!this.plugin.shows('moods') || this.source === 'alike' || this.source === 'moment') return [];
+		return allMoods(this.plugin.settings.moods).filter(({ id, isShown }) => isShown && this.moods.has(id));
+	}
+
+	private renderMoods(): void {
+		const { plugin, moodLine: line } = this;
+		const isUsed = plugin.shows('moods') && this.source !== 'alike' && this.source !== 'moment' && plugin.library.all().length > 0;
+		const shown = isUsed ? allMoods(plugin.settings.moods).filter(({ isShown }) => isShown) : [];
+		const focused = line.contains(line.doc.activeElement) ? (line.doc.activeElement as HTMLElement).dataset['mood'] : undefined;
+		const scrolled = line.scrollLeft;
+		line.empty();
+		line.toggleClass('is-hidden', !isUsed);
+		if (!isUsed) return;
+		line.createSpan({ cls: 'seen-and-noted-muted', text: t('moodLabel') });
+		for (const mood of shown) {
+			const isOn = this.moods.has(mood.id);
+			const chip = line.createEl('button', { cls: isOn ? 'is-active' : '', text: moodName(mood), attr: { type: 'button', 'aria-pressed': String(isOn), 'data-mood': mood.id } });
+			chip.addEventListener('click', () => {
+				if (!this.moods.delete(mood.id)) this.moods.add(mood.id);
+				this.renderMoods();
+				void this.renderIdeas();
+			});
+			if (mood.id === focused) chip.focus({ preventScroll: true });
+		}
+		line.createEl('button', { cls: 'seen-and-noted-link', text: t('moodsOthers'), attr: { type: 'button' } }).addEventListener('click', () => new MoodsModal(plugin, () => this.refresh()).open());
+		line.scrollLeft = scrolled;
+	}
+
 	private togglePlatform(name: string): void {
 		this.plugin.togglePlatform(name);
 		this.refresh();
@@ -330,7 +367,11 @@ export class TonightTab {
 		}
 		const isHome = ({ page, media }: Idea) => home !== null && (media ? itemOf(home, media) : page.kind === 'title' ? itemOf(home, { type: page.type, tmdbId: page.id }) : undefined) !== undefined;
 		const maxRuntime = this.source === 'alike' ? 0 : this.maxRuntime;
+		const moods = this.chosenMoods();
+		const keyOf = moods.length > 0 ? await this.plugin.suggestions.genreKey() : undefined;
+		if (request !== this.request) return;
 		const accepts = (idea: Idea) =>
+			(moods.length === 0 || matchesMoods(moods, idea.media ?? { genres: [], runtime: idea.runtime, moods: null }, keyOf)) &&
 			(maxRuntime === 0 || (idea.runtime !== null && idea.runtime < maxRuntime)) &&
 			(this.maxAge === null || isForAge(idea.media?.age, this.maxAge)) &&
 			((mine.length === 0 && home === null && !homeProblem) || idea.providers.some(name => mine.includes(name)) || isHome(idea));
@@ -381,7 +422,7 @@ export class TonightTab {
 		const isWarned = (idea: Idea) => (warnings.get(idea)?.count ?? 0) > 0;
 		const warned = warningsTonight === 'hide' ? found.filter(isWarned).length : 0;
 		const all = warned > 0 && !this.showsWarned ? found.filter(idea => !isWarned(idea)) : found;
-		const picks = !shared && this.source === 'watchlist' && this.plugin.shows('dailyPicks') ? dailyPicks(this.plugin, all, this.maxRuntime === 0 && this.maxAge === null) : [];
+		const picks = !shared && this.source === 'watchlist' && this.plugin.shows('dailyPicks') ? dailyPicks(this.plugin, all, this.maxRuntime === 0 && this.maxAge === null && moods.length === 0) : [];
 		const wanted = shared ? all.filter(isWantedByAll).slice(0, SHOWN) : [];
 		const matching = [...picks, ...wanted, ...all.filter(idea => !isWantedByAll(idea) && !picks.some(({ media }) => media === idea.media)).slice(0, SHOWN - picks.length)];
 
@@ -411,6 +452,11 @@ export class TonightTab {
 				ALIKE_WISHES.filter(wish => search[wish] !== NO_ALIKE[wish]).forEach(wish => chips.createEl('button', { text: t('alikeDrop', { wish: this.alikeBar.wishLabel(search, wish) }), attr: { type: 'button' } })
 					.addEventListener('click', () => this.alikeBar.set(withoutWish(search, wish))));
 			}
+			if (moods.length > 0 && ideas.length > 0) empty.createEl('button', { text: t('moodsNone'), attr: { type: 'button' } }).addEventListener('click', () => {
+				this.moods.clear();
+				this.renderMoods();
+				void this.renderIdeas();
+			});
 			if (lacksAges) empty.createEl('button', { text: t('refresh'), attr: { type: 'button' } }).addEventListener('click', () => new RefreshModal(this.plugin).open());
 			if (this.source === 'watchlist' && ideas.length === 0) {
 				empty.createEl('button', { text: t('seeNewIdeas'), attr: { type: 'button' } }).addEventListener('click', () => this.show('discover'));
@@ -449,7 +495,7 @@ export class TonightTab {
 		if (!media || !this.plugin.shows('backdrop')) return;
 		let banner = this.plugin.posters.banner(media, 'w780');
 		if (!banner && media.tmdbId !== null) {
-			const details = await this.plugin.tmdb.details(media.type, media.tmdbId).catch(() => null);
+			const details = await this.plugin.tmdb.details(media.type, media.tmdbId, false, true).catch(() => null);
 			if (details?.backdrop_path) banner = `https://image.tmdb.org/t/p/w780${details.backdrop_path}`;
 			if (!card.isConnected) return;
 		}

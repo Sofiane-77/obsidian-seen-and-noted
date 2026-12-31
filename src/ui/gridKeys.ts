@@ -14,7 +14,7 @@ export function moveInGrid(grid: HTMLElement, key: string, draw: (place: Element
 
 export const GRID_KEYS: readonly string[] = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'];
 
-function targetOf(places: HTMLElement[], current: number, key: string): number {
+export function targetOf(places: HTMLElement[], current: number, key: string): number {
 	switch (key) {
 		case 'ArrowRight': return Math.min(current + 1, places.length - 1);
 		case 'ArrowLeft': return Math.max(current - 1, 0);

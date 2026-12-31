@@ -108,7 +108,7 @@ export class Suggestions {
 		const found = new Map<string, Found>();
 		let isStopped = false;
 		const seedResult = await runPool(seeds, 4, async media => {
-			const details = await tmdb.details(media.type, media.tmdbId ?? 0, true).catch((error: unknown) => {
+			const details = await tmdb.details(media.type, media.tmdbId ?? 0, true, false).catch((error: unknown) => {
 				// The other titles would fail too
 				if (error instanceof TmdbError && ['offline', 'invalid-key', 'missing-key'].includes(error.code)) isStopped = true;
 				throw error;

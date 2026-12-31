@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-[Features](#features) · [Order](#order) · [Your platforms](#your-platforms) · [Library](#library) · [Ratings](#ratings) · [Posters and banners](#posters-and-banners) · [Colors](#colors) · [Notes](#notes) · [Watch together](#watch-together) · [Beside your notes](#beside-your-notes) · [Every day](#every-day) · [Another vault](#another-vault)
+[Features](#features) · [Order](#order) · [Your platforms](#your-platforms) · [Library](#library) · [Ratings](#ratings) · [My fields](#my-fields) · [Moods](#moods) · [Posters and banners](#posters-and-banners) · [Colors](#colors) · [Notes](#notes) · [Watch together](#watch-together) · [Beside your notes](#beside-your-notes) · [History and undo](#history-and-undo) · [Without a connection](#without-a-connection) · [Every day](#every-day) · [Another vault](#another-vault)
 
 Everything below is in Settings → Seen & Noted, unless said otherwise.
 
@@ -49,6 +49,28 @@ At the end of their group in "Features", arrows change the order of the tabs, of
 "What your ratings mean" gives a word to each rating.
 
 No ratings at all? Turn off "Your ratings" in the features. Nothing asks for one or shows one any more and the ones you gave wait in your notes.
+
+### By criterion
+
+"Rating by criterion" adds a line under your rating to judge the screenplay, the acting, the picture and the music apart. It is off until you turn it on. Keep these four, remove some, add your own (12 at most) and put them in your order.
+
+You also choose what the average does: propose a rating, become your rating by itself or stay out of sight. A criterion you remove stays in the notes that have it.
+
+## My fields
+
+"My fields" puts your own properties on the sheet: a priority, a format, who you lent it to… The window lists the ones already in your notes, so one click is enough. For a new one, choose its name, how it is called on the sheet, its kind (text, number, yes or no, choice, list or date) and whether it is for movies, shows or both.
+
+What you type goes in the note under the name of the property. Taking a field off the sheet changes nothing in your notes. When a note says something the field cannot hold, it is shown as it is and left alone. "Order of the sheet" in "Features" moves this part.
+
+## Moods
+
+"In the mood for", in "What to watch", keeps the titles that suit: light, a laugh, intense, moving, a trip elsewhere, short. Two moods show the titles of either. "Short" applies on top of the others.
+
+A mood is worked out from the genres and the length, so there is nothing to fill in. "Customize…" at the end of the line changes what each one means, hides it, puts it elsewhere or makes a new one. When the genres are wrong about a title, "Change its mood" in the "…" menu of its sheet has the last word.
+
+## Episodes as squares
+
+The button beside "Episodes" on the sheet of a show goes from the list to small squares and back. The whole show is in sight and a click ticks an episode. A right click shows it without ticking it. The name of a season has a menu to tick or rate it. "Features" says which view opens first and whether the squares have numbers.
 
 ## Posters and banners
 
@@ -117,6 +139,18 @@ The list of each person is a note in the "Friends" folder, with `seen-and-noted:
 ## Beside your notes
 
 A panel in the sidebar shows your next episodes, what you planned and the ideas for tonight while you write. Open it with "Show what’s next beside your notes", in the menu of the library or in the command palette. It stays there until you close it.
+
+## History and undo
+
+"History of changes" lists your last changes with "Undo" on each one, even after Obsidian was closed. It is in the menu of the library, in the command palette and, for one title, in the "…" menu of its sheet. If a note was changed since then by something else, it is left as it is and the line says so.
+
+Keep the last 50, 200 or 1000 changes. The history is a file in the folder of the plugin. Clear it from "Features" or turn it off there.
+
+## Without a connection
+
+The sheets you have opened stay complete without a connection: cast, episodes, saga. A line at the end gives the day they were read. "Before a trip" in "Features" reads the ones of your shows in progress and of your watchlist in advance.
+
+They are kept on this device only, not in your vault, for six months at most. Choose how many or clear them in the same place. Pictures need "Keep posters offline".
 
 ## Your own statuses
 

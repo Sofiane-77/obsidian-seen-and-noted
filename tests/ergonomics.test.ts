@@ -41,7 +41,7 @@ describe('long seasons', () => {
 
 it('keeps the order chosen for the sheet', () => {
 	expect(inOrder(SHEET_BLOCKS, [])[0]).toBe('episodes');
-	const own = ['opinion', 'mentions', 'overview', 'about', 'episodes', 'cast', 'saga', 'facts', 'similar'];
+	const own = ['opinion', 'fields', 'mentions', 'overview', 'about', 'episodes', 'cast', 'saga', 'facts', 'similar'];
 	expect(inOrder(SHEET_BLOCKS, own)).toEqual(own);
 });
 

@@ -1,3 +1,4 @@
+import type { Keeper } from './offline';
 import type { SharedLink } from './domain/sharedLink';
 import type { MediaType } from './domain/media';
 import type { Episode } from './domain/episodes';
@@ -6,6 +7,7 @@ import { parseDate } from './domain/dates';
 import { isWriting } from './domain/properties';
 import type { RawTitle, TmdbDetails } from './domain/properties';
 import type { Candidate } from './domain/imports';
+import { smallDetails } from './domain/offline';
 import { releaseDateIn } from './domain/schedule';
 import { normalize } from './domain/search';
 
@@ -13,6 +15,9 @@ const BASE_URL = 'https://api.themoviedb.org/3';
 const CACHE_DURATION = 60 * 60 * 1000;
 const CACHE_SIZE = 200;
 const MAX_ATTEMPTS = 3;
+// After a failure, the sheets kept answer at once for a while
+const OFFLINE_PAUSE = 20_000;
+const PERSON_CREDITS = 200;
 // The genre, for films and shows
 const ANIMATION = 16;
 
@@ -104,12 +109,57 @@ const wait = (duration: number) => new Promise<void>(resolve => window.setTimeou
 
 export class TmdbClient {
 	private cache = new Map<string, { expires: number; data: unknown }>();
+	// What comes from an earlier day, and when it was read
+	private readonly old = new WeakMap<object, number>();
+	private offlineUntil = 0;
 
 	constructor(
 		private readonly get: HttpGet,
-		private readonly options: () => { apiKey: string; language: string; latinTitles?: boolean; sagaNumbers?: boolean },
+		private readonly options: () => { apiKey: string; language: string; latinTitles?: boolean; sagaNumbers?: boolean; country?: string },
 		private readonly sleep = wait,
+		private readonly keeper: Keeper | null = null,
 	) {}
+
+	// null: fresh from TMDB
+	keptOn(answer: object): number | null {
+		return this.old.get(answer) ?? null;
+	}
+
+	// With "isOldFine", what was read another day takes the place of TMDB when there is no connection
+	private async keeping<T extends object>(key: string, isOldFine: boolean, load: () => Promise<T>, small: ((answer: T) => { data: unknown; isMain: boolean } | null) | null): Promise<T> {
+		const { keeper } = this;
+		if (!keeper?.isOn()) return load();
+		const kept = async (): Promise<T | null> => {
+			const copy = isOldFine ? await keeper.get(key) : null;
+			if (!copy) return null;
+			const data = copy.data as T;
+			this.old.set(data, copy.at);
+			return data;
+		};
+		// Known to be offline: no need to try three times for each part of the sheet
+		const isOffline = navigator.onLine === false || Date.now() < this.offlineUntil;
+		if (isOffline) {
+			const copy = await kept();
+			if (copy) return copy;
+		}
+		try {
+			const answer = await load();
+			this.offlineUntil = 0;
+			const copy = small?.(answer);
+			if (copy) void keeper.put(key, copy.data, copy.isMain);
+			return answer;
+		} catch (error) {
+			if (!(error instanceof TmdbError) || !['offline', 'unavailable'].includes(error.code)) throw error;
+			if (error.code === 'offline') this.offlineUntil = Date.now() + OFFLINE_PAUSE;
+			const copy = await kept();
+			if (copy) return copy;
+			throw error;
+		}
+	}
+
+	private keyOf(path: string, language = this.options().language): string {
+		return `${path} ${language} ${this.options().country ?? ''}`;
+	}
 
 	// "Superman 1978": TMDB does not read a year in a name. The full text comes first, for "Blade Runner 2049".
 	async search(query: string): Promise<SearchResult[]> {
@@ -129,7 +179,12 @@ export class TmdbClient {
 	}
 
 	// "isFull" adds what a sheet shows but a note does not keep
-	async details(type: MediaType, id: number, isFull = false): Promise<TmdbDetails> {
+	// isOldFine: offline, the sheet opened another day is enough
+	async details(type: MediaType, id: number, isFull = false, isOldFine = isFull): Promise<TmdbDetails> {
+		return this.keeping(this.keyOf(`/${typePath(type)}/${id}`), isOldFine, () => this.askDetails(type, id, isFull), isFull ? answer => ({ data: smallDetails(answer, this.options().country ?? ''), isMain: true }) : null);
+	}
+
+	private async askDetails(type: MediaType, id: number, isFull: boolean): Promise<TmdbDetails> {
 		const { language, latinTitles } = this.options();
 		const path = `/${typePath(type)}/${id}`;
 		const extras = ['credits', 'videos', 'watch/providers', ...(latinTitles ? ['alternative_titles'] : []),
@@ -168,6 +223,12 @@ export class TmdbClient {
 	}
 
 	async season(id: number, season: number, language = this.options().language): Promise<Episode[]> {
+		// Only the ones of a show whose sheet is kept: an import reads hundreds of them
+		const isKept = await this.keeper?.has(this.keyOf(`/tv/${id}`, language)) ?? false;
+		return this.keeping(this.keyOf(`/tv/${id}/season/${season}`, language), true, () => this.askSeason(id, season, language), isKept ? data => ({ data, isMain: false }) : null);
+	}
+
+	private async askSeason(id: number, season: number, language: string): Promise<Episode[]> {
 		const data = await this.fetch<{ episodes?: { episode_number: number; name?: string; air_date?: string | null; runtime?: number | null; overview?: string }[] }>(
 			`/tv/${id}/season/${season}`, { language });
 		return (data.episodes ?? []).map(episode => ({
@@ -181,11 +242,19 @@ export class TmdbClient {
 	}
 
 	async episodeGroups(orderId: string): Promise<EpisodeGroup[]> {
+		return this.keeping(this.keyOf(`/tv/episode_group/${orderId}`), true, () => this.askGroups(orderId), data => ({ data, isMain: false }));
+	}
+
+	private async askGroups(orderId: string): Promise<EpisodeGroup[]> {
 		const data = await this.fetch<{ groups?: RawGroup[] }>(`/tv/episode_group/${encodeURIComponent(orderId)}`, { language: this.options().language });
 		return readGroups(data.groups);
 	}
 
 	async collection(id: number): Promise<SearchResult[]> {
+		return this.keeping(this.keyOf(`/collection/${id}`), true, () => this.askCollection(id), titles => ({ data: titles.map(title => ({ ...title, overview: '' })), isMain: false }));
+	}
+
+	private async askCollection(id: number): Promise<SearchResult[]> {
 		const data = await this.fetch<{ parts?: RawTitle[] }>(`/collection/${id}`, { language: this.options().language });
 		// Films without a date are only announced
 		return [...data.parts ?? []].sort((a, b) => (a.release_date || '9999').localeCompare(b.release_date || '9999')).map(raw => toResult(raw, 'Movie'));
@@ -306,6 +375,10 @@ export class TmdbClient {
 	}
 
 	async person(id: number): Promise<Person> {
+		return this.keeping(this.keyOf(`/person/${id}`), true, () => this.askPerson(id), person => ({ data: { ...person, credits: person.credits.slice(0, PERSON_CREDITS).map(credit => ({ ...credit, overview: '' })) }, isMain: true }));
+	}
+
+	private async askPerson(id: number): Promise<Person> {
 		const { language } = this.options();
 		const data = await this.fetch<RawPerson>(`/person/${id}`, { language, append_to_response: 'combined_credits' });
 		const credits = new Map<string, Person['credits'][number]>();

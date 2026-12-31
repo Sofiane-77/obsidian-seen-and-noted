@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-[Widgets](#widgets) · [Lists](#lists) · [Episodes](#episodes) · [Note template](#note-template) · [Properties](#properties)
+[Widgets](#widgets) · [Lists](#lists) · [Episodes](#episodes) · [People](#people) · [Note template](#note-template) · [Properties](#properties)
 
 ## Widgets
 
@@ -17,15 +17,17 @@ limit: 6
 ```
 ````
 
-- `show`: `posters`, `list`, `card`, `episodes`, `upcoming`, `goal`, `memories` (seen on this day in earlier years; in a daily note, the day of the note), `quote` or `stats`
+- `show`: `posters`, `list`, `card`, `episodes`, `grid`, `upcoming`, `goal`, `memories` (seen on this day in earlier years; in a daily note, the day of the note), `quote` or `stats`
 - `list`: the name of one of your lists, in its order
 - `figures`: the numbers of `stats`, in your order: `films`, `shows`, `viewings`, `time`, `average`, `left` (what waits in your watchlist)
 - `year`: a year or `this`, for `stats`
 - `search`: same words as in the library
 - `sort`: `watched`, `title`, `rating`, `average`, `release` or `runtime`, then `asc` or `desc` if needed
-- `title`: the title of a `card` or the show of `episodes`. In the note of a movie, an empty block is about that movie.
+- `title`: the title of a `card` or the show of `episodes` and `grid`. In the note of a movie, an empty block is about that movie.
 
 `episodes` shows the next episode and the seasons of a show, to tick without leaving the note. It is the same list as on the sheet: ticking here or there does the same thing. Only the block is written in your text. In the note of the show itself, `show: episodes` is enough. Put it in your template and every new show has it.
+
+`grid` is the same show as small squares, one for each episode. A click ticks one. A right click shows its title and the rest without ticking it.
 
 "Create a base of your library" makes a `.base` file with the poster view. It can be sorted, grouped and filtered like any base.
 
@@ -72,6 +74,19 @@ url: https://www.themoviedb.org/tv/60622/season/1/episode/3
 You can rename and move it. What you have seen and your ratings stay in the note of the show.
 
 TMDB offers other orders for some shows: "Episode order", above the episodes, changes how they are shown. The note keeps the usual numbers of TMDB, so you can change your mind at any time.
+
+## People
+
+"Make a note", on the page of an actor, a director or a writer, creates their note in a `People` folder. It is never done for you. Their photo, their biography and the titles of your library are in it: posters that stay up to date, plain links or nothing. Choose this and the folder in "Features", under "Notes about people".
+
+```yaml
+seen-and-noted: person
+name: Michael Mann
+person_id: 638
+born: 1943-02-05
+```
+
+You can rename, move and write in it. If you already have a note with their full name, the button opens it instead of making another one. "Open its sheet" in the menu of the note goes back to their page.
 
 ## Note template
 
@@ -123,7 +138,16 @@ earlier_runs:
   - 2025-01-03 → 2025-03-02 · S1E1-10, S2E1-8 · 4.5/5
 banner: "[[Films/Banners/movie-949-banner-own.jpg]]"
 banner_position: 35
+rating_details:
+  - Screenplay · 4/5
+  - Music · 4.5/5
+moods:
+  - light
 ```
+
+`moods` is there only when you said yourself what the mood of a title is. One of yours is written with its name.
+
+Your own properties stay as they are. "My fields" can show them on the sheet: see [Make it yours](settings.md#my-fields).
 
 `added` is the day you added the title. New notes have it, so "Date added" stays right when your vault is copied to another device. Without it, the date of the file counts.
 

@@ -2,6 +2,7 @@ import { Notice } from 'obsidian';
 import { toLocalDate } from './domain/dates';
 import { isRunning, onlyCounts } from './domain/refreshPreview';
 import { t } from './i18n';
+import { packEntry } from './domain/history';
 import type { UndoEntry } from './library';
 import type SeenAndNotedPlugin from './main';
 import { runPool } from './pool';
@@ -72,7 +73,7 @@ export class ShowKeeper {
 			let isDone = false;
 			for (const entry of entries) if (await library.restore(entry)) isDone = true;
 			return isDone;
-		}, { always: true, undone: t('undone', { count: entries.length }) });
+		}, { always: true, steps: entries.map(entry => ({ kind: 'note', entry: packEntry(entry) })), undone: t('undone', { count: entries.length }) });
 		this.plugin.announceSeasons(entries);
 	}
 }

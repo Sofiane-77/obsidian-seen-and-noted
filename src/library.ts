@@ -11,6 +11,7 @@ import { missingQuote, quoteBlock } from './domain/importPreview';
 import { countEarlier } from './domain/runs';
 import { readNotedVotes, toldBySubject } from './domain/dogDie';
 import { readWarnings } from './domain/warnings';
+import { packEntry, unpackEntry } from './domain/history';
 import { endStop } from './domain/stopped';
 import { withEstimate } from './domain/watchDates';
 import { PropertyMap, renameKeys, sortKeys } from './domain/propertyMap';
@@ -408,8 +409,7 @@ export class Library extends Events {
 		if (entries.length + created.length === 0) return;
 		const { adapter } = this.app.vault;
 		const before = isMore && await adapter.exists(this.undoPath) ? JSON.parse(await adapter.read(this.undoPath)) as UndoLog : null;
-		// A property that did not exist is undefined, which JSON leaves out of "before"
-		const log: UndoLog = { date: new Date().toISOString(), entries: [...before?.entries ?? [], ...entries], created: [...before?.created ?? [], ...created] };
+		const log: UndoLog = { date: new Date().toISOString(), entries: [...before?.entries ?? [], ...entries.map(packEntry)], created: [...before?.created ?? [], ...created] };
 		await adapter.write(this.undoPath, JSON.stringify(log));
 	}
 
@@ -440,6 +440,23 @@ export class Library extends Events {
 		return isDone;
 	}
 
+	// Whether one of its values is still there. From the cache of Obsidian: for a list on the screen
+	canRestore({ path, after, oldPath, links, names, order, added, block }: UndoEntry): boolean {
+		const file = this.file({ path });
+		if (!file) return false;
+		if (added || block || oldPath || [links, names, order].some(list => list && list.length > 0)) return true;
+		const raw = this.app.metadataCache.getFileCache(file)?.frontmatter ?? {};
+		return Object.entries(after).some(([name, value]) => sameValue(raw[name], value));
+	}
+
+	// The last import or update of many notes
+	async bulk(): Promise<{ at: number; paths: string[] } | null> {
+		const at = await this.bulkDate();
+		if (at === 0) return null;
+		const { entries, created = [] } = JSON.parse(await this.app.vault.adapter.read(this.undoPath)) as UndoLog;
+		return { at, paths: Array.from(new Set([...entries, ...created].map(({ path }) => path))) };
+	}
+
 	// When the last bulk change was made. 0: there is none to undo.
 	async bulkDate(): Promise<number> {
 		const { adapter } = this.app.vault;
@@ -463,7 +480,7 @@ export class Library extends Events {
 		for (const entry of [...log.entries].reverse()) {
 			if (isCancelled()) return count;
 			next();
-			if (await this.restore(entry) !== null) count++;
+			if (await this.restore(unpackEntry(entry)) !== null) count++;
 		}
 		for (const { path, mtime } of created) {
 			if (isCancelled()) return count;

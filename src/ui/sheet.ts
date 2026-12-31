@@ -16,7 +16,7 @@ import { jobOf, toggleFollowed } from '../domain/follow';
 import { readBlocks } from '../domain/kept';
 import { inOrder, PHONE_SHEET_BLOCKS, SHEET_BLOCKS, type SheetBlock } from '../domain/order';
 import { hasOwnRating, parseViewings, type Viewing } from '../domain/viewings';
-import { ageLabel, countryLabel, formatDate, formatDates, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, ratingText, statusLabel, t } from '../i18n';
+import { ageLabel, countryLabel, formatDate, formatDates, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, formatRating, ratingText, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { isImdbId, OmdbError } from '../omdb';
 import { TmdbError, toResult, type SearchResult } from '../tmdb';
@@ -28,8 +28,14 @@ import { AddModal } from './addModal';
 import { acceptPictures, type PictureKind } from './dropPicture';
 import { AwardsModal } from './awardsModal';
 import { EpisodesSection } from './episodes';
+import { HistoryModal } from './historyModal';
 import { ListPicker } from './listModals';
 import { companyInputs } from './nameSuggest';
+import { TitleMoodsModal } from './moodModals';
+import { FieldsModal } from './fieldsModal';
+import { fieldsOf, renderOwnFields } from './ownFields';
+import { criteriaAverage, criteriaOf, isSameCriterion, parseCriteria } from '../domain/criteria';
+import { givable } from '../domain/rating';
 import { PlanModal } from './planModal';
 import { QuoteModal } from './quoteModal';
 import { starInput } from './stars';
@@ -84,6 +90,7 @@ export class SheetModal extends Modal {
 	private isQuoteShown = false;
 	// The same for the date of a new viewing
 	private isDateShown = false;
+	private isCriteriaShown = false;
 	private onLibraryChange: () => void = () => {};
 	// The window to choose a poster or a banner stays open: it follows the note
 	private paintPictures: (media: Media) => void = () => {};
@@ -136,6 +143,9 @@ export class SheetModal extends Modal {
 	}
 
 	onClose(): void {
+		// What is being typed is saved when it loses the focus
+		const active = this.contentEl.doc.activeElement as HTMLElement | null;
+		if (active && this.contentEl.contains(active)) active.blur();
 		this.drawn.unload();
 		this.keepStop();
 		this.releaseQuote();
@@ -243,6 +253,7 @@ export class SheetModal extends Modal {
 		this.editedQuotes.clear();
 		this.isQuoteShown = false;
 		this.isDateShown = false;
+		this.isCriteriaShown = false;
 		this.setTint(null);
 		this.onLibraryChange = () => {};
 		this.paintPictures = () => {};
@@ -401,6 +412,7 @@ export class SheetModal extends Modal {
 			opinion.before(nextHolder);
 		}
 		this.renderOpinion(opinion, media);
+		renderOwnFields(blocks.fields, plugin, media);
 		this.renderOverview(blocks.overview, media.overview);
 		const network = this.renderAbout(blocks.about, media.type, media.tmdbId, media, media.networks);
 		void this.renderMentions(blocks.mentions.createDiv(), media);
@@ -438,6 +450,7 @@ export class SheetModal extends Modal {
 			showRewatch(updated);
 			warnings.update(updated);
 			this.renderOpinion(opinion, updated);
+			renderOwnFields(blocks.fields, plugin, updated);
 			if (updated.tmdbId === null) this.renderHandEpisodes(blocks.episodes, updated);
 			episodes?.update(updated);
 		};
@@ -463,6 +476,8 @@ export class SheetModal extends Modal {
 			if (media.networks.length === 0 && media.type === 'Series') this.renderNetworks(network, networksOf(details));
 			void this.renderOtherRatings(averages, media.type, details);
 			message.empty();
+			this.tellOld(message, details);
+			if (media.type === 'Series') void plugin.keepSeasons(current, details).catch(() => { /* The sheet is there */ });
 			if (media.type === 'Series') episodes = new EpisodesSection(blocks.episodes, plugin, current, details, () => this.close(), null, this.opened, nextHolder);
 			this.renderOnline(blocks, media.type, details, visit);
 		}).catch(error => {
@@ -483,6 +498,9 @@ export class SheetModal extends Modal {
 			}
 			add('search', t('findOnTmdb'), () => this.replaceBy(media));
 		}
+		if (plugin.shows('ownFields')) add('text-cursor-input', t('fields'), () => new FieldsModal(plugin, () => this.show(this.page, this.place())).open());
+		if (plugin.shows('moods')) add('smile', t('moodsChange'), () => new TitleMoodsModal(plugin, media).open());
+		if (plugin.shows('history')) add('history', t('historyTitle'), () => new HistoryModal(plugin, media).open());
 		menu.addSeparator();
 		add(CUSTOMIZE_ICON, t('customizeSheet'), () => new FeaturesModal(plugin, hasChanged => {
 			if (!hasChanged) return;
@@ -538,7 +556,7 @@ export class SheetModal extends Modal {
 
 	// Everything the window shows about a title
 	private stateOf(media: Media): string {
-		return JSON.stringify([media, this.plugin.library.frontmatter(media)['watch_notes'], this.plugin.library.frontmatter(media)['seen_episodes'], this.plugin.library.frontmatter(media)['skipped_episodes'], this.plugin.library.frontmatter(media)['episode_notes'], this.plugin.library.frontmatter(media)['episode_dates'], this.plugin.library.frontmatter(media)['earlier_runs']]);
+		return JSON.stringify([media, this.plugin.library.frontmatter(media)['watch_notes'], this.plugin.library.frontmatter(media)['seen_episodes'], this.plugin.library.frontmatter(media)['skipped_episodes'], this.plugin.library.frontmatter(media)['episode_notes'], this.plugin.library.frontmatter(media)['episode_dates'], this.plugin.library.frontmatter(media)['earlier_runs'], this.plugin.library.frontmatter(media)['rating_details'], fieldsOf(this.plugin, media).map(({ name }) => this.plugin.library.frontmatter(media)[name])]);
 	}
 
 	private async showPreview(type: MediaType, id: number): Promise<void> {
@@ -610,6 +628,13 @@ export class SheetModal extends Modal {
 		this.renderOverview(blocks.overview, details.overview ?? '');
 		if (media) this.renderAbout(blocks.about, type, id, media, networksOf(details));
 		this.renderOnline(blocks, type, details, visit);
+		this.tellOld(this.contentEl.createDiv(), details);
+	}
+
+	// Without a connection, it is the one of another day
+	private tellOld(parent: HTMLElement, answer: object): void {
+		const at = this.plugin.tmdb.keptOn(answer);
+		if (at !== null) parent.createDiv({ cls: 'seen-and-noted-muted seen-and-noted-offline', text: t('offlineSince', { date: formatDate(toLocalDate(new Date(at))) }) });
 	}
 
 	// An empty place for each part, in the order of the user. They are filled as the answers come.
@@ -837,6 +862,7 @@ export class SheetModal extends Modal {
 			dropdown.selectEl.dataset['field'] = 'status';
 		});
 		if (plugin.shows('ratings')) starInput(new Setting(element).setName(t('rating')).controlEl, plugin, media.rating, value => void plugin.run(() => plugin.setRating(media, value)), true, undefined, 'rating');
+		if (plugin.shows('ratings') && plugin.settings.usesCriteria) this.renderCriteria(element, media, () => this.renderOpinion(parent, plugin.library.at(media.path) ?? media));
 
 		const viewings = parseViewings(plugin.library.frontmatter(media)).reverse();
 		const today = toLocalDate(new Date());
@@ -948,6 +974,36 @@ export class SheetModal extends Modal {
 			field.dispatchEvent(new Event('input'));
 		}
 		field?.focus();
+	}
+
+	// Folded: what was given. Open: one line of stars for each criterion.
+	private renderCriteria(parent: HTMLElement, media: Media, redraw: () => void): void {
+		const { plugin } = this;
+		const given = parseCriteria(plugin.library.frontmatter(media)['rating_details']);
+		const names = criteriaOf(plugin.settings.criteria, given);
+		if (names.length === 0) return;
+		const ratingOf = (name: string) => given.find(one => isSameCriterion(one.name, name))?.rating ?? null;
+		const isOpen = this.isCriteriaShown;
+		const summary = isOpen ? '' : names.flatMap(name => { const rating = ratingOf(name); return rating === null ? [] : `${name} ${formatRating(rating)}`; }).join(' · ');
+		const box = parent.createDiv({ cls: 'seen-and-noted-criteria' });
+		new Setting(box).setName(t('criteriaTitle')).setDesc(summary).addButton(button => {
+			button.setButtonText(t(isOpen ? 'criteriaClose' : given.length > 0 ? 'criteriaEdit' : 'rate')).onClick(() => {
+				this.isCriteriaShown = !isOpen;
+				redraw();
+				this.contentEl.querySelector<HTMLElement>('[data-field="criteria"]')?.focus();
+			});
+			button.buttonEl.dataset['field'] = 'criteria';
+			button.buttonEl.setAttribute('aria-expanded', String(isOpen));
+		});
+		if (!isOpen) return;
+		const rows = box.createDiv({ cls: 'seen-and-noted-columns-2' });
+		for (const name of names) starInput(new Setting(rows).setClass('seen-and-noted-criterion').setName(name).controlEl, plugin, ratingOf(name), rating => void plugin.run(() => plugin.setCriterion(media, name, rating)), false, text => `${name} · ${text}`, `criterion-${name}`);
+		const average = criteriaAverage(given);
+		if (average === null || plugin.settings.criteriaAverage !== 'suggest') return;
+		const line = box.createDiv({ cls: 'seen-and-noted-next' });
+		line.createSpan({ cls: 'seen-and-noted-muted', text: t('criteriaMean', { rating: formatRating(average) }) });
+		const rounded = givable(average);
+		if (rounded !== media.rating) line.createEl('button', { cls: 'seen-and-noted-link', text: t('criteriaTake', { rating: formatRating(rounded) }), attr: { type: 'button' } }).addEventListener('click', () => void plugin.run(() => plugin.setRating(media, rounded)));
 	}
 
 	// The first day of a movie in progress
@@ -1289,8 +1345,9 @@ export class SheetModal extends Modal {
 			const summary = text.createDiv({ cls: 'seen-and-noted-facts' });
 			const isFollowed = () => plugin.settings.followed.some(followed => followed.id === id);
 			// Nothing new to expect from the dead, except to stop following them
+			const actions = text.createDiv({ cls: 'seen-and-noted-actions' });
 			if (plugin.shows('follow') && person.name && (!person.died || isFollowed())) {
-				const button = text.createDiv({ cls: 'seen-and-noted-actions' }).createEl('button', { attr: { type: 'button' } });
+				const button = actions.createEl('button', { attr: { type: 'button' } });
 				const update = () => button.setText(t(isFollowed() ? 'unfollow' : 'follow'));
 				update();
 				button.addEventListener('click', () => void plugin.run(async () => {
@@ -1298,6 +1355,14 @@ export class SheetModal extends Modal {
 					update();
 					await plugin.saveSettings();
 					if (isFollowed()) new Notice(t('followDone'));
+				}));
+			}
+			if (plugin.shows('personPages') && person.name) {
+				const hasNote = plugin.personPages.find(person) !== null;
+				actions.createEl('button', { text: t(hasNote ? 'personOpenNote' : 'personMakeNote'), attr: { type: 'button' } }).addEventListener('click', () => void plugin.run(async () => {
+					const file = await plugin.personPages.create(person);
+					this.close();
+					await plugin.app.workspace.getLeaf('tab').openFile(file);
 				}));
 			}
 			if (person.biography) contentEl.createEl('p', { cls: 'seen-and-noted-overview is-clamped', text: person.biography });
@@ -1341,6 +1406,7 @@ export class SheetModal extends Modal {
 				tiles(others, own, 'own');
 			};
 			render();
+			this.tellOld(contentEl.createDiv(), person);
 			this.onLibraryChange = render;
 		} catch (error) {
 			if (visit === this.visit) loading.setText(plugin.describeError(error));

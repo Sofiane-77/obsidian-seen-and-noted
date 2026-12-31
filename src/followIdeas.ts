@@ -23,7 +23,7 @@ export async function followIdeas(plugin: SeenAndNotedPlugin, isCancelled: () =>
 	const people = favoritePeople(library.all(), ASKED);
 	const ideas: (FollowIdea & { order: number })[] = [];
 	const { done, failed } = await runPool(people.map((person, order) => ({ ...person, order })), 4, async ({ name, count, title, order }) => {
-		const details = await tmdb.details(title.type, title.tmdbId ?? 0, true);
+		const details = await tmdb.details(title.type, title.tmdbId ?? 0, true, false);
 		const id = [...details.credits?.crew ?? [], ...details.created_by ?? [], ...details.credits?.cast ?? []].find(member => normalize(member.name) === normalize(name))?.id;
 		if (id === undefined || settings.followed.some(followed => followed.id === id)) return;
 		const person = await tmdb.person(id);

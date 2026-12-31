@@ -1,5 +1,7 @@
-import { Modal, Platform, Setting } from 'obsidian';
+import { Modal, normalizePath, Notice, Platform, Setting } from 'obsidian';
 import { canShowStats, FEATURE_GROUPS, hasFeature, missingFor, NOT_ESSENTIAL, presetOf, setFeature, statsFeature, type Feature, type FeatureGroup, type Preset } from '../domain/features';
+import { HISTORY_SIZES } from '../domain/history';
+import { OFFLINE_SIZES } from '../domain/offline';
 import { inOrder, move, PHONE_SHEET_BLOCKS, SHEET_BLOCKS, STATS_BLOCKS, TABS, type SheetBlock, type StatsBlock, type TabName } from '../domain/order';
 import { QUOTE_STYLES, type QuoteStyle } from '../domain/quote';
 import { QUOTE_LANGUAGES, type QuoteLanguage } from '../domain/wikiquote';
@@ -7,6 +9,10 @@ import { normalize } from '../domain/search';
 import { ownLanguageName, t, weekdayName } from '../i18n';
 import { MOMENT_LISTS } from '../moment';
 import type SeenAndNotedPlugin from '../main';
+import { PERSON_PARTS, PERSON_TITLES, type PersonTitles } from '../domain/personPages';
+import { CriteriaModal } from './criteriaModal';
+import { FieldsModal } from './fieldsModal';
+import { MoodsModal } from './moodModals';
 import { renderInterests } from './interests';
 import { statsBlockName } from './statsNames';
 
@@ -131,7 +137,7 @@ export class FeaturesModal extends Modal {
 			if (group === 'tabs') {
 				this.renderOrder('tabOrder', TABS, name => name === 'library' || hasFeature(hidden, name), (name: TabName) => t(name), order => settings.tabOrder = order);
 			} else if (group === 'sheet') {
-				this.renderOrder('sheetOrder', Platform.isPhone ? PHONE_SHEET_BLOCKS : SHEET_BLOCKS, name => name === 'opinion' || name === 'episodes' || (name === 'facts' ? hasFeature(hidden, 'releaseDates') || hasFeature(hidden, 'boxOffice') : name === 'about' ? (['networks', 'awards', 'sourceBook', 'titleFacts'] as const).some(feature => hasFeature(hidden, feature)) : hasFeature(hidden, name)), (name: SheetBlock) => t(`block.${name}`), order => settings.sheetOrder = order);
+				this.renderOrder('sheetOrder', Platform.isPhone ? PHONE_SHEET_BLOCKS : SHEET_BLOCKS, name => name === 'opinion' || name === 'episodes' || (name === 'fields' ? hasFeature(hidden, 'ownFields') && settings.ownFields.length > 0 : name === 'facts' ? hasFeature(hidden, 'releaseDates') || hasFeature(hidden, 'boxOffice') : name === 'about' ? (['networks', 'awards', 'sourceBook', 'titleFacts'] as const).some(feature => hasFeature(hidden, feature)) : hasFeature(hidden, name)), (name: SheetBlock) => t(`block.${name}`), order => settings.sheetOrder = order);
 			} else if (group === 'figures') {
 				this.renderOrder('statsOrder', STATS_BLOCKS, name => stats.includes(name), statsBlockName, order => settings.statsOrder = order, (row, name) => this.addStatsSwitch(row, name));
 			}
@@ -185,7 +191,58 @@ export class FeaturesModal extends Modal {
 	// What can be adjusted in a feature, right under its switch
 	private renderOptions(feature: Feature): void {
 		const { settings } = this.plugin;
-		if (feature === 'awards') {
+		const customize = (onClick: () => void) => new Setting(this.list).setClass('seen-and-noted-option').addButton(button => button.setButtonText(t('customize')).onClick(onClick));
+		if (feature === 'moods') customize(() => new MoodsModal(this.plugin).open());
+		else if (feature === 'ownFields') customize(() => new FieldsModal(this.plugin, () => this.save()).open());
+		else if (feature === 'ratings') customize(() => new CriteriaModal(this.plugin, () => { this.hasChanged = true; }).open()).setName(t('criteria')).setDesc(t('criteriaSetting'));
+		else if (feature === 'personPages') {
+			for (const part of PERSON_PARTS) new Setting(this.list).setClass('seen-and-noted-option').setName(t(`personPart.${part}`)).addToggle(toggle => toggle
+				.setValue(settings.personParts.includes(part)).onChange(value => { settings.personParts = PERSON_PARTS.filter(other => other === part ? value : settings.personParts.includes(other)); this.keep(); }));
+			new Setting(this.list).setClass('seen-and-noted-option').setName(t('personTitles')).addDropdown(dropdown => {
+				PERSON_TITLES.forEach(choice => { dropdown.addOption(choice, t(`personTitles.${choice}`)); });
+				dropdown.setValue(settings.personTitles).onChange(value => { settings.personTitles = value as PersonTitles; this.keep(); });
+			});
+			new Setting(this.list).setClass('seen-and-noted-option').setName(t('personFolderName')).addText(text => text.setValue(settings.personFolder)
+				.setPlaceholder(normalizePath(`${settings.folder || '/'}/${t('personFolder')}`)).onChange(value => { settings.personFolder = value.trim() ? normalizePath(value.trim()) : ''; this.keep(); }));
+		}
+		else if (feature === 'history') {
+			new Setting(this.list).setClass('seen-and-noted-option').setName(t('historySize')).addDropdown(dropdown => {
+				HISTORY_SIZES.forEach(size => { dropdown.addOption(String(size), t('historySizeOption', { count: size })); });
+				dropdown.setValue(String(settings.historySize)).onChange(value => {
+					settings.historySize = Number(value);
+					this.keep();
+					void this.plugin.history.trim();
+				});
+			}).addButton(button => button.setButtonText(t('historyClear')).onClick(async () => {
+				await this.plugin.history.clear();
+				new Notice(t('historyCleared'));
+			}));
+		} else if (feature === 'offlineSheets') {
+			const { offline } = this.plugin;
+			const size = new Setting(this.list).setClass('seen-and-noted-option').setName(t('offlineSize')).addDropdown(dropdown => {
+				OFFLINE_SIZES.forEach(count => { dropdown.addOption(String(count), t('offlineSizeOption', { count })); });
+				dropdown.setValue(String(settings.offlineSize)).onChange(value => {
+					settings.offlineSize = Number(value);
+					this.keep();
+					void offline.trim().then(tell, () => {});
+				});
+			}).addButton(button => button.setButtonText(t('historyClear')).onClick(async () => {
+				if (await this.plugin.run(() => offline.clear())) tell();
+			}));
+			const tell = () => void offline.count().then(count => { size.setDesc(t('offlineCount', { count })); }, () => {});
+			tell();
+			new Setting(this.list).setClass('seen-and-noted-option').setName(t('offlinePrepare')).setDesc(t('offlinePrepareHelp')).addButton(button => button.setButtonText(t('offlinePrepareButton')).onClick(async () => {
+				button.setDisabled(true);
+				await this.plugin.keepSheets();
+				button.setDisabled(false);
+				tell();
+			}));
+		} else if (feature === 'episodeGrid') {
+			new Setting(this.list).setClass('seen-and-noted-option').setName(t('episodeLayout')).addDropdown(dropdown => dropdown.addOption('list', t('cardLayout.list')).addOption('grid', t('episodeLayout.grid'))
+				.setValue(settings.episodeLayout).onChange(value => { settings.episodeLayout = value === 'grid' ? 'grid' : 'list'; this.keep(); }));
+			new Setting(this.list).setClass('seen-and-noted-option').setName(t('episodeNumbers')).addToggle(toggle => toggle
+				.setValue(settings.episodeNumbers).onChange(value => { settings.episodeNumbers = value; this.keep(); }));
+		} else if (feature === 'awards') {
 			new Setting(this.list).setClass('seen-and-noted-option').setName(t('awardsShown')).setDesc(t('awardsShownHelp')).addDropdown(dropdown => {
 				AWARDS_SHOWN.forEach(count => { dropdown.addOption(String(count), String(count)); });
 				dropdown.setValue(String(settings.awardsShown)).onChange(value => { settings.awardsShown = Number(value); this.keep(); });

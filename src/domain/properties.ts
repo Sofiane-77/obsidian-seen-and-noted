@@ -48,7 +48,7 @@ export interface TmdbDetails extends RawAges {
 	release_date?: string;
 	first_air_date?: string;
 	last_air_date?: string | null;
-	last_episode_to_air?: { runtime?: number | null } | null;
+	last_episode_to_air?: { runtime?: number | null; season_number?: number; episode_number?: number } | null;
 	in_production?: boolean;
 	number_of_episodes?: number;
 	number_of_seasons?: number;

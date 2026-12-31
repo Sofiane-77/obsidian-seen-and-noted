@@ -46,7 +46,7 @@ export class EpisodeLinkModal extends FuzzySuggestModal<Media> {
 		const { plugin, editor, sourcePath } = this;
 		void plugin.run(async () => {
 			const id = media.tmdbId ?? 0;
-			const details = await plugin.tmdb.details('Series', id);
+			const details = await plugin.tmdb.details('Series', id, false, true);
 			const seasons = (details.seasons ?? []).filter(season => (season.episode_count ?? 0) > 0).sort((a, b) => (a.season_number || Infinity) - (b.season_number || Infinity));
 			const episodes = (await Promise.all(seasons.map(season => plugin.tmdb.season(id, season.season_number)))).flat();
 			if (episodes.length === 0) throw new UserError(t('noEpisode'));

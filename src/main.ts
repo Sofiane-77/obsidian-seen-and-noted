@@ -1,4 +1,4 @@
-import { base64ToArrayBuffer, Notice, parseFrontMatterAliases, Plugin, requestUrl, requireApiVersion, type EventRef, type Menu, type RequestUrlParam, type TFile } from 'obsidian';
+import { base64ToArrayBuffer, Notice, parseFrontMatterAliases, Plugin, requestUrl, requireApiVersion, TFile, type EventRef, type Menu, type RequestUrlParam } from 'obsidian';
 import { platformNames } from './domain/names';
 import { findBookNote } from './domain/bookNote';
 import { failedTitles } from './domain/failures';
@@ -18,6 +18,15 @@ import { titleOfLink } from './domain/titleLink';
 import { episodeKey, episodeNoteProperties, parseEpisodeNotes, type EpisodeNote } from './domain/episodeNotes';
 import { isStartOf, keepRating, parseViewings, viewingProperties, type Viewing } from './domain/viewings';
 import { defaultLanguage, formatDate, formatDuration, formatRating, nameStatuses, statusLabel, t } from './i18n';
+import { criteriaAverage as averageOfCriteria, criteriaProperty, parseCriteria } from './domain/criteria';
+import { cleanFields, type OwnField } from './domain/fields';
+import { cleanMoods } from './domain/moods';
+import { PERSON_PARTS } from './domain/personPages';
+import { PersonPages } from './personPages';
+import { History } from './history';
+import { OfflineSheets } from './offline';
+import { markOf, packEntry } from './domain/history';
+import { HistoryModal } from './ui/historyModal';
 import { Library, type CreatedNote, type UndoEntry } from './library';
 import { writeInDailyNote, type SeenTitle } from './dailyNote';
 import { Changes } from './changes';
@@ -46,7 +55,7 @@ import { episodeCode } from './domain/schedule';
 import { newsSince, releaseNews } from './domain/releaseNews';
 import { fillGaps, replaceChanges } from './domain/health';
 import { noteFileName } from './domain/filename';
-import { ratingMeaning, useScale } from './domain/rating';
+import { givable, ratingMeaning, useScale } from './domain/rating';
 import { DEFAULT_SETTINGS, type SeenAndNotedSettings } from './settings';
 import { JellyfinClient, JellyfinError, type HttpSend } from './jellyfin';
 import { AutoSync, SERVICES, SERVICE_NAMES, type News, type Service } from './autoSync';
@@ -113,6 +122,14 @@ async function withLimit<T>(answer: Promise<T>): Promise<T> {
 
 const NO_VOTES = Object.fromEntries(VOTES_PROPERTIES.map(name => [name, undefined]));
 
+// A file changed by hand must not break the screens
+function cleanLists(settings: SeenAndNotedSettings): void {
+	settings.moods = cleanMoods(settings.moods);
+	settings.ownFields = cleanFields(settings.ownFields);
+	settings.criteria = Array.isArray(settings.criteria) ? settings.criteria.filter(name => typeof name === 'string' && name.trim() !== '') : [];
+	settings.personParts = Array.isArray(settings.personParts) ? settings.personParts : [...PERSON_PARTS];
+}
+
 export default class SeenAndNotedPlugin extends Plugin {
 	settings: SeenAndNotedSettings = { ...DEFAULT_SETTINGS };
 	// Installed today: nothing was saved yet when it started
@@ -128,6 +145,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	readonly noted = new NotedTitles(this);
 	themes!: Themes;
 	episodePages!: EpisodePages;
+	personPages!: PersonPages;
 	omdb!: OmdbClient;
 	dogDie!: DogDieClient;
 	animeList!: AnimeListClient;
@@ -142,6 +160,8 @@ export default class SeenAndNotedPlugin extends Plugin {
 	wikidata!: WikidataClient;
 	suggestions!: Suggestions;
 	changes!: Changes;
+	history!: History;
+	offline!: OfflineSheets;
 	// The settings on the disk could not be read: nothing is written over them
 	private isDamaged = false;
 	private damagedNotice: Notice | null = null;
@@ -153,6 +173,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	async onload(): Promise<void> {
 		const saved = readSaved(DEFAULT_SETTINGS, await this.loadData().catch(() => undefined) as unknown);
 		this.settings = saved.settings;
+		cleanLists(this.settings);
 		this.isDamaged = saved.isDamaged;
 		this.isNew = saved.isNew;
 		// Everything at once is a lot for a first day. The first page asks what to add.
@@ -162,17 +183,21 @@ export default class SeenAndNotedPlugin extends Plugin {
 		const folder = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
 		this.sentPath = `${folder}/exports.json`;
 		this.mergePath = `${folder}/merge.json`;
+		this.history = new History(this, `${folder}/history.json`);
 		this.library = new Library(this.app, () => this.settings, `${folder}/undo.json`);
 		this.lists = new Lists(this.app, this.library, () => this.settings);
 		this.friends = new Friends(this.app, this);
 		this.episodePages = new EpisodePages(this.app, this.library, () => this.settings);
+		this.personPages = new PersonPages(this.app, this.library, () => this.settings);
 		this.availability = new Availability(this, `${folder}/availability.json`);
 		this.posters = new Posters(this.app, this.library, () => this.settings);
+		this.offline = new OfflineSheets(() => this.shows('offlineSheets'), () => this.settings.offlineSize);
+		this.register(() => this.offline.close());
 		this.tmdb = new TmdbClient(async (url, headers) => {
 			const response = await requestUrl({ url, headers, throw: false });
 			// The body of an error is not always JSON
 			return { status: response.status, headers: response.headers, json: response.status < 300 ? response.json as unknown : null };
-		}, () => ({ apiKey: this.settings.apiKey, language: this.language(), latinTitles: this.shows('latinTitles'), sagaNumbers: this.wantsSagaNumbers() }));
+		}, () => ({ apiKey: this.settings.apiKey, language: this.language(), latinTitles: this.shows('latinTitles'), sagaNumbers: this.wantsSagaNumbers(), country: this.settings.country }), undefined, this.offline);
 
 		const send = async (request: RequestUrlParam): Promise<HttpResponse> => {
 			const response = await requestUrl({ ...request, throw: false });
@@ -257,6 +282,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.updateViewCommands();
 		this.addCommand({ id: 'rate-seen', name: t('rateSeen'), checkCallback: isCheck => this.ifShown('rateQueue', isCheck, () => this.openRating()) });
 		this.addCommand({ id: 'undo', name: t('undo'), callback: () => void this.undo() });
+		this.addCommand({ id: 'history', name: t('history'), checkCallback: isCheck => this.ifShown('history', isCheck, () => new HistoryModal(this).open()) });
 
 		this.addCommand({ id: 'import', name: t('importLibrary'), callback: () => new ImportModal(this).open() });
 		this.addCommand({ id: 'export', name: t('export'), callback: () => new ExportModal(this).open() });
@@ -270,10 +296,17 @@ export default class SeenAndNotedPlugin extends Plugin {
 			editorCheckCallback: (isCheck, editor, { file }) => this.ifShown('episodePages', isCheck, () => new EpisodeLinkModal(this, editor, file?.path ?? '').open()),
 		});
 		this.addCommand({ id: 'insert-quote', name: t('insertQuote'), editorCheckCallback: (isCheck, editor, { file }) => this.ifShown('insertQuote', isCheck, () => new InsertQuoteModal(this, editor, file?.path ?? '').open()) });
-		this.addCommand({ id: 'open-note-sheet', name: t('openSheetOfNote'), checkCallback: isCheck => this.withOpenNote(isCheck, media => this.openSheet({ kind: 'media', path: media.path })) });
+		this.addCommand({ id: 'open-note-sheet', name: t('openSheetOfNote'), checkCallback: isCheck => {
+			const person = this.personOf(this.app.workspace.getActiveFile());
+			if (person === null) return this.withOpenNote(isCheck, media => this.openSheet({ kind: 'media', path: media.path }));
+			if (!isCheck) this.openSheet({ kind: 'person', id: person });
+			return true;
+		} });
 		this.addCommand({ id: 'refresh-note', name: t('refreshNote'), checkCallback: isCheck => this.withOpenNote(isCheck, media => void this.run(() => this.refreshNote(media)), true) });
 		this.registerEvent(this.app.workspace.on('file-menu', (menu, file) => {
 			const media = this.shows('noteMenu') ? this.library.at(file.path) : undefined;
+			const person = this.shows('noteMenu') && file instanceof TFile ? this.personOf(file) : null;
+			if (person !== null) menu.addItem(item => item.setSection('open').setTitle(t('openSheetMenu')).setIcon('clapperboard').onClick(() => this.openSheet({ kind: 'person', id: person })));
 			if (media) menu.addItem(item => item.setSection('open').setTitle(t('openSheetMenu')).setIcon('clapperboard').onClick(() => this.openSheet({ kind: 'media', path: media.path })));
 		}));
 		this.receiveTitles();
@@ -298,6 +331,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.registerEvent(this.app.metadataCache.on('changed', file => { onChange(file.path); onListChange(file.path, file); }));
 		this.app.workspace.onLayoutReady(() => {
 			this.library.invalidate();
+			if (this.shows('history')) void this.history.load();
 			// Once a day, after the start of Obsidian has calmed down
 			const start = window.setTimeout(() => void this.checkDaily(), 10_000);
 			this.register(() => window.clearTimeout(start));
@@ -305,7 +339,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 			this.registerEvent(this.app.vault.on('create', file => onChange(file.path)));
 			this.app.vault.getMarkdownFiles().filter(file => this.lists.isList(file)).forEach(({ path }) => listPaths.add(path));
 			this.registerEvent(this.app.vault.on('delete', file => { onChange(file.path); onListChange(file.path, null); }));
-			this.registerEvent(this.app.vault.on('rename', (file, oldPath) => { onChange(file.path); onChange(oldPath); onListChange(oldPath, null); onListChange(file.path, file); }));
+			this.registerEvent(this.app.vault.on('rename', (file, oldPath) => { onChange(file.path); onChange(oldPath); void this.history.renamed(oldPath, file.path); onListChange(oldPath, null); onListChange(file.path, file); }));
 		});
 	}
 
@@ -334,6 +368,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		if (isDamaged || data === null) return;
 		this.isDamaged = false;
 		this.damagedNotice?.hide();
+		cleanLists(settings);
 		fillKeys(settings, this.secrets(), this.settings);
 		// The same object: windows already open use it
 		Object.assign(this.settings, settings);
@@ -345,6 +380,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	onunload(): void {
 		this.isUnloaded = true;
 		this.changes.hide();
+		this.history.stop();
 		this.damagedNotice?.hide();
 		this.themes.stop();
 		this.library.dispose();
@@ -352,6 +388,10 @@ export default class SeenAndNotedPlugin extends Plugin {
 
 	shows(feature: Feature): boolean {
 		return hasFeature(this.settings.hiddenFeatures, feature);
+	}
+
+	private personOf(file: TFile | null): number | null {
+		return file && this.shows('personPages') ? this.personPages.idOf(file) : null;
 	}
 
 	// A command of a hidden feature is not in the palette
@@ -469,7 +509,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 			let isDone = false;
 			for (const { entry, file } of entries) isDone = await this.library.restore({ ...entry, path: file?.path ?? entry.path }) === true || isDone;
 			return isDone;
-		}, { always: true });
+		}, { always: true, steps: entries.map(({ entry }) => ({ kind: 'note', entry: packEntry(entry) })) });
 	}
 
 	// The warnings of the user, then the votes already read: nothing is asked for a list
@@ -809,7 +849,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 			await this.library.trash(file);
 			for (const entry of daily) await this.library.restore(entry);
 			return true;
-		}, { always: true, name: title, undone: t('addUndone', { title }) });
+		}, { always: true, name: title, path: file.path, steps: [{ kind: 'added', path: file.path, mark: markOf(content), daily: daily.map(packEntry) }], undone: t('addUndone', { title }) });
 		return title;
 	}
 
@@ -820,12 +860,12 @@ export default class SeenAndNotedPlugin extends Plugin {
 		const content = await this.app.vault.read(file);
 		const { path, stat: { ctime, mtime } } = file;
 		await this.library.trash(file);
-		this.changes.record(t('deleted', { title: media.title }), () => this.library.bringBack(path, content, { ctime, mtime }), { always: true, name: media.title, undone: t('deleteUndone', { title: media.title }) });
+		this.changes.record(t('deleted', { title: media.title }), () => this.library.bringBack(path, content, { ctime, mtime }), { always: true, name: media.title, path, steps: [{ kind: 'deleted', path, content, ctime, mtime }], undone: t('deleteUndone', { title: media.title }) });
 	}
 
 	// The show starts again at its first episode, and what was seen is kept
 	async restartShow(media: Media): Promise<void> {
-		const details = await this.tmdb.details(media.type, media.tmdbId ?? 0);
+		const details = await this.tmdb.details(media.type, media.tmdbId ?? 0, false, true);
 		const seasons = (details.seasons ?? []).map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 }));
 		await this.edit(media, t('change.restarted'), current => restartProperties(current, seasons));
 	}
@@ -871,7 +911,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 			if (isDone) for (const line of daily) await this.library.restore(line);
 			if (isDone) onUndo(this.library.properties().read(entry.before));
 			return isDone === true;
-		}, { isQuiet, toRate: this.toRate(media, this.library.properties().read(entry.after)) });
+		}, { isQuiet, path: media.path, steps: [{ kind: 'note', entry: packEntry(entry), daily: daily.map(packEntry) }], toRate: this.toRate(media, this.library.properties().read(entry.after)) });
 		return entry;
 	}
 
@@ -895,6 +935,26 @@ export default class SeenAndNotedPlugin extends Plugin {
 		await this.edit(media, t('change.warnings'), { content_warnings: warnings.length > 0 ? warnings : undefined });
 	}
 
+	// Null takes the rating of this criterion away
+	async setCriterion(media: Media, name: string, rating: number | null): Promise<void> {
+		const { criteria, criteriaAverage } = this.settings;
+		await this.edit(media, rating === null ? t('change.criterion', { name }) : `${name} · ${formatRating(rating)}`, current => {
+			const lines = criteriaProperty(current['rating_details'], name, rating, criteria);
+			const average = criteriaAverage === 'auto' ? averageOfCriteria(parseCriteria(lines)) : null;
+			return { rating_details: lines, ...(average === null ? {} : { Rating: givable(average) }) };
+		});
+	}
+
+	// A property of the user, under its own name
+	async setField(media: Media, field: OwnField, value: unknown): Promise<void> {
+		await this.edit(media, field.label || field.name, { [field.name]: value });
+	}
+
+	// null: what its genres say is right
+	async setMoods(media: Media, moods: string[] | null): Promise<void> {
+		await this.edit(media, t('change.moods'), { moods: moods ?? undefined });
+	}
+
 	async setFavorite(media: Media, isFavorite: boolean): Promise<void> {
 		await this.edit(media, t(isFavorite ? 'change.favorite' : 'change.notFavorite'), { favorite: isFavorite || undefined });
 	}
@@ -906,7 +966,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.changes.record(t('refused', { title: title.title }), async () => {
 			await this.takeBack(title.type, title.id);
 			return true;
-		}, { always: true, name: title.title, undone: t('refuseUndone', { title: title.title }) });
+		}, { always: true, name: title.title, steps: [{ kind: 'refused', type: title.type, id: title.id }], undone: t('refuseUndone', { title: title.title }) });
 	}
 
 	async takeBack(type: MediaType, id: number): Promise<void> {
@@ -1167,6 +1227,15 @@ export default class SeenAndNotedPlugin extends Plugin {
 		await this.posters.tidy({ ...media, [kind]: this.pictures.get(key) ?? picture }, kind).catch(error => console.warn('Seen & Noted: old pictures not removed', error));
 	}
 
+	// A picture that came back with the history
+	async settlePictures({ path, before }: UndoEntry): Promise<void> {
+		const known = this.library.properties().read(before);
+		const media = this.library.at(path);
+		if (!media) return;
+		if ('Poster' in known) await this.settle(media, 'poster', toText(known['Poster']));
+		if ('banner' in known) await this.settle(media, 'banner', toText(known['banner']));
+	}
+
 	// In the vault, when the user wants it. The change is saved: a missing picture must not look like a failure
 	private async keepBanner(media: Media): Promise<void> {
 		if (!this.settings.offlineBanners || !this.shows('backdrop') || media.tmdbId === null) return;
@@ -1379,6 +1448,40 @@ export default class SeenAndNotedPlugin extends Plugin {
 			return current => preview ? stillWanted(current, preview, this.settings.refreshSkipped) : {};
 		}, entries => this.announceSeasons(entries));
 		if (count !== null) new Notice(t('refreshed', { count }));
+	}
+
+	// Before a journey: what is to watch and what is in progress, as if each sheet had been opened
+	async keepSheets(): Promise<void> {
+		const items = this.library.all().filter(({ status, tmdbId }) => tmdbId !== null && ['In Progress', 'Watchlist'].includes(status))
+			.sort((a, b) => a.status.localeCompare(b.status)).slice(0, this.settings.offlineSize);
+		await this.exclusive(async progress => {
+			let count = 0;
+			const { failed } = await runPool(items, 4, async media => {
+				try {
+					await this.keepSheet(media);
+				} finally {
+					progress.update(++count, items.length);
+				}
+			}, progress.isCancelled);
+			this.reportFailures(failed);
+			new Notice(t('offlineReady', { count: Math.max(0, count - failed.length) }));
+		});
+	}
+
+	private async keepSheet(media: Media): Promise<void> {
+		const details = await this.tmdb.details(media.type, media.tmdbId ?? 0, true, false);
+		if (details.belongs_to_collection) await this.tmdb.collection(details.belongs_to_collection.id);
+		if (media.type === 'Series') await this.keepSeasons(media, details);
+	}
+
+	// The season being watched and the last one: an episode can then be ticked without a connection
+	async keepSeasons(media: Media, details: TmdbDetails): Promise<void> {
+		if (!this.shows('offlineSheets')) return;
+		const seasons = (details.seasons ?? []).map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })).filter(({ season }) => season > 0).sort((a, b) => a.season - b.season);
+		const seen = readSeen(this.library.frontmatter(media), seasons);
+		const current = seasons.find(({ season, episodes }) => (seen.get(season)?.size ?? 0) < episodes);
+		if (current) await this.tmdb.season(details.id, current.season);
+		await this.countAired(details);
 	}
 
 	async downloadPosters(): Promise<void> {
@@ -1612,7 +1715,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	}
 
 	async undo(): Promise<void> {
-		const last = this.changes.last();
+		const last = this.changes.last() ?? await this.history.last();
 		const bulk = await this.library.bulkDate();
 		// Kept in a file: still there after Obsidian was closed
 		const merge = await readMerge(this);
@@ -1624,6 +1727,11 @@ export default class SeenAndNotedPlugin extends Plugin {
 			});
 			return;
 		}
+		await this.undoBulk();
+	}
+
+	// The last import or update of many notes
+	async undoBulk(): Promise<void> {
 		const count = await this.exclusive(({ update, isCancelled }) => this.library.undo(update, isCancelled));
 		if (count !== null) new Notice(count > 0 ? t('undone', { count }) : t('nothingToUndo'));
 	}

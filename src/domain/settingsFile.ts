@@ -1,11 +1,11 @@
 // What belongs to a vault and to its titles, or to a device: copied elsewhere, it would hide notes or erase what is there.
 const NOT_COPIED: readonly string[] = [
 	'secretKeys', 'jellyfin', 'jellyfinTonight', 'nuvio', 'autoSync',
-	'folder', 'posterFolder', 'bannerFolder', 'isSharedFolder', 'templatePath', 'propertyNames', 'formerNames',
+	'folder', 'personFolder', 'posterFolder', 'bannerFolder', 'isSharedFolder', 'templatePath', 'propertyNames', 'formerNames',
 	'goal', 'goals', 'yearTitles', 'verified', 'refreshSkipped', 'notedAs', 'followed', 'refused', 'episodeOrders', 'dogDiePages', 'dogDieSubjectsOn',
 	'tonightShown', 'ended', 'bingo', 'grid', 'bestStreak', 'alike', 'alikeSaved', 'hidesWelcome', 'answeredPlugins', 'filtersOpen',
 ];
-const LISTS_OF_OBJECTS: readonly string[] = ['views', 'ownStatuses', 'dogDieTopics', 'bingoChallenges'];
+const LISTS_OF_OBJECTS: readonly string[] = ['views', 'ownStatuses', 'dogDieTopics', 'bingoChallenges', 'ownFields'];
 
 // The choices of the user, for another vault. Never a key nor an account, whatever is added to the settings later:
 // a name that looks like one is left out too.

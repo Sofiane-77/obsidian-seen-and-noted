@@ -1552,3 +1552,68 @@ button.seen-and-noted-warnings-button { display: inline-flex; align-items: cente
 .seen-and-noted-header.is-dropping .is-over, .seen-and-noted-header.is-dropping.is-over { outline-color: var(--interactive-accent); }
 .seen-and-noted-header.is-dropping [data-drop]::after, .seen-and-noted-header.is-dropping[data-drop]::after { content: attr(data-drop); position: absolute; z-index: 2; inset-inline: 0; top: var(--size-4-2); width: fit-content; max-width: 90%; margin-inline: auto; padding: var(--size-4-1) var(--size-4-2); border-radius: var(--radius-s); background: var(--background-primary); color: var(--text-normal); font-size: var(--font-ui-small); text-align: center; pointer-events: none; }
 .seen-and-noted-header.is-dropping .is-over::after, .seen-and-noted-header.is-dropping.is-over::after { background: var(--interactive-accent); color: var(--text-on-accent); }
+
+/* Moods */
+.seen-and-noted-mood-genres { flex-wrap: wrap; }
+.seen-and-noted-mood-genres > .seen-and-noted-chips { flex: 1 0 100%; margin: var(--size-4-2) 0 0; }
+
+/* What was changed, line by line */
+.seen-and-noted-history-bar { display: flex; align-items: center; gap: var(--size-4-2); }
+.seen-and-noted-history-bar input { flex: 1; min-width: 0; }
+.seen-and-noted-history h3 { margin: var(--size-4-4) 0 var(--size-4-1); font-size: var(--font-ui-medium); }
+.seen-and-noted-history-line { display: flex; align-items: center; gap: var(--size-4-3); min-height: 36px; border-top: 1px solid var(--background-modifier-border); font-size: var(--font-ui-small); }
+.seen-and-noted-history-time { flex: 0 0 4.5em; font-variant-numeric: tabular-nums; }
+.seen-and-noted-history-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+button.seen-and-noted-history-label.is-title { justify-content: flex-start; height: auto; padding: var(--size-4-1) 0; background: none; box-shadow: none; text-align: start; white-space: normal; cursor: pointer; }
+button.seen-and-noted-history-label.is-title:hover { color: var(--text-accent); }
+.seen-and-noted-history-line > .seen-and-noted-muted { flex: none; }
+.seen-and-noted-history-line.is-undone .seen-and-noted-history-label { color: var(--text-faint); }
+.seen-and-noted-history-undo { flex: none; }
+
+/* Episodes as squares */
+.seen-and-noted-squares-row { padding: var(--size-4-2) 0; border-top: 1px solid var(--background-modifier-border); }
+button.seen-and-noted-squares-name { justify-content: flex-start; gap: var(--size-4-2); height: auto; margin: 0 0 var(--size-4-1); padding: var(--size-2-1) 0; background: none; box-shadow: none; font-size: var(--font-ui-small); cursor: pointer; }
+button.seen-and-noted-squares-name:hover > span:first-child { color: var(--text-accent); }
+.seen-and-noted-squares { display: flex; flex-wrap: wrap; gap: 4px; }
+.seen-and-noted-squares > button { flex: none; width: 30px; height: 30px; padding: 0; border: 1px solid var(--background-modifier-border-hover); border-radius: var(--radius-s); background: transparent; box-shadow: none; color: var(--text-normal); font-size: var(--font-ui-smaller); font-variant-numeric: tabular-nums; cursor: pointer; }
+.seen-and-noted-squares > button:hover { border-color: var(--interactive-accent, var(--text-normal)); }
+.seen-and-noted-squares > button.is-seen { border-color: transparent; background: var(--interactive-accent, var(--background-modifier-border-hover)); color: var(--text-on-accent); }
+.seen-and-noted-squares > button.is-skipped { border-style: dashed; color: var(--text-faint); text-decoration: line-through; }
+.seen-and-noted-squares > button.is-future { border-color: transparent; background: var(--background-modifier-hover); color: var(--text-faint); }
+.seen-and-noted-squares > button.is-picked { outline: 2px solid var(--text-normal); outline-offset: 1px; }
+.seen-and-noted-squares-detail { margin-top: var(--size-4-2); padding: 0 var(--size-4-2); border-radius: var(--radius-s); background: var(--background-modifier-hover); }
+.seen-and-noted-widget .seen-and-noted-squares-detail .seen-and-noted-episode { flex-wrap: nowrap; }
+.is-mobile .seen-and-noted-squares > button { width: 38px; height: 38px; }
+.is-mobile button.seen-and-noted-squares-name { min-height: 36px; }
+.seen-and-noted-section h3.has-button > .clickable-icon { margin-inline-start: auto; }
+
+/* Criteria and own fields, on the sheet */
+.seen-and-noted-columns-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 0 var(--size-4-8); }
+.modal .seen-and-noted-section .seen-and-noted-columns-2.seen-and-noted-columns-2 > .setting-item:nth-child(n) { align-items: center; padding: var(--size-4-2) 0; border: 0; background: none; }
+.seen-and-noted-columns-2 > .setting-item > .setting-item-control { overflow-wrap: anywhere; }
+.seen-and-noted-criteria { border-bottom: 1px solid var(--background-modifier-border); }
+.seen-and-noted-opinion .seen-and-noted-criteria > .setting-item { border: 0; }
+.modal .seen-and-noted-opinion .seen-and-noted-criteria .seen-and-noted-columns-2.seen-and-noted-columns-2 > .seen-and-noted-criterion:nth-child(n) { min-height: 0; padding: var(--size-4-1) 0; }
+.seen-and-noted-opinion .seen-and-noted-criteria > .seen-and-noted-next { margin: var(--size-4-1) 0 var(--size-4-3); }
+/* One more block changes which column the next line falls in */
+.seen-and-noted-opinion > .seen-and-noted-criteria ~ .seen-and-noted-add-viewing:nth-of-type(even) { grid-column: 1 / -1; }
+.seen-and-noted-opinion > .seen-and-noted-criteria ~ .seen-and-noted-add-viewing:nth-of-type(odd) { grid-column: auto; }
+/* The name and what goes with it hold on one line */
+.is-phone .seen-and-noted-section .seen-and-noted-criteria .setting-item:nth-child(n),
+.is-phone .seen-and-noted-section .seen-and-noted-columns-2 > .setting-item:nth-child(n),
+.is-phone .modal .setting-item.seen-and-noted-own-status:nth-child(n) { flex-flow: row nowrap; align-items: center; justify-content: space-between; gap: var(--size-4-3); }
+.is-phone .seen-and-noted-section :is(.seen-and-noted-criteria, .seen-and-noted-columns-2) .setting-item:nth-child(n) > .setting-item-info,
+.is-phone .modal .setting-item.seen-and-noted-own-status:nth-child(n) > .setting-item-info { flex: 1 1 40%; width: auto; min-width: 0; margin: 0; }
+.is-phone .seen-and-noted-section .seen-and-noted-criteria .setting-item:nth-child(n) > .setting-item-control,
+.is-phone .modal .setting-item.seen-and-noted-own-status:nth-child(n) > .setting-item-control { flex: none; width: auto; margin: 0; }
+.is-phone .modal .setting-item.seen-and-noted-own-status:nth-child(n) > .setting-item-control > button { width: auto; }
+.is-phone .seen-and-noted-section.seen-and-noted-fields .setting-item:nth-child(n) > .setting-item-control { flex: 0 1 60%; justify-content: flex-end; width: auto; min-width: 0; margin: 0; }
+.is-phone .seen-and-noted-fields .setting-item > .setting-item-control > :is(input, select) { width: 100%; min-width: 0; }
+.is-phone .seen-and-noted-opinion .seen-and-noted-criteria .setting-item.seen-and-noted-criterion.seen-and-noted-criterion:nth-child(n) { flex-flow: row nowrap; }
+.is-phone .seen-and-noted-opinion .seen-and-noted-criteria .setting-item.seen-and-noted-criterion.seen-and-noted-criterion:nth-child(n) > .setting-item-control { flex: none; justify-content: flex-end; width: auto; }
+.is-phone .modal .seen-and-noted-opinion .seen-and-noted-criteria .setting-item.seen-and-noted-criterion.seen-and-noted-criterion:nth-child(n) > .setting-item-info { flex: 1 1 auto; }
+.is-mobile button.seen-and-noted-squares-name.seen-and-noted-squares-name.seen-and-noted-squares-name { padding-inline: 0; }
+/* The titles come first on a phone: the moods slide on one line */
+.is-phone .seen-and-noted-chips.seen-and-noted-moods { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.is-phone .seen-and-noted-chips.seen-and-noted-moods > * { flex: none; }
+.is-phone .seen-and-noted-criteria .seen-and-noted-criterion .setting-item-control > .seen-and-noted-star-input.is-five.is-five { flex-wrap: nowrap; width: auto; }

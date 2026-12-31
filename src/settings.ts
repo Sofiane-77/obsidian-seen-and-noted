@@ -2,6 +2,10 @@ import type { OwnStatus } from './domain/media';
 import type { Grouping, SavedView } from './domain/libraryView';
 import type { Rounding } from './domain/exportRatings';
 import type { RatingScale } from './domain/rating';
+import type { CriteriaAverage } from './domain/criteria';
+import type { OwnField } from './domain/fields';
+import { PERSON_PARTS, type PersonPart, type PersonTitles } from './domain/personPages';
+import type { Mood } from './domain/moods';
 import type { Goals } from './domain/goal';
 import { guessCountry } from './domain/countries';
 import type { Service } from './autoSync';
@@ -140,6 +144,26 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	// The page of a title, when the wrong one was found. 0: none is right
 	dogDiePages: Record<string, number>;
 	// Right answers in a row, in “Higher or lower”
+	// In “What to watch”. null: the usual ones
+	moods: Mood[] | null;
+	// The same title rated piece by piece, only for who asks for it
+	usesCriteria: boolean;
+	criteria: string[];
+	criteriaAverage: CriteriaAverage;
+	// Properties of the user on the sheet
+	ownFields: OwnField[];
+	// The note of a person. Empty: a folder in the one of the library
+	personFolder: string;
+	personParts: PersonPart[];
+	personTitles: PersonTitles;
+	// On the sheet of a show
+	episodeLayout: 'list' | 'grid';
+	// Written in the squares
+	episodeNumbers: boolean;
+	// Sheets kept for the moments without a connection
+	offlineSize: number;
+	// Changes kept in the history
+	historySize: number;
 	bestStreak: number;
 	gameChoices: Partial<Record<Game, GameChoice>>;
 	// The card of the month, and what the user changed about it
@@ -288,6 +312,18 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	dogDieNotes: false,
 	dogDieSubjectsOn: '',
 	dogDiePages: {},
+	moods: null,
+	usesCriteria: false,
+	criteria: [],
+	criteriaAverage: 'suggest',
+	ownFields: [],
+	personFolder: '',
+	personParts: [...PERSON_PARTS],
+	personTitles: 'posters',
+	episodeLayout: 'list',
+	episodeNumbers: true,
+	offlineSize: 300,
+	historySize: 200,
 	bestStreak: 0,
 	gameChoices: {},
 	bingo: null,

@@ -148,6 +148,10 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Change the poster and the banner: pick another one from TMDB or use your own image (on a computer, drop it on the sheet), then choose the part of the banner to show.
 - Watch the trailer in Obsidian or in your browser, as you prefer.
 - Read a fact about a title made from your own notes, like "Michael Mann: you saw 2 other titles, rated 4.5 on average".
+- Tick episodes in a list or as small squares, with the whole show in sight.
+- Put your own properties on the sheet, like a priority or the person who has your disc. Change them there.
+- Make a note about an actor or a director from their page, when you want one.
+- Open the sheets you have already seen without a connection.
 - Remove a title from its sheet. Its note goes to the trash and “Undo” brings it back.
 
 </details>
@@ -158,6 +162,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Rate with 5 stars and half stars, with 10 stars, with a number from 1 to 10 or with decimals (8.7). You can also turn ratings off: the ones you gave stay in your notes.
 - Choose [with the people beside you](docs/settings.md#watch-together): what you all want to watch, then what could suit you all. You send your lists to each other, without a server.
 - Mark what you want to rewatch: it has its own place in "What to watch" and the next viewing takes the mark off.
+- Rate the screenplay, the acting or any criterion of yours apart, if you like (off by default).
 - Give each rating a word (3 = "Time pass"). Change the words in the settings.
 - Put a heart on the titles you love, whatever their rating, then filter, search or play with them.
 - Rate and comment each viewing and say with whom and where.
@@ -191,6 +196,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 <summary><b>What to watch and what comes next</b></summary>
 
 - Get ideas for tonight from your watchlist or from what you like, with the reason, by length and platform.
+- Choose by mood: light, a laugh, intense, moving, short… Change what each one means or make your own.
 - Three titles of your watchlist for tonight, different every day.
 - Say how long you have and see the movies and episodes that fit, with the time they end.
 - Something like…: choose one or more titles, add a genre, a decade, a length or a rating and keep the searches you like.
@@ -247,6 +253,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Check the library: wrong movies with the same name, duplicates, missing information. Two notes about the same title can be merged: the dates, episodes, quotes and text of both end up in one.
 - Save posters in your vault, so the library works offline. Banners too, if you want, in their own folder or in the same one.
 - Undo what you just did: a button appears after each rating, status, episode or title added.
+- Go back on an older change: the history has "Undo" on each line, even after Obsidian was closed.
 - Keep your keys out of the vault if you prefer: Obsidian 1.11.4 or later then stores them on your device.
 
 </details>
@@ -290,6 +297,7 @@ What is sent to each one and how to turn it off is in [Network use](docs/network
 On your device, the plugin also uses:
 
 - **The list of your notes**, to find your library, your lists and the notes of another tracker when you import. The search is done on your device and the list is never sent anywhere.
+- **A little storage** (IndexedDB), to read the sheets you have opened without a connection. You can clear it or turn it off.
 - **The clipboard**, to copy a link, a list, a picture or a theme when you click the button for it. It never reads your clipboard on its own: it only gets what you paste in its fields.
 
 ## Guides

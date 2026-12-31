@@ -69,7 +69,7 @@ export class Widget extends MarkdownRenderChild {
 			this.loader = new ScheduleLoader(plugin, containerEl.createDiv(), options.limit);
 			return void this.loader.refresh();
 		}
-		if (show === 'episodes') return this.renderEpisodes(options.title ? this.findTitle(options.title, true) : own);
+		if (show === 'episodes' || show === 'grid') return this.renderEpisodes(options.title ? this.findTitle(options.title, true) : own);
 		if (options.list) return void this.renderTitles(show);
 		if (show === 'card') {
 			const media = options.title ? this.findTitle(options.title) : own;
@@ -133,7 +133,7 @@ export class Widget extends MarkdownRenderChild {
 				place.empty();
 				// In the note of the show, its name is already above
 				const name = media.path === sourcePath ? t('episodes') : media.title;
-				show.section = new EpisodesSection(place, plugin, show.media, details, () => {}, { name, open: event => openMedia(plugin, show.media, event) });
+				show.section = new EpisodesSection(place, plugin, show.media, details, () => {}, { name, open: event => openMedia(plugin, show.media, event), isGrid: options.show === 'grid' });
 			} catch (error) {
 				place.setText(plugin.describeError(error));
 				place.createEl('button', { cls: 'seen-and-noted-stop', text: t('tryAgain'), attr: { type: 'button' } }).addEventListener('click', () => void load());
@@ -205,6 +205,7 @@ const TEMPLATES: Record<WidgetKind, string> = {
 	list: 'show: list\nsearch: rating:>=4\nsort: rating\nlimit: 10',
 	card: 'show: card\ntitle: ',
 	episodes: 'show: episodes',
+	grid: 'show: grid',
 	upcoming: 'show: upcoming\nlimit: 5',
 	goal: 'show: goal',
 	memories: 'show: memories',
@@ -216,7 +217,7 @@ const TEMPLATES: Record<WidgetKind, string> = {
 const template = (kind: WidgetKind, hasRatings: boolean) => hasRatings ? TEMPLATES[kind].replace('>=4', `>=${inScale(4)}`) : TEMPLATES[kind].replace('search: rating:>=4\nsort: rating', 'sort: watched').replace(', average', '');
 
 // A block already in a note keeps working: someone wrote it on purpose
-const FEATURE_OF: Partial<Record<WidgetKind, Feature>> = { upcoming: 'upcoming', goal: 'goal', memories: 'memories', quote: 'quotes', stats: 'statistics' };
+const FEATURE_OF: Partial<Record<WidgetKind, Feature>> = { grid: 'episodeGrid', upcoming: 'upcoming', goal: 'goal', memories: 'memories', quote: 'quotes', stats: 'statistics' };
 
 // Which show, when the note is not the one of a show
 class ShowPicker extends FuzzySuggestModal<Media> {
@@ -256,7 +257,7 @@ export class WidgetPicker extends SuggestModal<WidgetKind> {
 	}
 
 	onChooseSuggestion(kind: WidgetKind): void {
-		if (kind !== 'episodes' || this.plugin.library.at(this.sourcePath)?.type === 'Series') return this.insert(template(kind, this.plugin.shows('ratings')));
+		if ((kind !== 'episodes' && kind !== 'grid') || this.plugin.library.at(this.sourcePath)?.type === 'Series') return this.insert(template(kind, this.plugin.shows('ratings')));
 		new ShowPicker(this.plugin, title => this.insert(`${template(kind, true)}\ntitle: ${title}`)).open();
 	}
 

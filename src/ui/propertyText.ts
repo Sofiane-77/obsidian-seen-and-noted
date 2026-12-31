@@ -1,6 +1,7 @@
 import { getLanguage } from 'obsidian';
 import { toBritish } from '../domain/british';
-import { toText } from '../domain/media';
+import { toList, toText } from '../domain/media';
+import { isUsualMood } from '../domain/moods';
 import { PROPERTIES } from '../domain/propertyMap';
 import { readWarnings } from '../domain/warnings';
 import { formatDate, formatDuration, formatNumber, formatRating, isFrench, statusLabel, t, warningLabel } from '../i18n';
@@ -9,8 +10,8 @@ import { formatDate, formatDuration, formatNumber, formatRating, isFrench, statu
 const LONGEST = 240;
 
 const ENGLISH: Record<string, string> = {
-	original_title: 'Original title', latin_title: 'Title in Latin letters', Rating: 'My rating', favorite: 'Favorite', rewatch: 'To rewatch', watched: 'Watched on',
-	watch_notes: 'Opinions by viewing', started: 'Started on', stopped_at: 'Stopped at', added: 'Added on', planned: 'Planned for', planned_at: 'Planned where', quotes: 'Quotes', content_warnings: 'Content warnings', reported_warnings: 'Reported warnings', disputed_warnings: 'Disputed warnings', unlikely_warnings: 'Unlikely warnings', warnings_page: 'Page of the warnings', warnings_checked: 'Warnings checked on', 'TMDB ID': 'TMDB number', imdb_id: 'IMDb number',
+	original_title: 'Original title', latin_title: 'Title in Latin letters', Rating: 'My rating', rating_details: 'Rating by criterion', favorite: 'Favorite', rewatch: 'To rewatch', watched: 'Watched on',
+	watch_notes: 'Opinions by viewing', started: 'Started on', stopped_at: 'Stopped at', added: 'Added on', planned: 'Planned for', planned_at: 'Planned where', quotes: 'Quotes', moods: 'Moods', content_warnings: 'Content warnings', reported_warnings: 'Reported warnings', disputed_warnings: 'Disputed warnings', unlikely_warnings: 'Unlikely warnings', warnings_page: 'Page of the warnings', warnings_checked: 'Warnings checked on', 'TMDB ID': 'TMDB number', imdb_id: 'IMDb number',
 	banner: 'Banner', banner_position: 'Banner position', overview: 'Overview', release_date: 'Release date', age_rating: 'Age rating', 'Avg vote': 'TMDB rating',
 	original_language: 'Original language', origin_country: 'Country', trailer: 'Trailer', belongs_to_collection: 'Saga', saga_number: 'Number in the saga',
 	production_company: 'Studios', network: 'Original network', 'Available On': 'Available on', budget: 'Budget', revenue: 'Revenue', 'First Air Date': 'First aired',
@@ -19,8 +20,8 @@ const ENGLISH: Record<string, string> = {
 	in_production: 'In production',
 };
 // One line each: their commas are part of the text
-const LINES = ['watch_notes', 'episode_notes', 'episode_dates', 'earlier_runs', 'quotes'];
-const RATED = ['watch_notes', 'episode_notes', 'earlier_runs'];
+const LINES = ['rating_details', 'watch_notes', 'episode_notes', 'episode_dates', 'earlier_runs', 'quotes'];
+const RATED = ['rating_details', 'watch_notes', 'episode_notes', 'earlier_runs'];
 // 2016 is a year, not 2,016
 const NOT_COUNTS = ['TMDB ID', 'release_date', 'First Air Date'];
 const FREE = ['overview', 'quotes', 'Title', 'original_title', 'aliases'];
@@ -48,6 +49,7 @@ export function valueText(name: string, value: unknown): string {
 	if (name === 'Rating') return typeof value === 'number' && value > 0 ? formatRating(value) : '—';
 	if (name === 'Status' && toText(value)) return statusLabel(toText(value));
 	if (name === 'content_warnings' || /^(?:reported|disputed|unlikely)_warnings$/.test(name)) return readWarnings(value).map(warningLabel).join(', ') || '—';
+	if (name === 'moods') return toList(value).map(word => isUsualMood(word) ? t(`mood.${word}`) : word).join(', ') || '—';
 	const text = Array.isArray(value) ? value.map(item => oneLine(name, item)).join(LINES.includes(name) ? '\n' : ', ') : oneLine(name, value);
 	return text.length > LONGEST ? `${text.slice(0, LONGEST).trimEnd()}…` : text || '—';
 }

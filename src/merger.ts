@@ -1,5 +1,6 @@
 import type { LinkCache, TFile } from 'obsidian';
 import type { Frontmatter, Media } from './domain/media';
+import { packEntry, unpackEntry } from './domain/history';
 import { mergeAll, needsSeasons, textsToAdd, weight, type Merged, type SeasonSize } from './domain/merge';
 import { t } from './i18n';
 import type { UndoEntry } from './library';
@@ -78,7 +79,8 @@ function replaceIn(value: unknown, links: [string, string][]): unknown {
 export async function readMerge({ app: { vault: { adapter } }, mergePath }: SeenAndNotedPlugin): Promise<MergeLog | null> {
 	try {
 		const log = await adapter.exists(mergePath) ? JSON.parse(await adapter.read(mergePath)) as MergeLog : null;
-		return log && log.at > 0 && Array.isArray(log.removed) && Array.isArray(log.changed) ? log : null;
+		if (!log || !(log.at > 0) || !Array.isArray(log.removed) || !Array.isArray(log.changed)) return null;
+		return { ...log, changed: log.changed.map(step => ({ ...step, entries: step.entries.map(unpackEntry) })) };
 	} catch {
 		return null;
 	}
@@ -156,7 +158,7 @@ export async function applyMerge(plugin: SeenAndNotedPlugin, { kept, others, sea
 		throw error;
 	}
 	log.at = Date.now();
-	await vault.adapter.write(plugin.mergePath, JSON.stringify({ ...log, changed: log.changed.map(({ file: _, ...step }) => step) }))
+	await vault.adapter.write(plugin.mergePath, JSON.stringify({ ...log, changed: log.changed.map(({ file: _, ...step }) => ({ ...step, entries: step.entries.map(packEntry) })) }))
 		.catch(error => console.warn('Seen & Noted: the merge can only be undone until Obsidian closes', error));
-	plugin.changes.record(t('merged', { title: kept.title }), () => undoMerge(plugin, log), { always: true, name: kept.title, undone: t('mergeUndone', { title: kept.title }) });
+	plugin.changes.record(t('merged', { title: kept.title }), () => undoMerge(plugin, log), { always: true, name: kept.title, path: target.path, steps: [{ kind: 'merge', at: log.at }], undone: t('mergeUndone', { title: kept.title }) });
 }

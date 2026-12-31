@@ -114,6 +114,8 @@ export interface Media {
 	quotes: string[];
 	// What the user wants to be told before watching
 	warnings: string[];
+	// What the user says of it. null: deduced from its genres
+	moods: string[] | null;
 	// Reported by the votes kept in the note, when the user keeps them
 	reported: string[];
 	company: { date: string; people: string[]; place: string }[];
@@ -239,6 +241,7 @@ export function parseMedia(path: string, frontmatter: Frontmatter | undefined): 
 		plannedAt: toText(frontmatter['planned_at']),
 		quotes: readQuotes(frontmatter),
 		warnings: toList(frontmatter['content_warnings']),
+		moods: 'moods' in frontmatter && frontmatter['moods'] !== null ? toList(frontmatter['moods']) : null,
 		reported: [],
 		company: [],
 	};

@@ -65,7 +65,7 @@ export class TimeModal extends Modal {
 		const found = await Promise.all(started(plugin).filter(({ type }) => type === 'Series').map(async (media): Promise<ShowInProgress | null> => {
 			const show = { path: media.path, title: media.title, poster: plugin.posters.source(media, 'w185') };
 			try {
-				const waiting = await nextWaiting(plugin, media, await plugin.tmdb.details('Series', media.tmdbId ?? 0));
+				const waiting = await nextWaiting(plugin, media, await plugin.tmdb.details('Series', media.tmdbId ?? 0, false, true));
 				return waiting && { ...show, code: episodeCode([waiting.next]), runtime: waiting.next.runtime || media.runtime, count: waiting.count };
 			} catch {
 				return { ...show, code: '', runtime: media.runtime, count: Math.max(1, (media.episodesTotal ?? 0) - media.episodesSeen) };

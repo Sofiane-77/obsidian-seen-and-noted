@@ -11,7 +11,9 @@ import { givable } from '../domain/rating';
 import { formatDate, formatRating, ratingNumber, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { TmdbError } from '../tmdb';
+import { Menu } from 'obsidian';
 import { iconButton, section } from './components';
+import { GRID_KEYS, targetOf } from './gridKeys';
 import { renderStars, starInput } from './stars';
 
 // A season, or a part of another way to cut the show
@@ -47,11 +49,13 @@ export class EpisodesSection {
 	// Episodes whose date is being changed
 	private readonly dating = new Set<string>();
 	private pages = new Map<string, unknown>();
+	// The square chosen last, told under its season
+	private picked = '';
 	private readonly element: HTMLElement;
 
 	constructor(parent: HTMLElement, private readonly plugin: SeenAndNotedPlugin, private media: Media, private readonly details: TmdbDetails, private readonly onLeave: () => void,
 		// In a note: only what is needed to tick. The name leads to the sheet, which has the rest.
-		private readonly light: { name: string; open: (event: MouseEvent) => void } | null = null,
+		private readonly light: { name: string; open: (event: MouseEvent) => void; isGrid?: boolean } | null = null,
 		// What was open, to find it again when the user comes back to the page
 		private readonly memory = new Set<string>(),
 		// Where the next episode goes when it is apart from the seasons
@@ -175,6 +179,22 @@ export class EpisodesSection {
 			list.querySelector('h3')?.prepend(button);
 		}
 
+		const parts: Part[] = groups?.map((group, i) => ({
+			key: group.id, name: group.name || t('part', { number: i + 1 }), count: group.episodes.length, seen: countSeenIn(group.episodes, seen), done: countSeenIn(group.episodes, done),
+			season: null, known: group.episodes, load: () => Promise.resolve(group.episodes),
+		})) ?? this.seasons.map(({ season_number: number, episode_count: count = 0 }) => ({
+			key: String(number), name: number === 0 ? t('specials') : t('season', { number }), count, seen: seen.get(number)?.size ?? 0, done: done.get(number)?.size ?? 0,
+			season: number, known: this.loaded.get(number), load: () => this.load(number),
+		}));		if (!this.light && this.plugin.shows('episodeGrid') && parts.length > 0) {
+			const isGrid = this.isGrid();
+			const heading = list.querySelector('h3');
+			heading?.addClass('has-button');
+			if (heading) iconButton(heading, isGrid ? 'list' : 'layout-grid', t(isGrid ? 'episodesAsList' : 'episodesAsGrid'), () => {
+				this.plugin.settings.episodeLayout = isGrid ? 'list' : 'grid';
+				void this.plugin.keepSettings();
+				void this.start();
+			}).dataset['field'] = 'layout';
+		}
 		if (!this.light) this.renderOrders(list);
 		const next = (groups && nextInOrder(groups, done)?.episode) ?? (current === null ? null : nextEpisode(this.loaded.get(current) ?? [], done));
 		this.nextHolder?.empty();
@@ -203,14 +223,13 @@ export class EpisodesSection {
 
 		if (!this.light) this.renderRuns(list);
 		this.renderAverage(list);
-		const parts: Part[] = groups?.map((group, i) => ({
-			key: group.id, name: group.name || t('part', { number: i + 1 }), count: group.episodes.length, seen: countSeenIn(group.episodes, seen), done: countSeenIn(group.episodes, done),
-			season: null, known: group.episodes, load: () => Promise.resolve(group.episodes),
-		})) ?? this.seasons.map(({ season_number: number, episode_count: count = 0 }) => ({
-			key: String(number), name: number === 0 ? t('specials') : t('season', { number }), count, seen: seen.get(number)?.size ?? 0, done: done.get(number)?.size ?? 0,
-			season: number, known: this.loaded.get(number), load: () => this.load(number),
-		}));
-		for (const part of parts) this.renderPart(list, part, seen, done, today);
+
+		const isGrid = this.isGrid();
+		list.toggleClass('is-grid', isGrid);
+		for (const part of parts) {
+			if (isGrid) this.renderSquares(list, part, seen, done, today);
+			else this.renderPart(list, part, seen, done, today);
+		}
 		if (!field) return;
 		const same = this.element.querySelector<HTMLElement>(`[data-field="${field}"]`);
 		if (same?.instanceOf(HTMLInputElement) && typed !== null) same.value = typed;
@@ -289,6 +308,98 @@ export class EpisodesSection {
 		comment.addEventListener('change', () => save({ comment: comment.value }));
 	}
 
+	private isGrid(): boolean {
+		return this.light ? this.light.isGrid === true : this.plugin.shows('episodeGrid') && this.plugin.settings.episodeLayout === 'grid';
+	}
+
+	// Each episode is a square: a click ticks it and tells which one it is
+	private renderSquares(parent: HTMLElement, part: Part, seen: SeenEpisodes, done: SeenEpisodes, today: string): void {
+		const { season, count, known } = part;
+		const row = parent.createDiv({ cls: 'seen-and-noted-squares-row' });
+		const head = row.createEl('button', { cls: 'seen-and-noted-squares-name', attr: { type: 'button', 'aria-haspopup': 'menu', 'data-field': `head-${part.key}` } });
+		head.createSpan({ text: part.name });
+		head.createSpan({ cls: 'seen-and-noted-muted', text: `${part.seen} / ${count}` });
+		const rating = season === null ? null : seasonRating(this.notes, season);
+		if (rating) head.createSpan({ cls: 'seen-and-noted-muted', text: `${rating.isAverage ? '≈ ' : ''}${formatRating(rating.rating)}` });
+		head.addEventListener('click', () => this.openPartMenu(head, part, seen, done, today));
+		const squares = row.createDiv({ cls: 'seen-and-noted-squares' });
+		// The names are only asked for once an episode is chosen
+		const all = known ?? Array.from({ length: count }, (_, i): Episode => ({ season: season ?? 0, number: i + 1, name: '', airDate: null, runtime: null, overview: '' }));
+		let picked: { episode: Episode; place: number } | null = null;
+		const last = this.details.last_episode_to_air;
+		const isOutYet = (episode: Episode) => known ? hasAired(episode, today) : episode.season === 0 || !last?.season_number || episode.season < last.season_number || (episode.season === last.season_number && episode.number <= (last.episode_number ?? 0));
+		all.forEach((episode, i) => {
+			const code = episodeKey(episode);
+			const place = season === null ? i + 1 : episode.number;
+			const isDone = seen.get(episode.season)?.has(episode.number) ?? false;
+			const isOut = !isDone && (done.get(episode.season)?.has(episode.number) ?? false);
+			const canWatch = isOutYet(episode);
+			const state = isDone ? 'squareSeen' : isOut ? 'skipped' : canWatch ? 'squareToWatch' : 'squareFuture';
+			const square = squares.createEl('button', { text: this.plugin.settings.episodeNumbers ? String(place) : '', attr: { type: 'button', 'data-field': `square-${code}`, 'aria-pressed': String(isDone), 'aria-label': [code, episode.name, t(state)].filter(Boolean).join(' · ') } });
+			square.toggleClass('is-seen', isDone);
+			square.toggleClass('is-skipped', isOut);
+			square.toggleClass('is-future', !canWatch && !isDone);
+			if (this.picked === code) {
+				square.addClass('is-picked');
+				picked = { episode, place };
+			}
+			const pick = () => {
+				this.picked = code;
+				if (!known && season !== null) void this.load(season).catch(() => { /* Without its name */ }).then(() => this.start());
+				else void this.start();
+			};
+			square.addEventListener('click', () => {
+				if (canWatch || isDone) this.mark([episode], !isDone);
+				pick();
+			});
+			// To see which one it is without ticking it
+			square.addEventListener('contextmenu', event => {
+				event.preventDefault();
+				pick();
+			});
+		});
+		// One stop for the Tab key, then the arrows
+		const buttons = Array.from(squares.children) as HTMLElement[];
+		const first = buttons.find(button => button.hasClass('is-picked')) ?? buttons.find(button => !button.hasClass('is-seen')) ?? buttons[0];
+		buttons.forEach(button => { button.tabIndex = button === first ? 0 : -1; });
+		squares.addEventListener('keydown', event => {
+			const place = buttons.indexOf(event.target as HTMLElement);
+			if (place < 0 || !GRID_KEYS.includes(event.key)) return;
+			event.preventDefault();
+			event.stopPropagation();
+			const next = buttons[targetOf(buttons, place, event.key)];
+			if (!next) return;
+			buttons.forEach(button => { button.tabIndex = button === next ? 0 : -1; });
+			next.focus();
+		});
+		if (season !== null && !this.light) this.renderEditor(row, season, null, true);
+		if (picked && known) this.renderPicked(row, picked, seen, done, today, season === null);
+	}
+
+	private renderPicked(row: HTMLElement, { episode, place }: { episode: Episode; place: number }, seen: SeenEpisodes, done: SeenEpisodes, today: string, isPart: boolean): void {
+		const detail = row.createDiv({ cls: 'seen-and-noted-squares-detail' });
+		this.renderEpisode(detail, { ...episode, name: episode.name || episodeKey(episode) }, place, seen, done, today, isPart);
+	}
+
+	private openPartMenu(button: HTMLElement, part: Part, seen: SeenEpisodes, done: SeenEpisodes, today: string): void {
+		const { season } = part;
+		void this.plugin.run(async () => {
+			const episodes = await part.load();
+			// Skipped ones stay skipped
+			const wanted = episodes.filter(episode => hasAired(episode, today) && ((seen.get(episode.season)?.has(episode.number) ?? false) || !(done.get(episode.season)?.has(episode.number) ?? false)));
+			const isDone = wanted.every(episode => seen.get(episode.season)?.has(episode.number));
+			const menu = new Menu();
+			if (wanted.length > 0) menu.addItem(item => { item.setIcon(isDone ? 'square' : 'square-check').setTitle(t(season === null ? (isDone ? 'unmarkPart' : 'markPart') : isDone ? 'unmarkSeason' : 'markSeason')).onClick(() => this.mark(isDone ? episodes : wanted, !isDone)); });
+			if (season !== null && !this.light && this.plugin.shows('episodeNotes')) menu.addItem(item => { item.setIcon('star').setTitle(t(this.plugin.shows('ratings') ? 'rate' : 'comment')).onClick(() => {
+				const key = episodeKey({ season, number: null });
+				if (!this.editing.delete(key)) this.editing.add(key);
+				void this.start();
+			}); });
+			const { left, bottom } = button.getBoundingClientRect();
+			menu.showAtPosition({ x: left, y: bottom }, button.doc);
+		});
+	}
+
 	private renderPart(parent: HTMLElement, part: Part, seen: SeenEpisodes, done: SeenEpisodes, today: string): void {
 		const { key, count } = part;
 		const element = parent.createEl('details', { cls: 'seen-and-noted-season' });
@@ -351,43 +462,49 @@ export class EpisodesSection {
 		episodes.forEach((episode, i) => {
 			const code = episodeKey(episode);
 			if (around && (i < around.from || i >= around.to) && !this.editing.has(code) && !this.dating.has(code)) return;
-			const canWatch = hasAired(episode, today);
-			const row = body.createDiv({ cls: 'seen-and-noted-episode' });
-			row.toggleClass('is-future', !canWatch);
-			row.toggleClass('is-skipped', isSkipped(episode));
-			const label = row.createEl('label', { attr: { title: episode.overview } });
-			const checkbox = label.createEl('input', { type: 'checkbox' });
-			checkbox.checked = isSeen(episode);
-			checkbox.disabled = !canWatch && !checkbox.checked;
-			checkbox.addEventListener('change', () => this.mark([episode], checkbox.checked));
-			label.createSpan({ text: `${season === null ? i + 1 : episode.number}. ${episode.name}` });
-			// Its usual number, the one of the note
-			if (season === null) label.createSpan({ cls: 'seen-and-noted-muted seen-and-noted-code', text: episodeKey(episode) });
-			if (isSkipped(episode)) row.createSpan({ cls: 'seen-and-noted-muted', text: t('skipped') });
-			if (this.light) {
-				if (!canWatch && episode.airDate) row.createSpan({ cls: 'seen-and-noted-muted', text: formatDate(episode.airDate) });
-			} else if (isSeen(episode) && this.plugin.shows('episodeDates')) this.renderDate(row, episode);
-			else if (episode.airDate) row.createSpan({ cls: 'seen-and-noted-muted', text: formatDate(episode.airDate) });
-			if (canWatch && !isSkipped(episode) && !this.light) this.renderRating(row, episodeKey(episode), episodeKey(episode));
-			// In a note, only where it saves clicks
-			if (canWatch && episode.season > 0 && !(this.light && isSeen(episode))) {
-				row.createEl('button', { cls: 'seen-and-noted-until', text: '↑', attr: { type: 'button', 'aria-label': t('markUntil') } })
-					.addEventListener('click', () => void this.markUntil(episode));
-			}
-			if (this.light) return;
-			if (canWatch && episode.season > 0 && !isSeen(episode) && this.plugin.shows('skipEpisodes')) {
-				const isOut = isSkipped(episode);
-				iconButton(row, isOut ? 'undo-2' : 'skip-forward', t(isOut ? 'unskipEpisode' : 'skipEpisode', { code }), () => this.skip(episode, !isOut));
-			}
-			this.renderLinks(row, episode);
-			if (isSeen(episode)) this.renderDateEditor(body, episode);
-			this.renderEditor(body, episode.season, episode.number, isSeen(episode));
+			this.renderEpisode(body, episode, season === null ? i + 1 : episode.number, seen, done, today, season === null);
 		});
 		if (!around) return;
 		body.createEl('button', { cls: 'seen-and-noted-link seen-and-noted-whole', text: t('wholeSeason', { count: episodes.length }), attr: { type: 'button' } }).addEventListener('click', () => {
 			this.shortened = null;
 			void this.start();
 		});
+	}
+
+	private renderEpisode(body: HTMLElement, episode: Episode, place: number, seen: SeenEpisodes, done: SeenEpisodes, today: string, isPart: boolean): void {
+		const code = episodeKey(episode);
+		const isDone = seen.get(episode.season)?.has(episode.number) ?? false;
+		const isOut = !isDone && (done.get(episode.season)?.has(episode.number) ?? false);
+		const canWatch = hasAired(episode, today);
+		const row = body.createDiv({ cls: 'seen-and-noted-episode' });
+		row.toggleClass('is-future', !canWatch);
+		row.toggleClass('is-skipped', isOut);
+		const label = row.createEl('label', { attr: { title: episode.overview } });
+		const checkbox = label.createEl('input', { type: 'checkbox' });
+		checkbox.checked = isDone;
+		checkbox.disabled = !canWatch && !checkbox.checked;
+		checkbox.addEventListener('change', () => this.mark([episode], checkbox.checked));
+		label.createSpan({ text: `${place}. ${episode.name}` });
+		// Its usual number, the one of the note
+		if (isPart) label.createSpan({ cls: 'seen-and-noted-muted seen-and-noted-code', text: episodeKey(episode) });
+		if (isOut) row.createSpan({ cls: 'seen-and-noted-muted', text: t('skipped') });
+		if (this.light) {
+			if (!canWatch && episode.airDate) row.createSpan({ cls: 'seen-and-noted-muted', text: formatDate(episode.airDate) });
+		} else if (isDone && this.plugin.shows('episodeDates')) this.renderDate(row, episode);
+		else if (episode.airDate) row.createSpan({ cls: 'seen-and-noted-muted', text: formatDate(episode.airDate) });
+		if (canWatch && !isOut && !this.light) this.renderRating(row, episodeKey(episode), episodeKey(episode));
+		// In a note, only where it saves clicks
+		if (canWatch && episode.season > 0 && !(this.light && isDone)) {
+			row.createEl('button', { cls: 'seen-and-noted-until', text: '↑', attr: { type: 'button', 'aria-label': t('markUntil') } })
+				.addEventListener('click', () => void this.markUntil(episode));
+		}
+		if (this.light) return;
+		if (canWatch && episode.season > 0 && !isDone && this.plugin.shows('skipEpisodes')) {
+			iconButton(row, isOut ? 'undo-2' : 'skip-forward', t(isOut ? 'unskipEpisode' : 'skipEpisode', { code }), () => this.skip(episode, !isOut));
+		}
+		this.renderLinks(row, episode);
+		if (isDone) this.renderDateEditor(body, episode);
+		this.renderEditor(body, episode.season, episode.number, isDone);
 	}
 
 	// When it was watched takes the place of when it was aired

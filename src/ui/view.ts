@@ -6,6 +6,7 @@ import { CUSTOMIZE_ICON } from './components';
 import { FeaturesModal } from './featuresModal';
 import { shownGames } from './games/games';
 import { GamesTab } from './gamesTab';
+import { HistoryModal } from './historyModal';
 import { JournalTab } from './journalTab';
 import { LibraryTab } from './libraryTab';
 import { ListsTab } from './listsTab';
@@ -110,6 +111,7 @@ export class LibraryView extends ItemView {
 
 	onPaneMenu(menu: Menu, source: string): void {
 		super.onPaneMenu(menu, source);
+		if (this.plugin.shows('history')) menu.addItem(item => { item.setSection('action').setTitle(t('history')).setIcon('history').onClick(() => new HistoryModal(this.plugin).open()); });
 		if (this.plugin.shows('sidebar')) menu.addItem(item => { item.setSection('action').setTitle(t('openSidebar')).setIcon('panel-right').onClick(() => void this.plugin.openSidebar()); });
 	}
 

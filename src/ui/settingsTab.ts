@@ -8,6 +8,9 @@ import { NOTED_TAGS } from '../domain/noted';
 import type SeenAndNotedPlugin from '../main';
 import { CARD_INFO, RESUME_PARTS, type SeenAndNotedSettings } from '../settings';
 import { CardModal } from './cardModal';
+import { CriteriaModal } from './criteriaModal';
+import { FieldsModal } from './fieldsModal';
+import { MoodsModal } from './moodModals';
 import { ResumeModal } from './resumeModal';
 import { renderOtherCredits, renderTmdbCredit, TMDB_NOTICE } from './credits';
 import { ExportModal } from './exportModal';
@@ -191,6 +194,9 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				{ name: t('features'), desc: t('featuresSetting'), aliases: [t('tabOrder'), t('sheetOrder'), ...Object.values(FEATURE_GROUPS).flat().map(feature => t(`feature.${feature}`)), ...STATS_BLOCKS.map(statsBlockName)], render: button(t('customize'), () => new FeaturesModal(plugin, () => this.refresh()).open()) },
 				{ name: t('colors'), desc: t('colorsSetting'), render: button(t('customize'), () => new ThemeModal(plugin).open()) },
 				{ name: t('statuses'), desc: t('statusesSetting'), render: button(t('customize'), () => new StatusModal(plugin).open()) },
+				{ name: t('criteria'), desc: t('criteriaSetting'), visible: () => plugin.shows('ratings'), render: button(t('customize'), () => new CriteriaModal(plugin).open()) },
+				{ name: t('fields'), desc: t('fieldsSetting'), visible: () => plugin.shows('ownFields'), render: button(t('customize'), () => new FieldsModal(plugin).open()) },
+				{ name: t('moods'), desc: t('feature.moods.help'), visible: () => plugin.shows('moods'), render: button(t('customize'), () => new MoodsModal(plugin).open()) },
 				{ name: t('warnings'), aliases: ['DoesTheDogDie', 'trigger warnings'], desc: `${t('warningsSetting')} ${t(settings.warnings ? 'warningsOn' : 'warningsOff')}`, render: button(t('customize'), () => new WarningSettingsModal(plugin, () => this.refresh()).open()) },
 			] },
 			{ heading: t('settings.alerts'), items: [{

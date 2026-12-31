@@ -1,10 +1,12 @@
 import { Notice } from 'obsidian';
 import type { Media } from './domain/media';
+import type { PastStep } from './history';
 import { t } from './i18n';
 import type SeenAndNotedPlugin from './main';
 import { starInput } from './ui/stars';
 
 export interface Change {
+	id: string;
 	// “Heat · 4 ★”
 	label: string;
 	at: number;
@@ -14,10 +16,13 @@ export interface Change {
 	undone?: string;
 	// The title alone, for the same reason
 	name?: string;
+	// The note it is about, and the way back that can be written in a file
+	path?: string;
+	steps?: PastStep[];
 }
 
 // toRate: just seen, the stars are in the message
-interface Options extends Pick<Change, 'undone' | 'name'> { isQuiet?: boolean; always?: boolean; toRate?: Media | null }
+interface Options extends Pick<Change, 'undone' | 'name' | 'path' | 'steps'> { isQuiet?: boolean; always?: boolean; toRate?: Media | null }
 
 const KEPT = 20;
 const SHOWN = 7000;
@@ -30,6 +35,7 @@ export class Changes {
 	private notice: Notice | null = null;
 	// Filled while several titles are changed at once
 	private group: Change[] | null = null;
+	private count = 0;
 
 	constructor(private readonly plugin: SeenAndNotedPlugin) {}
 
@@ -37,11 +43,16 @@ export class Changes {
 		return this.stack[this.stack.length - 1];
 	}
 
+	find(id: string): Change | undefined {
+		return this.stack.find(change => change.id === id);
+	}
+
 	// quiet: the window has its own way back. always: worth a message even without the button.
-	record(label: string, undo: () => Promise<boolean | string>, { isQuiet = false, always = false, undone, name, toRate = null }: Options = {}): void {
-		const change: Change = { label, at: Date.now(), undo, undone, name };
+	record(label: string, undo: () => Promise<boolean | string>, { isQuiet = false, always = false, undone, name, path, steps, toRate = null }: Options = {}): void {
+		const change: Change = { id: `${Date.now().toString(36)}-${++this.count}`, label, at: Date.now(), undo, undone, name, path, steps };
 		if (this.group) return void this.group.push(change);
 		this.stack.push(change);
+		void this.plugin.history.add(change);
 		if (this.stack.length > KEPT) this.stack.shift();
 		if (isQuiet) return;
 		const hasButton = this.plugin.shows('undoNotice');
@@ -100,16 +111,20 @@ export class Changes {
 			let count = 0;
 			for (const change of group.reverse()) if (await change.undo() !== false) count++;
 			return count === total || (count > 0 && t('undoneSome', { count, total }));
-		}, { always: true, name: text });
+		}, { always: true, name: text, steps: group.every(({ steps }) => steps !== undefined) ? group.flatMap(({ steps }) => steps ?? []) : undefined });
 	}
 
 	async undo(change = this.last()): Promise<void> {
-		const place = change ? this.stack.indexOf(change) : -1;
-		if (!change || place < 0) return;
-		this.stack.splice(place, 1);
+		if (!change) return;
+		const { history } = this.plugin;
+		const known = this.find(change.id);
+		// From its message, clicked twice. One of the history is no longer here.
+		if (known ? known !== change : !history.isWaiting(change.id)) return;
+		if (known) this.stack.splice(this.stack.indexOf(known), 1);
 		this.hide();
 		await this.plugin.run(async () => {
 			const isDone = await change.undo();
+			history.mark(change.id, isDone === false ? 'late' : 'undone');
 			this.notice = new Notice(typeof isDone === 'string' ? isDone : isDone ? change.undone ?? t('undoneOne', { name: change.label }) : t('undoTooLate', { name: change.name ?? change.label }));
 		});
 	}

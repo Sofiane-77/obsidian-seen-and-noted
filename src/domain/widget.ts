@@ -1,7 +1,7 @@
 import { SORTS, type Sort } from './sort';
 import { normalize } from './search';
 
-export const WIDGETS = ['posters', 'list', 'card', 'episodes', 'upcoming', 'goal', 'memories', 'quote', 'stats'] as const;
+export const WIDGETS = ['posters', 'list', 'card', 'episodes', 'grid', 'upcoming', 'goal', 'memories', 'quote', 'stats'] as const;
 export const FIGURES = ['films', 'shows', 'viewings', 'time', 'average', 'left'] as const;
 export type Figure = typeof FIGURES[number];
 export type WidgetKind = typeof WIDGETS[number];
@@ -31,7 +31,7 @@ const KEYS: Record<string, 'show' | 'search' | 'title' | 'list' | 'sort' | 'limi
 	show: 'show', afficher: 'show', search: 'search', recherche: 'search', title: 'title', titre: 'title', sort: 'sort', tri: 'sort', limit: 'limit', limite: 'limit',
 };
 const SHOW: Record<string, WidgetKind> = {
-	posters: 'posters', affiches: 'posters', list: 'list', liste: 'list', card: 'card', fiche: 'card', episodes: 'episodes', upcoming: 'upcoming', 'a venir': 'upcoming', goal: 'goal', objectif: 'goal',
+	posters: 'posters', affiches: 'posters', list: 'list', liste: 'list', card: 'card', fiche: 'card', episodes: 'episodes', grid: 'grid', grille: 'grid', upcoming: 'upcoming', 'a venir': 'upcoming', goal: 'goal', objectif: 'goal',
 	memories: 'memories', souvenirs: 'memories', quote: 'quote', citation: 'quote', stats: 'stats', chiffres: 'stats',
 };
 const FIGURE_NAMES: Record<string, Figure> = {
