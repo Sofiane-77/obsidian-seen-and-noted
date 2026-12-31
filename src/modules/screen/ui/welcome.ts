@@ -1,7 +1,7 @@
 import { setIcon, Platform } from 'obsidian';
 import { NOT_ESSENTIAL, presetOf } from '../domain/features';
 import { languageLabel, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import type { SeenAndNotedSettings } from '../settings';
 import { TmdbError } from '../providers/tmdb';
 import type { PluginSource } from '../domain/pluginImports';
@@ -22,7 +22,7 @@ export class Welcome {
 	private sources: Pick<PluginSource, 'name' | 'count'>[] = [];
 	private lookedFor: '' | 'welcome' | 'library' = '';
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement, readonly offer: HTMLElement) {
+	constructor(private readonly plugin: ScreenModule, private readonly parent: HTMLElement, readonly offer: HTMLElement) {
 		void plugin.readTrackerSettings().then(tracker => {
 			this.tracker = tracker?.apiKey ? tracker : null;
 			this.refresh();

@@ -1,7 +1,7 @@
 import { FuzzySuggestModal, Modal, setIcon, Setting } from 'obsidian';
 import { WATCHED_STATUSES, type Media } from '../../domain/media';
 import { t } from '../../i18n';
-import type SeenAndNotedPlugin from '../../module';
+import type { ScreenModule } from '../../module';
 import { buttonLine, renderPoster } from '../components';
 import { describePicture, renderLooks, savePictures, sendLabel, sendPicture } from '../picture';
 import { SaveListModal } from './gameModal';
@@ -10,7 +10,7 @@ import { drawGrid } from './gridImage';
 const SIZES = [2, 3, 4, 5];
 
 class TitlePicker extends FuzzySuggestModal<Media> {
-	constructor(plugin: SeenAndNotedPlugin, private readonly titles: Media[], private readonly onPick: (media: Media) => void) {
+	constructor(plugin: ScreenModule, private readonly titles: Media[], private readonly onPick: (media: Media) => void) {
 		super(plugin.app);
 		this.setPlaceholder(t('gridPick'));
 	}
@@ -35,7 +35,7 @@ export class GridModal extends Modal {
 	private dragged: number | null = null;
 	private posters = new Map<string, ImageBitmap | null>();
 
-	constructor(private readonly plugin: SeenAndNotedPlugin) {
+	constructor(private readonly plugin: ScreenModule) {
 		super(plugin.app);
 	}
 

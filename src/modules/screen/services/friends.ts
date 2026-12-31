@@ -6,7 +6,7 @@ import { newTitle } from '../domain/imports';
 import { tasteOf } from '../domain/taste';
 import { readFriend, writeFriend, type FriendList } from '../domain/together';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { findOnTmdb } from './importer';
 import { runPool } from '../../../core/pool';
 import { UserError } from '../../../core/userError';
@@ -30,7 +30,7 @@ export function readText(text: string): FriendList {
 
 // People to watch with. Each one is a note with "seen-and-noted: friend", anywhere in the vault: in a shared folder it is always the latest one.
 export class Friends {
-	constructor(private readonly app: App, private readonly plugin: SeenAndNotedPlugin) {}
+	constructor(private readonly app: App, private readonly plugin: ScreenModule) {}
 
 	async all(): Promise<Friend[]> {
 		const files = this.app.vault.getMarkdownFiles().filter(file => this.isFriend(file));

@@ -8,7 +8,7 @@ import { describe, expect, test } from 'vitest';
 // The lists of what is still wrong can only get shorter.
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
-const MAIN = 'modules/screen/module.ts';
+const MAIN = 'main.ts';
 
 interface Import { from: string; to: string; isType: boolean }
 
@@ -75,11 +75,12 @@ describe('who may import whom', () => {
 		expect(wrong(({ from, to }) => partOf(from).startsWith('modules/') && partOf(to).startsWith('modules/') && partOf(from) !== partOf(to))).toEqual([]);
 	});
 
-	test('nobody imports main.ts', () => {
-		const items = imports.filter(({ to }) => to === MAIN);
-		expect(items.filter(({ isType }) => !isType)).toEqual([]);
-		// Its type, until the module has its own class. Lower the number when one goes away.
-		expect(new Set(items.map(({ from }) => from)).size).toBe(110);
+	test('nobody imports main.ts, even for a type', () => {
+		expect(wrong(({ to }) => to === MAIN)).toEqual([]);
+	});
+
+	test('only main.ts knows the modules', () => {
+		expect(wrong(({ from, to }) => from !== MAIN && !partOf(from).startsWith('modules/') && partOf(to).startsWith('modules/'))).toEqual([]);
 	});
 
 	test('the domain only knows itself and the core', () => {

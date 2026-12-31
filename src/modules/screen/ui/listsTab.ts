@@ -2,7 +2,7 @@ import { setIcon } from 'obsidian';
 import { WATCHED_STATUSES } from '../domain/media';
 import { t } from '../i18n';
 import type { Entry, TitleList } from '../services/lists';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { iconButton, openMedia, renderPoster } from './components';
 import { ListAddModal, ListNameModal } from './listModals';
 import { CopyListModal, PasteListModal } from './shareListModals';
@@ -18,7 +18,7 @@ export class ListsTab {
 	private dragged: number | null = null;
 	private isTrashing = false;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement) {
+	constructor(private readonly plugin: ScreenModule, private readonly parent: HTMLElement) {
 		this.refresh();
 	}
 

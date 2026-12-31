@@ -4,7 +4,7 @@ import { placeParts } from '../domain/anime';
 import { newTitle, type ImportedTitle } from '../domain/imports';
 import { toLocalDate } from '../domain/dates';
 import { afterSending, joinKnown, knownOf, localTitle, remoteKey, settled, whatToSend, type Known, type LocalTitle, type Outgoing } from '../domain/remote';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import type { Progress } from '../module';
 
 // What each account has, as far as we know. A file of the plugin, next to the one of the daily check.
@@ -22,7 +22,7 @@ export class Sender {
 	private timer = 0;
 	private isRunning = false;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly path: string) {}
+	constructor(private readonly plugin: ScreenModule, private readonly path: string) {}
 
 	private async load(): Promise<State> {
 		if (this.state) return this.state;

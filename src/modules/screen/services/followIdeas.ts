@@ -1,7 +1,7 @@
 import { toLocalDate } from '../domain/dates';
 import { favoritePeople, nextTitles, type NextTitle } from '../domain/follow';
 import { normalize } from '../domain/search';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { runPool } from '../../../core/pool';
 
 export interface FollowIdea {
@@ -17,7 +17,7 @@ const ASKED = 14;
 const SHOWN = 6;
 
 // The people the user likes the most. Their number comes from the cast of a title they are in: a name alone could be someone else.
-export async function followIdeas(plugin: SeenAndNotedPlugin, isCancelled: () => boolean): Promise<FollowIdea[]> {
+export async function followIdeas(plugin: ScreenModule, isCancelled: () => boolean): Promise<FollowIdea[]> {
 	const { library, settings, tmdb } = plugin;
 	const today = toLocalDate(new Date());
 	const people = favoritePeople(library.all(), ASKED);

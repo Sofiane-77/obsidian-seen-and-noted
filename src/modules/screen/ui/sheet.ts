@@ -23,7 +23,7 @@ import { readBlocks } from '../domain/kept';
 import { inOrder, PHONE_SHEET_BLOCKS, SHEET_BLOCKS, type SheetBlock } from '../domain/order';
 import { hasOwnRating, parseViewings, type Viewing } from '../domain/viewings';
 import { ageLabel, countryLabel, formatCount, formatDate, formatDates, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, formatRating, ratingText, statusLabel, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { isImdbId, OmdbError, type OtherRatings } from '../providers/omdb';
 import type { SearchResult } from '../domain/searchResult';
 import { TmdbError, toResult } from '../providers/tmdb';
@@ -111,7 +111,7 @@ export class SheetModal extends Modal {
 	private bar: HTMLElement | null = null;
 	private shortcuts: Shortcuts | null = null;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private page: Page, private readonly around: string[] = []) {
+	constructor(private readonly plugin: ScreenModule, private page: Page, private readonly around: string[] = []) {
 		super(plugin.app);
 	}
 

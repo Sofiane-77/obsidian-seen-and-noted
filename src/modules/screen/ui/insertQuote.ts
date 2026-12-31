@@ -2,13 +2,13 @@ import { FuzzySuggestModal, type Editor } from 'obsidian';
 import type { Media } from '../domain/media';
 import { formatQuote, placeQuote } from '../domain/quote';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 
 interface Item { media: Media; quote: string }
 
 // The quotes kept on the sheets go where the user is writing. The titles named in this note come first.
 export class InsertQuoteModal extends FuzzySuggestModal<Item> {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly editor: Editor, private readonly sourcePath: string) {
+	constructor(private readonly plugin: ScreenModule, private readonly editor: Editor, private readonly sourcePath: string) {
 		super(plugin.app);
 		this.setPlaceholder(t('insertQuotePick'));
 		this.emptyStateText = t('insertQuoteNone');

@@ -1,14 +1,14 @@
 import { Modal, Setting } from 'obsidian';
 import { countChanges, isRunning, withoutSkipped, type RefreshPreview } from '../domain/refreshPreview';
 import { formatNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { buttonLine } from './components';
 import { propertyLabel, valueText } from './propertyText';
 
 const PAGE = 100;
 
 export class RefreshModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin) {
+	constructor(private readonly plugin: ScreenModule) {
 		super(plugin.app);
 	}
 
@@ -60,7 +60,7 @@ class RefreshPreviewModal extends Modal {
 	private list!: HTMLElement;
 	private apply!: HTMLButtonElement;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly previews: RefreshPreview[], private readonly total: number) {
+	constructor(private readonly plugin: ScreenModule, private readonly previews: RefreshPreview[], private readonly total: number) {
 		super(plugin.app);
 	}
 

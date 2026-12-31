@@ -4,7 +4,7 @@ import { fieldFor, type ImportedField } from '../domain/importedFields';
 import type { MediaType } from '../domain/media';
 import { normalize } from '../domain/text';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { buttonLine } from './components';
 
 const PROPOSED = 12;
@@ -17,7 +17,7 @@ export class FieldsModal extends Modal {
 	// Obsidian reads the notes again a little later
 	private readonly renamed = new Set<string>();
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly onDone: () => void = () => {}) {
+	constructor(private readonly plugin: ScreenModule, private readonly onDone: () => void = () => {}) {
 		super(plugin.app);
 	}
 
@@ -112,7 +112,7 @@ class FieldModal extends Modal {
 	private followsNotes = true;
 
 	// onDone(null): taken off the sheet
-	constructor(private readonly plugin: SeenAndNotedPlugin, field: OwnField, private readonly before: OwnField | null, private readonly onDone: (field: OwnField | null, renames: [string, string][]) => void) {
+	constructor(private readonly plugin: ScreenModule, field: OwnField, private readonly before: OwnField | null, private readonly onDone: (field: OwnField | null, renames: [string, string][]) => void) {
 		super(plugin.app);
 		this.field = { ...field, options: [...field.options] };
 	}

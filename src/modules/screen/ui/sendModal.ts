@@ -3,7 +3,7 @@ import type { AccountId } from '../providers/account';
 import { SERVICES } from '../services/autoSync';
 import { countOf, type Outgoing } from '../domain/remote';
 import { formatRating, statusLabel, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 
 const SHOWN = 100;
 
@@ -12,7 +12,7 @@ export class SendModal extends Modal {
 	private isOpen = false;
 	private reading = 0;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly service: AccountId, private readonly onDone: () => void = () => {}) {
+	constructor(private readonly plugin: ScreenModule, private readonly service: AccountId, private readonly onDone: () => void = () => {}) {
 		super(plugin.app);
 	}
 

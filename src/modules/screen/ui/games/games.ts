@@ -2,7 +2,7 @@ import { Modal, setIcon } from 'obsidian';
 import { FEATURE_GROUPS, GAME_MENU, type Game } from '../../domain/features';
 import type { Media } from '../../domain/media';
 import { t } from '../../i18n';
-import type SeenAndNotedPlugin from '../../module';
+import type { ScreenModule } from '../../module';
 import { DuelModal } from '../duelModal';
 import { BingoModal, bingoProgress } from './bingoModal';
 import { BlindRankModal } from './blindRankModal';
@@ -18,7 +18,7 @@ import { TimelineModal } from './timelineModal';
 import { WheelModal } from './wheelModal';
 import { WhoModal } from './whoModal';
 
-const GAMES: Record<Game, new (plugin: SeenAndNotedPlugin) => Modal> = {
+const GAMES: Record<Game, new (plugin: ScreenModule) => Modal> = {
 	favorite: FavoriteModal, wheel: WheelModal, lastOne: LastOneModal,
 	duel: DuelModal, tierList: TierListModal, blindRank: BlindRankModal, grid: GridModal,
 	guess: GuessModal, link: LinkModal, who: WhoModal, higher: HigherModal, timeline: TimelineModal,
@@ -32,10 +32,10 @@ const GAME_ICONS: Record<Game, string> = {
 	favorite: 'trophy', duel: 'swords', blindRank: 'eye-off', rerate: 'star', tierList: 'layers', grid: 'layout-grid',
 };
 
-export const shownGames = (plugin: SeenAndNotedPlugin): Game[] => FEATURE_GROUPS.games.filter(game => plugin.shows(game));
+export const shownGames = (plugin: ScreenModule): Game[] => FEATURE_GROUPS.games.filter(game => plugin.shows(game));
 
 // Every window has a way back to the other games, at any time
-export function openGame(plugin: SeenAndNotedPlugin, game: Game, modal: Modal = new GAMES[game](plugin), goBack = () => openGames(plugin)): void {
+export function openGame(plugin: ScreenModule, game: Game, modal: Modal = new GAMES[game](plugin), goBack = () => openGames(plugin)): void {
 	modal.open();
 	if (shownGames(plugin).length < 2) return;
 	const back = createEl('button', { cls: 'seen-and-noted-link seen-and-noted-other-games', attr: { type: 'button' } });
@@ -50,12 +50,12 @@ export function openGame(plugin: SeenAndNotedPlugin, game: Game, modal: Modal = 
 }
 
 // Turns at once, with these titles
-export function openWheel(plugin: SeenAndNotedPlugin, titles: Media[]): void {
+export function openWheel(plugin: ScreenModule, titles: Media[]): void {
 	openGame(plugin, 'wheel', new WheelModal(plugin, titles));
 }
 
 // No question when only one is turned on
-export function openGames(plugin: SeenAndNotedPlugin): void {
+export function openGames(plugin: ScreenModule): void {
 	const games = shownGames(plugin);
 	const [only] = games;
 	if (only && games.length === 1) openGame(plugin, only);
@@ -63,7 +63,7 @@ export function openGames(plugin: SeenAndNotedPlugin): void {
 }
 
 class GamesModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin) {
+	constructor(private readonly plugin: ScreenModule) {
 		super(plugin.app);
 	}
 
@@ -79,7 +79,7 @@ class GamesModal extends Modal {
 }
 
 // In the window, or in the tab: there, closing a game is enough to come back
-export function renderGames(parent: HTMLElement, plugin: SeenAndNotedPlugin, modal?: Modal): void {
+export function renderGames(parent: HTMLElement, plugin: ScreenModule, modal?: Modal): void {
 	const play = (game: Game) => {
 		modal?.close();
 		openGame(plugin, game, undefined, modal ? undefined : () => {});

@@ -2,7 +2,7 @@ import { arrivals, checkTitle, type TitleState } from '../domain/availability';
 import { toLocalDate } from '../domain/dates';
 import { mediaKey, type Media } from '../domain/media';
 import { platformNames } from '../domain/names';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { runPool } from '../../../core/pool';
 import { TmdbError } from '../providers/tmdb';
 
@@ -19,7 +19,7 @@ export class Availability {
 	private state: State | null = null;
 	private running: Promise<Arrival[]> | null = null;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly path: string) {}
+	constructor(private readonly plugin: ScreenModule, private readonly path: string) {}
 
 	private readonly nameOf = (name: string) => platformNames([name], this.plugin.settings)[0] ?? name;
 

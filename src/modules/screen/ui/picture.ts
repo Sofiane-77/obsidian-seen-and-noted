@@ -1,7 +1,7 @@
 import { Notice, Platform, setIcon, type App } from 'obsidian';
 import { hasFormat, lookOf, PICTURE_FORMATS, PICTURE_LAYOUTS, PICTURE_STYLES, STYLE_LOOKS, type Look, type PictureChoices, type PictureFormat, type PictureKind, type PictureLayout } from '../domain/pictures';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { UserError } from '../../../core/userError';
 
 function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
@@ -59,7 +59,7 @@ const pickOne = <T>(items: readonly T[], current: T): T => {
 };
 
 // Remembered for the next picture. It changes at once.
-export function renderLooks<K extends PictureKind>(parent: HTMLElement, plugin: SeenAndNotedPlugin, kind: K, draw: (look: Look<K>) => void): () => void {
+export function renderLooks<K extends PictureKind>(parent: HTMLElement, plugin: ScreenModule, kind: K, draw: (look: Look<K>) => void): () => void {
 	const { settings } = plugin;
 	const layouts: readonly PictureLayout[] = PICTURE_LAYOUTS[kind];
 	const look = () => lookOf(kind, settings.pictures);

@@ -4,7 +4,7 @@ import { isAbout, type Topic } from '../domain/dogDie';
 import { toLocalDate } from '../domain/dates';
 import { joinWarnings, TONIGHT_WARNINGS, WARNING_SUBJECTS, warningName } from '../domain/warnings';
 import { t, warningLabel } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { DOG_DIE } from '../providers/dogDie';
 import { buttonLine } from './components';
 import { TopicPicker } from './warningPanel';
@@ -44,7 +44,7 @@ export class WarningSettingsModal extends Modal {
 	// Their subjects, once read
 	private topics: Topic[] | null = null;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly onDone: () => void = () => {}) {
+	constructor(private readonly plugin: ScreenModule, private readonly onDone: () => void = () => {}) {
 		super(plugin.app);
 	}
 
@@ -197,7 +197,7 @@ export class WarningsModal extends Modal {
 	private names: string[];
 	private hasAll: boolean;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly media: Media) {
+	constructor(private readonly plugin: ScreenModule, private readonly media: Media) {
 		super(plugin.app);
 		const { warningSubjects } = plugin.settings;
 		this.chosen = [...media.warnings];

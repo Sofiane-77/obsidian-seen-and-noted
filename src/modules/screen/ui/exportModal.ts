@@ -10,7 +10,7 @@ import { inScale, outOf } from '../domain/rating';
 import { countOnly, sensCritiqueFile, simklFile, toRound, TRAKT_LINES, traktFile, withEstimatedDay, yamtrackFile, type TitleToSend } from '../domain/siteExports';
 import { parseViewings } from '../domain/viewings';
 import { formatDate, formatNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { UserError } from '../../../core/userError';
 import { buttonLine } from './components';
 
@@ -25,7 +25,7 @@ const EXAMPLES = 3;
 type LibraryTitle = TitleToSend & { lists: string[] };
 
 export class ExportModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin) {
+	constructor(private readonly plugin: ScreenModule) {
 		super(plugin.app);
 	}
 

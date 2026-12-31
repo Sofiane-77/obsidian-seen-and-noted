@@ -2,7 +2,7 @@ import { Modal, Notice, Setting } from 'obsidian';
 import type { Media } from '../domain/media';
 import { allMoods, changedMoods, hasMood, isInMood, isOnlyLength, isUsualMood, matchesMoods, MOOD_CHANGES, MOOD_GENRES, moodGenreName, newMoodId, USUAL_MOODS, type Mood, type MoodChange } from '../domain/moods';
 import { formatDuration, isFrench, moodName, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { buttonLine } from './components';
 
 // Minutes. Negative: at least
@@ -17,7 +17,7 @@ export function describeMood({ genres, without, length }: Mood): string {
 
 // Which moods are offered, in which order and what each one means
 export class MoodsModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly onDone: () => void = () => {}) {
+	constructor(private readonly plugin: ScreenModule, private readonly onDone: () => void = () => {}) {
 		super(plugin.app);
 	}
 
@@ -85,7 +85,7 @@ export class MoodsModal extends Modal {
 class MoodModal extends Modal {
 	private readonly mood: Mood;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly before: Mood, private readonly isNew: boolean, private readonly moods: Mood[], private readonly onDone: (moods: Mood[]) => void) {
+	constructor(private readonly plugin: ScreenModule, private readonly before: Mood, private readonly isNew: boolean, private readonly moods: Mood[], private readonly onDone: (moods: Mood[]) => void) {
 		super(plugin.app);
 		this.mood = { ...before, genres: [...before.genres], without: [...before.without] };
 	}
@@ -189,7 +189,7 @@ class MoodModal extends Modal {
 
 // A title is not always what its genres say
 export class TitleMoodsModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly media: Media) {
+	constructor(private readonly plugin: ScreenModule, private readonly media: Media) {
 		super(plugin.app);
 	}
 
@@ -240,7 +240,7 @@ export class ManyMoodsModal extends Modal {
 	private readonly chosen = new Set<string>();
 	private how: MoodChange = 'add';
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly items: Media[]) {
+	constructor(private readonly plugin: ScreenModule, private readonly items: Media[]) {
 		super(plugin.app);
 	}
 

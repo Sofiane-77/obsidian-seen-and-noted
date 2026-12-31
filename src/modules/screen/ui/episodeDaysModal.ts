@@ -6,7 +6,7 @@ import type { Media } from '../domain/media';
 import { readSeasons } from '../domain/noteShow';
 import { parseSearch } from '../domain/search';
 import { formatNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { buttonLine } from './components';
 
 const SHOWN = 30;
@@ -16,7 +16,7 @@ interface UndatedShow { media: Media; seasons: ReturnType<typeof undatedSeasons>
 interface Days { from: string; to: string }
 
 // The shows with seen episodes that no day is known for. The most to fill in first.
-export function undatedShows(plugin: SeenAndNotedPlugin, items: Media[] = plugin.library.all()): UndatedShow[] {
+export function undatedShows(plugin: ScreenModule, items: Media[] = plugin.library.all()): UndatedShow[] {
 	return items.filter(({ type, episodesSeen }) => type === 'Series' && episodesSeen > 0).flatMap((media): UndatedShow[] => {
 		const note = plugin.library.frontmatter(media);
 		const seasons = undatedSeasons(note, readSeen(note, readSeasons(note['season_episodes'])));
@@ -31,7 +31,7 @@ export class EpisodeDaysModal extends Modal {
 	private readonly days = new Map<string, Days>();
 	private showCount = () => {};
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly only: { media: Media; season: number } | null = null) {
+	constructor(private readonly plugin: ScreenModule, private readonly only: { media: Media; season: number } | null = null) {
 		super(plugin.app);
 	}
 

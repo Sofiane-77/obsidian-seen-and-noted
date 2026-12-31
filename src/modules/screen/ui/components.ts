@@ -7,7 +7,7 @@ import { toLocalDate } from '../domain/dates';
 import { titleLink } from '../domain/titleLink';
 import { menuStatuses, WATCHED_STATUSES, type Media, type MediaType } from '../domain/media';
 import { countryLabel, defaultLanguage, languageLabel, formatDate, formatDuration, formatNumber, statusLabel, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { LIST_INFO, type CardInfo, type ListInfo } from '../settings';
 import type { SearchResult } from '../domain/searchResult';
 import { ListPicker } from './listModals';
@@ -34,7 +34,7 @@ export function section(parent: HTMLElement, title: string, detail = ''): HTMLEl
 }
 
 // Same place everywhere the country matters: one setting, for the cinemas, the platforms and the ages
-export function countrySelect(parent: HTMLElement, plugin: SeenAndNotedPlugin): HTMLSelectElement {
+export function countrySelect(parent: HTMLElement, plugin: ScreenModule): HTMLSelectElement {
 	const { settings } = plugin;
 	const select = parent.createEl('select', { cls: 'dropdown seen-and-noted-country', attr: { 'aria-label': t('country') } });
 	const codes = COUNTRIES.includes(settings.country) ? COUNTRIES : [settings.country, ...COUNTRIES];
@@ -46,7 +46,7 @@ export function countrySelect(parent: HTMLElement, plugin: SeenAndNotedPlugin): 
 }
 
 // Chosen from a list: a code typed by hand and wrong gives English titles
-export function languageSelect(parent: HTMLElement, plugin: SeenAndNotedPlugin): HTMLSelectElement {
+export function languageSelect(parent: HTMLElement, plugin: ScreenModule): HTMLSelectElement {
 	const { settings } = plugin;
 	const select = parent.createEl('select', { cls: 'dropdown seen-and-noted-language', attr: { 'aria-label': t('language') } });
 	select.createEl('option', { value: '', text: t('languageAuto', { language: languageLabel(defaultLanguage()) }) });
@@ -78,7 +78,7 @@ export function iconButton(parent: HTMLElement, icon: string, label: string, onC
 }
 
 // To the watchlist without leaving the screen
-export function quickAddButton(parent: HTMLElement, plugin: SeenAndNotedPlugin, { type, id, title }: { type: MediaType; id: number; title: string }, onDone: () => void = () => {}): HTMLButtonElement {
+export function quickAddButton(parent: HTMLElement, plugin: ScreenModule, { type, id, title }: { type: MediaType; id: number; title: string }, onDone: () => void = () => {}): HTMLButtonElement {
 	const button = iconButton(parent, 'bookmark-plus', t('quickAdd', { title }), () => {
 		button.disabled = true;
 		void plugin.run(() => plugin.addTitle(type, id, { status: 'Watchlist', rating: null, watched: [] })).then(isAdded => {
@@ -93,7 +93,7 @@ export function quickAddButton(parent: HTMLElement, plugin: SeenAndNotedPlugin, 
 // Several buttons without a name: on a phone they share the width
 export const buttonLine = (parent: HTMLElement) => new Setting(parent).setClass('seen-and-noted-buttons');
 
-export async function copyTitleLink(plugin: SeenAndNotedPlugin, type: MediaType, id: number, title: string): Promise<void> {
+export async function copyTitleLink(plugin: ScreenModule, type: MediaType, id: number, title: string): Promise<void> {
 	await plugin.run(async () => {
 		await navigator.clipboard.writeText(titleLink(plugin.manifest.id, type, id, title));
 		new Notice(t('linkCopied'));
@@ -101,14 +101,14 @@ export async function copyTitleLink(plugin: SeenAndNotedPlugin, type: MediaType,
 }
 
 // What the user did with a title: their rating, or the status when there is none
-export function renderBadge(parent: HTMLElement, plugin: SeenAndNotedPlugin, media: Media | undefined): void {
+export function renderBadge(parent: HTMLElement, plugin: ScreenModule, media: Media | undefined): void {
 	if (!media) return;
 	const badge = parent.createDiv({ cls: 'seen-and-noted-badge' });
 	if (media.rating !== null) renderStars(badge, plugin, media.rating);
 	else badge.setText(statusLabel(media.statusText));
 }
 
-export function renderTile(parent: HTMLElement, plugin: SeenAndNotedPlugin, title: SearchResult, subtitle: string, onClick: () => void): HTMLElement {
+export function renderTile(parent: HTMLElement, plugin: ScreenModule, title: SearchResult, subtitle: string, onClick: () => void): HTMLElement {
 	const media = plugin.library.find(title.type, title.id);
 	const tile = parent.createEl('button', { cls: 'seen-and-noted-tile', attr: { type: 'button' } });
 	const source = media ? plugin.posters.source(media, 'w185') : title.posterPath && pictureUrl(title.posterPath, 'w185');
@@ -138,7 +138,7 @@ export function typeLabel(title: Pick<SearchResult, 'type'>): string {
 	return t(title.type === 'Movie' ? 'movie' : 'show');
 }
 
-export function renderCard(parent: Node, plugin: SeenAndNotedPlugin, media: Media, rank: number | null = null, date: string = lastEvent(media), around: string[] = []): void {
+export function renderCard(parent: Node, plugin: ScreenModule, media: Media, rank: number | null = null, date: string = lastEvent(media), around: string[] = []): void {
 	const card = parent.createEl('button', { cls: 'seen-and-noted-card', attr: { type: 'button', 'data-path': media.path } });
 	const poster = renderPoster(card, plugin.posters.source(media, 'w342'), media.title);
 	card.toggleClass('has-motion', plugin.shows('cardMotion'));
@@ -181,7 +181,7 @@ const LIST_WIDTHS: Record<ListInfo, string> = {
 };
 
 // The same title on one line, for the compact list
-export function renderRow(parent: Node, plugin: SeenAndNotedPlugin, media: Media, date: string = lastEvent(media), around: string[] = []): void {
+export function renderRow(parent: Node, plugin: ScreenModule, media: Media, date: string = lastEvent(media), around: string[] = []): void {
 	const row = parent.createEl('button', { cls: 'seen-and-noted-row', attr: { type: 'button', 'data-path': media.path } });
 	renderPoster(row, plugin.posters.source(media, 'w185'), '');
 	const text = row.createDiv({ cls: 'seen-and-noted-row-text' });
@@ -213,7 +213,7 @@ export function renderRow(parent: Node, plugin: SeenAndNotedPlugin, media: Media
 	row.addEventListener('contextmenu', event => openMediaMenu(plugin, media, event));
 }
 
-export function openMedia(plugin: SeenAndNotedPlugin, media: Media, event: MouseEvent, around: string[] = []): void {
+export function openMedia(plugin: ScreenModule, media: Media, event: MouseEvent, around: string[] = []): void {
 	if ((event.ctrlKey || event.metaKey) !== (plugin.settings.clickOpens === 'note')) void plugin.openNote(media, true);
 	else plugin.openSheet({ kind: 'media', path: media.path }, around);
 }
@@ -230,7 +230,7 @@ export function lastEvent(media: Media): string {
 	return media.statusText === 'Watched' ? '' : statusLabel(media.statusText);
 }
 
-export function openMediaMenu(plugin: SeenAndNotedPlugin, media: Media, event: MouseEvent, onSelect?: () => void): void {
+export function openMediaMenu(plugin: ScreenModule, media: Media, event: MouseEvent, onSelect?: () => void): void {
 	event.preventDefault();
 	const menu = new Menu();
 	for (const status of menuStatuses(plugin.settings.hiddenStatuses, media)) {

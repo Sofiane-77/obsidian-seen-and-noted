@@ -4,7 +4,7 @@ import { parseSearch } from '../domain/search';
 import { sortMedia } from '../domain/sort';
 import { t } from '../i18n';
 import type { TitleList } from '../services/lists';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { renderPoster } from './components';
 import { renderStars } from './stars';
 
@@ -12,7 +12,7 @@ const SHOWN = 60;
 
 // Creates a list, or renames one
 export class ListNameModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly list: TitleList | null, private readonly onDone: (path: string) => void, private readonly titles: Media[] = []) {
+	constructor(private readonly plugin: ScreenModule, private readonly list: TitleList | null, private readonly onDone: (path: string) => void, private readonly titles: Media[] = []) {
 		super(plugin.app);
 	}
 
@@ -45,7 +45,7 @@ export class ListNameModal extends Modal {
 
 // The lists that have a title, ticked
 export class ListPicker extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly media: Media) {
+	constructor(private readonly plugin: ScreenModule, private readonly media: Media) {
 		super(plugin.app);
 	}
 
@@ -76,7 +76,7 @@ export class ListPicker extends Modal {
 export class ListAddModal extends Modal {
 	private readonly added: Set<string>;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly list: TitleList) {
+	constructor(private readonly plugin: ScreenModule, private readonly list: TitleList) {
 		super(plugin.app);
 		this.added = new Set(list.entries.flatMap(({ media }) => media ? [media.path] : []));
 	}

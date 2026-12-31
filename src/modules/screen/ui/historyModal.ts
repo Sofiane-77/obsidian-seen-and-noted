@@ -4,7 +4,7 @@ import { toLocalDate } from '../domain/dates';
 import { normalize } from '../domain/text';
 import type { PastChange } from '../services/history';
 import { formatDay, formatTime, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { CUSTOMIZE_ICON, iconButton } from './components';
 import { FeaturesModal } from './featuresModal';
 
@@ -21,7 +21,7 @@ export class HistoryModal extends Modal {
 	private request = 0;
 
 	// path: only what was changed on this title
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly about: { path: string; title: string } | null = null) {
+	constructor(private readonly plugin: ScreenModule, private readonly about: { path: string; title: string } | null = null) {
 		super(plugin.app);
 	}
 

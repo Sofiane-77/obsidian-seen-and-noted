@@ -11,7 +11,7 @@ import { RECAP_KINDS } from '../domain/recap';
 import { isTheme } from '../domain/theme';
 import { TONIGHT_WARNINGS } from '../domain/warnings';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { DEFAULT_SETTINGS, RESUME_LAYOUTS } from '../settings';
 import { UserError } from '../../../core/userError';
 
@@ -20,7 +20,7 @@ const CHOICES = {
 	journalView: ['list', 'month'], recapKind: RECAP_KINDS, weekStart: ['monday', 'sunday'], warningsTonight: TONIGHT_WARNINGS, openedMinutes: OPENED_MINUTES,
 } as const;
 
-async function save(plugin: SeenAndNotedPlugin): Promise<void> {
+async function save(plugin: ScreenModule): Promise<void> {
 	const { app, library, settings } = plugin;
 	const folder = normalizePath(`${settings.folder || '/'}/Export`);
 	await library.ensureFolder(folder);
@@ -29,14 +29,14 @@ async function save(plugin: SeenAndNotedPlugin): Promise<void> {
 	new Notice(t('friendFileDone', { path }), 10_000);
 }
 
-async function load(plugin: SeenAndNotedPlugin, file: File): Promise<void> {
+async function load(plugin: ScreenModule, file: File): Promise<void> {
 	const found = readSettingsFile(await file.text(), DEFAULT_SETTINGS, CHOICES);
 	if (!found || Object.keys(found).length === 0) throw new UserError(t('settingsUnreadable'));
 	if (found.customTheme && !isTheme(found.customTheme)) delete found.customTheme;
 	await plugin.applySettings(found);
 }
 
-export function renderSettingsCopy(setting: Setting, plugin: SeenAndNotedPlugin, onDone: () => void): void {
+export function renderSettingsCopy(setting: Setting, plugin: ScreenModule, onDone: () => void): void {
 	const input = setting.controlEl.createEl('input', { type: 'file', attr: { accept: '.json,application/json', 'aria-label': t('settingsLoad'), tabindex: '-1' } });
 	input.hide();
 	input.addEventListener('change', () => {

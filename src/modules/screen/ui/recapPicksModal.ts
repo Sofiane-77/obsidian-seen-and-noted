@@ -4,7 +4,7 @@ import { FAVOURITES, pickId } from '../domain/recap';
 import { parseSearch } from '../domain/search';
 import { sortMedia } from '../domain/sort';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { renderPoster } from './components';
 import { renderStars } from './stars';
 
@@ -14,7 +14,7 @@ const SHOWN = 60;
 export class RecapPicksModal extends Modal {
 	private render = () => {};
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly titles: Media[], private picks: string[], private readonly onChange: (picks: string[]) => void) {
+	constructor(private readonly plugin: ScreenModule, private readonly titles: Media[], private picks: string[], private readonly onChange: (picks: string[]) => void) {
 		super(plugin.app);
 		// A title that is not in this picture any more would take a place
 		const known = new Set(titles.map(pickId));

@@ -10,7 +10,7 @@ import { DEFAULT_SETTINGS, SECRET_IDS } from '../src/modules/screen/settings';
 import { THEMES } from '../themes';
 import settings from './fixtures/settings.json';
 import { registered } from './support/obsidian';
-import { FOLDER, startPlugin } from './support/plugin';
+import { FOLDER, startPlugin, stopPlugin } from './support/plugin';
 import { FakeVault } from './support/vault';
 
 // What the vaults, the shortcuts and the notes of people rely on. A name that changes here is lost there:
@@ -62,7 +62,7 @@ test('what it adds to Obsidian and takes away', async () => {
 		protocols: ['seen-and-noted-mal', 'seen-and-noted'],
 		settingTabs: 1,
 	});
-	plugin.unload();
+	stopPlugin(plugin);
 	expect(Object.values(registered).flat()).toEqual([0]);
 	expect(vault.listeners).toBe(0);
 });

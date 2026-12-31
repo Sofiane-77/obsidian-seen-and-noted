@@ -2,7 +2,7 @@ import { toLocalDate } from '../domain/dates';
 import { dayGrid, type GridDay } from '../domain/dayGrid';
 import type { Media } from '../domain/media';
 import { formatDay, monthName, t, weekdayName } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { addDatesLink } from './bulkModals';
 import { openMedia, renderBadge, renderPoster, section } from './components';
 
@@ -11,7 +11,7 @@ const SHOWN_WEEKDAYS = [0, 2, 4];
 const MONTH_WEEKS = 3;
 
 // The year at a glance: one square a day. "chosen" is the day whose titles are shown.
-export function renderDayGrid(parent: HTMLElement, plugin: SeenAndNotedPlugin, items: Media[], year: number | null, chosen: string, onChoose: (date: string) => void): void {
+export function renderDayGrid(parent: HTMLElement, plugin: ScreenModule, items: Media[], year: number | null, chosen: string, onChoose: (date: string) => void): void {
 	const today = toLocalDate(new Date());
 	const { weeks, months, count, leftOut } = dayGrid(items, year, today);
 	if (count === 0) return;
@@ -96,7 +96,7 @@ export function renderDayGrid(parent: HTMLElement, plugin: SeenAndNotedPlugin, i
 	});
 }
 
-function renderDay(parent: HTMLElement, plugin: SeenAndNotedPlugin, { date, titles }: GridDay): void {
+function renderDay(parent: HTMLElement, plugin: ScreenModule, { date, titles }: GridDay): void {
 	const element = parent.createDiv({ cls: 'seen-and-noted-day-detail', attr: { 'aria-live': 'polite' } });
 	element.createEl('h4', { text: formatDay(date) });
 	const strip = element.createDiv({ cls: 'seen-and-noted-strip' });

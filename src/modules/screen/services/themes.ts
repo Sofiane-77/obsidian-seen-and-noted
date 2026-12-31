@@ -1,7 +1,7 @@
 import { getLanguage } from 'obsidian';
 import { THEMES } from '../../../../themes';
 import { isTheme, themeVariables, type Palette, type Theme } from '../domain/theme';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 
 // The colours of Obsidian, nothing to change
 export const NO_THEME = 'obsidian';
@@ -13,7 +13,7 @@ export class Themes {
 	// The main window, and the ones opened apart
 	private readonly documents = new Set<Document>();
 
-	constructor(private readonly plugin: SeenAndNotedPlugin) {}
+	constructor(private readonly plugin: ScreenModule) {}
 
 	list(): [string, Theme][] {
 		return Object.entries(THEMES);

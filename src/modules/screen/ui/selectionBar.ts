@@ -4,7 +4,7 @@ import { statusLabel, t } from '../i18n';
 import { writeField, type FieldValue, type OwnField } from '../domain/fields';
 import { fieldLabel } from './fieldsModal';
 import { renderControl } from './ownFields';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { iconButton } from './components';
 import { ListNameModal } from './listModals';
 import { ManyMoodsModal } from './moodModals';
@@ -16,7 +16,7 @@ export class SelectionBar {
 	isOn = false;
 
 	// around: what the library shows, in its order
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement, private readonly around: () => string[], private readonly onChange: () => void) {
+	constructor(private readonly plugin: ScreenModule, private readonly parent: HTMLElement, private readonly around: () => string[], private readonly onChange: () => void) {
 		parent.addClass('seen-and-noted-selection');
 		parent.hide();
 	}
@@ -130,7 +130,7 @@ class ManyFields extends Modal {
 	private field: OwnField;
 	private value: FieldValue;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly items: Media[]) {
+	constructor(private readonly plugin: ScreenModule, private readonly items: Media[]) {
 		super(plugin.app);
 		this.field = plugin.settings.ownFields[0] ?? { name: '', label: '', kind: 'text', options: [], type: '' };
 		this.value = this.empty();
@@ -172,7 +172,7 @@ class ManyFields extends Modal {
 }
 
 class ManyToList extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly items: Media[]) {
+	constructor(private readonly plugin: ScreenModule, private readonly items: Media[]) {
 		super(plugin.app);
 	}
 
@@ -205,7 +205,7 @@ class ManyToList extends Modal {
 }
 
 class DeleteMany extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly items: Media[]) {
+	constructor(private readonly plugin: ScreenModule, private readonly items: Media[]) {
 		super(plugin.app);
 	}
 

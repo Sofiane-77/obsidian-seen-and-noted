@@ -2,13 +2,13 @@ import { Modal, Setting, type DropdownComponent } from 'obsidian';
 import type { DailyFound, DailyResult } from '../services/dailyReader';
 import { formatEpisodes } from '../domain/dailyRead';
 import { formatDate, formatRating, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { iconButton, section } from './components';
 
 const DAYS = [7, 30, 90, 365, 0];
 const SHOWN = 100;
 
-export function daysDropdown(dropdown: DropdownComponent, plugin: SeenAndNotedPlugin, onChange: () => void): void {
+export function daysDropdown(dropdown: DropdownComponent, plugin: ScreenModule, onChange: () => void): void {
 	for (const days of DAYS) dropdown.addOption(String(days), days === 0 ? t('dailyReadAll') : t('dailyReadLast', { count: days }));
 	dropdown.setValue(String(plugin.settings.dailyReadDays)).onChange(value => {
 		plugin.settings.dailyReadDays = Number(value);
@@ -23,7 +23,7 @@ export class DailyReadModal extends Modal {
 	// What the user ticked or not. The others follow how clear the line is.
 	private readonly answers = new Map<string, boolean>();
 
-	constructor(private readonly plugin: SeenAndNotedPlugin) {
+	constructor(private readonly plugin: ScreenModule) {
 		super(plugin.app);
 	}
 
@@ -138,7 +138,7 @@ export class DailyOffer {
 	private asked = 0;
 	private drawn = '';
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, readonly element: HTMLElement) {}
+	constructor(private readonly plugin: ScreenModule, readonly element: HTMLElement) {}
 
 	refresh(): void {
 		const asked = ++this.asked;

@@ -1,6 +1,6 @@
 import { FriendIndex, scoreTogether, withWish } from '../domain/together';
 import type { Friend } from './friends';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import type { Idea } from './suggestions';
 
 export interface Opinion { name: string; score: number | null; wants: boolean }
@@ -13,7 +13,7 @@ const THEIRS = 24;
 const UNKNOWN = 3;
 
 // What the user and the others would like, the ones they all chose first
-export async function findTogether(plugin: SeenAndNotedPlugin, friends: Friend[], ideas: Idea[], source: 'watchlist' | 'rewatch' | 'discover' | 'alike', isCancelled: () => boolean): Promise<TogetherIdeas> {
+export async function findTogether(plugin: ScreenModule, friends: Friend[], ideas: Idea[], source: 'watchlist' | 'rewatch' | 'discover' | 'alike', isCancelled: () => boolean): Promise<TogetherIdeas> {
 	const { library, suggestions } = plugin;
 	const indexes = friends.map(friend => new FriendIndex(friend));
 	let problem: unknown = null;

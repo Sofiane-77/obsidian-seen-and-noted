@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { readImport, type ImportedTitle } from '../src/modules/screen/domain/imports';
 import { episodeKeys, toCount } from '../src/modules/screen/domain/netflix';
 import { addMatch, matchTitles, type Match } from '../src/modules/screen/services/importer';
-import type SeenAndNotedPlugin from '../src/modules/screen/module';
+import type { ScreenModule } from '../src/modules/screen/module';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 
@@ -80,7 +80,7 @@ describe('on TMDB', () => {
 			details: async (_: string, id: number) => ({ id, seasons: shows.find(show => show.id === id)?.seasons.map((_, i) => ({ season_number: i + 1 })) }),
 			season: async (id: number, season: number) => (shows.find(show => show.id === id)?.seasons[season - 1] ?? []).map((name, i) => ({ season, number: i + 1, name })),
 		},
-	} as unknown as SeenAndNotedPlugin;
+	} as unknown as ScreenModule;
 	const match = async (...titles: string[]) => {
 		const { matches, notFound } = await matchTitles(plugin, history(...titles), { update: () => {}, isCancelled: () => false });
 		return { found: Array.from(matches, ([key, { title }]) => [key, title.status, title.episodeNames.map(({ name }) => name)]), notFound: notFound.map(({ title, episodeNames }) => [title, episodeNames.length]) };

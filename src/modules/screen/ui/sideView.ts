@@ -2,7 +2,7 @@ import { ItemView, setIcon, type WorkspaceLeaf } from 'obsidian';
 import { plansOf } from '../domain/plan';
 import { dailyPicks, libraryIdeas } from '../services/evening';
 import { formatDuration, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { section } from './components';
 import { renderPlan, renderRow, renderWhen, ScheduleLoader } from './upcoming';
 
@@ -17,7 +17,7 @@ export class SideView extends ItemView {
 	private picks!: HTMLElement;
 	private request = 0;
 
-	constructor(leaf: WorkspaceLeaf, private readonly plugin: SeenAndNotedPlugin) {
+	constructor(leaf: WorkspaceLeaf, private readonly plugin: ScreenModule) {
 		super(leaf);
 	}
 

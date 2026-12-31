@@ -1,22 +1,22 @@
 import { toLocalDate } from '../domain/dates';
 import { goalOf, goalProgress, nextGoalYear } from '../domain/goal';
 import { formatNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { section } from './components';
 
 const thisYear = () => new Date().getFullYear();
 
-export const currentGoal = ({ settings }: SeenAndNotedPlugin) => goalOf(settings.goals, thisYear(), settings.goal);
+export const currentGoal = ({ settings }: ScreenModule) => goalOf(settings.goals, thisYear(), settings.goal);
 
 // null: the year has no goal of its own
-export function setGoal({ settings }: SeenAndNotedPlugin, year: number, target: number | null): void {
+export function setGoal({ settings }: ScreenModule, year: number, target: number | null): void {
 	const { [year]: _, ...others } = settings.goals;
 	settings.goals = target === null ? others : { ...others, [year]: target };
 	if (year === thisYear()) settings.goal = target ?? 0;
 }
 
 // Written down with its year, so that it can be looked at later. Once a year is enough.
-function keepGoal(plugin: SeenAndNotedPlugin): number {
+function keepGoal(plugin: ScreenModule): number {
 	const target = currentGoal(plugin);
 	if (target > 0 && plugin.settings.goals[thisYear()] === undefined) {
 		setGoal(plugin, thisYear(), target);
@@ -27,7 +27,7 @@ function keepGoal(plugin: SeenAndNotedPlugin): number {
 
 const countText = (count: number, target: number) => t('goalCount', { count: formatNumber(count), target: formatNumber(target) });
 
-export function renderGoal(parent: HTMLElement, plugin: SeenAndNotedPlugin, hasNext = false): void {
+export function renderGoal(parent: HTMLElement, plugin: ScreenModule, hasNext = false): void {
 	const target = keepGoal(plugin);
 	const today = toLocalDate(new Date());
 	const goal = goalProgress(plugin.library.all(), target, today);
@@ -47,7 +47,7 @@ export function renderGoal(parent: HTMLElement, plugin: SeenAndNotedPlugin, hasN
 
 // For the year in review. Empty when it was not reached: nobody wants to share that.
 // Only the target is said: films seen again count for the goal, not in the figures of the picture.
-export function reachedGoal(plugin: SeenAndNotedPlugin, year: number): string {
+export function reachedGoal(plugin: ScreenModule, year: number): string {
 	const target = year === thisYear() ? currentGoal(plugin) : plugin.settings.goals[year] ?? 0;
 	if (target <= 0 || !plugin.shows('goal')) return '';
 	const { count } = goalProgress(plugin.library.all(), target, year === thisYear() ? toLocalDate(new Date()) : `${year}-12-31`);
@@ -55,7 +55,7 @@ export function reachedGoal(plugin: SeenAndNotedPlugin, year: number): string {
 }
 
 // A year that is over: what was meant and what was done
-export function renderPastGoal(parent: HTMLElement, plugin: SeenAndNotedPlugin, year: number): void {
+export function renderPastGoal(parent: HTMLElement, plugin: ScreenModule, year: number): void {
 	const target = plugin.settings.goals[year] ?? 0;
 	if (target <= 0) return;
 	const { count } = goalProgress(plugin.library.all(), target, `${year}-12-31`);
@@ -73,7 +73,7 @@ function renderBar(parent: HTMLElement, count: number, target: number, detail: s
 }
 
 // In December. Nothing counts before the first of January.
-function renderNext(parent: HTMLElement, plugin: SeenAndNotedPlugin, year: number, seen: number): void {
+function renderNext(parent: HTMLElement, plugin: ScreenModule, year: number, seen: number): void {
 	const line = parent.createDiv({ cls: 'seen-and-noted-goal-next' });
 	const target = plugin.settings.goals[year];
 	const text = target === undefined ? t('goalNext', { year }) : target > 0 ? t('goalNextChosen', { year, count: formatNumber(target) }) : t('goalNextNone', { year });
@@ -82,12 +82,12 @@ function renderNext(parent: HTMLElement, plugin: SeenAndNotedPlugin, year: numbe
 	editButton(line, plugin, year, target === undefined ? 'chooseGoal' : 'changeGoal', target ?? seen, t('goalSeen', { count: formatNumber(seen), year: year - 1 }));
 }
 
-function editButton(parent: HTMLElement, plugin: SeenAndNotedPlugin, year: number, label: 'chooseGoal' | 'changeGoal', value: number, hint = ''): void {
+function editButton(parent: HTMLElement, plugin: ScreenModule, year: number, label: 'chooseGoal' | 'changeGoal', value: number, hint = ''): void {
 	parent.createEl('button', { cls: 'seen-and-noted-link', text: t(label), attr: { type: 'button', 'aria-label': `${t(label)} (${year})` } }).addEventListener('click', () => editGoal(parent, plugin, year, value, hint));
 }
 
 // Saving draws the goal again. Empty: no goal, or the next year goes on with the one of this year.
-function editGoal(parent: HTMLElement, plugin: SeenAndNotedPlugin, year: number, value: number, hint: string): void {
+function editGoal(parent: HTMLElement, plugin: ScreenModule, year: number, value: number, hint: string): void {
 	parent.empty();
 	const form = parent.createEl('form', { cls: 'seen-and-noted-toolbar' });
 	const input = form.createEl('input', { type: 'number', value: value > 0 ? String(value) : '', attr: { min: '0', step: '1', 'aria-label': t('goalTitle', { year }) } });

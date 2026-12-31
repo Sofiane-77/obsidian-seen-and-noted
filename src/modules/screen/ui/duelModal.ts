@@ -2,11 +2,11 @@ import { Modal, Setting } from 'obsidian';
 import { choose, chooseEqual, contenders, duelsLeft, isPlaced, opponent, startRange, type Range } from '../domain/duel';
 import type { Media, MediaType } from '../domain/media';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { buttonLine, renderPoster } from './components';
 import { renderStars } from './stars';
 
-export function renderDuelSide(parent: HTMLElement, plugin: SeenAndNotedPlugin, media: Media, onClick: () => void, hasRating = true): void {
+export function renderDuelSide(parent: HTMLElement, plugin: ScreenModule, media: Media, onClick: () => void, hasRating = true): void {
 	const button = parent.createEl('button', { cls: 'seen-and-noted-duel-side', attr: { type: 'button' } });
 	renderPoster(button, plugin.posters.source(media, 'w342'), media.title);
 	button.createDiv({ cls: 'seen-and-noted-card-title', text: media.title });
@@ -24,7 +24,7 @@ export class DuelModal extends Modal {
 	private past: Range[] = [];
 	private isSaving = false;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private type: MediaType | null = null) {
+	constructor(private readonly plugin: ScreenModule, private type: MediaType | null = null) {
 		super(plugin.app);
 	}
 

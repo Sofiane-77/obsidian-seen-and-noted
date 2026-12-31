@@ -2,7 +2,7 @@ import { Modal, Setting } from 'obsidian';
 import { answerOf, makeQuestion, type Question } from '../../domain/games';
 import { WATCHED_STATUSES, type Media } from '../../domain/media';
 import { formatDate, formatDuration, formatNumber, t } from '../../i18n';
-import type SeenAndNotedPlugin from '../../module';
+import type { ScreenModule } from '../../module';
 import { renderDuelSide } from '../duelModal';
 
 export function answerText(media: Media, question: Question): string {
@@ -17,7 +17,7 @@ export class HigherModal extends Modal {
 	private isRecord = false;
 	private last = '';
 
-	constructor(private readonly plugin: SeenAndNotedPlugin) {
+	constructor(private readonly plugin: ScreenModule) {
 		super(plugin.app);
 	}
 

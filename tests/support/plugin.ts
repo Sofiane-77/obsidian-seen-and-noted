@@ -6,7 +6,7 @@ import { notices } from './obsidian';
 import type { FakeVault } from './vault';
 
 const body = { style: [], addClass: () => undefined, removeClass: () => undefined, hasClass: () => false, setCssProps: () => undefined };
-const running = new Set<SeenAndNoted>();
+const running = new Set<Host>();
 
 vi.stubGlobal('window', globalThis);
 vi.stubGlobal('document', { body, querySelector: () => null, addEventListener: () => undefined, removeEventListener: () => undefined });
@@ -17,24 +17,31 @@ vi.stubGlobal('createFragment', (fill?: (fragment: FakeElement) => void) => {
 	return fragment;
 });
 
-export const { default: SeenAndNotedPlugin } = await import('../../src/modules/screen/module');
-export type SeenAndNoted = InstanceType<typeof SeenAndNotedPlugin>;
+const { default: SeenAndNotedPlugin } = await import('../../src/main');
+type Host = InstanceType<typeof SeenAndNotedPlugin>;
+export type SeenAndNoted = NonNullable<Host['module']>;
 
 export const FOLDER = `.obsidian/plugins/${manifest.id}`;
 export const DATA = `${FOLDER}/data.json`;
 
 afterEach(() => {
-	for (const plugin of running) plugin.unload();
+	for (const host of running) host.unload();
 	running.clear();
 	notices.length = 0;
 });
 
-// The real plugin on a vault in memory. Called again after unload(), it is Obsidian opened again on the same files.
+// The plugin that Obsidian knows, for what only it receives
+export const hostOf = (plugin: SeenAndNoted) => plugin.host as Host;
+export const stopPlugin = (plugin: SeenAndNoted) => plugin.host.unload();
+
+// The real plugin on a vault in memory, seen through its module. Called again after stopPlugin(), it is Obsidian
+// opened again on the same files.
 export async function startPlugin(vault: FakeVault, settings?: object): Promise<SeenAndNoted> {
 	if (settings) vault.setFile(DATA, JSON.stringify(settings));
-	const plugin = new SeenAndNotedPlugin(vault.app, { ...manifest, dir: FOLDER } as PluginManifest);
-	running.add(plugin);
-	await plugin.load();
+	const host = new SeenAndNotedPlugin(vault.app, { ...manifest, dir: FOLDER } as PluginManifest);
+	running.add(host);
+	await host.load();
 	vault.ready();
-	return plugin;
+	if (!host.module) throw new Error('No module');
+	return host.module;
 }

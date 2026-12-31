@@ -2,7 +2,7 @@ import { Platform, setIcon } from 'obsidian';
 import { byMonth, firstMonths, journal, type JournalEntry } from '../domain/journal';
 import type { MediaType } from '../domain/media';
 import { formatDate, formatRating, monthName, t, weekdayOf } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { addDatesLink } from './bulkModals';
 import { openMedia, openMediaMenu, renderPoster } from './components';
 import { MonthView } from './monthView';
@@ -23,7 +23,7 @@ export class JournalTab {
 	private readonly views: HTMLElement;
 	private readonly month: MonthView;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, parent: HTMLElement) {
+	constructor(private readonly plugin: ScreenModule, parent: HTMLElement) {
 		const toolbar = parent.createDiv({ cls: 'seen-and-noted-toolbar' });
 		this.views = toolbar.createDiv({ cls: 'seen-and-noted-segments' });
 		const select = (label: string, onChange: (value: string) => void) => {

@@ -2,7 +2,7 @@ import { Setting } from 'obsidian';
 import { draw } from '../../domain/favorite';
 import type { Media } from '../../domain/media';
 import { t } from '../../i18n';
-import type SeenAndNotedPlugin from '../../module';
+import type { ScreenModule } from '../../module';
 import type { GameChoice } from '../../settings';
 import { buttonLine } from '../components';
 import { renderDuelSide } from '../duelModal';
@@ -35,7 +35,7 @@ export class WheelModal extends GameModal {
 	private readonly away = new Set<string>();
 
 	// With titles, it turns at once
-	constructor(plugin: SeenAndNotedPlugin, private given: Media[] = []) {
+	constructor(plugin: ScreenModule, private given: Media[] = []) {
 		super(plugin);
 	}
 

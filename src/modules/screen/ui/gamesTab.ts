@@ -1,8 +1,8 @@
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { renderGames } from './games/games';
 
 export class GamesTab {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement) {
+	constructor(private readonly plugin: ScreenModule, private readonly parent: HTMLElement) {
 		parent.addClass('seen-and-noted-games-tab');
 		this.refresh();
 	}

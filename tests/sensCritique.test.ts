@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ImportedTitle } from '../src/modules/screen/domain/imports';
 import { newTitle } from '../src/modules/screen/domain/imports';
 import { findOnTmdb } from '../src/modules/screen/services/importer';
-import type SeenAndNotedPlugin from '../src/modules/screen/module';
+import type { ScreenModule } from '../src/modules/screen/module';
 import { parisDay, readProduct, readUsername, SensCritiqueClient } from '../src/modules/screen/providers/sensCritique';
 import type { HttpResponse } from '../src/modules/screen/providers/tmdb';
 
@@ -93,7 +93,7 @@ describe('a title with two names', () => {
 		const plugin = { tmdb: { candidates: async (name: string, year: number | null, _type: string, language: string) => {
 			asked.push(`${name}|${year}|${language}`);
 			return answers[name] ? [{ id: 7, title: answers[name], originalTitle: '', year: '1995', votes: 100, posterPath: null }] : [];
-		} } } as unknown as SeenAndNotedPlugin;
+		} } } as unknown as ScreenModule;
 		return { found: await findOnTmdb(plugin, newTitle({ type: 'Movie', year: 1995, ...title })), asked };
 	};
 	it('is found by its original one first', async () => {

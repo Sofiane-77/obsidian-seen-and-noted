@@ -10,7 +10,7 @@ import type { TmdbDetails, TmdbSeason } from '../domain/properties';
 import { episodeKey, parseEpisodeNotes, seasonRating, showAverage, type EpisodeNote } from '../domain/episodeNotes';
 import { givable } from '../domain/rating';
 import { formatDate, formatDuration, formatPercent, formatRating, ratingNumber, statusLabel, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { episodeLength, showTime } from '../domain/showTime';
 import { TmdbError } from '../providers/tmdb';
 import { TvdbError } from '../providers/tvdb';
@@ -65,7 +65,7 @@ export class EpisodesSection {
 	private picked = '';
 	private readonly element: HTMLElement;
 
-	constructor(parent: HTMLElement, private readonly plugin: SeenAndNotedPlugin, private media: Media, private readonly details: TmdbDetails, private readonly onLeave: () => void,
+	constructor(parent: HTMLElement, private readonly plugin: ScreenModule, private media: Media, private readonly details: TmdbDetails, private readonly onLeave: () => void,
 		// In a note: only what is needed to tick. The name leads to the sheet, which has the rest.
 		private readonly light: { name: string; open: (event: MouseEvent) => void; isGrid?: boolean } | null = null,
 		// What was open, to find it again when the user comes back to the page

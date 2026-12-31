@@ -2,7 +2,7 @@ import { isTemplate } from '../domain/template';
 import { isInLibrary, isNotedTag, notedKey, notedTags, readNoted } from '../domain/noted';
 import { mediaKey } from '../domain/media';
 import type { SharedItem } from '../domain/shareList';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 
 export interface NotedTitle { key: string; item: SharedItem; path: string }
 
@@ -11,7 +11,7 @@ export class NotedTitles {
 	// The ones shown last
 	private readonly shown = new Set<string>();
 
-	constructor(private readonly plugin: SeenAndNotedPlugin) {}
+	constructor(private readonly plugin: ScreenModule) {}
 
 	async find(): Promise<NotedTitle[]> {
 		const { app, library, settings } = this.plugin;

@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest';
 import { notices } from './support/obsidian';
-import { FOLDER, startPlugin, type SeenAndNoted } from './support/plugin';
+import { FOLDER, startPlugin, type SeenAndNoted, stopPlugin } from './support/plugin';
 import { FakeVault } from './support/vault';
 
 const HEAT = 'Films/Heat.md';
@@ -18,7 +18,7 @@ function heat(plugin: SeenAndNoted, path = HEAT) {
 	return found;
 }
 async function reopen(plugin: SeenAndNoted): Promise<SeenAndNoted> {
-	plugin.unload();
+	stopPlugin(plugin);
 	return startPlugin(vault);
 }
 const states = async (plugin: SeenAndNoted) => (await plugin.history.load()).map(({ label, state }) => [label, state]);
@@ -98,7 +98,7 @@ test('a renamed note is still found', async () => {
 test('turned off, nothing is written', async () => {
 	const plugin = await startPlugin(vault, { folder: 'Films', hiddenFeatures: ['history'] });
 	await plugin.setRating(heat(plugin), 4);
-	plugin.unload();
+	stopPlugin(plugin);
 	expect(vault.file(`${FOLDER}/history.json`)).toBeUndefined();
 });
 

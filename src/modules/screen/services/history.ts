@@ -2,7 +2,7 @@ import type { Change } from './changes';
 import { kept, markOf, readHistory, unpackEntry, withRenamed, type HistoryItem, type Step } from '../domain/history';
 import { isRefused } from '../domain/refused';
 import type { UndoEntry } from '../library';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { readMerge, undoMerge } from './merger';
 
 export type PastChange = HistoryItem<UndoEntry>;
@@ -16,7 +16,7 @@ export class History {
 	private loading: Promise<PastChange[]> | null = null;
 	private timer = 0;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly path: string) {}
+	constructor(private readonly plugin: ScreenModule, private readonly path: string) {}
 
 	load(): Promise<PastChange[]> {
 		if (this.items) return Promise.resolve(this.items);

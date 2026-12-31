@@ -3,10 +3,10 @@ import { toLocalDate } from '../domain/dates';
 import { quoteOfDay, type Memory } from '../domain/memories';
 import type { Media } from '../domain/media';
 import { formatDate, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { openMedia, renderBadge, renderPoster } from './components';
 
-export function renderMemories(parent: HTMLElement, plugin: SeenAndNotedPlugin, items: Memory[]): void {
+export function renderMemories(parent: HTMLElement, plugin: ScreenModule, items: Memory[]): void {
 	const strip = parent.createDiv({ cls: 'seen-and-noted-strip' });
 	for (const { media, date, years } of items) {
 		const tile = strip.createEl('button', { cls: 'seen-and-noted-tile', attr: { type: 'button' } });
@@ -17,7 +17,7 @@ export function renderMemories(parent: HTMLElement, plugin: SeenAndNotedPlugin, 
 	}
 }
 
-export function renderQuote(parent: HTMLElement, plugin: SeenAndNotedPlugin, items: Media[], skip = 0): void {
+export function renderQuote(parent: HTMLElement, plugin: ScreenModule, items: Media[], skip = 0): void {
 	parent.empty();
 	const quote = quoteOfDay(items, toLocalDate(new Date()), skip);
 	if (!quote) return void parent.createDiv({ cls: 'seen-and-noted-muted', text: t('noQuote') });

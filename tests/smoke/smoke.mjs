@@ -117,7 +117,7 @@ async function walk(page, isMobile) {
 	});
 	await check('a rating is written and undone after the plugin was closed', async () => {
 		const before = file(HEAT);
-		await page.evaluate(async ([id, path]) => { const plugin = app.plugins.plugins[id]; await plugin.setRating(plugin.library.at(path), 2); }, [ID, HEAT]);
+		await page.evaluate(async ([id, path]) => { const plugin = app.plugins.plugins[id].module; await plugin.setRating(plugin.library.at(path), 2); }, [ID, HEAT]);
 		await until('the rating in the note', async () => file(HEAT) !== before);
 		if (file(HEAT) !== before.replace('Rating: 4', 'Rating: 2').replace('watched: [2026-01-10]', 'watched:\n  - 2026-01-10').replace('tags: [tvtracker]', 'tags:\n  - tvtracker')) throw new Error(`More than the rating has changed:\n${file(HEAT)}`);
 		const rated = file(HEAT);

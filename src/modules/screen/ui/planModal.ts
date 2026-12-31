@@ -3,7 +3,7 @@ import { toLocalDate } from '../domain/dates';
 import type { Media } from '../domain/media';
 import { nextDay, nextSaturday } from '../domain/plan';
 import { formatDay, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { planPlaceInput } from './nameSuggest';
 
 // Picks the day to watch a title
@@ -11,7 +11,7 @@ export class PlanModal extends Modal {
 	private place: HTMLInputElement | null = null;
 	private isChosen = false;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly media: Media) {
+	constructor(private readonly plugin: ScreenModule, private readonly media: Media) {
 		super(plugin.app);
 	}
 

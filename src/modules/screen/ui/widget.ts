@@ -10,7 +10,7 @@ import { sortMedia } from '../domain/sort';
 import { computeStats } from '../domain/stats';
 import { FIGURES, parseWidget, WIDGETS, type Figure, type WidgetKind, type WidgetOptions } from '../domain/widget';
 import { formatDuration, formatNumber, ratingNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { lastEvent, openMedia, renderCard, renderFigure, renderPoster } from './components';
 import { EpisodesSection } from './episodes';
 import { renderGoal } from './goal';
@@ -26,7 +26,7 @@ export class Widget extends MarkdownRenderChild {
 	// The show whose episodes are ticked here. section: null until TMDB answered
 	private show: { media: Media; section: EpisodesSection | null } | null = null;
 
-	constructor(element: HTMLElement, private readonly plugin: SeenAndNotedPlugin, source: string, private readonly sourcePath: string) {
+	constructor(element: HTMLElement, private readonly plugin: ScreenModule, source: string, private readonly sourcePath: string) {
 		super(element);
 		this.options = parseWidget(source, undefined, plugin.settings.ownFields);
 	}
@@ -220,7 +220,7 @@ const FEATURE_OF: Partial<Record<WidgetKind, Feature>> = { grid: 'episodeGrid', 
 
 // Which show, when the note is not the one of a show
 class ShowPicker extends FuzzySuggestModal<Media> {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly onPick: (title: string) => void) {
+	constructor(private readonly plugin: ScreenModule, private readonly onPick: (title: string) => void) {
 		super(plugin.app);
 		this.setPlaceholder(t('pickShow'));
 		this.emptyStateText = t('noShow');
@@ -241,7 +241,7 @@ class ShowPicker extends FuzzySuggestModal<Media> {
 }
 
 export class WidgetPicker extends SuggestModal<WidgetKind> {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly editor: Editor, private readonly sourcePath: string) {
+	constructor(private readonly plugin: ScreenModule, private readonly editor: Editor, private readonly sourcePath: string) {
 		super(plugin.app);
 		this.setPlaceholder(t('insertWidget'));
 	}

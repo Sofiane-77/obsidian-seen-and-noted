@@ -1,13 +1,13 @@
 import { setIcon } from 'obsidian';
 import { closestRating, inScale, parseDecimal, RATINGS, ratingScale, tidyRating } from '../domain/rating';
 import { formatRating, ratingNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 
-function describe(plugin: SeenAndNotedPlugin, rating: number): string {
+function describe(plugin: ScreenModule, rating: number): string {
 	return `${t('stars', { rating: ratingNumber(rating) })}${plugin.shows('meanings') ? ` · ${plugin.ratingMeaning(rating)}` : ''}`;
 }
 
-export function renderStars(parent: HTMLElement, plugin: SeenAndNotedPlugin, rating: number): HTMLElement {
+export function renderStars(parent: HTMLElement, plugin: ScreenModule, rating: number): HTMLElement {
 	const element = parent.createSpan({ cls: 'seen-and-noted-stars', attr: { role: 'img', 'aria-label': describe(plugin, rating) } });
 	// Ten stars do not fit under a poster
 	if (ratingScale() !== 'five') {
@@ -32,7 +32,7 @@ function markLine(parent: HTMLElement, scale: string): void {
 
 // Five stars cut in halves: left half = 3.5, right half = 4. Out of 10: ten whole stars or ten numbers. The meaning of the rating is written
 // beside them when there is room, in the tooltips everywhere.
-export function starInput(parent: HTMLElement, plugin: SeenAndNotedPlugin, initial: number | null, onChange: (rating: number | null) => void, showMeaning = false, label = (text: string) => text, field = 'rating'): void {
+export function starInput(parent: HTMLElement, plugin: ScreenModule, initial: number | null, onChange: (rating: number | null) => void, showMeaning = false, label = (text: string) => text, field = 'rating'): void {
 	const scale = ratingScale();
 	markLine(parent, scale);
 	if (scale === 'decimal') return numberInput(parent, plugin, initial, onChange, showMeaning, label, field);
@@ -78,7 +78,7 @@ export function starInput(parent: HTMLElement, plugin: SeenAndNotedPlugin, initi
 }
 
 // 8.7 is typed, with a comma or a point. The arrows go one tenth up or down.
-function numberInput(parent: HTMLElement, plugin: SeenAndNotedPlugin, initial: number | null, onChange: (rating: number | null) => void, showMeaning: boolean, label: (text: string) => string, field: string): void {
+function numberInput(parent: HTMLElement, plugin: ScreenModule, initial: number | null, onChange: (rating: number | null) => void, showMeaning: boolean, label: (text: string) => string, field: string): void {
 	const element = parent.createDiv({ cls: 'seen-and-noted-star-input is-decimal' });
 	const meaning = showMeaning && plugin.shows('meanings') ? element.createSpan({ cls: 'seen-and-noted-star-meaning' }) : null;
 	const input = element.createEl('input', { type: 'text', cls: 'seen-and-noted-decimal', attr: { inputmode: 'decimal', autocomplete: 'off', maxlength: '5', placeholder: '–', title: t('decimalHelp'), 'aria-label': label(t('rating')), 'data-field': field } });

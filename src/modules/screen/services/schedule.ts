@@ -3,7 +3,7 @@ import { countSeen, hasAired, joinEpisodes, nextEpisode, readSeen, type Episode 
 import type { Media } from '../domain/media';
 import type { TmdbDetails } from '../domain/properties';
 import { groupReleases, isCheckDue, type Release } from '../domain/schedule';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { runPool } from '../../../core/pool';
 import { TmdbError } from '../providers/tmdb';
 
@@ -21,7 +21,7 @@ export interface Schedule {
 }
 
 // What comes next in a show, when it is already out
-export async function nextWaiting(plugin: SeenAndNotedPlugin, media: Media, details: TmdbDetails): Promise<Waiting | null> {
+export async function nextWaiting(plugin: ScreenModule, media: Media, details: TmdbDetails): Promise<Waiting | null> {
 	const { library } = plugin;
 	const seasons = usualSeasons(details);
 	const done = joinEpisodes(seenIn(plugin, media, seasons), plugin.skipped(library.frontmatter(media)));
@@ -32,12 +32,12 @@ export async function nextWaiting(plugin: SeenAndNotedPlugin, media: Media, deta
 }
 
 const usualSeasons = (details: TmdbDetails) => (details.seasons ?? []).filter(({ season_number }) => season_number > 0).sort((a, b) => a.season_number - b.season_number);
-const seenIn = (plugin: SeenAndNotedPlugin, media: Media, seasons: ReturnType<typeof usualSeasons>) =>
+const seenIn = (plugin: ScreenModule, media: Media, seasons: ReturnType<typeof usualSeasons>) =>
 	readSeen(plugin.library.frontmatter(media), seasons.map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })));
 
 // since: an earlier day, for what came out in the meantime
 // Episodes and films to come, and the episodes already out of the shows being watched
-export async function releases(plugin: SeenAndNotedPlugin, isCancelled: () => boolean, since = toLocalDate(new Date())): Promise<Schedule> {
+export async function releases(plugin: ScreenModule, isCancelled: () => boolean, since = toLocalDate(new Date())): Promise<Schedule> {
 	const { library, tmdb, settings } = plugin;
 	const today = toLocalDate(new Date());
 	const isDue = isCheckDue(settings.ended.checkedOn, today);

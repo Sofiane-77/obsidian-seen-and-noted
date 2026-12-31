@@ -3,7 +3,7 @@ import type { Media } from '../domain/media';
 import { minutesLeft } from '../domain/stopped';
 import { episodeCode, type Release } from '../domain/schedule';
 import { formatDay, formatDuration, formatIn, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import type { Schedule, Waiting } from '../services/schedule';
 import { iconButton, openMedia, renderPoster, section } from './components';
 import { PlanModal } from './planModal';
@@ -15,7 +15,7 @@ export function dayName(date: string): string {
 	return formatDay(date);
 }
 
-export function renderRow(parent: HTMLElement, plugin: SeenAndNotedPlugin, media: Release['media'], detail: string): HTMLElement {
+export function renderRow(parent: HTMLElement, plugin: ScreenModule, media: Release['media'], detail: string): HTMLElement {
 	const row = parent.createDiv({ cls: 'seen-and-noted-release' });
 	const button = row.createEl('button', { cls: 'seen-and-noted-result', attr: { type: 'button' } });
 	renderPoster(button, plugin.posters.source(media, 'w185'), '');
@@ -27,7 +27,7 @@ export function renderRow(parent: HTMLElement, plugin: SeenAndNotedPlugin, media
 }
 
 // How far a show is, with what was chosen for "Continue watching"
-export function progressOf(plugin: SeenAndNotedPlugin, { episodesSeen, episodesTotal, type, stoppedAt, runtime }: Media): { size: number | null; count: string } {
+export function progressOf(plugin: ScreenModule, { episodesSeen, episodesTotal, type, stoppedAt, runtime }: Media): { size: number | null; count: string } {
 	const { resumeParts } = plugin.settings;
 	const isShow = type === 'Series';
 	// How much of the movie is left
@@ -39,7 +39,7 @@ export function progressOf(plugin: SeenAndNotedPlugin, { episodesSeen, episodesT
 	};
 }
 
-export function renderProgress(row: HTMLElement, plugin: SeenAndNotedPlugin, media: Media): void {
+export function renderProgress(row: HTMLElement, plugin: ScreenModule, media: Media): void {
 	const { size, count } = progressOf(plugin, media);
 	if (size === null && !count) return;
 	const line = row.querySelector('.seen-and-noted-result-text')?.createDiv({ cls: 'seen-and-noted-resume-progress' });
@@ -56,7 +56,7 @@ export function renderWhen(row: HTMLElement, date: string): void {
 }
 
 // A title with its day: seen, another day or never mind
-export function renderPlan(parent: HTMLElement, plugin: SeenAndNotedPlugin, media: Release['media'], date: string): HTMLElement {
+export function renderPlan(parent: HTMLElement, plugin: ScreenModule, media: Release['media'], date: string): HTMLElement {
 	const today = toLocalDate(new Date());
 	const place = plugin.shows('planPlace') ? media.plannedAt : '';
 	const row = renderRow(parent, plugin, media, [date < today ? t('didYouWatch') : media.runtime ? formatDuration(media.runtime) : '', place || (date < today ? '' : media.providers.slice(0, 3).join(', '))].filter(Boolean).join(' · '));
@@ -69,7 +69,7 @@ export function renderPlan(parent: HTMLElement, plugin: SeenAndNotedPlugin, medi
 	return row;
 }
 
-function renderWaiting(parent: HTMLElement, plugin: SeenAndNotedPlugin, { media, details, next, count }: Waiting): void {
+function renderWaiting(parent: HTMLElement, plugin: ScreenModule, { media, details, next, count }: Waiting): void {
 	const code = episodeCode([next]);
 	const row = renderRow(parent, plugin, media, [`${code} ${next.name}`.trim(), t('behindCount', { count })].join(' · '));
 	renderProgress(row, plugin, media);
@@ -85,7 +85,7 @@ function renderWaiting(parent: HTMLElement, plugin: SeenAndNotedPlugin, { media,
 	});
 }
 
-export function renderSchedule(parent: HTMLElement, plugin: SeenAndNotedPlugin, schedule: Schedule, limit = Infinity, onCalendar?: (releases: Release[]) => void): void {
+export function renderSchedule(parent: HTMLElement, plugin: ScreenModule, schedule: Schedule, limit = Infinity, onCalendar?: (releases: Release[]) => void): void {
 	parent.empty();
 	if (schedule.failed > 0) {
 		parent.createEl('p', { cls: 'seen-and-noted-muted', text: t('partial', { count: schedule.failed, reason: plugin.describeError(schedule.error) }) });
@@ -117,7 +117,7 @@ export class ScheduleLoader {
 	private request = 0;
 	private isLoaded = false;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement, private readonly limit = Infinity, private readonly onCalendar?: (releases: Release[]) => void) {}
+	constructor(private readonly plugin: ScreenModule, private readonly parent: HTMLElement, private readonly limit = Infinity, private readonly onCalendar?: (releases: Release[]) => void) {}
 
 	async refresh(): Promise<void> {
 		const request = ++this.request;

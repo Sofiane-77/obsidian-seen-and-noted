@@ -5,7 +5,7 @@ import { importChanges, joinExtras, mergeTitles, newTitle, readImport, type Impo
 import type { Frontmatter } from '../src/modules/screen/domain/media';
 import { readNotes, readPluginFile, readWatchLog } from '../src/modules/screen/domain/pluginImports';
 import { withoutListed, writeMatches, type Match } from '../src/modules/screen/services/importer';
-import type SeenAndNotedPlugin from '../src/modules/screen/module';
+import type { ScreenModule } from '../src/modules/screen/module';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en', Notice: class {}, Modal: class {}, normalizePath: (path: string) => path }));
 
@@ -196,7 +196,7 @@ it('a title only in a list is not added, and the list links to it', async () => 
 		settings: {}, tmdb: {}, language: () => 'en-US',
 		library: { find: (_type: string, id: number) => id === 949 ? own : undefined, update: async () => null, file: () => ({ path: 'Best.md', stat: { mtime: 1 } }) },
 		lists: { find: async () => undefined, createShared: async (...args: unknown[]) => { made.push(args); return 'Best.md'; } },
-	} as unknown as SeenAndNotedPlugin;
+	} as unknown as ScreenModule;
 	const match = (id: number, title: string, position: number): [string, Match] => [`movie-${id}`, { type: 'Movie', id, title: newTitle({ type: 'Movie', title, year: 1990, isOnlyListed: true, lists: [{ name: 'Best', position }] }) }];
 	const found = withoutListed(plugin, { matches: new Map([match(949, 'Heat', 2), match(1, 'Ran', 1)]), notFound: [newTitle({ title: 'Lost', isOnlyListed: true }), newTitle({ title: 'Seen' })], failed: [] });
 	expect([Array.from(found.matches.keys()), found.notFound.map(({ title }) => title)]).toEqual([['movie-949'], ['Seen']]);

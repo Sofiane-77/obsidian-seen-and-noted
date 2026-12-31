@@ -2,7 +2,7 @@ import { Modal, Setting } from 'obsidian';
 import { platformNames } from '../domain/names';
 import { normalize } from '../domain/search';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { countrySelect } from './components';
 import { addJustWatch } from './credits';
 
@@ -19,7 +19,7 @@ export class PlatformsModal extends Modal {
 	private chips!: HTMLElement;
 	private status!: HTMLElement;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly onDone: () => void) {
+	constructor(private readonly plugin: ScreenModule, private readonly onDone: () => void) {
 		super(plugin.app);
 	}
 

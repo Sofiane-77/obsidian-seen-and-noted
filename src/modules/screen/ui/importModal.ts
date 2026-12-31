@@ -13,7 +13,7 @@ import { nameOf, pickFor, type ImportReport, type Match, type MatchResult } from
 import type { SearchResult } from '../domain/searchResult';
 import { readPluginFile, type PluginSource } from '../domain/pluginImports';
 import { JellyfinError } from '../providers/jellyfin';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { PlayerError } from '../providers/pairing';
 import { readUsername } from '../providers/sensCritique';
 import { findPluginSources } from '../services/pluginSources';
@@ -96,7 +96,7 @@ export class ImportModal extends Modal {
 
 	// news: what was found on a service, to review at once
 	// from: the plugin whose titles are wanted, to skip the first screen
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly news: { found: MatchResult; name: string } | null = null, private readonly from: string | null = null) {
+	constructor(private readonly plugin: ScreenModule, private readonly news: { found: MatchResult; name: string } | null = null, private readonly from: string | null = null) {
 		super(plugin.app);
 	}
 

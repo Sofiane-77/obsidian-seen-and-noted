@@ -14,7 +14,7 @@ import { episodeNoteProperties, type EpisodeNote } from '../domain/episodeNotes'
 import { mediaKey, STOPPED_STATUSES, type Media, type Frontmatter, type MediaType } from '../domain/media';
 import { viewingProperties } from '../domain/viewings';
 import type { CreatedNote, UndoEntry } from '../library';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import type { Progress } from '../module';
 import { runPool } from '../../../core/pool';
 import { TmdbError } from '../providers/tmdb';
@@ -69,14 +69,14 @@ export interface MatchResult { matches: Map<string, Match>; outside?: Map<string
 type Named = Pick<Match, 'type' | 'id' | 'title'>;
 // A title that TMDB does not have goes by its page
 export const keyOf = ({ type, id, title }: Named) => title.elsewhere?.page ?? mediaKey(type, id);
-export const noteOf = (plugin: SeenAndNotedPlugin, { type, id, title }: Named): Media | undefined => title.elsewhere ? plugin.unlinkedNote(title.elsewhere) : plugin.library.find(type, id);
+export const noteOf = (plugin: ScreenModule, { type, id, title }: Named): Media | undefined => title.elsewhere ? plugin.unlinkedNote(title.elsewhere) : plugin.library.find(type, id);
 
 // The site no longer has it: what the search said. No answer at all is a failure, the title can be tried again.
-const detailsOf = async (plugin: SeenAndNotedPlugin, { type, id, title }: Named): Promise<TmdbDetails> =>
+const detailsOf = async (plugin: ScreenModule, { type, id, title }: Named): Promise<TmdbDetails> =>
 	title.elsewhere ? await plugin.elsewhere.details(type, title.elsewhere.page) ?? bareDetails(title.elsewhere) : plugin.tmdb.details(type, id);
 
 // Added before from another site: the same title of a file goes in its note
-function unlinkedOf(plugin: SeenAndNotedPlugin, { type, title, original, year, imdbId }: ImportedTitle): Elsewhere | null {
+function unlinkedOf(plugin: ScreenModule, { type, title, original, year, imdbId }: ImportedTitle): Elsewhere | null {
 	const names = [title, original].filter(Boolean).map(simplify);
 	const [only, ...others] = plugin.library.all().filter(media => media.tmdbId === null && media.foundOn && (!type || media.type === type)
 		&& ((imdbId !== '' && media.imdbId === imdbId) || ([media.title, media.originalTitle].some(name => name && names.includes(simplify(name))) && (year === null || media.year === null || Math.abs(media.year - year) <= 1))));
@@ -84,7 +84,7 @@ function unlinkedOf(plugin: SeenAndNotedPlugin, { type, title, original, year, i
 	return only && page ? { source: page.source, type: only.type, title: only.title, year: String(only.year ?? ''), imdbId: only.imdbId, tvdbId: null, page: only.foundOn, poster: null, overview: '' } : null;
 }
 
-async function findAnime(plugin: SeenAndNotedPlugin, { type, title, imdbId }: ImportedTitle): Promise<{ type: MediaType; id: number } | null> {
+async function findAnime(plugin: ScreenModule, { type, title, imdbId }: ImportedTitle): Promise<{ type: MediaType; id: number } | null> {
 	// The list can give a film the number of its show
 	const byImdb = imdbId ? await plugin.tmdb.findByImdb(imdbId) : null;
 	if (byImdb && byImdb.type === type) return byImdb;
@@ -107,7 +107,7 @@ function foundAs(type: MediaType, film: Candidate, all: Candidate[], name: strin
 
 // The same film can have another date on the site of the file.
 // others: nothing has this name, but one of these can be the film under another one
-async function findFilm({ tmdb }: SeenAndNotedPlugin, name: string, language: string, year: number): Promise<{ film: Candidate | null; found?: Found; others: Candidate[]; isAmbiguous?: boolean }> {
+async function findFilm({ tmdb }: ScreenModule, name: string, language: string, year: number): Promise<{ film: Candidate | null; found?: Found; others: Candidate[]; isAmbiguous?: boolean }> {
 	const released = await tmdb.candidates(name, year, 'Movie', language);
 	const film = pickReleased(released, name, year);
 	if (film) return { film, found: foundAs('Movie', film, released, name, year), others: [] };
@@ -121,7 +121,7 @@ async function findFilm({ tmdb }: SeenAndNotedPlugin, name: string, language: st
 	return { film: null, others: close(released.length > 0 ? released : all).filter(({ year: shown }) => Number(shown) <= year + 1).slice(0, ALIKE) };
 }
 
-async function findOtherName({ tmdb }: SeenAndNotedPlugin, name: string, candidates: Candidate[]): Promise<Candidate | null> {
+async function findOtherName({ tmdb }: ScreenModule, name: string, candidates: Candidate[]): Promise<Candidate | null> {
 	const expected = simplify(name);
 	const found: Candidate[] = [];
 	for (const candidate of candidates) if ((await tmdb.otherTitles(candidate.id)).some(title => simplify(title) === expected)) found.push(candidate);
@@ -130,13 +130,13 @@ async function findOtherName({ tmdb }: SeenAndNotedPlugin, name: string, candida
 
 const KNOWN = 100;
 // Letterboxd puts short series with the films: Chernobyl, Adolescence
-async function findShortSeries({ tmdb }: SeenAndNotedPlugin, name: string, year: number): Promise<Candidate | null> {
+async function findShortSeries({ tmdb }: ScreenModule, name: string, year: number): Promise<Candidate | null> {
 	const show = clearest(namesakes(await tmdb.candidates(name, year, 'Series'), name).filter(candidate => candidate.year === String(year)));
 	// A single common word and a show few people know: it can be a coincidence
 	return show && (show.votes >= 20 || name.trim().split(/\s+/).length > 2) ? show : null;
 }
 
-export async function findOnTmdb(plugin: SeenAndNotedPlugin, title: ImportedTitle): Promise<Found | null> {
+export async function findOnTmdb(plugin: ScreenModule, title: ImportedTitle): Promise<Found | null> {
 	if (title.elsewhere) return { type: title.elsewhere.type, id: 0 };
 	if (title.tmdbId !== null && title.type) return { type: title.type, id: title.tmdbId };
 	if (title.isAnime) return findAnime(plugin, title);
@@ -199,7 +199,7 @@ export async function findOnTmdb(plugin: SeenAndNotedPlugin, title: ImportedTitl
 }
 
 // A list that already exists is left alone
-async function createLists(plugin: SeenAndNotedPlugin, matches: Map<string, Match>, outside: Map<string, Match>, paths: Map<string, Pick<Media, 'path' | 'title'>>, created: CreatedNote[]): Promise<void> {
+async function createLists(plugin: ScreenModule, matches: Map<string, Match>, outside: Map<string, Match>, paths: Map<string, Pick<Media, 'path' | 'title'>>, created: CreatedNote[]): Promise<void> {
 	const lists = new Map<string, { position: number; media: Pick<Media, 'path' | 'title'> | null; match: Match }[]>();
 	for (const [key, match] of [...matches, ...outside]) {
 		const { title } = match;
@@ -222,7 +222,7 @@ async function createLists(plugin: SeenAndNotedPlugin, matches: Map<string, Matc
 
 // The season of the file first, then the others: Netflix does not always cut a show like TMDB
 // details: of a show that TMDB does not have
-export async function findEpisodes(plugin: SeenAndNotedPlugin, id: number, names: EpisodeName[], details: TmdbDetails | null = null): Promise<{ found: WatchedEpisode[]; lost: EpisodeName[]; notes: EpisodeNote[] }> {
+export async function findEpisodes(plugin: ScreenModule, id: number, names: EpisodeName[], details: TmdbDetails | null = null): Promise<{ found: WatchedEpisode[]; lost: EpisodeName[]; notes: EpisodeNote[] }> {
 	const numbers = ((details ?? await plugin.tmdb.details('Series', id)).seasons ?? []).map(season => season.season_number).sort((a, b) => (a || Infinity) - (b || Infinity));
 	const found: WatchedEpisode[] = [];
 	const notes: EpisodeNote[] = [];
@@ -270,7 +270,7 @@ export async function findEpisodes(plugin: SeenAndNotedPlugin, id: number, names
 const SAMPLE = 8;
 
 // Several shows can have the same name: the one with these episodes is the right one
-async function findShow(plugin: SeenAndNotedPlugin, show: string, names: EpisodeName[]): Promise<number | null> {
+async function findShow(plugin: ScreenModule, show: string, names: EpisodeName[]): Promise<number | null> {
 	const expected = simplify(show);
 	const candidates = new Map<number, number>();
 	for (const language of new Set(['en-US', plugin.language()])) {
@@ -295,7 +295,7 @@ function toEpisode(title: ImportedTitle): ImportedTitle {
 }
 
 // Also tells the review how many episodes are new
-export async function placeEpisodes(plugin: SeenAndNotedPlugin, match: Match): Promise<void> {
+export async function placeEpisodes(plugin: ScreenModule, match: Match): Promise<void> {
 	const { type, title } = match;
 	if (type !== 'Series' || title.parts.length === 0) return;
 	const seasons = (await detailsOf(plugin, match)).seasons ?? [];
@@ -311,7 +311,7 @@ const isMissing = (error: unknown) => error instanceof TmdbError && error.code =
 // The free catalogues used without a key are not made for a whole library
 const WITHOUT_KEY = 150;
 
-export async function matchTitles(plugin: SeenAndNotedPlugin, lines: ImportedTitle[], progress: Progress): Promise<MatchResult> {
+export async function matchTitles(plugin: ScreenModule, lines: ImportedTitle[], progress: Progress): Promise<MatchResult> {
 	if (lines.length > WITHOUT_KEY && !plugin.settings.apiKey) throw new UserError(t('keylessTooMany', { count: lines.length, max: WITHOUT_KEY }));
 	const titles = plugin.shows('episodeDates') ? lines : lines.map(withoutEpisodeDates);
 	const result: MatchResult = { matches: new Map(), notFound: [], failed: [] };
@@ -360,7 +360,7 @@ export async function matchTitles(plugin: SeenAndNotedPlugin, lines: ImportedTit
 	return result;
 }
 
-export function withoutListed(plugin: SeenAndNotedPlugin, { matches, notFound, failed }: MatchResult): MatchResult {
+export function withoutListed(plugin: ScreenModule, { matches, notFound, failed }: MatchResult): MatchResult {
 	const isKept = (match: Match) => !match.title.isOnlyListed || noteOf(plugin, match) !== undefined;
 	const all = Array.from(matches);
 	return {
@@ -394,14 +394,14 @@ export function pickFor(matches: Map<string, Match>, line: ImportedTitle, { type
 export const keptHeading = ({ from }: Kept) => t('importedFrom', { name: from });
 
 // What goes in the folded block. text: the note, where a comment can already be quoted.
-export function keptIn(plugin: SeenAndNotedPlugin, title: ImportedTitle, writesComments: boolean, text = ''): Kept | null {
+export function keptIn(plugin: ScreenModule, title: ImportedTitle, writesComments: boolean, text = ''): Kept | null {
 	if (!title.from) return null;
 	// Turned off, nothing is added. A comment still leaves the block when it is quoted.
 	if (!plugin.settings.keepsImported) return { from: title.from, fields: [], text: '' };
 	return keptOf(title, name => nameInBlock(text, title.from, inEveryLanguage(`extra.${name}`)), writesComments ? '' : missingQuote(text, title.comment.trim()));
 }
 
-export async function writeMatches(plugin: SeenAndNotedPlugin, { matches, outside = new Map<string, Match>(), notFound, failed, isSearched = false }: MatchResult, options: ImportOptions, progress: Progress, entries: UndoEntry[], created: CreatedNote[]): Promise<ImportReport> {
+export async function writeMatches(plugin: ScreenModule, { matches, outside = new Map<string, Match>(), notFound, failed, isSearched = false }: MatchResult, options: ImportOptions, progress: Progress, entries: UndoEntry[], created: CreatedNote[]): Promise<ImportReport> {
 	const { library, tmdb, settings } = plugin;
 	const report: ImportReport = { created: 0, updated: 0, same: 0, notFound: [...notFound], failed: [...failed], lostEpisodes: [], isStopped: false, isSearched, paths: new Map() };
 	const { paths } = report;

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Outgoing } from '../src/modules/screen/domain/remote';
 import type { SendingOptions } from '../src/modules/screen/providers/account';
 import { notices } from './support/obsidian';
-import { startPlugin, type SeenAndNoted } from './support/plugin';
+import { startPlugin, type SeenAndNoted, stopPlugin } from './support/plugin';
 import { FakeVault } from './support/vault';
 
 const HEAT = 'Films/Heat.md';
@@ -74,7 +74,7 @@ test('then a change leaves by itself, once', async () => {
 test('nor again after Obsidian was closed', async () => {
 	const first = await start();
 	await agree(first);
-	first.unload();
+	stopPlugin(first);
 	const second = await start();
 	await vi.advanceTimersByTimeAsync(A_WHILE);
 	expect(await second.sender.plan('trakt', progress)).toEqual([]);
@@ -132,7 +132,7 @@ test('a plugin that is stopped sends nothing', async () => {
 	const media = plugin.library.at(HEAT);
 	if (media) await plugin.setRating(media, 5, true);
 	await vi.advanceTimersByTimeAsync(1000);
-	plugin.unload();
+	stopPlugin(plugin);
 	await vi.advanceTimersByTimeAsync(A_WHILE);
 	expect(sent).toHaveLength(1);
 });

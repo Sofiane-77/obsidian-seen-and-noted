@@ -2,7 +2,7 @@ import { Notice } from 'obsidian';
 import type { Media } from '../domain/media';
 import type { PastStep } from './history';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { starInput } from '../ui/stars';
 
 export interface Change {
@@ -37,7 +37,7 @@ export class Changes {
 	private group: Change[] | null = null;
 	private count = 0;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin) {}
+	constructor(private readonly plugin: ScreenModule) {}
 
 	last(): Change | undefined {
 		return this.stack[this.stack.length - 1];

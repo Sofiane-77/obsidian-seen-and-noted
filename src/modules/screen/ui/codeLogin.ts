@@ -4,13 +4,13 @@ import { isAccount, SERVICES, type Service } from '../services/autoSync';
 import { ANILIST_REDIRECT } from '../providers/anilist';
 import { MAL_REDIRECT } from '../providers/mal';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { PlayerError, type Pairing } from '../providers/pairing';
 
 export type Player = Exclude<Service, 'jellyfin'>;
 
 // The code is accepted on the site of the app, then this place notices it by itself
-export function renderCodeLogin(parent: HTMLElement, plugin: SeenAndNotedPlugin, player: Player, onDone: () => void, message = ''): void {
+export function renderCodeLogin(parent: HTMLElement, plugin: ScreenModule, player: Player, onDone: () => void, message = ''): void {
 	const name = SERVICES[player];
 	parent.empty();
 	if (isAccount(player) && plugin.needsAppId(player)) return renderAppId(parent, plugin, player, onDone);
@@ -59,7 +59,7 @@ export function renderCodeLogin(parent: HTMLElement, plugin: SeenAndNotedPlugin,
 }
 
 // The site shows a long code: it is brought back here by hand
-function renderPaste(place: HTMLElement, plugin: SeenAndNotedPlugin, pairing: Pairing<true>, paste: (text: string) => boolean, onDone: () => void): void {
+function renderPaste(place: HTMLElement, plugin: ScreenModule, pairing: Pairing<true>, paste: (text: string) => boolean, onDone: () => void): void {
 	const form = place.createEl('form', { cls: 'seen-and-noted-account' });
 	const input = form.createEl('input', { type: 'password', attr: { placeholder: t('playerPasteHere'), 'aria-label': t('playerPasteHere'), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' } });
 	const button = form.createEl('button', { text: t('continue'), attr: { type: 'submit' } });
@@ -79,7 +79,7 @@ function renderPaste(place: HTMLElement, plugin: SeenAndNotedPlugin, pairing: Pa
 }
 
 // These sites give a number to each app. Until Seen & Noted has its own there, the user makes one: it is free and takes a minute.
-function renderAppId(parent: HTMLElement, plugin: SeenAndNotedPlugin, player: keyof typeof APP_PAGES, onDone: () => void): void {
+function renderAppId(parent: HTMLElement, plugin: ScreenModule, player: keyof typeof APP_PAGES, onDone: () => void): void {
 	const name = SERVICES[player];
 	parent.empty();
 	const form = parent.createEl('form', { cls: 'seen-and-noted-app-id' });
@@ -107,7 +107,7 @@ function renderAppId(parent: HTMLElement, plugin: SeenAndNotedPlugin, player: ke
 }
 
 export class PlayerModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly player: Player, private readonly onDone: () => void) {
+	constructor(private readonly plugin: ScreenModule, private readonly player: Player, private readonly onDone: () => void) {
 		super(plugin.app);
 	}
 

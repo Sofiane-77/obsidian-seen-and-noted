@@ -2,13 +2,13 @@ import { toLocalDate } from '../domain/dates';
 import { littleFacts, watchlistTime } from '../domain/littleFacts';
 import type { Media } from '../domain/media';
 import { formatDate, formatDuration, formatNumber, formatPercent, monthName, t, weekdayName } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { openMedia, section } from './components';
 
 const MAX_YEARS = 20;
 
 // How long it would take to see everything that waits
-export function renderWatchlistTime(parent: HTMLElement, plugin: SeenAndNotedPlugin, items: Media[]): void {
+export function renderWatchlistTime(parent: HTMLElement, plugin: ScreenModule, items: Media[]): void {
 	const today = toLocalDate(new Date());
 	const time = watchlistTime(items, today);
 	if (!time || time.minutes === 0) return;
@@ -29,7 +29,7 @@ function endText(endsOn: string | null, today: string): string {
 	return t('paceEnd', { date: `${monthName(month - 1, 'long')} ${year}` });
 }
 
-export function renderLittleFacts(parent: HTMLElement, plugin: SeenAndNotedPlugin, items: Media[], year: number | null): void {
+export function renderLittleFacts(parent: HTMLElement, plugin: ScreenModule, items: Media[], year: number | null): void {
 	const { streak, busiest, weekday, longest, oldest, again, length, countries } = littleFacts(items, year);
 	const facts: { value: string; text: string; media?: Media }[] = [];
 	if (streak) facts.push({ value: t('streakDays', { count: streak.days }), text: t('streakText', { from: formatDate(streak.from), to: formatDate(streak.to) }) });

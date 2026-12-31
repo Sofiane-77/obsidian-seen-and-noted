@@ -4,14 +4,14 @@ import { sanitizeFileName } from '../domain/filename';
 import type { FriendList } from '../domain/together';
 import { readText, type Friend } from '../services/friends';
 import { formatDate, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { buttonLine } from './components';
 
 const summary = ({ watchlist, seen, updated }: FriendList) => [t('friendWants', { count: watchlist.length }), t('friendSeen', { count: seen.length }), updated ? t('friendUpdated', { date: formatDate(updated) }) : ''].filter(Boolean).join(' · ');
 
 // The people to watch with
 export class FriendsModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly onDone: () => void) {
+	constructor(private readonly plugin: ScreenModule, private readonly onDone: () => void) {
 		super(plugin.app);
 	}
 
@@ -63,7 +63,7 @@ class SendModal extends Modal {
 	private hasSeen = true;
 	private hasRatings = true;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin) {
+	constructor(private readonly plugin: ScreenModule) {
 		super(plugin.app);
 	}
 
@@ -115,7 +115,7 @@ class SendModal extends Modal {
 class ReceiveModal extends Modal {
 	private isClosed = false;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly friend: Friend | null, private readonly onSaved: (path: string) => void) {
+	constructor(private readonly plugin: ScreenModule, private readonly friend: Friend | null, private readonly onSaved: (path: string) => void) {
 		super(plugin.app);
 	}
 

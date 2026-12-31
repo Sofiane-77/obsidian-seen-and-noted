@@ -1,7 +1,7 @@
 import { Modal } from 'obsidian';
 import { outOf } from '../domain/rating';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 
 export const REPOSITORY = 'https://github.com/Sofiane-77/obsidian-seen-and-noted';
 const GUIDES = ['import', 'notes', 'settings', 'network'] as const;
@@ -11,7 +11,7 @@ const guideUrl = (name: string) => `${REPOSITORY}/blob/main/docs/${name}.md`;
 
 // How to search, the guides and where to ask
 export class HelpModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin) {
+	constructor(private readonly plugin: ScreenModule) {
 		super(plugin.app);
 	}
 

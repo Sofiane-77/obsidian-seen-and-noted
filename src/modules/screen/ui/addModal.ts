@@ -6,7 +6,7 @@ import { normalize } from '../domain/text';
 import { hasLink, parseShared } from '../domain/sharedLink';
 import { hasSeveralTitles, titleUrl, type SharedItem } from '../domain/shareList';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { momentTitles } from '../services/moment';
 import type { NotedTitle } from '../services/noted';
 import type { SearchResult } from '../domain/searchResult';
@@ -37,7 +37,7 @@ export class AddModal extends Modal {
 	// The title of a note that is being looked for
 	private noted: { key: string; query: string } | null = null;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private query = '', private readonly pick: TitlePick | null = null, private isShared = false, private readonly startsByHand = false) {
+	constructor(private readonly plugin: ScreenModule, private query = '', private readonly pick: TitlePick | null = null, private isShared = false, private readonly startsByHand = false) {
 		super(plugin.app);
 	}
 

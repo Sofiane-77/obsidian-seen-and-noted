@@ -1,6 +1,6 @@
 import { toLocalDate } from '../domain/dates';
 import { byDate, nextTitles, type Followed, type NextTitle } from '../domain/follow';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { runPool } from '../../../core/pool';
 import type { Person } from '../domain/person';
 
@@ -15,7 +15,7 @@ export interface FollowedNews {
 const MONTHS_BEFORE = 6;
 
 // What the followed people are about to release. Titles of the library are left out: the calendar has them.
-export async function followedNews(plugin: SeenAndNotedPlugin, isCancelled: () => boolean): Promise<FollowedNews> {
+export async function followedNews(plugin: ScreenModule, isCancelled: () => boolean): Promise<FollowedNews> {
 	const { library, settings, tmdb } = plugin;
 	const now = new Date();
 	const today = toLocalDate(now);

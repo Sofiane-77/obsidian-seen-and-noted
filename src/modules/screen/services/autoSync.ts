@@ -7,7 +7,7 @@ import { readJellyfin } from '../domain/jellyfin';
 import { readPlayer } from '../domain/player';
 import { matchTitles, nameOf, noteOf, type MatchResult } from './importer';
 import { JellyfinError, type ReadingOptions } from '../providers/jellyfin';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import type { Progress } from '../module';
 import { PlayerError } from '../providers/pairing';
 
@@ -45,7 +45,7 @@ export class AutoSync {
 	private state: State | null = null;
 	private running = false;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly path: string) {}
+	constructor(private readonly plugin: ScreenModule, private readonly path: string) {}
 
 	private async load(): Promise<State> {
 		if (this.state) return this.state;

@@ -3,13 +3,13 @@ import { dayBefore, toLocalDate } from '../domain/dates';
 import { meaningOf, shownStatuses, toList, WATCHED_STATUSES, type MediaType } from '../domain/media';
 import type { UserChoices } from '../domain/properties';
 import { formatDate, statusLabel, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { UserError } from '../../../core/userError';
 import { buttonLine } from './components';
 import { companyInputs } from './nameSuggest';
 import { starInput } from './stars';
 
-export function renderAddForm(parent: HTMLElement, plugin: SeenAndNotedPlugin, type: MediaType, onSave: (choices: UserChoices) => Promise<unknown>, onBack: () => void, onAdded: () => void): void {
+export function renderAddForm(parent: HTMLElement, plugin: ScreenModule, type: MediaType, onSave: (choices: UserChoices) => Promise<unknown>, onBack: () => void, onAdded: () => void): void {
 	parent.addClass('seen-and-noted-add-form');
 	const today = toLocalDate(new Date());
 	const statuses = shownStatuses(plugin.settings.hiddenStatuses, undefined, type);

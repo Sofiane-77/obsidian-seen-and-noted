@@ -2,7 +2,7 @@ import { setIcon } from 'obsidian';
 import type { Media } from '../domain/media';
 import { titleFacts, type TitleFact } from '../domain/titleFacts';
 import { formatPercent, languageLabel, ratingText, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 
 const DAY = 86_400_000;
 
@@ -25,7 +25,7 @@ function factText(fact: TitleFact): string {
 }
 
 // One line at a time, made from the notes: it works offline
-export function renderTitleFact(parent: HTMLElement, plugin: SeenAndNotedPlugin, media: Media): void {
+export function renderTitleFact(parent: HTMLElement, plugin: ScreenModule, media: Media): void {
 	if (!plugin.shows('titleFacts')) return;
 	const added = media.path ? plugin.library.createdAt(media) : null;
 	const facts = titleFacts(media, plugin.library.all(), { language: plugin.language(), waiting: added === null ? null : Math.floor((Date.now() - added) / DAY) }).map(factText);

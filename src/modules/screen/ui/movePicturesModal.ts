@@ -1,15 +1,15 @@
 import { Modal, Setting, type TFile } from 'obsidian';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { buttonLine } from './components';
 
 export interface PictureMove { kind: 'poster' | 'banner'; from: string; to: string; files: TFile[] }
 export interface PictureFolders { poster: string; banner: string }
 
-export const pictureFoldersOf = ({ posters }: SeenAndNotedPlugin): PictureFolders => ({ poster: posters.folder(), banner: posters.bannerFolder() });
+export const pictureFoldersOf = ({ posters }: ScreenModule): PictureFolders => ({ poster: posters.folder(), banner: posters.bannerFolder() });
 
 // Only the kind whose folder is another one now, even when both were in the same place
-export function pictureMoves(plugin: SeenAndNotedPlugin, before: PictureFolders): PictureMove[] {
+export function pictureMoves(plugin: ScreenModule, before: PictureFolders): PictureMove[] {
 	const after = pictureFoldersOf(plugin);
 	return (['poster', 'banner'] as const)
 		.filter(kind => before[kind] !== after[kind])
@@ -18,7 +18,7 @@ export function pictureMoves(plugin: SeenAndNotedPlugin, before: PictureFolders)
 }
 
 export class MovePicturesModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly moves: PictureMove[]) {
+	constructor(private readonly plugin: ScreenModule, private readonly moves: PictureMove[]) {
 		super(plugin.app);
 	}
 

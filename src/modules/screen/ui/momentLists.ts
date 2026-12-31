@@ -1,5 +1,5 @@
 import { formatDate, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { MOMENT_LISTS, momentTitles } from '../services/moment';
 import type { DatedResult, MomentList } from '../providers/tmdb';
 import { countrySelect, iconButton, renderTile, renderWarned, renderWarningsCount, section } from './components';
@@ -14,7 +14,7 @@ export class MomentLists {
 	// Left out for their warnings, and asked for this time
 	private showsWarned = false;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement) {}
+	constructor(private readonly plugin: ScreenModule, private readonly parent: HTMLElement) {}
 
 	stop(): void {
 		this.request++;

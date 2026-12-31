@@ -2,7 +2,7 @@ import { Modal } from 'obsidian';
 import type { Media } from '../domain/media';
 import { startOf } from '../domain/started';
 import { formatDate, ratingNumber, statusLabel, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { applyMerge, heaviest, planMerge, type MergePlan } from '../services/merger';
 import { renderPoster } from './components';
 import { propertyLabel, valueText } from './propertyText';
@@ -19,7 +19,7 @@ export class MergeModal extends Modal {
 	private apply!: HTMLButtonElement;
 	private turn = 0;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly group: Media[]) {
+	constructor(private readonly plugin: ScreenModule, private readonly group: Media[]) {
 		super(plugin.app);
 	}
 

@@ -1,7 +1,7 @@
-import { BasesView, normalizePath, Notice, stringifyYaml, TFile, type QueryController } from 'obsidian';
+import { BasesView, normalizePath, Notice, stringifyYaml, TFile, type QueryController, type Plugin } from 'obsidian';
 import { hasFeature } from '../domain/features';
 import { statusLabel, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { renderCard } from './components';
 import { NearbyPlaces } from './nearby';
 
@@ -12,7 +12,7 @@ class PosterView extends BasesView {
 	private readonly element: HTMLElement;
 	private places: NearbyPlaces | null = null;
 
-	constructor(controller: QueryController, parent: HTMLElement, private readonly plugin: SeenAndNotedPlugin) {
+	constructor(controller: QueryController, parent: HTMLElement, private readonly plugin: ScreenModule) {
 		super(controller);
 		this.element = parent.createDiv({ cls: 'seen-and-noted seen-and-noted-base' });
 	}
@@ -53,8 +53,8 @@ class PosterView extends BasesView {
 }
 
 // Does nothing when Bases is turned off
-export function registerBases(plugin: SeenAndNotedPlugin, id: string): void {
-	plugin.registerBasesView(id, {
+export function registerBases(obsidian: Pick<Plugin, 'registerBasesView'>, plugin: ScreenModule, id: string): void {
+	obsidian.registerBasesView(id, {
 		name: 'Seen & Noted',
 		icon: 'clapperboard',
 		factory: (controller, parent) => new PosterView(controller, parent, plugin),
@@ -62,7 +62,7 @@ export function registerBases(plugin: SeenAndNotedPlugin, id: string): void {
 	});
 }
 
-export async function createBase(plugin: SeenAndNotedPlugin): Promise<void> {
+export async function createBase(plugin: ScreenModule): Promise<void> {
 	const { app, settings, library } = plugin;
 	const folder = normalizePath(settings.folder || '/');
 	const path = normalizePath(`${folder}/Seen & Noted.base`);

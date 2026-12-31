@@ -1,7 +1,7 @@
 import { ItemView, Menu, Scope, setIcon, type WorkspaceLeaf } from 'obsidian';
 import { inOrder, TABS, type TabName } from '../domain/order';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { CUSTOMIZE_ICON } from './components';
 import { FeaturesModal } from './featuresModal';
 import { shownGames } from './games/games';
@@ -30,7 +30,7 @@ export class LibraryView extends ItemView {
 	private row: HTMLElement | null = null;
 	private more: HTMLElement | null = null;
 
-	constructor(leaf: WorkspaceLeaf, private readonly plugin: SeenAndNotedPlugin) {
+	constructor(leaf: WorkspaceLeaf, private readonly plugin: ScreenModule) {
 		super(leaf);
 	}
 

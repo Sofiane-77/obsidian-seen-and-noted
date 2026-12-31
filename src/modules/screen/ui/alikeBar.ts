@@ -1,7 +1,7 @@
 import { genreFor, isEmptySearch, NO_ALIKE, sameSearch, saveSearch, withSeed, wishesOf, withWish, type AlikeSearch, type AlikeSeed, type AlikeWish } from '../domain/alike';
 import type { MediaType } from '../domain/media';
 import { formatDuration, formatNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { AddModal } from './addModal';
 
 const LENGTHS = [90, 120, 150];
@@ -16,7 +16,7 @@ export class AlikeBar {
 	private genres: Genre[] = [];
 	private isAsked = false;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement, private readonly onChange: () => void) {}
+	constructor(private readonly plugin: ScreenModule, private readonly parent: HTMLElement, private readonly onChange: () => void) {}
 
 	get search(): AlikeSearch {
 		return this.plugin.settings.alike ?? NO_ALIKE;

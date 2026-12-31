@@ -4,7 +4,7 @@ import { AnimeListClient } from '../src/modules/screen/providers/animeList';
 import { placeParts, readAnimeList, readMal, type EpisodePart } from '../src/modules/screen/domain/anime';
 import { newTitle, readImport, type ImportedTitle } from '../src/modules/screen/domain/imports';
 import { findOnTmdb, matchTitles } from '../src/modules/screen/services/importer';
-import type SeenAndNotedPlugin from '../src/modules/screen/module';
+import type { ScreenModule } from '../src/modules/screen/module';
 import { gunzip } from '../src/modules/screen/services/zip';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
@@ -116,7 +116,7 @@ describe('the episodes on TMDB', () => {
 		const plugin = {
 			shows: () => true, language: () => 'en-US', library: { all: () => [] },
 			tmdb: { details: async () => ({ seasons: [{ season_number: 1, episode_count: 12 }, { season_number: 2, episode_count: 12 }] }), candidates: async () => [] },
-		} as unknown as SeenAndNotedPlugin;
+		} as unknown as ScreenModule;
 		const { matches, notFound } = await matchTitles(plugin, read(entry(1), entry(3, { my_watched_episodes: 1, my_status: 'Watching' }), entry(77)), { update: () => {}, isCancelled: () => false });
 		const match = matches.get('tv-100');
 		expect([match?.title.episodes.length, match?.title.parts, match?.lost]).toEqual([12, [], [{ season: 2, name: 'Title 3 · 1' }]]);
@@ -127,7 +127,7 @@ describe('the episodes on TMDB', () => {
 describe('without a number of TMDB', () => {
 	const find = (title: Partial<ImportedTitle>, candidates: object[], byImdb: object | null = null) => findOnTmdb({
 		tmdb: { findByImdb: async () => byImdb, candidates: async () => candidates },
-	} as unknown as SeenAndNotedPlugin, newTitle({ isAnime: true, type: 'Movie', title: 'Kimi no Na wa.', ...title }));
+	} as unknown as ScreenModule, newTitle({ isAnime: true, type: 'Movie', title: 'Kimi no Na wa.', ...title }));
 	const candidate = (id: number, more: object = {}) => ({ id, title: 'Your Name.', originalTitle: '君の名は。', year: '2016', votes: 9, isAnimated: true, ...more });
 	it('never takes a show for a film', async () => {
 		expect(await find({ imdbId: 'tt1' }, [], { type: 'Movie', id: 3 })).toEqual({ type: 'Movie', id: 3 });

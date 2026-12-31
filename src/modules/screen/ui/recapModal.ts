@@ -4,7 +4,7 @@ import { computeRecap, countEstimated, countUndated, countUndatedEpisodes, perio
 import { viewingYears } from '../domain/stats';
 import { AUTOMATIC, MAX_TITLE, OWN, type YearTitleChoice } from '../domain/yearTitle';
 import { monthName, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { CUSTOMIZE_ICON, iconButton } from './components';
 import { EpisodeDaysModal, undatedShows } from './episodeDaysModal';
 import { GuessDatesModal } from './bulkModals';
@@ -28,7 +28,7 @@ export class RecapModal extends Modal {
 	private key = '';
 	private readonly posters = new Map<string, ImageBitmap | null>();
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private year: number | null = null, private month: number | null = null) {
+	constructor(private readonly plugin: ScreenModule, private year: number | null = null, private month: number | null = null) {
 		super(plugin.app);
 	}
 

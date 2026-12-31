@@ -1,6 +1,6 @@
 import { discoverParams, fits, typesOf, type AlikeSearch } from '../domain/alike';
 import type { MediaType } from '../domain/media';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { runPool } from '../../../core/pool';
 import type { Found, Idea } from './suggestions';
 import type { SearchResult } from '../domain/searchResult';
@@ -14,7 +14,7 @@ const MOST = 60;
 const KEYWORDS = 8;
 
 // Titles close to the chosen ones, or only what the wishes say. "accepts" is what the details tell: length, platforms…
-export async function findAlike(plugin: SeenAndNotedPlugin, search: AlikeSearch, accepts: (idea: Idea) => boolean, isCancelled: () => boolean): Promise<Idea[]> {
+export async function findAlike(plugin: ScreenModule, search: AlikeSearch, accepts: (idea: Idea) => boolean, isCancelled: () => boolean): Promise<Idea[]> {
 	const { tmdb, library, suggestions } = plugin;
 	const found = new Map<string, Found>();
 	const isSeed = ({ type, id }: SearchResult) => search.seeds.some(seed => seed.type === type && seed.id === id);

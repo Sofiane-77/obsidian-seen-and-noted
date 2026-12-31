@@ -1,6 +1,6 @@
 import { toLocalDate } from '../domain/dates';
 import { isSeen } from '../domain/stats';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import type { DatedResult, MomentList } from '../providers/tmdb';
 
 export const MOMENT_LISTS: readonly MomentList[] = ['films', 'shows', 'cinema', 'soon'];
@@ -9,7 +9,7 @@ const SHOWN = 20;
 const MORE_PAGES = 3;
 
 // What everybody watches: the only ideas that need no rating
-export async function momentTitles(plugin: SeenAndNotedPlugin, list: MomentList): Promise<DatedResult[]> {
+export async function momentTitles(plugin: ScreenModule, list: MomentList): Promise<DatedResult[]> {
 	const { tmdb, settings, suggestions, library } = plugin;
 	const isWanted = ({ type, id }: DatedResult) => {
 		const media = settings.hideSeenMoment ? library.find(type, id) : undefined;

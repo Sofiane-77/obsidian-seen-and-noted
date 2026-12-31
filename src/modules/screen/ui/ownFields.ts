@@ -2,15 +2,15 @@ import { Setting } from 'obsidian';
 import { readField, writeField, type FieldValue, type OwnField } from '../domain/fields';
 import { toList, toText, type Media } from '../domain/media';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { section } from './components';
 import { fieldLabel } from './fieldsModal';
 
-export const fieldsOf = (plugin: SeenAndNotedPlugin, media: Media): OwnField[] =>
+export const fieldsOf = (plugin: ScreenModule, media: Media): OwnField[] =>
 	plugin.shows('ownFields') ? plugin.settings.ownFields.filter(({ type }) => type === '' || type === media.type) : [];
 
 // The properties the user chose, seen and changed like the rest of the sheet
-export function renderOwnFields(parent: HTMLElement, plugin: SeenAndNotedPlugin, media: Media): void {
+export function renderOwnFields(parent: HTMLElement, plugin: ScreenModule, media: Media): void {
 	const active = parent.contains(activeDocument.activeElement) ? activeDocument.activeElement as HTMLElement : null;
 	const focus = active?.dataset['field'];
 	const typed = active?.instanceOf(HTMLInputElement) && active.type !== 'checkbox' ? active.value : null;

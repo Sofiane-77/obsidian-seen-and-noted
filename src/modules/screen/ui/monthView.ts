@@ -6,7 +6,7 @@ import { canMove, MONTH_KINDS, monthItems, monthWeeks, shiftMonth, type MonthIte
 import { plansOf } from '../domain/plan';
 import type { Release } from '../domain/schedule';
 import { formatDay, formatRating, monthName, t, weekdayName } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { iconButton, openMedia, openMediaMenu, renderPoster } from './components';
 import { renderPlan, renderRow } from './upcoming';
 
@@ -24,7 +24,7 @@ export class MonthView {
 	private entries: JournalEntry[] = [];
 	private type: MediaType | '' = '';
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement, private readonly renderEntry: (parent: HTMLElement, entry: JournalEntry) => void) {}
+	constructor(private readonly plugin: ScreenModule, private readonly parent: HTMLElement, private readonly renderEntry: (parent: HTMLElement, entry: JournalEntry) => void) {}
 
 	hide(): void {
 		this.request++;

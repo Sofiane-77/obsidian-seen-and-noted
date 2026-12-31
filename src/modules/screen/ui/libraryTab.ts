@@ -10,7 +10,7 @@ import { sagaName } from '../domain/names';
 import { SORTS, sortMedia, type Sort } from '../domain/sort';
 import { formatDate, formatDuration, formatNumber, formatRating, statusLabel, t } from '../i18n';
 import { inScale } from '../domain/rating';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { GROUPINGS, groupMedia, hasFilters, isSameView, matchesFilters, MORE_FILTERS, NO_FILTERS, RATINGS, RUNTIMES, readFilters, readView, type Group, type Grouping, type LibraryFilters, type SavedView, type TypeFilter } from '../domain/libraryView';
 import { indexNames, searchIdeas, type SearchIndex } from '../domain/searchIdeas';
 import { GRID_KEYS, moveInGrid } from './gridKeys';
@@ -96,7 +96,7 @@ export class LibraryTab {
 	// Where the page was, until it is found again or the user moves
 	private wantedTop = 0;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement) {
+	constructor(private readonly plugin: ScreenModule, private readonly parent: HTMLElement) {
 		this.page = parent.closest<HTMLElement>('.seen-and-noted');
 		this.renderToolbar();
 		this.recall();

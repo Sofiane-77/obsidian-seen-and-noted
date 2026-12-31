@@ -1,7 +1,7 @@
 import { backgroundDetails, keptChanges, readKept, tmdbDetails, type KeptDetails } from './domain/keptDetails';
 import { detailsFromNote, episodesBlock, readEpisodes, seasonsToRead, writeEpisodes, type KnownEpisodes } from './domain/noteShow';
 import { isStandIn, pictureUrl } from './domain/poster';
-import { base64ToArrayBuffer, Notice, parseFrontMatterAliases, Plugin, requestUrl, TFile, type EventRef, type Menu, type RequestUrlParam } from 'obsidian';
+import { base64ToArrayBuffer, Notice, parseFrontMatterAliases, type Plugin, requestUrl, TFile, type EventRef, type Menu, type RequestUrlParam } from 'obsidian';
 import { platformNames } from './domain/names';
 import { findBookNote } from './domain/bookNote';
 import { failedTitles } from './domain/failures';
@@ -60,20 +60,21 @@ import { canBeElsewhere, matchElsewhere, ON_ITS_OWN, searchesElsewhere } from '.
 import { matchTitles, withoutListed, writeMatches, type ImportOptions, type ImportReport, type MatchResult } from './services/importer';
 import type { ImportedTitle } from './domain/imports';
 import { quoteBlock } from './domain/importPreview';
-import { hasFeature, NOT_ESSENTIAL, type Feature } from './domain/features';
+import { hasFeature, type Feature } from './domain/features';
 import { UserError } from '../../core/userError';
 import { withoutRefused, withRefused, type Refused } from './domain/refused';
 import { isPlanDone, NO_PLAN } from './domain/plan';
 import { endStart, isFinished, NO_START, startOnStatus } from './domain/started';
 import { seasonNews, stillWanted, withoutSkipped, type RefreshPreview, type SeasonNews } from './domain/refreshPreview';
 import type { SecretStore } from '../../core/settings/secretKeys';
-import { SettingsStore } from '../../core/settings/settingsStore';
+import { MediaModule } from '../../core/module';
+import type { SettingsStore } from '../../core/settings/settingsStore';
 import { episodeCode } from './domain/schedule';
 import { newsSince, releaseNews } from './domain/releaseNews';
 import { fillGaps, replaceChanges } from './domain/health';
 import { noteFileName } from './domain/filename';
 import { givable, ratingMeaning, useScale } from './domain/rating';
-import { DEFAULT_SETTINGS, SECRET_IDS, type SeenAndNotedSettings } from './settings';
+import type { SeenAndNotedSettings } from './settings';
 import { JellyfinClient, JellyfinError, type HttpSend } from './providers/jellyfin';
 import { CLIENT_IDS, type AccountId, type AccountStore } from './providers/account';
 import { AutoSync, isAccount, SERVICES, SERVICE_NAMES, type News, type Service } from './services/autoSync';
@@ -166,10 +167,9 @@ function cleanLists(settings: SeenAndNotedSettings): void {
 	settings.personParts = Array.isArray(settings.personParts) ? settings.personParts : [...PERSON_PARTS];
 }
 
-export default class SeenAndNotedPlugin extends Plugin {
-	settings: SeenAndNotedSettings = { ...DEFAULT_SETTINGS };
-	// Installed today: nothing was saved yet when it started
-	isNew = false;
+export class ScreenModule extends MediaModule {
+	private readonly store: SettingsStore<SeenAndNotedSettings>;
+	private readonly folder: string;
 	library!: Library;
 	posters!: Posters;
 	tmdb!: TmdbClient;
@@ -207,21 +207,29 @@ export default class SeenAndNotedPlugin extends Plugin {
 	changes!: Changes;
 	history!: History;
 	offline!: OfflineSheets;
-	private store!: SettingsStore<SeenAndNotedSettings>;
 	private isBusy = false;
 	// Said once until Obsidian is opened again
 	private readonly toldLost = new Set<string>();
 	isUnloaded = false;
 
-	async onload(): Promise<void> {
-		const folder = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
-		// Everything at once is a lot for a first day. The first page asks what to add.
-		this.store = new SettingsStore(this, { defaults: DEFAULT_SETTINGS, firstSettings: { hiddenFeatures: [...NOT_ESSENTIAL] }, secretIds: SECRET_IDS }, folder, () => this.onSettingsReplaced());
-		await this.store.load();
-		this.settings = this.store.current;
-		this.isNew = this.store.isNew;
+	constructor(host: Plugin, { settings, folder }: { settings: SettingsStore<SeenAndNotedSettings>; folder: string }) {
+		super(host);
+		this.store = settings;
+		this.folder = folder;
+	}
+
+	get settings(): SeenAndNotedSettings {
+		return this.store.current;
+	}
+
+	// Installed today: nothing was saved yet when it started
+	get isNew(): boolean {
+		return this.store.isNew;
+	}
+
+	protected start(): void {
 		cleanLists(this.settings);
-		this.register(() => this.store.stop());
+		const { folder } = this;
 		this.changes = new Changes(this);
 		this.sentPath = `${folder}/exports.json`;
 		this.mergePath = `${folder}/merge.json`;
@@ -304,41 +312,40 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.sender = new Sender(this, `${folder}/accounts.json`);
 		this.registerEvent(this.library.on('changed', () => this.sender.onChange()));
 		this.register(() => this.sender.stop());
-		this.registerObsidianProtocolHandler(MAL_PROTOCOL, values => { this.mal.receive(values); });
+		this.obsidian.registerObsidianProtocolHandler(MAL_PROTOCOL, values => { this.mal.receive(values); });
 		this.autoSync = new AutoSync(this, `${folder}/sync.json`);
 		this.wikiquote = new WikiquoteClient(get);
 		this.wikidata = new WikidataClient(get, () => this.language());
 
 		this.themes = new Themes(this);
-		if (this.store.isDamaged) this.app.workspace.onLayoutReady(() => this.store.warnDamaged());
 		this.themes.start();
-		this.registerView(VIEW_TYPE, leaf => new LibraryView(leaf, this));
-		this.registerView(SIDE_VIEW, leaf => new SideView(leaf, this));
-		this.addSettingTab(new SeenAndNotedSettingTab(this));
-		this.addRibbonIcon('clapperboard', t('open'), () => void this.openLibrary());
-		this.addCommand({ id: 'open', name: t('open'), callback: () => void this.openLibrary() });
-		this.addCommand({ id: 'open-sidebar', name: t('openSidebar'), checkCallback: isCheck => this.ifShown('sidebar', isCheck, () => void this.openSidebar()) });
-		this.addCommand({ id: 'add', name: t('add'), callback: () => this.openAdd() });
-		this.addCommand({ id: 'add-by-hand', name: t('byHand'), checkCallback: isCheck => this.ifShown('byHand', isCheck, () => new AddModal(this, '', null, false, true).open()) });
-		this.addCommand({ id: 'read-daily-notes', name: t('dailyRead'), checkCallback: isCheck => {
+		this.obsidian.registerView(VIEW_TYPE, leaf => new LibraryView(leaf, this));
+		this.obsidian.registerView(SIDE_VIEW, leaf => new SideView(leaf, this));
+		this.host.addSettingTab(new SeenAndNotedSettingTab(this));
+		this.obsidian.addRibbonIcon('clapperboard', t('open'), () => void this.openLibrary());
+		this.obsidian.addCommand({ id: 'open', name: t('open'), callback: () => void this.openLibrary() });
+		this.obsidian.addCommand({ id: 'open-sidebar', name: t('openSidebar'), checkCallback: isCheck => this.ifShown('sidebar', isCheck, () => void this.openSidebar()) });
+		this.obsidian.addCommand({ id: 'add', name: t('add'), callback: () => this.openAdd() });
+		this.obsidian.addCommand({ id: 'add-by-hand', name: t('byHand'), checkCallback: isCheck => this.ifShown('byHand', isCheck, () => new AddModal(this, '', null, false, true).open()) });
+		this.obsidian.addCommand({ id: 'read-daily-notes', name: t('dailyRead'), checkCallback: isCheck => {
 			if (this.settings.dailyRead && !isCheck) this.openDailyRead();
 			return this.settings.dailyRead;
 		} });
-		this.addCommand({ id: 'fill-dates', name: t('guessDates'), callback: () => new GuessDatesModal(this).open() });
-		this.addCommand({ id: 'refresh', name: t('refresh'), callback: () => { if (this.hasKey()) new RefreshModal(this).open(); } });
-		this.addCommand({ id: 'download-posters', name: t('downloadPosters'), callback: () => void this.downloadPosters() });
-		this.addCommand({ id: 'download-banners', name: t('downloadBanners'), checkCallback: isCheck => this.ifShown('backdrop', isCheck, () => void this.downloadBanners()) });
-		this.addCommand({ id: 'check-library', name: t('health'), checkCallback: isCheck => this.ifShown('health', isCheck, () => this.openHealth()) });
-		this.addCommand({ id: 'year-in-review', name: t('recap'), checkCallback: isCheck => this.ifShown('recap', isCheck, () => this.openRecap()) });
-		this.addCommand({ id: 'month-in-review', name: t('recapOfMonth'), checkCallback: isCheck => this.ifShown('recap', isCheck, () => {
+		this.obsidian.addCommand({ id: 'fill-dates', name: t('guessDates'), callback: () => new GuessDatesModal(this).open() });
+		this.obsidian.addCommand({ id: 'refresh', name: t('refresh'), callback: () => { if (this.hasKey()) new RefreshModal(this).open(); } });
+		this.obsidian.addCommand({ id: 'download-posters', name: t('downloadPosters'), callback: () => void this.downloadPosters() });
+		this.obsidian.addCommand({ id: 'download-banners', name: t('downloadBanners'), checkCallback: isCheck => this.ifShown('backdrop', isCheck, () => void this.downloadBanners()) });
+		this.obsidian.addCommand({ id: 'check-library', name: t('health'), checkCallback: isCheck => this.ifShown('health', isCheck, () => this.openHealth()) });
+		this.obsidian.addCommand({ id: 'year-in-review', name: t('recap'), checkCallback: isCheck => this.ifShown('recap', isCheck, () => this.openRecap()) });
+		this.obsidian.addCommand({ id: 'month-in-review', name: t('recapOfMonth'), checkCallback: isCheck => this.ifShown('recap', isCheck, () => {
 			// In the first days, the month to look back on is the one that has just ended
 			const day = new Date();
 			day.setDate(day.getDate() - 7);
 			this.openRecap(day.getFullYear(), day.getMonth());
 		}) });
-		this.addCommand({ id: 'fill-episode-dates', name: t('episodeDays'), checkCallback: isCheck => this.ifShown('episodeDates', isCheck, () => new EpisodeDaysModal(this).open()) });
-		this.addCommand({ id: 'check-platforms', name: t('checkPlatforms'), callback: () => void this.checkPlatforms(true) });
-		this.addCommand({
+		this.obsidian.addCommand({ id: 'fill-episode-dates', name: t('episodeDays'), checkCallback: isCheck => this.ifShown('episodeDates', isCheck, () => new EpisodeDaysModal(this).open()) });
+		this.obsidian.addCommand({ id: 'check-platforms', name: t('checkPlatforms'), callback: () => void this.checkPlatforms(true) });
+		this.obsidian.addCommand({
 			id: 'check-services', name: t('checkServices'),
 			checkCallback: isCheck => {
 				if (this.connected().length === 0) return false;
@@ -346,41 +353,41 @@ export default class SeenAndNotedPlugin extends Plugin {
 				return true;
 			},
 		});
-		this.addCommand({ id: 'template', name: t('template'), callback: () => new TemplateModal(this).open() });
-		this.addCommand({ id: 'journal', name: t('openJournal'), checkCallback: isCheck => this.ifShown('journal', isCheck, () => void this.openTab('journal')) });
+		this.obsidian.addCommand({ id: 'template', name: t('template'), callback: () => new TemplateModal(this).open() });
+		this.obsidian.addCommand({ id: 'journal', name: t('openJournal'), checkCallback: isCheck => this.ifShown('journal', isCheck, () => void this.openTab('journal')) });
 		for (const tab of TABS) {
 			if (tab === 'journal') continue;
-			this.addCommand({ id: `open-${tab}`, name: t('openTab', { name: t(tab) }), checkCallback: isCheck => {
+			this.obsidian.addCommand({ id: `open-${tab}`, name: t('openTab', { name: t(tab) }), checkCallback: isCheck => {
 				if (tab !== 'library' && !this.shows(tab)) return false;
 				if (!isCheck) void this.openTab(tab);
 				return true;
 			} });
 		}
 		this.updateViewCommands();
-		this.addCommand({ id: 'rate-seen', name: t('rateSeen'), checkCallback: isCheck => this.ifShown('rateQueue', isCheck, () => this.openRating()) });
-		this.addCommand({ id: 'undo', name: t('undo'), callback: () => void this.undo() });
-		this.addCommand({ id: 'help', name: t('helpCommand'), callback: () => new HelpModal(this).open() });
-		this.addCommand({ id: 'history', name: t('history'), checkCallback: isCheck => this.ifShown('history', isCheck, () => new HistoryModal(this).open()) });
+		this.obsidian.addCommand({ id: 'rate-seen', name: t('rateSeen'), checkCallback: isCheck => this.ifShown('rateQueue', isCheck, () => this.openRating()) });
+		this.obsidian.addCommand({ id: 'undo', name: t('undo'), callback: () => void this.undo() });
+		this.obsidian.addCommand({ id: 'help', name: t('helpCommand'), callback: () => new HelpModal(this).open() });
+		this.obsidian.addCommand({ id: 'history', name: t('history'), checkCallback: isCheck => this.ifShown('history', isCheck, () => new HistoryModal(this).open()) });
 
-		this.addCommand({ id: 'import', name: t('importLibrary'), callback: () => new ImportModal(this).open() });
-		this.addCommand({ id: 'export', name: t('export'), callback: () => new ExportModal(this).open() });
-		this.addCommand({ id: 'calendar', name: t('calendar'), checkCallback: isCheck => this.ifShown('calendar', isCheck, () => new CalendarModal(this).open()) });
-		this.addCommand({ id: 'duel', name: t('features.games'), checkCallback: isCheck => this.ifShown(shownGames(this)[0] ?? 'duel', isCheck, () => openGames(this)) });
-		this.addCommand({ id: 'together', name: t('together'), checkCallback: isCheck => this.ifShown('together', isCheck, () => this.openFriends()) });
-		this.addCommand({ id: 'paste-list', name: t('pasteList'), checkCallback: isCheck => this.ifShown('shareLists', isCheck, () => new PasteListModal(this, path => void this.openList(path)).open()) });
-		this.addCommand({ id: 'add-many', name: t('addMany'), checkCallback: isCheck => this.ifShown('addMany', isCheck, () => this.openAddMany()) });
-		this.addCommand({
+		this.obsidian.addCommand({ id: 'import', name: t('importLibrary'), callback: () => new ImportModal(this).open() });
+		this.obsidian.addCommand({ id: 'export', name: t('export'), callback: () => new ExportModal(this).open() });
+		this.obsidian.addCommand({ id: 'calendar', name: t('calendar'), checkCallback: isCheck => this.ifShown('calendar', isCheck, () => new CalendarModal(this).open()) });
+		this.obsidian.addCommand({ id: 'duel', name: t('features.games'), checkCallback: isCheck => this.ifShown(shownGames(this)[0] ?? 'duel', isCheck, () => openGames(this)) });
+		this.obsidian.addCommand({ id: 'together', name: t('together'), checkCallback: isCheck => this.ifShown('together', isCheck, () => this.openFriends()) });
+		this.obsidian.addCommand({ id: 'paste-list', name: t('pasteList'), checkCallback: isCheck => this.ifShown('shareLists', isCheck, () => new PasteListModal(this, path => void this.openList(path)).open()) });
+		this.obsidian.addCommand({ id: 'add-many', name: t('addMany'), checkCallback: isCheck => this.ifShown('addMany', isCheck, () => this.openAddMany()) });
+		this.obsidian.addCommand({
 			id: 'insert-episode', name: t('insertEpisode'),
 			editorCheckCallback: (isCheck, editor, { file }) => this.ifShown('episodePages', isCheck, () => new EpisodeLinkModal(this, editor, file?.path ?? '').open()),
 		});
-		this.addCommand({ id: 'insert-quote', name: t('insertQuote'), editorCheckCallback: (isCheck, editor, { file }) => this.ifShown('insertQuote', isCheck, () => new InsertQuoteModal(this, editor, file?.path ?? '').open()) });
-		this.addCommand({ id: 'open-note-sheet', name: t('openSheetOfNote'), checkCallback: isCheck => {
+		this.obsidian.addCommand({ id: 'insert-quote', name: t('insertQuote'), editorCheckCallback: (isCheck, editor, { file }) => this.ifShown('insertQuote', isCheck, () => new InsertQuoteModal(this, editor, file?.path ?? '').open()) });
+		this.obsidian.addCommand({ id: 'open-note-sheet', name: t('openSheetOfNote'), checkCallback: isCheck => {
 			const person = this.personOf(this.app.workspace.getActiveFile());
 			if (person === null) return this.withOpenNote(isCheck, media => this.openSheet({ kind: 'media', path: media.path }));
 			if (!isCheck) this.openSheet({ kind: 'person', id: person });
 			return true;
 		} });
-		this.addCommand({ id: 'refresh-note', name: t('refreshNote'), checkCallback: isCheck => this.withOpenNote(isCheck, media => void this.run(() => this.refreshNote(media)), true) });
+		this.obsidian.addCommand({ id: 'refresh-note', name: t('refreshNote'), checkCallback: isCheck => this.withOpenNote(isCheck, media => void this.run(() => this.refreshNote(media)), true) });
 		this.registerEvent(this.app.workspace.on('file-menu', (menu, file) => {
 			const media = this.shows('noteMenu') ? this.library.at(file.path) : undefined;
 			const person = this.shows('noteMenu') && file instanceof TFile ? this.personOf(file) : null;
@@ -388,12 +395,12 @@ export default class SeenAndNotedPlugin extends Plugin {
 			if (media) menu.addItem(item => item.setSection('open').setTitle(t('openSheetMenu')).setIcon('clapperboard').onClick(() => this.openSheet({ kind: 'media', path: media.path })));
 		}));
 		this.receiveTitles();
-		this.addCommand({ id: 'create-base', name: t('createBase'), callback: () => void this.run(() => createBase(this)) });
-		this.addCommand({ id: 'insert-widget', name: t('insertWidget'), editorCallback: (editor, { file }) => new WidgetPicker(this, editor, file?.path ?? '').open() });
-		this.registerMarkdownCodeBlockProcessor('seen-and-noted', (source, element, context) => {
+		this.obsidian.addCommand({ id: 'create-base', name: t('createBase'), callback: () => void this.run(() => createBase(this)) });
+		this.obsidian.addCommand({ id: 'insert-widget', name: t('insertWidget'), editorCallback: (editor, { file }) => new WidgetPicker(this, editor, file?.path ?? '').open() });
+		this.obsidian.registerMarkdownCodeBlockProcessor('seen-and-noted', (source, element, context) => {
 			context.addChild(new Widget(element, this, source, context.sourcePath));
 		});
-		registerBases(this, BASES_VIEW);
+		registerBases(this.obsidian, this, BASES_VIEW);
 
 		const onChange = (path: string) => {
 			if (this.library.contains(path) || [this.posters.folder(), this.posters.bannerFolder()].some(folder => path.startsWith(`${folder}/`))) this.library.invalidate(true);
@@ -424,7 +431,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 
 	// "Share" of a phone, obsidian://seen-and-noted?open=movie-949 and obsidian://seen-and-noted?add=… for shortcuts and bookmarks
 	private receiveTitles(): void {
-		this.registerObsidianProtocolHandler(this.manifest.id, ({ add, open }) => {
+		this.obsidian.registerObsidianProtocolHandler(this.manifest.id, ({ add, open }) => {
 			const title = titleOfLink(open);
 			// A link can be what starts Obsidian
 			if (title) this.app.workspace.onLayoutReady(() => { if (this.library.find(title.type, title.id) || this.hasCatalog()) this.openSheet({ kind: 'title', ...title }); });
@@ -439,12 +446,8 @@ export default class SeenAndNotedPlugin extends Plugin {
 		}));
 	}
 
-	async onExternalSettingsChange(): Promise<void> {
-		await this.store.reload();
-	}
-
 	// Read again from data.json: the screens follow
-	private onSettingsReplaced(): void {
+	onSettingsReplaced(): void {
 		cleanLists(this.settings);
 		this.themes.apply();
 		this.updateViewCommands();
@@ -851,8 +854,8 @@ export default class SeenAndNotedPlugin extends Plugin {
 	private viewCommands = new Set<string>();
 	private updateViewCommands(): void {
 		const names = this.shows('savedViews') ? this.settings.views.map(({ name }) => name) : [];
-		for (const name of this.viewCommands) if (!names.includes(name)) this.removeCommand(`view-${name}`);
-		for (const name of names) if (!this.viewCommands.has(name)) this.addCommand({ id: `view-${name}`, name: t('openView', { name }), callback: () => void this.openView(name) });
+		for (const name of this.viewCommands) if (!names.includes(name)) this.obsidian.removeCommand(`view-${name}`);
+		for (const name of names) if (!this.viewCommands.has(name)) this.obsidian.addCommand({ id: `view-${name}`, name: t('openView', { name }), callback: () => void this.openView(name) });
 		this.viewCommands = new Set(names);
 	}
 

@@ -7,7 +7,7 @@ import type { Game } from '../../domain/features';
 import { readTier, type Tier } from '../../domain/games';
 import type { Media } from '../../domain/media';
 import { formatDuration, t } from '../../i18n';
-import type SeenAndNotedPlugin from '../../module';
+import type { ScreenModule } from '../../module';
 import type { GameChoice } from '../../settings';
 import { hasTaste, pageOf } from '../../services/suggestions';
 import { renderConditions } from './conditions';
@@ -34,7 +34,7 @@ function groups(items: Media[], names: (media: Media) => string[], label: 'gameS
 		.map(([name, titles]) => ({ kind: 'other', name: t(label, { name }), titles }));
 }
 
-async function gameSources(plugin: SeenAndNotedPlugin): Promise<GameSource[]> {
+async function gameSources(plugin: ScreenModule): Promise<GameSource[]> {
 	const all = plugin.library.all();
 	const movies = contenders(all, 'Movie', []);
 	const lists = plugin.shows('lists') ? await plugin.lists.all() : [];
@@ -75,7 +75,7 @@ export abstract class GameModal extends Modal {
 	// Enough to play, once the conditions are met
 	protected readonly least: number = 2;
 
-	constructor(protected readonly plugin: SeenAndNotedPlugin) {
+	constructor(protected readonly plugin: ScreenModule) {
 		super(plugin.app);
 	}
 
@@ -227,7 +227,7 @@ export abstract class GameModal extends Modal {
 
 // The result of a game becomes a list like the others
 export class SaveListModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private name: string, private readonly titles: SavedTitle[]) {
+	constructor(private readonly plugin: ScreenModule, private name: string, private readonly titles: SavedTitle[]) {
 		super(plugin.app);
 	}
 

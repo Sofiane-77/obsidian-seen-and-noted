@@ -5,7 +5,7 @@ import { formatDate, formatRating, statusLabel, t } from '../i18n';
 import { ELSEWHERE_NAMES } from '../domain/elsewhere';
 import { keptIn, nameOf, noteOf, type Match, type MatchResult } from '../services/importer';
 import { piecesOf } from '../domain/textDiff';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { runPool } from '../../../core/pool';
 
 const PAGE = 100;
@@ -31,7 +31,7 @@ function describe({ status, rating, dates, starts, episodes, episodeDates, hasMo
 
 // Everything the import would write, to tick or not. "refused" keeps what was unticked.
 // The notes where a comment would go, by path. Only read when something goes in their text.
-export async function readNotes(plugin: SeenAndNotedPlugin, { matches }: MatchResult): Promise<Map<string, string>> {
+export async function readNotes(plugin: ScreenModule, { matches }: MatchResult): Promise<Map<string, string>> {
 	const texts = new Map<string, string>();
 	await runPool(Array.from(matches.values()).filter(({ title }) => title.comment || title.text || title.extras.length > 0), 8, async match => {
 		const known = noteOf(plugin, match);
@@ -42,7 +42,7 @@ export async function readNotes(plugin: SeenAndNotedPlugin, { matches }: MatchRe
 }
 
 // The lists of the import that do not exist yet
-export async function findNewLists(plugin: SeenAndNotedPlugin, { matches }: MatchResult): Promise<Set<string>> {
+export async function findNewLists(plugin: ScreenModule, { matches }: MatchResult): Promise<Set<string>> {
 	const names = new Set(Array.from(matches.values()).flatMap(({ title }) => title.lists.map(({ name }) => name)));
 	for (const name of names) if (await plugin.lists.find(name)) names.delete(name);
 	return names;
@@ -55,7 +55,7 @@ export interface Known { texts: Map<string, string>; newLists: Set<string> }
 export interface Replace { onReplace: (key: string, taken: NonNullable<Match['taken']>) => void; focusOn: string }
 export interface Choices { refused: Set<string>; answers: Map<string, Map<string, Answer>> }
 
-const conflictsIn = (plugin: SeenAndNotedPlugin, { title }: Match, writesComments: boolean, text = '') => {
+const conflictsIn = (plugin: ScreenModule, { title }: Match, writesComments: boolean, text = '') => {
 	const kept = keptIn(plugin, title, writesComments, text);
 	return kept ? conflictsOf(text, kept) : [];
 };
@@ -63,7 +63,7 @@ const conflictsIn = (plugin: SeenAndNotedPlugin, { title }: Match, writesComment
 export interface Question { key: string; heading: string; from: string; conflict: Conflict }
 
 // What the user and the original both changed, title after title
-export function findQuestions(plugin: SeenAndNotedPlugin, { matches }: MatchResult, writesComments: boolean, texts: Known['texts']): Question[] {
+export function findQuestions(plugin: ScreenModule, { matches }: MatchResult, writesComments: boolean, texts: Known['texts']): Question[] {
 	return Array.from(matches).flatMap(([key, match]) => {
 		const known = noteOf(plugin, match);
 		const { from, year } = match.title;
@@ -135,7 +135,7 @@ export function renderQuestions(parent: HTMLElement, questions: Question[], answ
 	showMore();
 }
 
-export function renderReview(parent: HTMLElement, plugin: SeenAndNotedPlugin, { matches }: MatchResult, writesComments: boolean, { texts, newLists }: Known, { refused }: Choices, { onReplace, focusOn }: Replace, onChange: (count: number) => void): void {
+export function renderReview(parent: HTMLElement, plugin: ScreenModule, { matches }: MatchResult, writesComments: boolean, { texts, newLists }: Known, { refused }: Choices, { onReplace, focusOn }: Replace, onChange: (count: number) => void): void {
 	const lines = Array.from(matches, ([key, match]): Line => {
 		const known = noteOf(plugin, match);
 		const text = known && texts.get(known.path);

@@ -4,7 +4,7 @@ import { toLocalDate } from '../../domain/dates';
 import { genreName } from '../../domain/genres';
 import type { Media } from '../../domain/media';
 import { formatDate, monthName, t } from '../../i18n';
-import type SeenAndNotedPlugin from '../../module';
+import type { ScreenModule } from '../../module';
 import { buttonLine, renderPoster } from '../components';
 
 const SIZES = [3, 4];
@@ -13,7 +13,7 @@ const MAX_IDEAS = 12;
 const DEPENDS = ['company', 'weekend', 'loved'];
 
 // For the menu. Null: no card yet this month
-export function bingoProgress({ settings, library }: SeenAndNotedPlugin): { count: number; total: number } | null {
+export function bingoProgress({ settings, library }: ScreenModule): { count: number; total: number } | null {
 	const card = settings.bingo;
 	if (!card || card.month !== toLocalDate(new Date()).slice(0, 7)) return null;
 	const all = library.all();
@@ -28,7 +28,7 @@ function cellText(cell: string, language: string): string {
 
 // A card of challenges for the month. It reads the viewing dates of the notes, and never writes in them.
 export class BingoModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin) {
+	constructor(private readonly plugin: ScreenModule) {
 		super(plugin.app);
 	}
 

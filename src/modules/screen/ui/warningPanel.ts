@@ -5,7 +5,7 @@ import { toLocalDate } from '../domain/dates';
 import type { Media } from '../domain/media';
 import { DOG_DIE, dogDieKey, type TitleVotes, type WantedTitle } from '../providers/dogDie';
 import { formatDate, t, warningLabel } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { buttonLine } from './components';
 import { addDogDie } from './credits';
 import { WarningsModal } from './warningModals';
@@ -21,7 +21,7 @@ export class WarningPanel {
 	// By subject: where it happens, or why it could not be read
 	private readonly places = new Map<string, ToldEpisode[] | 'loading' | { message: string }>();
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement, private readonly title: WantedTitle, private media: Media | null) {
+	constructor(private readonly plugin: ScreenModule, private readonly parent: HTMLElement, private readonly title: WantedTitle, private media: Media | null) {
 		this.isOpen = plugin.settings.warningsOpen;
 		if (!plugin.settings.warnings) return;
 		parent.addClass('seen-and-noted-warnings');
@@ -190,7 +190,7 @@ export class WarningPanel {
 
 // Which page of their site is about this title
 class DogDiePageModal extends Modal {
-	constructor(plugin: SeenAndNotedPlugin, private readonly title: string, private readonly isChosen: boolean, private readonly onPick: (id: number | null) => void) {
+	constructor(plugin: ScreenModule, private readonly title: string, private readonly isChosen: boolean, private readonly onPick: (id: number | null) => void) {
 		super(plugin.app);
 	}
 
@@ -235,7 +235,7 @@ class DogDiePageModal extends Modal {
 
 // One of their 280 subjects or so
 export class TopicPicker extends FuzzySuggestModal<Topic> {
-	constructor(plugin: SeenAndNotedPlugin, private readonly topics: Topic[], private readonly onPick: (topic: Topic) => void) {
+	constructor(plugin: ScreenModule, private readonly topics: Topic[], private readonly onPick: (topic: Topic) => void) {
 		super(plugin.app);
 		this.setPlaceholder(t('dogDieTopicSearch'));
 	}

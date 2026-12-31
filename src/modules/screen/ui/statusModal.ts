@@ -1,7 +1,7 @@
 import { debounce, Modal, Setting } from 'obsidian';
 import { isSameStatus, NEEDED_STATUSES, STATUSES, STATUS_MEANINGS, type MediaType, type OwnStatus } from '../domain/media';
 import { statusLabel, t, usualStatusLabel, type Key } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { buttonLine } from './components';
 
 const HELP: Record<string, Key> = { 'In Progress': 'statusAutomatic', Complete: 'statusCompleteAutomatic', Paused: 'statusPausedHelp' };
@@ -9,7 +9,7 @@ const HELP: Record<string, Key> = { 'In Progress': 'statusAutomatic', Complete: 
 export class StatusModal extends Modal {
 	private readonly save = debounce(() => void this.plugin.saveSettings(), 400, true);
 
-	constructor(private readonly plugin: SeenAndNotedPlugin) {
+	constructor(private readonly plugin: ScreenModule) {
 		super(plugin.app);
 	}
 
@@ -89,7 +89,7 @@ export class StatusModal extends Modal {
 class OwnStatusModal extends Modal {
 	private readonly status: OwnStatus;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly before: OwnStatus | null, name: string, private readonly onDone: () => void) {
+	constructor(private readonly plugin: ScreenModule, private readonly before: OwnStatus | null, name: string, private readonly onDone: () => void) {
 		super(plugin.app);
 		this.status = before ? { ...before } : { name, as: 'Watchlist', type: '' };
 	}

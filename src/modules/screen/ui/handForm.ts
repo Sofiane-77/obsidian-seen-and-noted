@@ -1,12 +1,12 @@
 import { Setting } from 'obsidian';
 import type { MediaType } from '../domain/media';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { UserError } from '../../../core/userError';
 import { renderAddForm } from './addForm';
 
 // For what TMDB does not know: only the title is needed
-export function renderHandForm(parent: HTMLElement, plugin: SeenAndNotedPlugin, title: string, onBack: () => void, onAdded: () => void): void {
+export function renderHandForm(parent: HTMLElement, plugin: ScreenModule, title: string, onBack: () => void, onAdded: () => void): void {
 	const typed = /^(.*\S)\s*\(?\b((?:18|19|20)\d{2})\)?$/.exec(title);
 	const values = { type: 'Movie' as MediaType, title: typed?.[1]?.replace(/\($/, '').trim() ?? title, year: typed?.[2] ?? '', minutes: '', episodes: '', directors: '', genres: '' };
 	let image: File | null = null;

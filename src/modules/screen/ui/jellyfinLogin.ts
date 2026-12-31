@@ -1,9 +1,9 @@
 import { Modal, Notice } from 'obsidian';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 
 // In its own window from the settings, or in the one of the import
-export function renderLogin(parent: HTMLElement, plugin: SeenAndNotedPlugin, onDone: () => void, message = ''): void {
+export function renderLogin(parent: HTMLElement, plugin: ScreenModule, onDone: () => void, message = ''): void {
 	const form = parent.createEl('form', { cls: 'seen-and-noted-login' });
 	const field = (label: string, type: string, placeholder = '', value = '') => {
 		const holder = form.createEl('label');
@@ -42,7 +42,7 @@ export function renderLogin(parent: HTMLElement, plugin: SeenAndNotedPlugin, onD
 }
 
 export class JellyfinModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly onDone: () => void) {
+	constructor(private readonly plugin: ScreenModule, private readonly onDone: () => void) {
 		super(plugin.app);
 	}
 

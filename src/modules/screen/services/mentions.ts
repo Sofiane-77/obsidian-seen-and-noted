@@ -2,13 +2,13 @@ import type { TFile } from 'obsidian';
 import { mentionsIn } from '../domain/mentions';
 import { parsePage } from '../domain/episodePages';
 import type { Media } from '../domain/media';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 
 export interface NoteMention { file: TFile; line: number; text: string }
 const MOST_NOTES = 40;
 
 // What the user wrote about a title in their other notes, the last changed first
-export async function findMentions(plugin: SeenAndNotedPlugin, media: Pick<Media, 'path'>): Promise<NoteMention[]> {
+export async function findMentions(plugin: ScreenModule, media: Pick<Media, 'path'>): Promise<NoteMention[]> {
 	const { app: { metadataCache, vault }, library, lists } = plugin;
 	const isOther = (file: TFile): boolean => lists.isList(file) || parsePage(library.raw(file)) !== null;
 	const titles = new Set(library.all().map(({ path }) => path));

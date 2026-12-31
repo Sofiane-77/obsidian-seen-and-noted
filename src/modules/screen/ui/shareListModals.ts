@@ -10,7 +10,7 @@ import { ELSEWHERE_NAMES, type Found } from '../domain/elsewhere';
 import { findElsewhere, ON_ITS_OWN, searchesElsewhere } from '../services/elsewhereMatch';
 import { findOnTmdb, type ImportReport } from '../services/importer';
 import type { TitleList } from '../services/lists';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { runPool } from '../../../core/pool';
 import type { SearchResult } from '../domain/searchResult';
 import { AddModal } from './addModal';
@@ -21,7 +21,7 @@ export class CopyListModal extends Modal {
 	private hasRatings = false;
 	private hasComments = false;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly list: TitleList) {
+	constructor(private readonly plugin: ScreenModule, private readonly list: TitleList) {
 		super(plugin.app);
 	}
 
@@ -85,7 +85,7 @@ export class PasteListModal extends Modal {
 	private readonly helpers = new Map<SharedItem, string>();
 	private readonly keys = new Map<SharedItem, string>();
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly onDone: (path: string) => void, private target: Target = 'list', private readonly text = '') {
+	constructor(private readonly plugin: ScreenModule, private readonly onDone: (path: string) => void, private target: Target = 'list', private readonly text = '') {
 		super(plugin.app);
 	}
 

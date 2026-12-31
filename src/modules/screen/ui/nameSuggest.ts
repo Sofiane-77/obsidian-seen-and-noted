@@ -2,7 +2,7 @@ import { AbstractInputSuggest, type App } from 'obsidian';
 import type { Media } from '../domain/media';
 import { normalize } from '../domain/search';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 
 // Names already used. In a list, only the one being typed is completed.
 class NameSuggest extends AbstractInputSuggest<string> {
@@ -33,7 +33,7 @@ class NameSuggest extends AbstractInputSuggest<string> {
 }
 
 // Where to watch a title that is planned: its platforms first, then the places already used
-export function planPlaceInput(parent: HTMLElement, plugin: SeenAndNotedPlugin, media: Media): HTMLInputElement {
+export function planPlaceInput(parent: HTMLElement, plugin: ScreenModule, media: Media): HTMLInputElement {
 	const input = parent.createEl('input', { type: 'text', value: media.plannedAt, placeholder: t('planPlaceIdea'), attr: { 'aria-label': t('planPlace') } });
 	new NameSuggest(plugin.app, input, () => Array.from(new Set([
 		...media.providers, ...plugin.library.all().flatMap(({ company, plannedAt }) => [...company.map(({ place }) => place), plannedAt]).sort((a, b) => a.localeCompare(b)), ...plugin.myPlatforms(),
@@ -42,7 +42,7 @@ export function planPlaceInput(parent: HTMLElement, plugin: SeenAndNotedPlugin, 
 }
 
 // "With" and "where", next to a viewing
-export function companyInputs(parent: HTMLElement, plugin: SeenAndNotedPlugin, people: string[], place: string): { people: HTMLInputElement; place: HTMLInputElement } {
+export function companyInputs(parent: HTMLElement, plugin: ScreenModule, people: string[], place: string): { people: HTMLInputElement; place: HTMLInputElement } {
 	const known = (read: (company: { people: string[]; place: string }) => string[]) => () =>
 		Array.from(new Set(plugin.library.all().flatMap(({ company }) => company.flatMap(read)))).filter(Boolean).sort((a, b) => a.localeCompare(b));
 	const create = (value: string, label: string) => parent.createEl('input', { type: 'text', value, placeholder: label, attr: { 'aria-label': label } });

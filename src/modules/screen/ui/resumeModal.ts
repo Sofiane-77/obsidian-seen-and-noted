@@ -1,6 +1,6 @@
 import { Modal, Setting } from 'obsidian';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { DEFAULT_SETTINGS, RESUME_LAYOUTS, RESUME_PARTS, type ResumeLayout } from '../settings';
 import { ResumeRow } from './resumeRow';
 
@@ -8,7 +8,7 @@ import { ResumeRow } from './resumeRow';
 export class ResumeModal extends Modal {
 	private example: ResumeRow | null = null;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin) {
+	constructor(private readonly plugin: ScreenModule) {
 		super(plugin.app);
 	}
 

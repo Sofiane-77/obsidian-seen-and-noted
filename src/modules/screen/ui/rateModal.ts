@@ -3,7 +3,7 @@ import { toRate } from '../domain/journal';
 import type { Media } from '../domain/media';
 import { outOf, RATINGS, ratingScale } from '../domain/rating';
 import { formatDate, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { buttonLine } from './components';
 import { renderDuelSide } from './duelModal';
 import { starInput } from './stars';
@@ -15,7 +15,7 @@ export class RateModal extends Modal {
 	private readonly ratings = new Map<string, number>();
 	private isSaving = false;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly only: Media | null = null) {
+	constructor(private readonly plugin: ScreenModule, private readonly only: Media | null = null) {
 		super(plugin.app);
 	}
 

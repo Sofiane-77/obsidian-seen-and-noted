@@ -10,7 +10,7 @@ import type { Media } from '../domain/media';
 import { allMoods, matchesMoods, type Mood } from '../domain/moods';
 import { dailyPicks, libraryIdeas } from '../services/evening';
 import { ageLabel, formatDate, formatDuration, formatRating, type Key, moodName, ratingNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { hasTaste, type Idea } from '../services/suggestions';
 import { AlikeBar } from './alikeBar';
 import { iconButton, quickAddButton, renderPoster, renderWarned, renderWarningsCount, section } from './components';
@@ -57,7 +57,7 @@ export class TonightTab {
 	private readonly list: HTMLElement;
 	private readonly moment: MomentLists;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, parent: HTMLElement) {
+	constructor(private readonly plugin: ScreenModule, parent: HTMLElement) {
 		this.source = this.usualSource();
 		this.toolbar = parent.createDiv({ cls: 'seen-and-noted-toolbar seen-and-noted-tonight-bar' });
 		const alike = createDiv({ cls: 'seen-and-noted-alike' });

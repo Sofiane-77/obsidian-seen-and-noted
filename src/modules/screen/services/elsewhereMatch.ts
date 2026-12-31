@@ -1,7 +1,7 @@
 import { surest, withoutSeason, isAnimeSource, type Found as Elsewhere } from '../domain/elsewhere';
 import { namesakes, simplify, type ImportedTitle } from '../domain/imports';
 import { addMatch, placeEpisodes, type Match, type MatchResult } from './importer';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import type { Progress } from '../module';
 import { runPool } from '../../../core/pool';
 import type { SearchResult } from '../domain/searchResult';
@@ -13,14 +13,14 @@ const AT_ONCE = 2;
 const PACE = 2000;
 const SHORTEST = 3;
 
-export const searchesElsewhere = (plugin: SeenAndNotedPlugin) => plugin.shows('searchElsewhere') && plugin.elsewhere.sources().length > 0;
+export const searchesElsewhere = (plugin: ScreenModule) => plugin.shows('searchElsewhere') && plugin.elsewhere.sources().length > 0;
 
 // Only a title with a name. One with a number of IMDb that TMDB does not know is another one than its namesakes.
 export const canBeElsewhere = ({ title, imdbId, tmdbId, maybeEpisode, elsewhere }: ImportedTitle) =>
 	title.trim().length >= SHORTEST && !imdbId && tmdbId === null && !maybeEpisode && !elsewhere;
 
 // isChecked: the user sees each line before it is added. A typo is then allowed, like a title that only the other site has.
-export async function findElsewhere(plugin: SeenAndNotedPlugin, title: ImportedTitle, isChecked: boolean): Promise<{ found: Elsewhere | null; result: SearchResult | null } | null> {
+export async function findElsewhere(plugin: ScreenModule, title: ImportedTitle, isChecked: boolean): Promise<{ found: Elsewhere | null; result: SearchResult | null } | null> {
 	const names = [title.title, title.original].filter((name, i, all) => name && all.findIndex(other => simplify(other) === simplify(name)) === i);
 	// What was seen of one season is not the whole show
 	if (!isChecked && names.some(name => withoutSeason(name) !== name)) return null;
@@ -41,7 +41,7 @@ export async function findElsewhere(plugin: SeenAndNotedPlugin, title: ImportedT
 }
 
 // The titles that TMDB did not find. The ones that are sure join the others, each with a word to say so.
-export async function matchElsewhere(plugin: SeenAndNotedPlugin, all: MatchResult, progress: Progress): Promise<MatchResult> {
+export async function matchElsewhere(plugin: ScreenModule, all: MatchResult, progress: Progress): Promise<MatchResult> {
 	const asked = all.notFound.filter(canBeElsewhere);
 	const matches = new Map<string, Match>(all.matches);
 	const done = new Set<ImportedTitle>();

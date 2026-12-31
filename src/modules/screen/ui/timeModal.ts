@@ -3,7 +3,7 @@ import { episodeCode } from '../domain/schedule';
 import { episodesThatFit, filmsThatFit, TIMES } from '../domain/timeTonight';
 import { minutesLeft } from '../domain/stopped';
 import { formatDuration, formatTime, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { nextWaiting } from '../services/schedule';
 import type { Idea } from '../services/suggestions';
 import { renderPoster, section } from './components';
@@ -22,7 +22,7 @@ export class TimeModal extends Modal {
 	private shows: ShowInProgress[] | null = null;
 	private isClosed = false;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly films: Idea[]) {
+	constructor(private readonly plugin: ScreenModule, private readonly films: Idea[]) {
 		super(plugin.app);
 		const saved = Number(plugin.app.loadLocalStorage(MEMORY));
 		this.minutes = TIMES.find(time => time === saved) ?? 90;

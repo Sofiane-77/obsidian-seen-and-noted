@@ -8,7 +8,7 @@ import { memories } from '../domain/memories';
 import { countEstimated } from '../domain/recap';
 import { computeStats, viewingYears, type Ranked } from '../domain/stats';
 import { countryLabel, formatDollars, formatDuration, formatNumber, formatRating, type Key, monthName, ratingNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { inOrder, STATS_BLOCKS, type StatsBlock } from '../domain/order';
 import { isStatsBlockShown } from '../domain/features';
 import { CUSTOMIZE_ICON, openMedia, renderFigure, renderPoster, section } from './components';
@@ -25,7 +25,7 @@ export class StatsTab {
 	// The parts on screen, which can be folded
 	private parts: string[] = [];
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement) {
+	constructor(private readonly plugin: ScreenModule, private readonly parent: HTMLElement) {
 		this.refresh();
 	}
 
@@ -225,7 +225,7 @@ function ratingQuery(value: number, items: Media[]): string {
 	return [value > 0.5 ? `note:>=${inScale(value - 0.25)}` : 'note:>0', value < 5 ? `note:<${inScale(value + 0.25)}` : ''].filter(Boolean).join(' ');
 }
 
-function columns(parent: HTMLElement, items: { label: string; name: string; count: number }[], query?: (index: number) => string, plugin?: SeenAndNotedPlugin): void {
+function columns(parent: HTMLElement, items: { label: string; name: string; count: number }[], query?: (index: number) => string, plugin?: ScreenModule): void {
 	const chart = parent.createDiv({ cls: 'seen-and-noted-columns' });
 	const most = Math.max(1, ...items.map(({ count }) => count));
 	items.forEach(({ label, name, count }, i) => {

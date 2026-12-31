@@ -2,7 +2,7 @@ import { pictureUrl } from '../domain/poster';
 import { plansOf } from '../domain/plan';
 import { toggleFollowed, type NextTitle } from '../domain/follow';
 import { formatDate, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { followIdeas, type FollowIdea } from '../services/followIdeas';
 import type { FollowedNews } from '../services/followed';
 import { TmdbError } from '../providers/tmdb';
@@ -22,7 +22,7 @@ export class UpcomingTab {
 	private isLoading = false;
 	private isClosed = false;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, parent: HTMLElement) {
+	constructor(private readonly plugin: ScreenModule, parent: HTMLElement) {
 		const element = parent.createDiv({ cls: 'seen-and-noted-upcoming' });
 		this.plans = element.createDiv();
 		this.arrivals = element.createDiv();

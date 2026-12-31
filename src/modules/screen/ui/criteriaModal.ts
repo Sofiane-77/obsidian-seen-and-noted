@@ -1,14 +1,14 @@
 import { Modal, Setting } from 'obsidian';
 import { CRITERIA_AVERAGE, criterionName, isSameCriterion, MOST_CRITERIA, type CriteriaAverage } from '../domain/criteria';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 
 const LONGEST = 40;
 const usualCriteria = () => [t('criterion.script'), t('criterion.acting'), t('criterion.picture'), t('criterion.music')];
 
 // Whether a title is also rated piece by piece, on what and what becomes of the average
 export class CriteriaModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly onDone: () => void = () => {}) {
+	constructor(private readonly plugin: ScreenModule, private readonly onDone: () => void = () => {}) {
 		super(plugin.app);
 	}
 
@@ -92,7 +92,7 @@ export class CriteriaModal extends Modal {
 }
 
 class CriterionModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly name: string, private readonly onDone: (name: string) => Promise<void>) {
+	constructor(private readonly plugin: ScreenModule, private readonly name: string, private readonly onDone: (name: string) => Promise<void>) {
 		super(plugin.app);
 	}
 

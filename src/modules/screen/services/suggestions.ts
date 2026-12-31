@@ -5,7 +5,7 @@ import { tmdbProperties } from '../domain/properties';
 import { isRefused } from '../domain/refused';
 import { normalize } from '../domain/search';
 import { rate, tasteOf, type Reason } from '../domain/taste';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { runPool } from '../../../core/pool';
 import type { SearchResult } from '../domain/searchResult';
 import { TmdbError, toResult } from '../providers/tmdb';
@@ -34,7 +34,7 @@ const IDEA = 'tmdb:';
 
 // The page of a title, with or without a note
 // Whether the library says what the user likes: their ratings or, without them, what they have seen
-export const hasTaste = (plugin: SeenAndNotedPlugin) => plugin.library.all().some(({ rating, status, isFavorite, tmdbId }) =>
+export const hasTaste = (plugin: ScreenModule) => plugin.library.all().some(({ rating, status, isFavorite, tmdbId }) =>
 	tmdbId !== null && (plugin.shows('ratings') ? rating !== null : isFavorite || WATCHED_STATUSES.includes(status)));
 
 export function pageOf({ path, type, tmdbId }: Media): Page {
@@ -48,7 +48,7 @@ export class Suggestions {
 	private made = '';
 	private draw = 0;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin) {}
+	constructor(private readonly plugin: ScreenModule) {}
 
 	isReady(): boolean {
 		return this.current !== null && this.made === this.context() && Date.now() - this.since < LASTS;

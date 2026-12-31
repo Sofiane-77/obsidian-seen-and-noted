@@ -10,7 +10,7 @@ import { QUOTE_LANGUAGES, type QuoteLanguage } from '../domain/wikiquote';
 import { normalize } from '../domain/search';
 import { ownLanguageName, t, weekdayName } from '../i18n';
 import { MOMENT_LISTS } from '../services/moment';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { PERSON_PARTS, PERSON_TITLES, type PersonTitles } from '../domain/personPages';
 import { isPriority } from '../domain/priority';
 import { SHEET_EXTRAS } from '../domain/sheetExtras';
@@ -24,7 +24,7 @@ const AWARDS_SHOWN = [1, 2, 3, 5, 10];
 
 export class FeaturesModal extends Modal {
 	// With a group: opened from the screen it changes, so straight to it
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly onDone: (hasChanged: boolean) => void, private readonly start?: FeatureGroup) {
+	constructor(private readonly plugin: ScreenModule, private readonly onDone: (hasChanged: boolean) => void, private readonly start?: FeatureGroup) {
 		super(plugin.app);
 		if (start) this.opened.add(start);
 	}

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { newTitle, pickReleased, readImport, type Candidate, type ImportedTitle } from '../src/modules/screen/domain/imports';
 import { findEpisodes, findOnTmdb, matchTitles, pickFor, type Match } from '../src/modules/screen/services/importer';
-import type SeenAndNotedPlugin from '../src/modules/screen/module';
+import type { ScreenModule } from '../src/modules/screen/module';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en', Notice: class {}, Modal: class {}, normalizePath: (path: string) => path }));
 
@@ -12,7 +12,7 @@ const tmdb = ({ released = [], all = released, shows = [], others = {} }: { rele
 	otherTitles: async (id: number) => others[id] ?? [],
 });
 const find = (data: Parameters<typeof tmdb>[0], title: string, year: number, from = 'Letterboxd') =>
-	findOnTmdb({ tmdb: tmdb(data), language: () => 'en-US', library: { all: () => [] } } as unknown as SeenAndNotedPlugin, newTitle({ type: 'Movie', title, year, from }));
+	findOnTmdb({ tmdb: tmdb(data), language: () => 'en-US', library: { all: () => [] } } as unknown as ScreenModule, newTitle({ type: 'Movie', title, year, from }));
 
 describe('a film that is not quite the same on TMDB', () => {
 	it('came out years after its festivals', async () => {
@@ -69,7 +69,7 @@ describe('the series of Letterboxd', () => {
 				...tmdb({}), candidates: async (name: string, _: number | null, type: string) => type === 'Series' && name === 'Black Mirror' ? [film(42, 'Black Mirror', '2011')] : [],
 				details: async () => ({ seasons: [{ season_number: 3 }] }), season: async () => [episode],
 			},
-		} as unknown as SeenAndNotedPlugin;
+		} as unknown as ScreenModule;
 		const { matches, notFound } = await matchTitles(plugin, titles, { update: () => {}, isCancelled: () => false });
 		const title = matches.get('tv-42')?.title as ImportedTitle;
 		expect(title).toMatchObject({ status: 'In Progress', from: 'Letterboxd', viewings: [], rating: null });

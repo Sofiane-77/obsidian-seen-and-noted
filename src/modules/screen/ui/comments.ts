@@ -1,6 +1,6 @@
 import { formatDate, formatRating, t } from '../i18n';
 import type { MediaType } from '../domain/media';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import type { TraktComment } from '../providers/trakt';
 
 function renderComment(parent: HTMLElement, { user, text, isSpoiler, isReview, likes, rating, date, link }: TraktComment): void {
@@ -19,7 +19,7 @@ function renderComment(parent: HTMLElement, { user, text, isSpoiler, isReview, l
 }
 
 // Nothing is asked before the click
-export function renderComments(parent: HTMLElement, plugin: SeenAndNotedPlugin, type: MediaType, id: number): void {
+export function renderComments(parent: HTMLElement, plugin: ScreenModule, type: MediaType, id: number): void {
 	const list = parent.createDiv({ cls: 'seen-and-noted-comments' });
 	const problem = parent.createDiv({ cls: 'seen-and-noted-problem', attr: { role: 'alert' } });
 	const button = parent.createEl('button', { cls: 'seen-and-noted-link', text: t('commentsShow'), attr: { type: 'button' } });

@@ -5,7 +5,7 @@ import { statsBlockName } from './statsNames';
 import { outOf, RATING_SCALES, RATINGS } from '../domain/rating';
 import { ratingNumber, t } from '../i18n';
 import { NOTED_TAGS } from '../domain/noted';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { CARD_INFO, RESUME_PARTS, type SeenAndNotedSettings } from '../settings';
 import { CardModal } from './cardModal';
 import { CriteriaModal } from './criteriaModal';
@@ -57,8 +57,9 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 	// Where the pictures were before the user changed a folder
 	private placed: PictureFolders | null = null;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin) {
-		super(plugin.app, plugin);
+	constructor(private readonly plugin: ScreenModule) {
+		// Added by the plugin itself: Obsidian refreshes its tab after a sync
+		super(plugin.app, plugin.host);
 		void plugin.readTrackerSettings().then(tracker => {
 			this.tracker = tracker;
 			if (tracker && (this.containerEl.isShown() || requireApiVersion('1.13.0'))) this.refresh();

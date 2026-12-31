@@ -2,13 +2,13 @@ import { FuzzySuggestModal, type Editor } from 'obsidian';
 import type { Episode } from '../domain/episodes';
 import type { Media } from '../domain/media';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { UserError } from '../../../core/userError';
 
 const code = ({ season, number }: Episode) => `S${season}E${number}`;
 
 class EpisodePicker extends FuzzySuggestModal<Episode> {
-	constructor(plugin: SeenAndNotedPlugin, private readonly episodes: Episode[], private readonly onPick: (episode: Episode) => void) {
+	constructor(plugin: ScreenModule, private readonly episodes: Episode[], private readonly onPick: (episode: Episode) => void) {
 		super(plugin.app);
 		this.setPlaceholder(t('pickEpisode'));
 	}
@@ -28,7 +28,7 @@ class EpisodePicker extends FuzzySuggestModal<Episode> {
 
 // A show, then one of its episodes: the link goes where the user is writing
 export class EpisodeLinkModal extends FuzzySuggestModal<Media> {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly editor: Editor, private readonly sourcePath: string) {
+	constructor(private readonly plugin: ScreenModule, private readonly editor: Editor, private readonly sourcePath: string) {
 		super(plugin.app);
 		this.setPlaceholder(t('pickShow'));
 		this.emptyStateText = t('noShow');

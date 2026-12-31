@@ -3,7 +3,7 @@ import type { Media } from '../domain/media';
 import { rate, tasteOf } from '../domain/taste';
 import { tonightPicks, withShown } from '../domain/tonight';
 import { formatAgo } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import type { Idea } from './suggestions';
 
 // Days in the watchlist worth a word
@@ -11,7 +11,7 @@ const LONG_WAIT = 60;
 const DAY = 86_400_000;
 
 // Notes are enough for the watchlist: this works offline
-export async function libraryIdeas(plugin: SeenAndNotedPlugin, items: Media[]): Promise<Idea[]> {
+export async function libraryIdeas(plugin: ScreenModule, items: Media[]): Promise<Idea[]> {
 	if (items.length === 0) return [];
 	const key = await plugin.suggestions.genreKey();
 	const taste = tasteOf(plugin.library.all(), key);
@@ -28,7 +28,7 @@ export async function libraryIdeas(plugin: SeenAndNotedPlugin, items: Media[]): 
 }
 
 // Three of the watchlist, others tomorrow. A look at the short films only is not the choice of the day.
-export function dailyPicks(plugin: SeenAndNotedPlugin, ideas: Idea[], isUsual = true): Idea[] {
+export function dailyPicks(plugin: ScreenModule, ideas: Idea[], isUsual = true): Idea[] {
 	const { settings, library } = plugin;
 	const today = toLocalDate(new Date());
 	const items = ideas.flatMap(idea => idea.media ? [{

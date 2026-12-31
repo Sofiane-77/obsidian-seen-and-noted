@@ -3,7 +3,7 @@ import type { Media } from '../domain/media';
 import { episodeCode } from '../domain/schedule';
 import { toLocalDate } from '../domain/dates';
 import { formatDate, formatDuration, t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { nextWaiting, type Waiting } from '../services/schedule';
 import { CUSTOMIZE_ICON, iconButton, openMedia, openMediaMenu, renderPoster, section } from './components';
 import { ResumeModal } from './resumeModal';
@@ -13,7 +13,7 @@ const SHOWN = 12;
 interface Started { media: Media; waiting: Waiting | null }
 
 // What was started, the last watched first. From the notes alone: there at once and offline too.
-export function started(plugin: SeenAndNotedPlugin): Media[] {
+export function started(plugin: ScreenModule): Media[] {
 	const lastDay = ({ episodeDays, watched, started }: Media) => [episodeDays?.[episodeDays.length - 1]?.date ?? '', watched[watched.length - 1] ?? '', started ?? ''].sort().pop() ?? '';
 	const changedAt = (media: Media) => plugin.library.file(media)?.stat.mtime ?? 0;
 	return plugin.library.all()
@@ -27,7 +27,7 @@ export class ResumeRow {
 	private isLoaded = false;
 
 	// The example of its window has no button of its own
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement, private readonly isExample = false) {}
+	constructor(private readonly plugin: ScreenModule, private readonly parent: HTMLElement, private readonly isExample = false) {}
 
 	async refresh(isWanted: boolean): Promise<void> {
 		const { plugin, parent } = this;

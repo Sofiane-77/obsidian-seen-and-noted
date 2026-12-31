@@ -4,12 +4,12 @@ import { toLocalDate } from '../domain/dates';
 import { planReleases } from '../domain/plan';
 import type { Release } from '../domain/schedule';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../module';
+import type { ScreenModule } from '../module';
 import { TmdbError } from '../providers/tmdb';
 import { buttonLine } from './components';
 
 export class CalendarModal extends Modal {
-	constructor(private readonly plugin: SeenAndNotedPlugin, private releases: Release[] | null = null) {
+	constructor(private readonly plugin: ScreenModule, private releases: Release[] | null = null) {
 		super(plugin.app);
 	}
 

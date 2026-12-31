@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import usual from './fixtures/settings.json';
 import { registered } from './support/obsidian';
-import { DATA, startPlugin } from './support/plugin';
+import { DATA, startPlugin, hostOf, stopPlugin } from './support/plugin';
 import { FakeVault } from './support/vault';
 
 // Settings as someone has them after a year, with a part that this version does not know
@@ -39,7 +39,7 @@ test('the keys stay out of the file and come back the next time', async () => {
 	await first.moveKeys(true);
 	const file = vault.file(DATA);
 	expect(file).toBe(text({ ...USED, secretKeys: true, apiKey: '', omdbKey: '' }));
-	first.unload();
+	stopPlugin(first);
 
 	const second = await startPlugin(vault);
 	expect(second.settings).toMatchObject({ apiKey: 'a-key', omdbKey: 'another-key' });
@@ -59,7 +59,7 @@ test('nothing is written over a file that cannot be read', async () => {
 	expect(vault.file(DATA)).toBe('{"apiKey": "a-k');
 	// Repaired by a sync
 	vault.setFile(DATA, text(USED));
-	await plugin.onExternalSettingsChange();
+	await hostOf(plugin).onExternalSettingsChange();
 	expect(plugin.settings.apiKey).toBe('a-key');
 });
 
@@ -68,7 +68,7 @@ test('changed by another device, the open windows keep the same settings', async
 	const plugin = await startPlugin(vault, USED);
 	const { settings } = plugin;
 	vault.setFile(DATA, text({ ...USED, goal: 12 }));
-	await plugin.onExternalSettingsChange();
+	await hostOf(plugin).onExternalSettingsChange();
 	expect(plugin.settings).toBe(settings);
 	expect(settings.goal).toBe(12);
 	await plugin.keepSettings();
@@ -82,7 +82,7 @@ test('only a first install starts with hidden features', async () => {
 		if (content !== undefined) vault.setFile(DATA, content);
 		const plugin = await startPlugin(vault);
 		const { hiddenFeatures } = plugin.settings;
-		plugin.unload();
+		stopPlugin(plugin);
 		return hiddenFeatures;
 	};
 	expect((await hidden()).length).toBeGreaterThan(0);
