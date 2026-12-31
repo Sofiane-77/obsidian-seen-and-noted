@@ -14,7 +14,7 @@ import type SeenAndNotedPlugin from '../main';
 import { episodeLength, showTime } from '../domain/showTime';
 import { TmdbError } from '../tmdb';
 import { TvdbError } from '../tvdb';
-import { Menu } from 'obsidian';
+import { Menu, Platform } from 'obsidian';
 import { iconButton, section } from './components';
 import { addTvdb } from './credits';
 import { GRID_KEYS, targetOf } from './gridKeys';
@@ -566,17 +566,59 @@ export class EpisodesSection {
 		else if (episode.airDate) row.createSpan({ cls: 'seen-and-noted-muted', text: formatDate(episode.airDate) });
 		if (canWatch && !isOut && !this.light) this.renderRating(row, episodeKey(episode), episodeKey(episode));
 		// In a note, only where it saves clicks
-		if (canWatch && episode.season > 0 && !(this.light && isDone)) {
+		const canMarkUntil = canWatch && episode.season > 0 && !(this.light && isDone);
+		const canSkip = !this.light && canWatch && episode.season > 0 && !isDone && this.plugin.shows('skipEpisodes');
+		if (Platform.isPhone) {
+			this.renderMore(row, episode, canMarkUntil, canSkip, isOut);
+			if (this.light) return;
+			if (isDone) this.renderDateEditor(body, episode);
+			this.renderEditor(body, episode.season, episode.number, isDone);
+			return;
+		}
+		if (canMarkUntil) {
 			row.createEl('button', { cls: 'seen-and-noted-until', text: '↑', attr: { type: 'button', 'aria-label': t('markUntil') } })
 				.addEventListener('click', () => void this.markUntil(episode));
 		}
 		if (this.light) return;
-		if (canWatch && episode.season > 0 && !isDone && this.plugin.shows('skipEpisodes')) {
+		if (canSkip) {
 			iconButton(row, isOut ? 'undo-2' : 'skip-forward', t(isOut ? 'unskipEpisode' : 'skipEpisode', { code }), () => this.skip(episode, !isOut));
 		}
 		this.renderLinks(row, episode);
 		if (isDone) this.renderDateEditor(body, episode);
 		this.renderEditor(body, episode.season, episode.number, isDone);
+	}
+
+	// On a phone, one button and the words of each action instead of a row of small icons
+	private renderMore(row: HTMLElement, episode: Episode, canMarkUntil: boolean, canSkip: boolean, isOut: boolean): void {
+		const { plugin } = this;
+		const code = episodeKey(episode);
+		const actions: { icon: string; name: string; run: () => void }[] = [];
+		if (canMarkUntil) actions.push({ icon: 'check-check', name: t('markUntil'), run: () => void this.markUntil(episode) });
+		if (canSkip) actions.push({ icon: isOut ? 'undo-2' : 'skip-forward', name: t(isOut ? 'unskipEpisode' : 'skipEpisode', { code }), run: () => this.skip(episode, !isOut) });
+		if (!this.light && this.isOnTmdb) {
+			const hasPage = this.hasPage(episode);
+			if (plugin.shows('episodePages')) actions.push({ icon: hasPage ? 'file-text' : 'file-plus', name: t(hasPage ? 'openEpisode' : 'createEpisode', { code }), run: () => this.openPage(episode) });
+			if (plugin.shows('episodeLinks')) actions.push({ icon: 'external-link', name: t('episodeOnTmdb', { code }), run: () => window.open(tmdbEpisodeUrl(this.details.id, episode)) });
+		}
+		if (actions.length === 0) return;
+		const more = iconButton(row, 'more-horizontal', `${t('moreActions')} ${code}`, () => {
+			const menu = new Menu();
+			for (const { icon, name, run } of actions) menu.addItem(item => item.setIcon(icon).setTitle(name).onClick(run));
+			const { right, bottom } = more.getBoundingClientRect();
+			menu.showAtPosition({ x: right, y: bottom }, more.doc);
+		});
+		more.setAttribute('aria-haspopup', 'menu');
+	}
+
+	private hasPage(episode: Episode): boolean {
+		return this.pages.has(pageKey({ show: this.details.id, ...episode }));
+	}
+
+	private openPage(episode: Episode): void {
+		void this.plugin.run(async () => {
+			await this.plugin.episodePages.open(this.media, episode);
+			this.onLeave();
+		});
 	}
 
 	// When it was watched takes the place of when it was aired
@@ -608,14 +650,11 @@ export class EpisodesSection {
 	}
 
 	private renderLinks(row: HTMLElement, episode: Episode): void {
-		const { plugin, media } = this;
+		const { plugin } = this;
 		const code = episodeKey(episode);
 		if (plugin.shows('episodePages') && this.isOnTmdb) {
-			const hasPage = this.pages.has(pageKey({ show: this.details.id, ...episode }));
-			const button = iconButton(row, hasPage ? 'file-text' : 'file-plus', t(hasPage ? 'openEpisode' : 'createEpisode', { code }), () => void plugin.run(async () => {
-				await plugin.episodePages.open(media, episode);
-				this.onLeave();
-			}));
+			const hasPage = this.hasPage(episode);
+			const button = iconButton(row, hasPage ? 'file-text' : 'file-plus', t(hasPage ? 'openEpisode' : 'createEpisode', { code }), () => this.openPage(episode));
 			button.toggleClass('has-page', hasPage);
 		}
 		if (plugin.shows('episodeLinks') && this.isOnTmdb) iconButton(row, 'external-link', t('episodeOnTmdb', { code }), () => window.open(tmdbEpisodeUrl(this.details.id, episode)));

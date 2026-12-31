@@ -37,6 +37,8 @@ import { timesSeen, undatedOf, undatedProperty, undatedTimes } from './domain/ti
 import { History } from './history';
 import { OfflineSheets } from './offline';
 import { markOf, packEntry, type SettingStep } from './domain/history';
+import { HelpModal } from './ui/helpModal';
+import { cleanLanguage } from './domain/languages';
 import { HistoryModal } from './ui/historyModal';
 import { Library, type CreatedNote, type UndoEntry } from './library';
 import { writeInDailyNote, type SeenTitle } from './dailyNote';
@@ -153,6 +155,7 @@ const isEmptyValue = (value: unknown) => value === undefined || value === null |
 
 // A file changed by hand must not break the screens
 function cleanLists(settings: SeenAndNotedSettings): void {
+	settings.language = cleanLanguage(settings.language);
 	settings.moods = cleanMoods(settings.moods);
 	settings.ownFields = cleanFields(settings.ownFields);
 	settings.sheetExtras = cleanExtras(settings.sheetExtras);
@@ -350,6 +353,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.updateViewCommands();
 		this.addCommand({ id: 'rate-seen', name: t('rateSeen'), checkCallback: isCheck => this.ifShown('rateQueue', isCheck, () => this.openRating()) });
 		this.addCommand({ id: 'undo', name: t('undo'), callback: () => void this.undo() });
+		this.addCommand({ id: 'help', name: t('helpCommand'), callback: () => new HelpModal(this).open() });
 		this.addCommand({ id: 'history', name: t('history'), checkCallback: isCheck => this.ifShown('history', isCheck, () => new HistoryModal(this).open()) });
 
 		this.addCommand({ id: 'import', name: t('importLibrary'), callback: () => new ImportModal(this).open() });

@@ -362,7 +362,7 @@ export class SheetModal extends Modal {
 		this.paintRatings(averages, saved, media.imdbId);
 		const warnings = new WarningPanel(plugin, text.createDiv(), wantedTitle(media), media);
 		showFacts(media.age === null ? '' : ageLabel(media.age));
-		const directors = text.createDiv({ cls: 'seen-and-noted-facts', text: media.directors.join(', ') });
+		const directors = text.createDiv({ cls: 'seen-and-noted-facts seen-and-noted-crew', text: media.directors.join(', ') });
 		const studios = text.createDiv({ cls: 'seen-and-noted-facts' });
 		this.renderStudios(studios, media.companies, media.path);
 		if (media.providers.length > 0 && plugin.shows('whereToWatch')) addJustWatch(text.createDiv({ cls: 'seen-and-noted-facts', text: `${t('whereToWatch')} ${media.providers.join(', ')}` }));
@@ -638,7 +638,7 @@ export class SheetModal extends Modal {
 		// Before it is added: this is when it matters
 		if (media && plugin.usesDogDie()) new WarningPanel(plugin, text.createDiv(), wantedTitle(media), null);
 		void this.renderOtherRatings(averages, type, details);
-		this.renderDirectors(text.createDiv({ cls: 'seen-and-noted-facts' }), type, details);
+		this.renderDirectors(text.createDiv({ cls: 'seen-and-noted-facts seen-and-noted-crew' }), type, details);
 		this.renderStudios(text.createDiv({ cls: 'seen-and-noted-facts' }), studiosOf(details), '');
 		if (properties['Available On'] && plugin.shows('whereToWatch')) addJustWatch(text.createDiv({ cls: 'seen-and-noted-facts', text: `${t('whereToWatch')} ${platformNames(toList(properties['Available On']), plugin.settings).join(', ')}` }));
 

@@ -3,7 +3,7 @@ import { FEATURE_GROUPS } from '../domain/features';
 import { STATS_BLOCKS } from '../domain/order';
 import { statsBlockName } from './statsNames';
 import { outOf, RATING_SCALES, RATINGS } from '../domain/rating';
-import { defaultLanguage, ratingNumber, t } from '../i18n';
+import { ratingNumber, t } from '../i18n';
 import { NOTED_TAGS } from '../domain/noted';
 import type SeenAndNotedPlugin from '../main';
 import { CARD_INFO, RESUME_PARTS, type SeenAndNotedSettings } from '../settings';
@@ -14,7 +14,7 @@ import { MoodsModal } from './moodModals';
 import { ResumeModal } from './resumeModal';
 import { renderOtherCredits, renderTmdbCredit, TMDB_NOTICE } from './credits';
 import { ExportModal } from './exportModal';
-import { countrySelect } from './components';
+import { countrySelect, languageSelect } from './components';
 import { currentGoal, setGoal } from './goal';
 import { FeaturesModal } from './featuresModal';
 import { ImportModal } from './importModal';
@@ -25,6 +25,8 @@ import { daysDropdown } from './dailyReadModal';
 import { SendModal } from './sendModal';
 import { OPENED_MINUTES } from '../domain/player';
 import { MovePicturesModal, pictureFoldersOf, pictureMoves, type PictureFolders } from './movePicturesModal';
+import { HelpModal } from './helpModal';
+import { KEY_PAGE } from './welcome';
 import { StatusModal } from './statusModal';
 import { WarningSettingsModal } from './warningModals';
 import { TemplateModal } from './templateModal';
@@ -33,7 +35,7 @@ import { renderSettingsCopy } from './settingsCopy';
 
 interface Row {
 	name: string;
-	desc?: string;
+	desc?: string | DocumentFragment;
 	// Other words that find it in the search of Obsidian
 	aliases?: string[];
 	visible?: () => boolean;
@@ -161,6 +163,10 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				if (name === 'apiKey') plugin.offerCompletion();
 			})));
 		};
+		const keyText = () => createFragment(text => {
+			text.appendText(`${t(plugin.shows('keyless') && !settings.apiKey ? 'apiKeyOptional' : 'apiKeyDescription')} ${t(settings.secretKeys ? 'keyInDevice' : 'keyInVault')} `);
+			text.createEl('a', { text: t('welcomeKeyLink'), href: KEY_PAGE });
+		});
 		const isDaily = () => settings.dailyNote;
 		const { jellyfin } = settings;
 		const connected = plugin.connected();
@@ -190,8 +196,8 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				},
 			}] },
 			{ heading: t('settings.titles'), items: [
-				{ name: t('apiKey'), desc: `${t(plugin.shows('keyless') && !settings.apiKey ? 'apiKeyOptional' : 'apiKeyDescription')} ${t(settings.secretKeys ? 'keyInDevice' : 'keyInVault')}`, aliases: ['TMDB'], render: key('apiKey', () => plugin.tmdb.checkKey()) },
-				{ name: t('language'), desc: t('languageDescription', { language: defaultLanguage() }), render: text('language', defaultLanguage()) },
+				{ name: t('apiKey'), desc: keyText(), aliases: ['TMDB'], render: key('apiKey', () => plugin.tmdb.checkKey()) },
+				{ name: t('language'), desc: t('languageDescription'), render: setting => { languageSelect(setting.controlEl, plugin); } },
 				{ name: t('country'), desc: t('countryDescription'), render: setting => { countrySelect(setting.controlEl, plugin); } },
 				{ name: t('myPlatforms'), desc: `${t('platformsSetting')} ${chosen}`.trim(), aliases: ['streaming', 'Netflix'], render: button(t('choosePlatforms'), () => plugin.choosePlatforms(() => this.refresh())) },
 			] },
@@ -337,6 +343,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 					},
 				},
 			] },
+			{ items: [{ name: t('help'), desc: t('helpSetting'), aliases: [t('helpGuides'), t('searchExamples')], render: button(t('helpOpen'), () => new HelpModal(plugin).open()) }] },
 			{ heading: t('settings.credits'), page: t('settings.credits.help'), items: [
 				{ name: 'TMDB', desc: TMDB_NOTICE, render: renderTmdbCredit },
 				{ name: t('creditsOthers'), desc: 'JustWatch, Wikidata, Wikiquote, Cinemeta, OMDb, TheTVDB, DoesTheDogDie, anime-lists', render: renderOtherCredits },

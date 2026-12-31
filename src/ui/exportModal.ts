@@ -73,7 +73,7 @@ export class ExportModal extends Modal {
 		showNews();
 		const rounding = contentEl.createDiv();
 		const showRounding = () => this.renderRounding(rounding, titles, TARGETS.filter((target): target is RatedSite => target !== 'all' && chosen.has(target)));
-		new Setting(contentEl).addButton(button => button.setButtonText(t('start')).setCta().onClick(() => void plugin.run(async () => {
+		new Setting(contentEl).addButton(button => button.setButtonText(t('exportStart')).setCta().onClick(() => void plugin.run(async () => {
 			if (chosen.size === 0) throw new UserError(t('exportChoose'));
 			if (titles.length === 0) throw new UserError(t('exportNothing'));
 			const targets = TARGETS.filter(target => chosen.has(target));

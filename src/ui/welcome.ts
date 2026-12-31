@@ -10,7 +10,7 @@ import { ImportModal } from './importModal';
 import { iconButton } from './components';
 import { renderInterests } from './interests';
 
-const KEY_PAGE = 'https://www.themoviedb.org/settings/api';
+export const KEY_PAGE = 'https://www.themoviedb.org/settings/api';
 
 // The first steps, in the library itself while it is empty. With titles already there, only the key is asked for
 // and the titles of another plugin are offered until the user answers.
@@ -49,14 +49,17 @@ export class Welcome {
 		const hasKey = settings.apiKey !== '';
 		const isReady = plugin.canSearch();
 		parent.createEl('h2', { text: t(isEmpty ? 'welcome' : 'welcomeKeyMissing') });
-		parent.createEl('p', { cls: 'seen-and-noted-muted', text: isEmpty ? t('welcomeHelp', { folder: settings.folder }) : t('welcomeKeyMissingHelp') });
+		parent.createEl('p', { cls: 'seen-and-noted-muted', text: isEmpty ? t(isReady ? 'welcomeHelpReady' : 'welcomeHelp', { folder: settings.folder }) : t('welcomeKeyMissingHelp') });
 		const steps = parent.createEl('ol');
+		// What can be done now comes first, on a phone above all
+		const start = () => this.renderStart(this.addStep(steps, t('welcomeStart'), false), isReady);
+		if (isEmpty && isReady) start();
 		// Titles of another plugin are already there: once the key is given, this page is gone
 		if (!isEmpty && plugin.isNew) this.renderPresets(this.addStep(steps, t('welcomeFeatures'), false));
 		this.renderKey(this.addStep(steps, t(isReady && !hasKey ? 'welcomeKeyOptional' : 'welcomeKey'), hasKey), hasKey);
 		if (isEmpty) {
 			this.renderPresets(this.addStep(steps, t('welcomeFeatures'), false));
-			this.renderStart(this.addStep(steps, t('welcomeStart'), false), isReady);
+			if (!isReady) start();
 		}
 		parent.createEl('button', { cls: 'seen-and-noted-link', text: t('welcomeHide'), attr: { type: 'button' } }).addEventListener('click', () => {
 			settings.hidesWelcome = true;

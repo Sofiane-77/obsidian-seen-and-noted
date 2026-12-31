@@ -14,6 +14,7 @@ import type SeenAndNotedPlugin from '../main';
 import { GROUPINGS, groupMedia, hasFilters, isSameView, matchesFilters, MORE_FILTERS, NO_FILTERS, RATINGS, RUNTIMES, readFilters, readView, type Group, type Grouping, type LibraryFilters, type SavedView, type TypeFilter } from '../domain/libraryView';
 import { indexNames, searchIdeas, type SearchIndex } from '../domain/searchIdeas';
 import { GRID_KEYS, moveInGrid } from './gridKeys';
+import { HelpModal } from './helpModal';
 import { CUSTOMIZE_ICON, iconButton, openMediaMenu, renderCard, renderRow } from './components';
 import { CardModal } from './cardModal';
 import { ResumeRow } from './resumeRow';
@@ -76,6 +77,7 @@ export class LibraryTab {
 	private filterButton!: HTMLElement;
 	private filterPanel!: HTMLElement;
 	// On a phone, the filters used less often wait behind a button
+	private helpLink: HTMLElement | null = null;
 	private moreButton: HTMLButtonElement | null = null;
 	private isMoreShown = false;
 	private chips!: HTMLElement;
@@ -308,7 +310,7 @@ export class LibraryTab {
 		const { settings } = this.plugin;
 		const toolbar = this.parent.createDiv({ cls: 'seen-and-noted-toolbar seen-and-noted-library-bar' });
 
-		const search = toolbar.createEl('input', { type: 'search', cls: 'seen-and-noted-search', placeholder: t(Platform.isPhone ? 'searchShort' : 'search'), attr: { 'aria-label': t('search') } });
+		const search = toolbar.createEl('input', { type: 'search', cls: 'seen-and-noted-search', placeholder: t('search'), attr: { 'aria-label': t('search') } });
 		const update = debounce(() => { this.query = search.value; this.renderFieldFilters(); this.renderGrid(); this.renderSearchIdeas(); }, 120, true);
 		search.addEventListener('input', update);
 		this.searchInput = search;
@@ -383,6 +385,11 @@ export class LibraryTab {
 		}
 		this.chips = this.parent.createDiv({ cls: 'seen-and-noted-chips seen-and-noted-filter-chips' });
 		this.parent.append(this.filterPanel);
+		// On a phone and a tablet it is in the menu
+		if (!Platform.isMobile) {
+			this.helpLink = createEl('button', { cls: 'seen-and-noted-link seen-and-noted-search-help', text: t('searchExamples'), attr: { type: 'button' } });
+			this.helpLink.addEventListener('click', () => new HelpModal(this.plugin).open());
+		}
 		this.clearButton = createEl('button', { cls: 'seen-and-noted-link', text: t('clearFilters'), attr: { type: 'button' } });
 		this.clearButton.addEventListener('click', () => {
 			this.clear();
@@ -402,6 +409,7 @@ export class LibraryTab {
 				if (button.style.display === 'none') return;
 				menu.addItem(item => item.setTitle(button.getAttribute('aria-label') ?? '').setIcon(icons()[i] ?? '').onClick(() => button.click()));
 			});
+			menu.addItem(item => item.setTitle(t('searchExamples')).setIcon('help-circle').onClick(() => new HelpModal(this.plugin).open()));
 			const { right, bottom } = more.getBoundingClientRect();
 			menu.showAtPosition({ x: right, y: bottom }, more.doc);
 		});
@@ -462,6 +470,7 @@ export class LibraryTab {
 		this.foldFilters();
 		(filtersOpen ? this.filterPanel : chips).append(this.clearButton);
 		this.clearButton.toggleClass('is-hidden', active.length < 2);
+		if (this.helpLink) this.filterPanel.append(this.helpLink);
 	}
 
 	// The ones in use are never hidden

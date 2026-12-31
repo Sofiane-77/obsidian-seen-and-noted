@@ -2,10 +2,11 @@ import { pictureUrl } from '../domain/poster';
 import { Menu, Notice, setIcon, Setting } from 'obsidian';
 import { isSeen } from '../domain/stats';
 import { COUNTRIES } from '../domain/countries';
+import { LANGUAGES } from '../domain/languages';
 import { toLocalDate } from '../domain/dates';
 import { titleLink } from '../domain/titleLink';
 import { menuStatuses, WATCHED_STATUSES, type Media, type MediaType } from '../domain/media';
-import { countryLabel, formatDate, formatDuration, formatNumber, statusLabel, t } from '../i18n';
+import { countryLabel, defaultLanguage, languageLabel, formatDate, formatDuration, formatNumber, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { LIST_INFO, type CardInfo, type ListInfo } from '../settings';
 import type { SearchResult } from '../tmdb';
@@ -43,6 +44,21 @@ export function countrySelect(parent: HTMLElement, plugin: SeenAndNotedPlugin): 
 	select.addEventListener('change', () => { settings.country = select.value; void plugin.saveSettings(); });
 	return select;
 }
+
+// Chosen from a list: a code typed by hand and wrong gives English titles
+export function languageSelect(parent: HTMLElement, plugin: SeenAndNotedPlugin): HTMLSelectElement {
+	const { settings } = plugin;
+	const select = parent.createEl('select', { cls: 'dropdown seen-and-noted-language', attr: { 'aria-label': t('language') } });
+	select.createEl('option', { value: '', text: t('languageAuto', { language: languageLabel(defaultLanguage()) }) });
+	const codes = !settings.language || LANGUAGES.includes(settings.language) ? LANGUAGES : [settings.language, ...LANGUAGES];
+	codes.map(code => ({ code, name: capitalized(languageLabel(code)) })).sort((a, b) => a.name.localeCompare(b.name))
+		.forEach(({ code, name }) => select.createEl('option', { value: code, text: name }));
+	select.value = settings.language;
+	select.addEventListener('change', () => { settings.language = select.value; void plugin.saveSettings(); });
+	return select;
+}
+
+const capitalized = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 
 // A number and what it counts
 export function renderFigure(parent: HTMLElement, value: string, label: string): void {

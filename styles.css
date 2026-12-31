@@ -1342,7 +1342,9 @@ ul.seen-and-noted-credits > li { margin: 0; }
 .is-mobile :is(.seen-and-noted, .seen-and-noted-modal) :is(button.seen-and-noted-link, button.seen-and-noted-heading-button, .seen-and-noted-title-fact button) { position: relative; overflow: visible; }
 .is-mobile :is(.seen-and-noted, .seen-and-noted-modal) :is(button.seen-and-noted-link, button.seen-and-noted-heading-button, .seen-and-noted-title-fact button)::after { position: absolute; top: 50%; inset-inline: -4px; height: max(100%, 40px); transform: translateY(-50%); content: ''; }
 /* Names on lines that follow each other: no further than the line */
-.is-mobile :is(.seen-and-noted, .seen-and-noted-modal) .seen-and-noted-facts button.seen-and-noted-link::after { height: max(100%, 26px); }
+.is-mobile :is(.seen-and-noted, .seen-and-noted-modal) .seen-and-noted-facts button.seen-and-noted-link::after { height: max(100%, 32px); }
+.is-mobile .seen-and-noted-crew { line-height: 32px; }
+.is-mobile .seen-and-noted-averages a { display: inline-block; padding-block: var(--size-4-1); }
 .is-mobile :is(.seen-and-noted, .seen-and-noted-modal) .seen-and-noted-chips > button { min-height: 36px; }
 .is-mobile :is(.seen-and-noted, .seen-and-noted-modal) .seen-and-noted-chips { gap: var(--size-4-2); }
 .is-mobile .seen-and-noted-episode :is(button.seen-and-noted-rate, button.seen-and-noted-until, button.seen-and-noted-episode-date, .clickable-icon) { min-width: 36px; height: 36px; }
@@ -1350,8 +1352,8 @@ ul.seen-and-noted-credits > li { margin: 0; }
 .is-mobile .seen-and-noted-viewing .seen-and-noted-star, .is-mobile .seen-and-noted-viewing .seen-and-noted-star button { height: 40px; }
 .is-mobile .seen-and-noted-viewing .seen-and-noted-star button:not(.is-whole) svg { top: 8px; }
 .is-mobile .seen-and-noted-sheet .seen-and-noted-action-icons .clickable-icon { min-width: 40px; height: 40px; }
-.is-mobile :is(.seen-and-noted-viewing, .seen-and-noted-opinion .setting-item-control, .seen-and-noted-toolbar) > .clickable-icon, .is-mobile :is(.seen-and-noted-fold, .seen-and-noted-season-actions .seen-and-noted-rate) { position: relative; overflow: visible; }
-.is-mobile :is(.seen-and-noted-viewing, .seen-and-noted-opinion .setting-item-control, .seen-and-noted-toolbar) > .clickable-icon::after, .is-mobile :is(.seen-and-noted-fold, .seen-and-noted-season-actions .seen-and-noted-rate)::after { position: absolute; top: 50%; inset-inline: -4px; height: 40px; transform: translateY(-50%); content: ''; }
+.is-mobile :is(.seen-and-noted-viewing, .seen-and-noted-opinion .setting-item-control, .seen-and-noted-toolbar, .seen-and-noted-offer, .seen-and-noted-release, .seen-and-noted-history-bar, .seen-and-noted-season-actions, .seen-and-noted-section > :is(h2, h3)) > .clickable-icon, .is-mobile :is(.seen-and-noted-fold, .seen-and-noted-season-actions .seen-and-noted-rate) { position: relative; overflow: visible; }
+.is-mobile :is(.seen-and-noted-viewing, .seen-and-noted-opinion .setting-item-control, .seen-and-noted-toolbar, .seen-and-noted-offer, .seen-and-noted-release, .seen-and-noted-history-bar, .seen-and-noted-season-actions, .seen-and-noted-section > :is(h2, h3)) > .clickable-icon::after, .is-mobile :is(.seen-and-noted-fold, .seen-and-noted-season-actions .seen-and-noted-rate)::after { position: absolute; top: 50%; inset-inline: -4px; height: 40px; transform: translateY(-50%); content: ''; }
 .is-mobile :is(.seen-and-noted-list, .seen-and-noted-ranking) button { height: 36px; }
 .is-phone .seen-and-noted-opinion .setting-item.seen-and-noted-line:is(.has-status, .has-stars.is-five) { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 0 var(--size-4-2); }
 .is-phone .seen-and-noted-opinion .setting-item.seen-and-noted-line:is(.has-status, .has-stars.is-five) > .setting-item-info { flex: none; width: auto; margin: 0; }
@@ -1543,6 +1545,21 @@ button.seen-and-noted-warnings-button { display: inline-flex; align-items: cente
 }
 .is-phone .seen-and-noted-toolbar > .seen-and-noted-count { flex: 1; margin: 0; justify-content: flex-end; white-space: nowrap; }
 .is-phone .seen-and-noted-toolbar > .seen-and-noted-count ~ .dropdown { flex: 1 1 40%; min-width: 0; }
+/* Held sideways: everything on one line */
+@container (min-width: 600px) { .is-phone .seen-and-noted-toolbar > .seen-and-noted-count ~ .dropdown { flex: 0 1 170px; } }
+.is-mobile .seen-and-noted-own-roles > summary { padding-block: var(--size-4-2); margin-bottom: 0; }
+
+/* Help: examples that can be tried and links to the guides */
+.seen-and-noted-help-heading { margin: var(--size-4-6) 0 var(--size-4-2); font-size: var(--font-ui-large); }
+.modal-content > .seen-and-noted-help-heading:first-child { margin-top: 0; }
+.seen-and-noted-help-heading + .seen-and-noted-muted { margin: 0 0 var(--size-4-3); }
+.seen-and-noted-help-examples { display: grid; gap: var(--size-4-1); margin-bottom: var(--size-4-2); }
+.modal[class*='seen-and-noted'] .modal-content button.seen-and-noted-help-example { display: flex; flex-flow: row wrap; align-items: center; justify-content: flex-start; gap: var(--size-4-1) var(--size-4-3); width: 100%; height: auto; min-height: 40px; padding: var(--size-4-2) var(--size-4-3); border-radius: var(--radius-m); text-align: start; white-space: normal; }
+.seen-and-noted-help-example code { color: var(--text-accent); font-size: var(--font-ui-small); }
+.seen-and-noted-help-links { display: grid; justify-items: start; }
+a.seen-and-noted-help-link { display: inline-flex; align-items: center; min-height: 32px; }
+.is-mobile a.seen-and-noted-help-link { min-height: 40px; }
+.seen-and-noted-search-help { margin-inline-start: auto; }
 
 /* Where a movie was left: hours and minutes */
 .setting-item.seen-and-noted-movie-stop > .setting-item-control { flex-wrap: nowrap; justify-content: flex-end; gap: var(--size-4-2); }
