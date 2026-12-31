@@ -4,7 +4,7 @@ import { isFieldKey } from './fields';
 const NOT_COPIED: readonly string[] = [
 	'secretKeys', 'jellyfin', 'jellyfinTonight', 'nuvio', 'autoSync', 'autoSend',
 	'folder', 'personFolder', 'posterFolder', 'bannerFolder', 'isSharedFolder', 'templatePath', 'hasShowTemplate', 'showTemplatePath', 'propertyNames', 'formerNames',
-	'goal', 'goals', 'yearTitles', 'verified', 'refreshSkipped', 'notedAs', 'followed', 'refused', 'episodeOrders', 'dogDiePages', 'dogDieSubjectsOn',
+	'goal', 'goals', 'yearTitles', 'verified', 'refreshSkipped', 'notedAs', 'dailyIgnored', 'followed', 'refused', 'episodeOrders', 'dogDiePages', 'dogDieSubjectsOn',
 	'tonightShown', 'ended', 'bingo', 'grid', 'bestStreak', 'alike', 'alikeSaved', 'hidesWelcome', 'answeredPlugins', 'filtersOpen',
 ];
 const LISTS_OF_OBJECTS: readonly string[] = ['views', 'ownStatuses', 'dogDieTopics', 'bingoChallenges', 'ownFields'];

@@ -4,7 +4,7 @@ import { base64ToArrayBuffer, Notice, parseFrontMatterAliases, Plugin, requestUr
 import { platformNames } from './domain/names';
 import { findBookNote } from './domain/bookNote';
 import { failedTitles } from './domain/failures';
-import { isValidDate, parseDate, toLocalDate } from './domain/dates';
+import { dayBefore, isValidDate, parseDate, toLocalDate } from './domain/dates';
 import { changeEpisodeDate, episodeDateProperties, newEpisodeDates, type WatchedEpisode } from './domain/episodeDates';
 import { countSeen, formatSeen, hasAired, joinEpisodes, parseSeen, readSeen, skippedProperty, showStatus, withEpisodes, type Episode, type SeenEpisodes } from './domain/episodes';
 import { isKnownStatus, isSameStatus, keepOwn, meaningOf, type OwnStatus, ratingOf, toDates, toText, useOwnStatuses, STOPPED_STATUSES, WATCHED_STATUSES, type Frontmatter, type Media, type MediaType } from './domain/media';
@@ -34,6 +34,9 @@ import { markOf, packEntry, type SettingStep } from './domain/history';
 import { HistoryModal } from './ui/historyModal';
 import { Library, type CreatedNote, type UndoEntry } from './library';
 import { writeInDailyNote, type SeenTitle } from './dailyNote';
+import { DailyReader, type DailyFound } from './dailyReader';
+import { formatEpisodes, isViewingKnown, missingFrom } from './domain/dailyRead';
+import { DailyReadModal } from './ui/dailyReadModal';
 import { Changes } from './changes';
 import { Availability, type Arrival } from './availability';
 import { EpisodePages } from './episodePages';
@@ -173,6 +176,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	simkl!: SimklClient;
 	mal!: MalClient;
 	sender!: Sender;
+	daily!: DailyReader;
 	autoSync!: AutoSync;
 	readonly showKeeper = new ShowKeeper(this);
 	wikiquote!: WikiquoteClient;
@@ -272,6 +276,8 @@ export default class SeenAndNotedPlugin extends Plugin {
 				return found && !found.isAverage ? Math.round(found.rating * 2) : null;
 			},
 		});
+		this.daily = new DailyReader(this);
+		this.register(() => this.daily.stop());
 		this.sender = new Sender(this, `${folder}/accounts.json`);
 		this.registerEvent(this.library.on('changed', () => this.sender.onChange()));
 		this.register(() => this.sender.stop());
@@ -291,6 +297,10 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.addCommand({ id: 'open-sidebar', name: t('openSidebar'), checkCallback: isCheck => this.ifShown('sidebar', isCheck, () => void this.openSidebar()) });
 		this.addCommand({ id: 'add', name: t('add'), callback: () => this.openAdd() });
 		this.addCommand({ id: 'add-by-hand', name: t('byHand'), checkCallback: isCheck => this.ifShown('byHand', isCheck, () => new AddModal(this, '', null, false, true).open()) });
+		this.addCommand({ id: 'read-daily-notes', name: t('dailyRead'), checkCallback: isCheck => {
+			if (this.settings.dailyRead && !isCheck) this.openDailyRead();
+			return this.settings.dailyRead;
+		} });
 		this.addCommand({ id: 'fill-dates', name: t('guessDates'), callback: () => new GuessDatesModal(this).open() });
 		this.addCommand({ id: 'refresh', name: t('refresh'), callback: () => { if (this.hasKey()) new RefreshModal(this).open(); } });
 		this.addCommand({ id: 'download-posters', name: t('downloadPosters'), callback: () => void this.downloadPosters() });
@@ -365,7 +375,8 @@ export default class SeenAndNotedPlugin extends Plugin {
 			if (isList) listPaths.add(path);
 			else listPaths.delete(path);
 		};
-		this.registerEvent(this.app.metadataCache.on('changed', file => { onChange(file.path); onListChange(file.path, file); }));
+		this.registerEvent(this.app.metadataCache.on('changed', file => { onChange(file.path); onListChange(file.path, file); this.daily.touch(file.path); }));
+		this.registerEvent(this.app.workspace.on('active-leaf-change', leaf => this.daily.leave(leaf)));
 		this.app.workspace.onLayoutReady(() => {
 			this.library.invalidate();
 			if (this.shows('history')) void this.history.load();
@@ -1216,6 +1227,62 @@ export default class SeenAndNotedPlugin extends Plugin {
 		}, { seenOn: () => isFirst ? seenOn : null });
 	}
 
+	// What was typed in the daily notes. All of it is undone at once. Returns what could not be found on TMDB.
+	async addFromDaily(items: DailyFound[]): Promise<void> {
+		const failed: { item: Media; error: unknown }[] = [];
+		await this.exclusive(({ update, isCancelled }) => this.changes.together(count => t('dailyReadAdded', { count }), async () => {
+			let done = 0;
+			// Oldest first: the rating of a title is the one of its last viewing
+			for (const item of [...items].sort((a, b) => a.date.localeCompare(b.date))) {
+				if (isCancelled()) break;
+				await this.addOneFromDaily(item).catch((error: unknown) => { failed.push({ item: item.media, error }); });
+				update(++done, items.length);
+			}
+			this.reportFailures(failed);
+		}));
+	}
+
+	private async addOneFromDaily({ media, date, episodes, rating: given, comment, isRest }: DailyFound): Promise<void> {
+		const rating = this.shows('ratings') ? given : null;
+		if (media.type === 'Movie') {
+			// The note may have changed while the window was open: what it says wins
+			if (isRest) return void await this.edit(media, t('change.viewing', { date: formatDate(date) }), current => {
+				const rest = missingFrom(current, date, { rating, comment });
+				if (!rest) return {};
+				return {
+					...(rest.comment ? viewingProperties(parseViewings(current).map(viewing => viewing.date === date ? { ...viewing, comment: rest.comment } : viewing), current) : {}),
+					...(rest.rating === null ? {} : { Rating: rest.rating }),
+				};
+			});
+			await this.edit(media, t('change.viewingAdded', { date: formatDate(date) }), current => isViewingKnown(current, date) ? {} : this.viewingAdded(media, current, date, { rating, comment: this.shows('viewingNotes') ? comment : '' }));
+			return;
+		}
+		const details = await this.tmdb.details('Series', media.tmdbId ?? 0);
+		// An episode that was not out yet is a typing mistake. One day more, for the other side of the world.
+		const aired = new Map<number, Set<number>>();
+		for (const season of new Set(episodes.map(({ season }) => season))) {
+			if (!details.seasons?.some(({ season_number }) => season_number === season)) continue;
+			const all = await this.tmdb.season(details.id, season);
+			aired.set(season, new Set(all.filter(({ airDate }) => !airDate || dayBefore(airDate) <= date).map(({ number }) => number)));
+		}
+		const known = episodes.filter(({ season, number }) => aired.get(season)?.has(number));
+		if (known.length === 0) throw new UserError(t('dailyReadNoEpisode', { code: formatEpisodes(episodes) }));
+		const changes = await this.episodeChanges(details, known.map(episode => ({ ...episode, dates: [date] })), true);
+		const [only] = known;
+		await this.edit(media, t('change.seen', { episodes: this.nameEpisodes(known) }), current => {
+			const note = only && known.length === 1 ? parseEpisodeNotes(current['episode_notes']).get(episodeKey(only)) : undefined;
+			// What is in the note already wins
+			const own = { rating: note?.rating ?? rating, comment: note?.comment || comment };
+			const isNoted = only && known.length === 1 && this.shows('episodeNotes') && (own.rating !== null || own.comment);
+			return { ...changes(current), ...(isNoted ? episodeNoteProperties(current, [{ ...only, ...own }]) : {}) };
+		});
+		if (known.length < episodes.length) throw new UserError(t('dailyReadNoEpisode', { code: formatEpisodes(episodes.filter(episode => !known.includes(episode))) }));
+	}
+
+	openDailyRead(): void {
+		new DailyReadModal(this).open();
+	}
+
 	async addViewing(media: Media, date: string, started = ''): Promise<void> {
 		if (!isValidDate(date)) return;
 		if (started > date) throw new UserError(t('startTooLate', { date: formatDate(date) }));
@@ -1224,24 +1291,26 @@ export default class SeenAndNotedPlugin extends Plugin {
 		let isNew = true;
 		await this.edit(media, t('change.viewingAdded', { date: formatDate(date) }), current => {
 			isNew = !toDates(current['watched']).includes(date);
-			if (isNew) return this.viewingAdded(media, current, date, started);
+			if (isNew) return this.viewingAdded(media, current, date, { started });
 			return isPlanDone(parseDate(current['planned']), date, today) ? NO_PLAN : {};
 		}, { seenOn: () => isNew ? date : null });
 	}
 
 	// The movie in progress is finished with this viewing, unless it is an older one
-	private viewingAdded(media: Media, current: Frontmatter, date: string, started = ''): Frontmatter {
+	private viewingAdded(media: Media, current: Frontmatter, date: string, { started = '', rating = null as number | null, comment = '' } = {}): Frontmatter {
 		const today = toLocalDate(new Date());
 		const viewings = parseViewings(current);
 		const plan = isPlanDone(parseDate(current['planned']), date, today) ? NO_PLAN : null;
 		const isMovie = media.type === 'Movie';
 		const known = isMovie ? endStart(current, date) : null;
 		const start = isStartOf(started, date) ? { started } : known;
+		const isLast = viewings.every(viewing => viewing.date < date);
 		return {
 			...plan,
 			...(known ? NO_START : {}),
-			...viewingProperties([...(this.shows('viewingNotes') ? keepRating(viewings, date, ratingOf(current)) : viewings), { date, ...start, rating: null, comment: '', place: plan ? this.plannedPlace(current) : '', people: this.companyOn(date) }], current),
+			...viewingProperties([...(this.shows('viewingNotes') ? keepRating(viewings, date, ratingOf(current)) : viewings), { date, ...start, rating: isLast ? null : rating, comment, place: plan ? this.plannedPlace(current) : '', people: this.companyOn(date) }], current),
 			...(isMovie && (media.status === 'Watchlist' || start) ? { Status: keepOwn(toText(current['Status']), 'Watched') } : {}),
+			...(isLast && rating !== null ? { Rating: rating } : {}),
 			...rewatched(current, date, today),
 		};
 	}

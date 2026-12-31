@@ -11,7 +11,7 @@ export type EpisodeDates = Map<string, SeenEpisodes>;
 
 const LINE = /^(\d{4}-\d{2}-\d{2})\s*·\s*(.+)$/;
 // More episodes of one show than this on a day: a site filled in afterwards, not a marathon
-const DAY_LIMIT = 12;
+export const DAY_LIMIT = 12;
 
 function parseLine(line: unknown): { date: string; episodes: SeenEpisodes } | null {
 	const [, date = '', text = ''] = typeof line === 'string' ? LINE.exec(line.trim()) ?? [] : [];

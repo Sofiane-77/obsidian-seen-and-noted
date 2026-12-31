@@ -1643,3 +1643,9 @@ button.seen-and-noted-squares-name:hover > span:first-child { color: var(--text-
 .is-phone .seen-and-noted-add-viewing.has-start > .setting-item-control > .seen-and-noted-viewing-day { flex: 1 1 40%; min-width: 0; }
 .is-phone .seen-and-noted-add-viewing.has-start .seen-and-noted-viewing-day input[type='date'] { width: 100%; min-width: 0; }
 .is-phone .seen-and-noted-opinion .seen-and-noted-add-viewing.has-start > .setting-item-control > button.mod-cta { flex: 1 1 0; width: auto; }
+
+.seen-and-noted-daily-day { margin-top: var(--size-4-4); }
+.seen-and-noted-daily-item { display: flex; align-items: flex-start; gap: var(--size-4-2); border-top: 1px solid var(--background-modifier-border); }
+.seen-and-noted-daily-item > .seen-and-noted-day { flex: 1; min-width: 0; border-top: none; overflow-wrap: anywhere; }
+.seen-and-noted-daily-item > .clickable-icon { flex: none; margin-top: var(--size-4-1); }
+.seen-and-noted-daily-line { padding-inline-start: var(--size-4-2); border-inline-start: 2px solid var(--background-modifier-border); }

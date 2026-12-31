@@ -210,6 +210,12 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	dailyNote: boolean;
 	dailyLine: string;
 	dailyHeading: string;
+	// What the user types in the daily notes, offered to the library. Days: 0 for all of them.
+	dailyRead: boolean;
+	dailyReadDays: number;
+	dailyReadNotice: boolean;
+	// The ones not wanted
+	dailyIgnored: string[];
 	// Titles confirmed during a check of the library
 	verified: string[];
 	// New notes. Empty: the default ones
@@ -365,6 +371,10 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	dailyNote: false,
 	dailyLine: '',
 	dailyHeading: '',
+	dailyRead: false,
+	dailyReadDays: 30,
+	dailyReadNotice: true,
+	dailyIgnored: [],
 	verified: [],
 	fileName: '',
 	tags: '',

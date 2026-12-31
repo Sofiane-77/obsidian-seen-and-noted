@@ -14,6 +14,7 @@ import { StatsTab } from './statsTab';
 import { TonightTab, type Source } from './tonightTab';
 import { UpcomingTab } from './upcomingTab';
 import { Welcome } from './welcome';
+import { DailyOffer } from './dailyReadModal';
 
 export const VIEW_TYPE = 'seen-and-noted-library';
 
@@ -49,7 +50,9 @@ export class LibraryView extends ItemView {
 			this.tabs.set(name, { button, panel: this.contentEl.createDiv({ attr: { role: 'tabpanel', 'aria-labelledby': `seen-and-noted-tab-${name}` } }), content: null });
 		}
 		const welcome = new Welcome(this.plugin, first, createDiv());
-		this.tabs.get('library')?.panel.append(welcome.offer);
+		const daily = new DailyOffer(this.plugin, createDiv());
+		this.tabs.get('library')?.panel.append(welcome.offer, daily.element);
+		this.register(this.plugin.daily.onFound(() => daily.refresh()));
 		const more = this.row.createEl('button', { cls: 'seen-and-noted-more-tabs', text: t('moreTabs'), attr: { type: 'button', 'aria-label': t('allTabs'), 'aria-haspopup': 'menu' } });
 		setIcon(more.createSpan(), 'chevron-down');
 		more.addEventListener('click', () => this.openTabMenu(more));
@@ -63,11 +66,13 @@ export class LibraryView extends ItemView {
 		});
 		this.registerEvent(this.plugin.library.on('changed', () => {
 			welcome.refresh();
+			daily.refresh();
 			this.updateTabs();
 			if (this.isHidden(this.current)) this.show(this.firstTab());
 			else this.tabs.get(this.current)?.content?.refresh();
 		}));
 		welcome.refresh();
+		daily.refresh();
 		this.updateTabs();
 		this.show(this.firstTab());
 	}

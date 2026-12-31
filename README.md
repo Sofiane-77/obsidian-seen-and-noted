@@ -176,6 +176,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - See what you wrote about a title in your other notes, put one of your quotes where you are writing or paste a link to a sheet (`obsidian://seen-and-noted?open=movie-949`).
 - Watched titles without a date count on the day their note was created and are marked as such. You can check these dates and write them in the notes.
 - Write what you watch in your daily note, under the heading you want (off by default).
+- Or the other way: type `[[Heat]] 4/5, great` in your daily note and the library offers to add it (off by default).
 
 </details>
 

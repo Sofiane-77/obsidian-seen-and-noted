@@ -21,6 +21,7 @@ import { ImportModal } from './importModal';
 import { JellyfinModal } from './jellyfinLogin';
 import { PlayerModal, type Player } from './codeLogin';
 import { isAccount, SERVICE_NAMES, SERVICES } from '../autoSync';
+import { daysDropdown } from './dailyReadModal';
 import { SendModal } from './sendModal';
 import { OPENED_MINUTES } from '../domain/player';
 import { MovePicturesModal, pictureFoldersOf, pictureMoves, type PictureFolders } from './movePicturesModal';
@@ -287,6 +288,10 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				{ name: t('dailyNote'), desc: t('dailyNoteDescription'), render: toggle('dailyNote', () => this.refresh()) },
 				{ name: t('dailyLine'), desc: t('dailyLineDescription'), visible: isDaily, render: text('dailyLine', t('dailyLineDefault')) },
 				{ name: t('dailyHeading'), desc: t('dailyHeadingDescription'), visible: isDaily, render: text('dailyHeading', t('dailyHeadingExample')) },
+				{ name: t('dailyRead'), desc: t('dailyReadHelp'), render: toggle('dailyRead', () => this.refresh()) },
+				{ name: t('dailyReadDays'), visible: () => settings.dailyRead, render: setting => { setting.addDropdown(dropdown => daysDropdown(dropdown, plugin, () => {})); } },
+				{ name: t('dailyReadNotice'), desc: t('dailyReadNoticeHelp'), visible: () => settings.dailyRead, render: toggle('dailyReadNotice') },
+				{ name: t('dailyReadNow'), visible: () => settings.dailyRead, render: button(t('dailyReadLook'), () => plugin.openDailyRead()) },
 			] },
 			{ heading: t('settings.transfer'), page: t('settings.transfer.help'), items: [
 				{ name: t('importLibrary'), desc: t('importLibraryDescription'), render: button(t('chooseFiles'), () => new ImportModal(plugin).open()) },

@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-[Widgets](#widgets) · [Lists](#lists) · [Episodes](#episodes) · [People](#people) · [Note template](#note-template) · [Properties](#properties)
+[Widgets](#widgets) · [Lists](#lists) · [Episodes](#episodes) · [Daily notes](#daily-notes) · [People](#people) · [Note template](#note-template) · [Properties](#properties)
 
 ## Widgets
 
@@ -78,6 +78,26 @@ You can rename and move these notes. What you have seen and your ratings stay in
 TMDB offers other orders for some shows: "Episode order", above the episodes, changes how they are shown. The note keeps the usual numbers of TMDB, so you can change your mind at any time.
 
 The notes of episodes, the notes of seasons and the links can each be turned off in "Customize".
+
+## Daily notes
+
+Two settings, both off at first, in Settings → "Daily note":
+
+- "Write in the daily note" adds a line when you mark a title as watched.
+- "Read what you write in your daily notes" does the opposite. You type, the library offers to add it on the day of the note.
+
+```markdown
+- 21:38 📺 [[Frasier]] S03E08
+- [[Frasier]] S03E09-E11, 4/5
+- [[Heat]] 4/5, even better the second time
+- Watched [[Ronin]]
+```
+
+The line needs the link of the title. For a show, write the episodes: `S03E08`, `3x08`, `S03E08-E10` or `S03E08, E11`. For a movie, put the link at the start of a list item or give a rating: `4/5`, `8/10` or `★★★★`. The rest becomes your comment. With several episodes in a line, only the episodes are kept.
+
+A clear line is ticked in advance: a rating, episodes, "watched", a time, a ticked task or 🎬. A link alone, "started" or an episode in the middle of a sentence waits for you to tick it, with the line you wrote. "Yesterday" counts for the day before. If you add your rating to the line later, it is offered to complete the viewing. What is already in your notes is never replaced: when you see a movie again, your earlier rating stays with its own day.
+
+A task that is not ticked, a title marked `#to-watch` and a line with "tonight" or "tomorrow" are left out. Nothing is added until you say yes, one "Undo" takes everything back and your daily notes are never changed. The folder and the date format are the ones of your daily notes in Obsidian. Periodic Notes works too.
 
 ## People
 

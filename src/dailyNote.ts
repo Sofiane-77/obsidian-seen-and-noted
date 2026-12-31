@@ -11,8 +11,9 @@ import type { SeenAndNotedSettings } from './settings';
 
 // Only what is used here: the types of moment are not found by every tool
 const dateOf = moment as unknown as (date?: string, format?: string) => { format(pattern: string): string };
+const strictDate = moment as unknown as (text: string, format: string, isStrict: true) => { isValid(): boolean; format(pattern: string): string };
 
-interface DailyOptions { folder: string; format: string; template: string }
+export interface DailyOptions { folder: string; format: string; template: string }
 
 async function readJson(app: App, path: string): Promise<unknown> {
 	const { adapter } = app.vault;
@@ -25,12 +26,20 @@ async function readJson(app: App, path: string): Promise<unknown> {
 }
 
 // The daily notes as the user set them: Periodic Notes when it handles them, or the core plugin
-async function readOptions(app: App): Promise<DailyOptions> {
+export async function readOptions(app: App): Promise<DailyOptions> {
 	const plugins = await readJson(app, 'community-plugins.json');
 	const periodic = Array.isArray(plugins) && plugins.includes('periodic-notes')
 		? (await readJson(app, 'plugins/periodic-notes/data.json') as { daily?: Frontmatter } | null)?.daily : undefined;
 	const options = periodic?.['enabled'] ? periodic : await readJson(app, 'daily-notes.json') as Frontmatter | null ?? {};
 	return { folder: toText(options['folder']), format: toText(options['format']) || 'YYYY-MM-DD', template: toText(options['template']) };
+}
+
+// The day a note is about, or null when it is not a daily note
+export function dayOfNote(path: string, { folder, format }: DailyOptions): string | null {
+	const root = folder ? `${normalizePath(folder)}/`.replace(/^\/$/, '') : '';
+	if (!path.endsWith('.md') || !path.startsWith(root)) return null;
+	const date = strictDate(path.slice(root.length, -3), format, true);
+	return date.isValid() ? date.format('YYYY-MM-DD') : null;
 }
 
 async function newContent(app: App, template: string, title: string): Promise<string> {
