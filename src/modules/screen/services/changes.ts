@@ -52,7 +52,7 @@ export class Changes {
 		const change: Change = { id: `${Date.now().toString(36)}-${++this.count}`, label, at: Date.now(), undo, undone, name, path, steps };
 		if (this.group) return void this.group.push(change);
 		this.stack.push(change);
-		void this.plugin.history.add(change);
+		void this.plugin.track(this.plugin.history.add(change));
 		if (this.stack.length > KEPT) this.stack.shift();
 		if (isQuiet) return;
 		const hasButton = this.plugin.shows('undoNotice');

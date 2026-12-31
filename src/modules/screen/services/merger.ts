@@ -76,11 +76,10 @@ function replaceIn(value: unknown, links: [string, string][]): unknown {
 	return Array.isArray(value) ? value.map(item => replaceIn(item, links)) : value;
 }
 
-export async function readMerge({ app: { vault: { adapter } }, mergePath }: ScreenModule): Promise<MergeLog | null> {
+export async function readMerge({ mergeLog }: ScreenModule): Promise<MergeLog | null> {
+	const log = await mergeLog.read();
 	try {
-		const log = await adapter.exists(mergePath) ? JSON.parse(await adapter.read(mergePath)) as MergeLog : null;
-		if (!log || !(log.at > 0) || !Array.isArray(log.removed) || !Array.isArray(log.changed)) return null;
-		return { ...log, changed: log.changed.map(step => ({ ...step, entries: step.entries.map(unpackEntry) })) };
+		return log && { ...log, changed: log.changed.map(step => ({ ...step, entries: step.entries.map(unpackEntry) })) };
 	} catch {
 		return null;
 	}
@@ -88,7 +87,7 @@ export async function readMerge({ app: { vault: { adapter } }, mergePath }: Scre
 
 // False: the kept note is gone or was moved while Obsidian was closed. Then nothing is touched.
 export async function undoMerge(plugin: ScreenModule, log: MergeLog): Promise<boolean> {
-	const { app: { vault }, library, mergePath } = plugin;
+	const { app: { vault }, library, mergeLog } = plugin;
 	const steps = log.changed.map(step => ({ ...step, file: vault.getFileByPath(step.file?.path ?? step.path) }));
 	if (!steps[0]?.file) return false;
 	for (const { path, content, dates } of log.removed) await library.bringBack(path, content, dates);
@@ -103,7 +102,7 @@ export async function undoMerge(plugin: ScreenModule, log: MergeLog): Promise<bo
 		if (!isSame) for (const entry of [...entries].reverse()) await library.restore({ ...entry, path: file.path });
 	}
 	// An older merge undone from its message leaves the file of the last one
-	if ((await readMerge(plugin))?.at === log.at) await vault.adapter.remove(mergePath);
+	if ((await readMerge(plugin))?.at === log.at) await mergeLog.remove();
 	return true;
 }
 
@@ -158,7 +157,7 @@ export async function applyMerge(plugin: ScreenModule, { kept, others, seasons }
 		throw error;
 	}
 	log.at = Date.now();
-	await vault.adapter.write(plugin.mergePath, JSON.stringify({ ...log, changed: log.changed.map(({ file: _, ...step }) => ({ ...step, entries: step.entries.map(packEntry) })) }))
+	await plugin.mergeLog.write({ ...log, changed: log.changed.map(({ file: _, ...step }) => ({ ...step, entries: step.entries.map(packEntry) })) })
 		.catch(error => console.warn('Seen & Noted: the merge can only be undone until Obsidian closes', error));
 	plugin.changes.record(t('merged', { title: kept.title }), () => undoMerge(plugin, log), { always: true, name: kept.title, path: target.path, steps: [{ kind: 'merge', at: log.at }], undone: t('mergeUndone', { title: kept.title }) });
 }

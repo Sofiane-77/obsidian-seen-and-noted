@@ -244,6 +244,48 @@ async function walk(page, isMobile) {
 		await run(page, 'undo');
 		await until('the rating it had', async () => file(HEAT) === rated.replace('Rating: 2', 'Rating: 4'));
 	});
+	await check('a history that cannot be read is copied before anything is written', async () => {
+		const folder = join(vault, '.obsidian/plugins/seen-and-noted');
+		const history = join(folder, 'history.json'), copy = join(folder, 'history-damaged.json');
+		// Cut short and not even text: the copy must have the same bytes
+		const cut = Buffer.concat([Buffer.from('{"items":[{"at":'), Buffer.from([0xff, 0xfe, 0x00])]);
+		const note = file(HEAT);
+		const rateWith = async (rating, prepare) => {
+			await page.evaluate(id => app.plugins.disablePlugin(id), ID);
+			// What it had left to save would be written over the file made below
+			await page.evaluate(() => window.seenAndNotedLeftover);
+			rmSync(copy, { recursive: true, force: true });
+			writeFileSync(history, cut);
+			prepare();
+			await page.evaluate(() => document.querySelectorAll('.notice').forEach(notice => notice.remove()));
+			await page.evaluate(id => app.plugins.enablePlugin(id), ID);
+			await loaded(page);
+			await until('the note of Heat', () => page.evaluate(([id, path]) => !!app.plugins.plugins[id].module.library.at(path), [ID, HEAT]));
+			await page.evaluate(async ([id, path, rating]) => { const plugin = app.plugins.plugins[id].module; await plugin.setRating(plugin.library.at(path), rating); await plugin.history.load(); }, [ID, HEAT, rating]);
+		};
+		// innerText is empty while a phone brings the message in
+		const said = () => page.evaluate(() => Array.from(document.querySelectorAll('.notice')).map(notice => notice.textContent).join(' '));
+
+		await rateWith(1, () => {});
+		await until('a new history', async () => JSON.parse(readFileSync(history, 'utf8')).items.length === 1);
+		if (!readFileSync(copy).equals(cut)) throw new Error('The copy is not the file that was there');
+		await until('the copy is said', async () => (await said()).includes('history-damaged.json'));
+
+		// A folder where the copy should go: it cannot be made
+		await rateWith(3, () => mkdirSync(copy));
+		await until('the failure is said', async () => /could not make a copy|sa copie a échoué/.test(await said()));
+		if (!readFileSync(history).equals(cut)) throw new Error('A file without a copy was written over');
+		if (!file(HEAT).includes('Rating: 3')) throw new Error('The change of the note is lost');
+
+		await page.evaluate(id => app.plugins.disablePlugin(id), ID);
+		rmSync(copy, { recursive: true, force: true });
+		rmSync(history, { force: true });
+		writeFileSync(join(vault, HEAT), note);
+		await page.evaluate(() => document.querySelectorAll('.notice').forEach(notice => notice.remove()));
+		await page.evaluate(id => app.plugins.enablePlugin(id), ID);
+		await loaded(page);
+		await until('the rating of before', () => page.evaluate(([id, path]) => app.metadataCache.getCache(path)?.frontmatter?.Rating === 4, [ID, HEAT]));
+	});
 	await check('turned off, nothing is left', async () => {
 		const left = await page.evaluate(async id => {
 			await app.plugins.disablePlugin(id);

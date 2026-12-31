@@ -1,3 +1,5 @@
+import { isObject } from './domain/imports';
+import { JsonFile, type Unreadable } from './services/jsonFile';
 import { parseViewings, withCompany, type Viewing } from './domain/viewings';
 import { Events, normalizePath, parseYaml, stringifyYaml, TFile, TFolder, type App } from 'obsidian';
 import { countByDay, parseEpisodeDates } from './domain/episodeDates';
@@ -71,13 +73,15 @@ const sameValue = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON
 // The notes are the only source of truth: everything here is read from Obsidian's own cache
 export class Library extends Events {
 	private items: Media[] | null = null;
+	private readonly undoLog: JsonFile<UndoLog>;
 	// What each note gave, to read again only the ones that changed
 	private parsed = new Map<string, { properties: Frontmatter | undefined; mtime: number; media: Media | null }>();
 	private timer: number | null = null;
 	private readonly known = new WeakMap<TFile, Frontmatter | undefined>();
 
-	constructor(private readonly app: App, private readonly settings: () => SeenAndNotedSettings, private readonly undoPath: string) {
+	constructor(private readonly app: App, private readonly settings: () => SeenAndNotedSettings, undoPath: string, report?: (found: Unreadable) => void) {
 		super();
+		this.undoLog = new JsonFile(app.vault.adapter, undoPath, value => isObject(value) && Array.isArray(value['entries']), report);
 	}
 
 	// One note changed: the others are not read again. Without it, the settings may have changed how to read them.
@@ -431,10 +435,9 @@ export class Library extends Events {
 	// isMore: the end of the previous change, undone with it
 	async saveUndo(entries: UndoEntry[], created: CreatedNote[] = [], isMore = false): Promise<void> {
 		if (entries.length + created.length === 0) return;
-		const { adapter } = this.app.vault;
-		const before = isMore && await adapter.exists(this.undoPath) ? JSON.parse(await adapter.read(this.undoPath)) as UndoLog : null;
+		const before = isMore ? await this.undoLog.read() : null;
 		const log: UndoLog = { date: new Date().toISOString(), entries: [...before?.entries ?? [], ...entries.map(packEntry)], created: [...before?.created ?? [], ...created] };
-		await adapter.write(this.undoPath, JSON.stringify(log));
+		await this.undoLog.write(log);
 	}
 
 	// Puts back what one change replaced. Null: the note is gone. False: everything was changed again since then.
@@ -475,40 +478,33 @@ export class Library extends Events {
 
 	// The last import or update of many notes
 	async bulk(): Promise<{ at: number; paths: string[] } | null> {
-		const at = await this.bulkDate();
-		if (at === 0) return null;
-		const { entries, created = [] } = JSON.parse(await this.app.vault.adapter.read(this.undoPath)) as UndoLog;
+		const log = await this.undoLog.read();
+		const at = Date.parse(log?.date ?? '') || 0;
+		if (!log || at === 0) return null;
+		const { entries, created = [] } = log;
 		return { at, paths: Array.from(new Set([...entries, ...created].map(({ path }) => path))) };
 	}
 
 	// What this writes in notes made by the last import is still its work: undoing it takes them away
 	async asPartOfImport(action: () => Promise<void>): Promise<void> {
-		const { adapter } = this.app.vault;
-		const read = async () => await adapter.exists(this.undoPath) ? JSON.parse(await adapter.read(this.undoPath)) as UndoLog : null;
 		const mtimeOf = (path: string) => this.file({ path })?.stat.mtime;
-		const log = await read().catch(() => null);
+		const log = await this.undoLog.read();
 		const intact = new Set((log?.created ?? []).filter(({ path, mtime }) => mtimeOf(path) === mtime).map(({ path }) => path));
 		await action();
 		if (!log || intact.size === 0) return;
 		const created = (log.created ?? []).map(note => intact.has(note.path) ? { ...note, mtime: mtimeOf(note.path) ?? note.mtime } : note);
-		await adapter.write(this.undoPath, JSON.stringify({ ...log, created }));
+		await this.undoLog.write({ ...log, created });
 	}
 
 	// When the last bulk change was made. 0: there is none to undo.
 	async bulkDate(): Promise<number> {
-		const { adapter } = this.app.vault;
-		try {
-			return await adapter.exists(this.undoPath) ? Date.parse((JSON.parse(await adapter.read(this.undoPath)) as UndoLog).date) || 0 : 0;
-		} catch {
-			return 0;
-		}
+		return Date.parse((await this.undoLog.read())?.date ?? '') || 0;
 	}
 
 	// Stopped halfway, it can be started again: what is already restored is left alone
 	async undo(update: (done: number, total: number) => void, isCancelled: () => boolean): Promise<number> {
-		const { adapter } = this.app.vault;
-		if (!await adapter.exists(this.undoPath)) return 0;
-		const log = JSON.parse(await adapter.read(this.undoPath)) as UndoLog;
+		const log = await this.undoLog.read();
+		if (!log) return 0;
 		const created = log.created ?? [];
 		let count = 0;
 		let done = 0;
@@ -528,7 +524,7 @@ export class Library extends Events {
 			await this.app.fileManager.trashFile(file);
 			count++;
 		}
-		await adapter.remove(this.undoPath);
+		await this.undoLog.remove();
 		return count;
 	}
 

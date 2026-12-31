@@ -1495,6 +1495,8 @@ export const en = {
 	historySizeOption: 'The last {count}',
 	historyClear: 'Clear',
 	historyCleared: 'The history is empty.',
+	fileKept: 'Seen & Noted could not read “{name}”. A copy was kept: {path}',
+	fileHeld: 'Seen & Noted cannot read “{name}” and could not make a copy. It is left as it is: nothing new is saved in it.',
 	'feature.refuse': 'Not interested',
 	'feature.refuse.help': 'A cross on the new ideas, so that a title is never suggested again. You can take it back.',
 	'feature.rateQueue': 'Rate what you have seen',

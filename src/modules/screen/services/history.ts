@@ -1,6 +1,7 @@
 import type { Change } from './changes';
 import { kept, markOf, readHistory, unpackEntry, withRenamed, type HistoryItem, type Step } from '../domain/history';
 import { isRefused } from '../domain/refused';
+import type { JsonFile } from './jsonFile';
 import type { UndoEntry } from '../library';
 import type { ScreenModule } from '../module';
 import { readMerge, undoMerge } from './merger';
@@ -13,33 +14,41 @@ const SAVED_AFTER = 1000;
 // Its memory is a file of the plugin, only while the feature is on
 export class History {
 	private items: PastChange[] | null = null;
-	private loading: Promise<PastChange[]> | null = null;
+	private queue: Promise<unknown> = Promise.resolve();
 	private timer = 0;
 
-	constructor(private readonly plugin: ScreenModule, private readonly path: string) {}
+	constructor(private readonly plugin: ScreenModule, private readonly file: JsonFile<unknown>) {}
 
+	// Changes asked while the file is read are in it
 	load(): Promise<PastChange[]> {
-		if (this.items) return Promise.resolve(this.items);
-		return this.loading ??= this.read().then(items => this.items = items).finally(() => { this.loading = null; });
+		return this.inTurn(items => items);
+	}
+
+	// One after the other, in the order they were asked
+	private inTurn<T>(task: (items: PastChange[]) => T | Promise<T>): Promise<T> {
+		const result = this.queue.then(async () => task(this.items ??= await this.read()));
+		this.queue = result.catch(() => {});
+		return result;
+	}
+
+	// Null: nothing changes
+	private change(next: (items: PastChange[]) => PastChange[] | null): Promise<void> {
+		return this.inTurn(items => {
+			const changed = next(items);
+			if (changed) this.set(changed);
+		});
 	}
 
 	private async read(): Promise<PastChange[]> {
-		const { adapter } = this.plugin.app.vault;
-		try {
-			return await adapter.exists(this.path) ? readHistory<UndoEntry>(JSON.parse(await adapter.read(this.path)) as unknown) : [];
-		} catch {
-			// Unreadable: start again
-			return [];
-		}
+		// Unreadable: start again, a copy was kept
+		return readHistory<UndoEntry>(await this.file.read());
 	}
 
-	async add({ id, at, label, name, undone, path, steps = [] }: Change): Promise<void> {
-		if (!this.plugin.shows('history')) return;
-		const items = await this.load();
-		this.set([...items, { id, at, label, name, undone, path, steps }]);
+	add({ id, at, label, name, undone, path, steps = [] }: Change): Promise<void> {
+		if (!this.plugin.shows('history')) return Promise.resolve();
+		return this.change(items => [...items, { id, at, label, name, undone, path, steps }]);
 	}
 
-	// Another change can have been made while the file was read
 	private set(items: PastChange[]): void {
 		this.items = kept(items, this.plugin.settings.historySize);
 		window.clearTimeout(this.timer);
@@ -51,12 +60,12 @@ export class History {
 
 	private async save(): Promise<void> {
 		this.timer = 0;
-		await this.plugin.app.vault.adapter.write(this.path, JSON.stringify({ version: 1, items: this.items ?? [] })).catch(error => console.warn('Seen & Noted: the history is not saved', error));
+		await this.file.write({ version: 1, items: this.items ?? [] }).catch(error => console.warn('Seen & Noted: the history is not saved', error));
 	}
 
 	// Its size or one of its marks changed
-	async trim(): Promise<void> {
-		this.set(await this.load());
+	trim(): Promise<void> {
+		return this.change(items => items);
 	}
 
 	// Saves what was waiting
@@ -66,19 +75,19 @@ export class History {
 		await this.save();
 	}
 
-	async clear(): Promise<void> {
-		window.clearTimeout(this.timer);
-		this.timer = 0;
-		this.items = [];
-		const { adapter } = this.plugin.app.vault;
-		if (await adapter.exists(this.path)) await adapter.remove(this.path);
-		this.plugin.library.trigger('history');
+	clear(): Promise<void> {
+		return this.inTurn(async () => {
+			window.clearTimeout(this.timer);
+			this.timer = 0;
+			this.items = [];
+			await this.file.remove();
+			this.plugin.library.trigger('history');
+		});
 	}
 
-	async renamed(from: string, to: string): Promise<void> {
-		if (!this.plugin.shows('history')) return;
-		const next = withRenamed(await this.load(), from, to);
-		if (next) this.set(next);
+	renamed(from: string, to: string): Promise<void> {
+		if (!this.plugin.shows('history')) return Promise.resolve();
+		return this.change(items => withRenamed(items, from, to));
 	}
 
 	mark(id: string, state: NonNullable<PastChange['state']>): void {

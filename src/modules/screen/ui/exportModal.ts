@@ -148,14 +148,8 @@ export class ExportModal extends ModuleModal {
 	}
 
 	private async readSent(): Promise<SentLines> {
-		const { adapter } = this.plugin.app.vault;
-		if (!await adapter.exists(this.plugin.sentPath)) return {};
-		try {
-			return JSON.parse(await adapter.read(this.plugin.sentPath)) as SentLines;
-		} catch {
-			// Damaged: everything is new again
-			return {};
-		}
+		// Damaged: everything is new again
+		return await this.plugin.sent.read() ?? {};
 	}
 
 	private async saveSent(sent: SentLines, targets: Target[], files: { target: Target; text: string }[], date: string): Promise<void> {
@@ -163,7 +157,7 @@ export class ExportModal extends ModuleModal {
 			const keys = files.filter(file => file.target === target).flatMap(({ text }) => lineKeys(text));
 			sent[target] = { date, keys: Array.from(new Set([...sent[target]?.keys ?? [], ...keys])) };
 		}
-		await this.plugin.app.vault.adapter.write(this.plugin.sentPath, JSON.stringify(sent));
+		await this.plugin.sent.write(sent);
 	}
 
 	// Never over an older export

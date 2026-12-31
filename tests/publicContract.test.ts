@@ -108,8 +108,24 @@ test('the files next to the settings', async () => {
 	await plugin.dogDie.forget();
 	await plugin.sender.forget('trakt');
 	await plugin.autoSync.forget('trakt');
-	const files = [...vault.asked, plugin.sentPath].filter(path => path.startsWith(`${FOLDER}/`));
+	const files = [...vault.asked, plugin.sent.path].filter(path => path.startsWith(`${FOLDER}/`));
 	expect(sorted(new Set(files))).toEqual(FILES.map(name => `${FOLDER}/${name}.json`));
+});
+
+test('the copy of a file that cannot be read', async () => {
+	const vault = new FakeVault({ 'Films/Heat.md': '---\nTitle: Heat\nType: Movie\nTMDB ID: 949\nStatus: Watchlist\ntags: [tvtracker]\n---\n' });
+	for (const name of FILES.filter(name => name !== 'data')) vault.setFile(`${FOLDER}/${name}.json`, '{');
+	const plugin = await startPlugin(vault, { folder: 'Films', apiKey: 'a-key', platforms: ['Netflix'] });
+	// Each one is only read when it is needed
+	await plugin.library.bulkDate();
+	await readMerge(plugin);
+	await plugin.availability.isDue();
+	await plugin.sent.read();
+	await plugin.history.load();
+	await plugin.dogDie.load();
+	await plugin.sender.forget('trakt');
+	await plugin.autoSync.forget('trakt');
+	expect(FILES.filter(name => vault.file(`${FOLDER}/${name}-damaged.json`) === '{')).toEqual(FILES.filter(name => name !== 'data'));
 });
 
 test('the names kept by the device', () => {

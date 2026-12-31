@@ -32,7 +32,7 @@ export interface TitleVotes { id: number; name: string; year: number | null; vot
 // [topic, yes, no]: the names are written once for all the titles
 interface SavedTitle { at: number; id: number; name: string; year: number | null; votes: [number, number, number][] }
 interface Saved { titles: Record<string, SavedTitle>; names: Record<string, string>; topics: { at: number; list: Topic[] } | null }
-export interface DogDieStore { read: () => Promise<unknown>; write: (data: unknown) => Promise<void>; remove: () => Promise<void> }
+export interface DogDieStore { read: () => Promise<unknown>; write: (data: unknown) => Promise<unknown>; remove: () => Promise<void> }
 
 const nothing = (): Saved => ({ titles: {}, names: {}, topics: null });
 function readSaved(value: unknown): Saved {
@@ -80,7 +80,7 @@ export class DogDieClient {
 	private async save(): Promise<void> {
 		this.clean();
 		// Without the file, the same is asked again the next time
-		await this.store.write(this.saved).catch(() => {});
+		await this.store.write(this.saved).catch(() => false);
 	}
 
 	async forget(): Promise<void> {

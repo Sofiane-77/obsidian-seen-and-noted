@@ -159,6 +159,8 @@ export class FakeVault {
 			},
 			write: async (path: string, content: string) => { this.asked.add(path); this.files.set(path, content); },
 			remove: async (path: string) => { if (!this.files.delete(path)) throw missing(path); },
+			readBinary: async (path: string) => new TextEncoder().encode(await adapter.read(path)).buffer,
+			writeBinary: async (path: string, data: ArrayBuffer) => adapter.write(path, new TextDecoder().decode(data)),
 		};
 		const secrets = new Map<string, string>();
 		return {

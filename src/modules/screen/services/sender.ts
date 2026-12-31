@@ -5,11 +5,12 @@ import { newTitle, type ImportedTitle } from '../domain/imports';
 import { toLocalDate } from '../domain/dates';
 import { afterSending, joinKnown, knownOf, localTitle, remoteKey, settled, whatToSend, type Known, type LocalTitle, type Outgoing } from '../domain/remote';
 import type { ScreenModule } from '../module';
+import type { JsonFile } from './jsonFile';
 import type { Progress } from '../module';
 
 // What each account has, as far as we know. A file of the plugin, next to the one of the daily check.
 interface Memory { stamp: string; date: string; known: Record<string, Known> }
-type State = Partial<Record<AccountId, Memory>>;
+export type State = Partial<Record<AccountId, Memory>>;
 
 export interface SendReport { sent: number; unknown: string[] }
 
@@ -22,17 +23,12 @@ export class Sender {
 	private timer = 0;
 	private isRunning = false;
 
-	constructor(private readonly plugin: ScreenModule, private readonly path: string) {}
+	constructor(private readonly plugin: ScreenModule, private readonly file: JsonFile<State>) {}
 
 	private async load(): Promise<State> {
 		if (this.state) return this.state;
-		const { adapter } = this.plugin.app.vault;
-		let saved: State | null = null;
-		try {
-			if (await adapter.exists(this.path)) saved = JSON.parse(await adapter.read(this.path)) as State | null;
-		} catch {
-			// Unreadable: the account is read again
-		}
+		// Unreadable: the account is read again
+		const saved = await this.file.read();
 		return this.state ??= saved ?? {};
 	}
 
@@ -40,7 +36,7 @@ export class Sender {
 		const state = await this.load();
 		if (memory) state[service] = memory;
 		else delete state[service];
-		await this.plugin.app.vault.adapter.write(this.path, JSON.stringify(state));
+		await this.file.write(state);
 	}
 
 	async forget(service: AccountId): Promise<void> {

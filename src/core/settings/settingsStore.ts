@@ -1,3 +1,4 @@
+import { keepCopy } from '../damagedCopy';
 import { Notice, requireApiVersion, type Plugin } from 'obsidian';
 import { hostText } from '../i18n/hostTexts';
 import { messageOf } from '../attempt';
@@ -98,12 +99,14 @@ export class SettingsStore<T extends SecretSettings = SecretSettings> {
 	// The damaged file is kept next to the new one: a key can still be read in it
 	private async startAgain(): Promise<void> {
 		const { adapter } = this.plugin.app.vault;
-		const copy = `${this.folder}/data-damaged.json`;
-		if (await adapter.exists(`${this.folder}/data.json`)) await adapter.write(copy, await adapter.read(`${this.folder}/data.json`));
+		const path = `${this.folder}/data.json`;
+		const kept = await adapter.exists(path) ? await keepCopy(adapter, path, await adapter.readBinary(path)) : null;
+		// Nothing is written over what could not be kept
+		if (!kept && await adapter.exists(path)) throw new Error(`${this.folder}/data-damaged.json: not written`);
 		this.isDamaged = false;
 		await this.write();
 		this.replaced();
-		new Notice(hostText('damagedKept', { path: copy }), 20_000);
+		if (kept) new Notice(hostText('damagedKept', { path: kept.copy }), 20_000);
 	}
 
 	stop(): void {

@@ -49,7 +49,10 @@ import { Changes } from './services/changes';
 import { Availability, type Arrival } from './services/availability';
 import { EpisodePages } from './services/episodePages';
 import { Lists } from './services/lists';
-import { readMerge, undoMerge } from './services/merger';
+import { isObject } from './domain/imports';
+import type { SentLines } from './domain/exportDiff';
+import { JsonFile, type Unreadable } from './services/jsonFile';
+import { readMerge, undoMerge, type MergeLog } from './services/merger';
 import { attempt } from '../../core/attempt';
 import { runPool } from '../../core/pool';
 import { Posters } from './services/posters';
@@ -242,19 +245,29 @@ export class ScreenModule extends MediaModule {
 		return this.store.isNew;
 	}
 
+	// One of the files of the plugin, next to data.json
+	private file<T>(name: string, isValid: (value: unknown) => boolean = isObject): JsonFile<T> {
+		return new JsonFile(this.app.vault.adapter, `${this.folder}/${name}.json`, isValid, this.sayUnreadable);
+	}
+
+	private readonly sayUnreadable = ({ name, copy }: Unreadable): void => {
+		// Not kept: the last save of a module that leaves can be the one that finds it
+		new Notice(copy ? t('fileKept', { name, path: copy }) : t('fileHeld', { name }), 20_000);
+	};
+
 	protected start(): void {
 		cleanLists(this.settings);
 		const { folder } = this;
 		this.changes = new Changes(this);
-		this.sentPath = `${folder}/exports.json`;
-		this.mergePath = `${folder}/merge.json`;
-		this.history = new History(this, `${folder}/history.json`);
-		this.library = new Library(this.app, () => this.settings, `${folder}/undo.json`);
+		this.sent = this.file('exports');
+		this.mergeLog = this.file('merge', value => isObject(value) && Number(value['at']) > 0 && Array.isArray(value['removed']) && Array.isArray(value['changed']));
+		this.history = new History(this, this.file('history', value => isObject(value) && Array.isArray(value['items'])));
+		this.library = new Library(this.app, () => this.settings, `${folder}/undo.json`, this.sayUnreadable);
 		this.lists = new Lists(this.app, this.library, () => this.settings);
 		this.friends = new Friends(this.app, this);
 		this.episodePages = new EpisodePages(this.app, this.library, () => this.settings);
 		this.personPages = new PersonPages(this.app, this.library, () => this.settings);
-		this.availability = new Availability(this, `${folder}/availability.json`);
+		this.availability = new Availability(this, this.file('availability'));
 		this.posters = new Posters(this.app, this.library, () => this.settings, gated(this.stopped, requestUrl));
 		this.offline = new OfflineSheets(() => this.shows('offlineSheets'), () => this.settings.offlineSize);
 		this.register(() => this.offline.close());
@@ -288,13 +301,7 @@ export class ScreenModule extends MediaModule {
 		this.cinemeta = new CinemetaClient(get);
 		this.animeList = new AnimeListClient(get);
 		this.omdb = new OmdbClient(get, () => this.settings.omdbKey);
-		const votesPath = `${folder}/doesthedogdie.json`;
-		const { adapter } = this.app.vault;
-		this.dogDie = new DogDieClient(get, {
-			read: async () => await adapter.exists(votesPath) ? JSON.parse(await adapter.read(votesPath)) as unknown : null,
-			write: data => adapter.write(votesPath, JSON.stringify(data)),
-			remove: async () => { if (await adapter.exists(votesPath)) await adapter.remove(votesPath); },
-		}, () => this.settings.dogDieKey, () => this.settings.dogDiePages);
+		this.dogDie = new DogDieClient(get, this.file('doesthedogdie', value => isObject(value) && isObject(value['titles']) && isObject(value['names'])), () => this.settings.dogDieKey, () => this.settings.dogDiePages);
 		this.sensCritique = new SensCritiqueClient((url, body, headers) => ask({ url, method: 'POST', contentType: 'application/json', body, headers }));
 		const sendJson: HttpSend = ({ body, contentType, ...request }) => withLimit(send({ ...request, ...(body ? { body, contentType: contentType ?? 'application/json' } : {}) }));
 		const askJson = gated(this.stopped, sendJson);
@@ -327,11 +334,11 @@ export class ScreenModule extends MediaModule {
 		this.anilist = new AnilistClient(sendJson, this.accountStore('anilist'), animeHelp('anilist_id'));
 		this.daily = new DailyReader(this);
 		this.register(() => this.daily.stop());
-		this.sender = new Sender(this, `${folder}/accounts.json`);
+		this.sender = new Sender(this, this.file('accounts'));
 		this.registerEvent(this.library.on('changed', () => this.sender.onChange()));
 		this.register(() => this.sender.stop());
 		this.obsidian.registerObsidianProtocolHandler(MAL_PROTOCOL, values => { this.mal.receive(values); });
-		this.autoSync = new AutoSync(this, `${folder}/sync.json`);
+		this.autoSync = new AutoSync(this, this.file('sync'));
 		this.wikiquote = new WikiquoteClient(get);
 		this.wikidata = new WikidataClient(get, () => this.language());
 
@@ -444,7 +451,7 @@ export class ScreenModule extends MediaModule {
 			this.registerEvent(this.app.vault.on('create', file => onChange(file.path)));
 			this.app.vault.getMarkdownFiles().filter(file => this.lists.isList(file)).forEach(({ path }) => listPaths.add(path));
 			this.registerEvent(this.app.vault.on('delete', file => { onChange(file.path); onListChange(file.path, null); }));
-			this.registerEvent(this.app.vault.on('rename', (file, oldPath) => { onChange(file.path); onChange(oldPath); void this.history.renamed(oldPath, file.path); onListChange(oldPath, null); onListChange(file.path, file); }));
+			this.registerEvent(this.app.vault.on('rename', (file, oldPath) => { onChange(file.path); onChange(oldPath); void this.track(this.history.renamed(oldPath, file.path)); onListChange(oldPath, null); onListChange(file.path, file); }));
 		});
 	}
 
@@ -820,8 +827,8 @@ export class ScreenModule extends MediaModule {
 	}
 
 	// The lines already sent to other sites
-	sentPath = '';
-	mergePath = '';
+	sent!: JsonFile<SentLines>;
+	mergeLog!: JsonFile<MergeLog>;
 
 	// Titles can be looked for, with or without a key
 	canSearch(): boolean {

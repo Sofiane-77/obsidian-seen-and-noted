@@ -8,6 +8,7 @@ import { readPlayer } from '../domain/player';
 import { matchTitles, nameOf, noteOf, type MatchResult } from './importer';
 import { JellyfinError, type ReadingOptions } from '../providers/jellyfin';
 import type { ScreenModule } from '../module';
+import type { JsonFile } from './jsonFile';
 import type { Progress } from '../module';
 import { PlayerError } from '../providers/pairing';
 
@@ -25,7 +26,7 @@ interface Memory {
 	// What the user was already told, by title
 	known: Record<string, string>;
 }
-type State = Partial<Record<Service, Memory>>;
+export type State = Partial<Record<Service, Memory>>;
 
 export interface News {
 	service: Service;
@@ -45,17 +46,12 @@ export class AutoSync {
 	private state: State | null = null;
 	private running = false;
 
-	constructor(private readonly plugin: ScreenModule, private readonly path: string) {}
+	constructor(private readonly plugin: ScreenModule, private readonly file: JsonFile<State>) {}
 
 	private async load(): Promise<State> {
 		if (this.state) return this.state;
-		const { adapter } = this.plugin.app.vault;
-		let saved: State | null = null;
-		try {
-			if (await adapter.exists(this.path)) saved = JSON.parse(await adapter.read(this.path)) as State | null;
-		} catch {
-			// Unreadable: start again
-		}
+		// Unreadable: start again
+		const saved = await this.file.read();
 		return this.state ??= saved ?? {};
 	}
 
@@ -63,7 +59,7 @@ export class AutoSync {
 		const state = await this.load();
 		if (memory) state[service] = memory;
 		else delete state[service];
-		await this.plugin.app.vault.adapter.write(this.path, JSON.stringify(state));
+		await this.file.write(state);
 	}
 
 	// Another account: nothing was said about it yet

@@ -3,10 +3,11 @@ import { toLocalDate } from '../domain/dates';
 import { mediaKey, type Media } from '../domain/media';
 import { platformNames } from '../domain/names';
 import type { ScreenModule } from '../module';
+import type { JsonFile } from './jsonFile';
 import { runPool } from '../../../core/pool';
 import { TmdbError } from '../providers/tmdb';
 
-interface State {
+export interface State {
 	// Day of the last complete check
 	date: string;
 	country: string;
@@ -19,25 +20,20 @@ export class Availability {
 	private state: State | null = null;
 	private running: Promise<Arrival[]> | null = null;
 
-	constructor(private readonly plugin: ScreenModule, private readonly path: string) {}
+	constructor(private readonly plugin: ScreenModule, private readonly file: JsonFile<Partial<State>>) {}
 
 	private readonly nameOf = (name: string) => platformNames([name], this.plugin.settings)[0] ?? name;
 
 	private async load(): Promise<State> {
 		if (this.state) return this.state;
-		const { adapter } = this.plugin.app.vault;
-		let saved: Partial<State> | null = null;
-		try {
-			if (await adapter.exists(this.path)) saved = JSON.parse(await adapter.read(this.path)) as Partial<State> | null;
-		} catch {
-			// Unreadable: start again
-		}
+		// Unreadable: start again
+		const saved = await this.file.read();
 		return this.state ??= { date: saved?.date ?? '', country: saved?.country ?? '', titles: saved?.titles ?? {} };
 	}
 
 	private async save(state: State): Promise<void> {
 		this.state = state;
-		await this.plugin.app.vault.adapter.write(this.path, JSON.stringify(state));
+		await this.file.write(state);
 	}
 
 	private watchlist(): Media[] {
