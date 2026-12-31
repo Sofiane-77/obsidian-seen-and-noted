@@ -1,11 +1,13 @@
+import { setIcon } from 'obsidian';
 import type { Media } from '../domain/media';
 import { episodeCode } from '../domain/schedule';
 import { toLocalDate } from '../domain/dates';
 import { formatDate, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { nextWaiting, type Waiting } from '../schedule';
-import { section } from './components';
-import { renderRow } from './upcoming';
+import { CUSTOMIZE_ICON, iconButton, openMedia, openMediaMenu, renderPoster, section } from './components';
+import { ResumeModal } from './resumeModal';
+import { progressOf, renderProgress, renderRow } from './upcoming';
 
 const SHOWN = 12;
 interface Started { media: Media; waiting: Waiting | null }
@@ -24,12 +26,16 @@ export class ResumeRow {
 	private request = 0;
 	private isLoaded = false;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement) {}
+	// The example of its window has no button of its own
+	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement, private readonly isExample = false) {}
 
 	async refresh(isWanted: boolean): Promise<void> {
 		const { plugin, parent } = this;
 		const request = ++this.request;
-		const items = isWanted && plugin.shows('resume') ? started(plugin) : [];
+		const hasFilms = plugin.settings.resumeParts.includes('films');
+		const items = isWanted && plugin.shows('resume') ? started(plugin).filter(({ type }) => hasFilms || type !== 'Movie') : [];
+		// Most choices are about the shows
+		if (this.isExample) items.sort((a, b) => Number(a.type === 'Movie') - Number(b.type === 'Movie'));
 		parent.toggleClass('is-hidden', items.length === 0);
 		if (items.length === 0) {
 			this.isLoaded = false;
@@ -37,6 +43,7 @@ export class ResumeRow {
 		}
 		// What is on screen stays until the new answer is there
 		if (!this.isLoaded) this.render(items.map(media => ({ media, waiting: null })));
+		if (this.isFolded) return;
 		const found = await Promise.all(items.map(async (media): Promise<Started | null> => {
 			if (media.type === 'Movie') return { media, waiting: null };
 			try {
@@ -52,29 +59,94 @@ export class ResumeRow {
 		this.render(found.filter((item): item is Started => item !== null));
 	}
 
+	private get isFolded(): boolean {
+		return this.plugin.settings.isResumeFolded && !this.isExample;
+	}
+
+	// The title folds the row, for the posters to come first
+	private makeFoldable(element: HTMLElement): void {
+		const heading = element.querySelector('h3');
+		if (!heading) return;
+		const { plugin, isFolded } = this;
+		const button = createEl('button', { cls: 'seen-and-noted-fold', attr: { type: 'button', 'aria-expanded': String(!isFolded) } });
+		button.createSpan({ text: heading.getText() });
+		setIcon(button.createSpan({ cls: 'seen-and-noted-fold-icon' }), 'chevron-down');
+		heading.empty();
+		heading.append(button);
+		element.toggleClass('is-folded', isFolded);
+		button.addEventListener('click', () => {
+			plugin.settings.isResumeFolded = !isFolded;
+			void plugin.keepSettings();
+			this.isLoaded = false;
+			void this.refresh(true);
+		});
+		if (!isFolded) iconButton(heading, CUSTOMIZE_ICON, t('customize'), () => new ResumeModal(plugin).open());
+	}
+
 	private render(items: Started[]): void {
 		const { plugin, parent } = this;
-		const focused = parent.contains(parent.doc.activeElement) ? (parent.doc.activeElement as HTMLElement).dataset['path'] : undefined;
+		const active = parent.contains(parent.doc.activeElement) ? parent.doc.activeElement as HTMLElement : null;
+		const focused = active?.dataset['path'];
+		const isOnTitle = active?.hasClass('seen-and-noted-fold');
+		const isOnCustomize = active?.parentElement?.tagName === 'H3' && !isOnTitle;
 		const left = parent.querySelector('.seen-and-noted-resume')?.scrollLeft ?? 0;
 		parent.empty();
 		parent.toggleClass('is-hidden', items.length === 0);
 		if (items.length === 0) return;
-		const strip = section(parent, t('resume')).createDiv({ cls: 'seen-and-noted-resume' });
+		const { resumeLayout, resumeParts } = plugin.settings;
+		const element = section(parent, t('resume'));
+		if (!this.isExample) this.makeFoldable(element);
+		// The keyboard stays where it was
+		if (isOnTitle || isOnCustomize) element.querySelector<HTMLElement>(isOnTitle ? '.seen-and-noted-fold' : 'h3 > .clickable-icon')?.focus({ preventScroll: true });
+		if (this.isFolded) return;
+		const isRows = resumeLayout === 'rows';
+		const strip = element.createDiv({ cls: `seen-and-noted-resume ${isRows ? 'is-rows' : 'seen-and-noted-strip'}` });
 		for (const { media, waiting } of items) {
 			const code = waiting ? episodeCode([waiting.next]) : '';
-			const row = renderRow(strip, plugin, media, waiting ? `${code} ${waiting.next.name}`.trim()
-				: media.type === 'Movie' ? media.started ? t('change.started', { date: formatDate(media.started) }) : t('movie')
-					: `${media.episodesSeen}${media.episodesTotal ? ` / ${media.episodesTotal}` : ''}`);
-			if (!waiting && media.type === 'Series') continue;
-			const seen = row.createEl('button', { text: t('markSeen'), attr: { type: 'button', 'data-path': media.path, 'aria-label': `${t('markSeen')} ${media.title} ${code}`.trim() } });
-			seen.addEventListener('click', () => {
+			const holder = isRows ? this.renderLine(strip, media, waiting, code) : this.renderPoster(strip, media, waiting, code);
+			if (!resumeParts.includes('seen') || (!waiting && media.type === 'Series')) continue;
+			const label = t('resumeSeen', { name: [media.title, code].filter(Boolean).join(' ') });
+			const onSeen = () => {
 				seen.disabled = true;
 				void plugin.run(() => waiting ? plugin.setEpisodes(media, waiting.details, [waiting.next], true) : plugin.setStatus(media, 'Watched', toLocalDate(new Date())))
 					.then(isSaved => { seen.disabled = isSaved; });
-			});
+			};
+			const seen = isRows ? holder.createEl('button', { text: t('markSeen'), attr: { type: 'button', 'aria-label': label } }) : iconButton(holder, 'check', label, onSeen);
+			if (isRows) seen.addEventListener('click', onSeen);
+			seen.dataset['path'] = media.path;
 			if (media.path === focused) seen.focus({ preventScroll: true });
 		}
 		strip.scrollLeft = left;
+	}
+
+	private aboutFilm({ started }: Media): string {
+		return started ? t('change.started', { date: formatDate(started) }) : t('movie');
+	}
+
+	// A small poster, with the episode and the progress beside it
+	private renderLine(strip: HTMLElement, media: Media, waiting: Waiting | null, code: string): HTMLElement {
+		const { plugin } = this;
+		const name = waiting && plugin.settings.resumeParts.includes('episode') ? `${code} ${waiting.next.name}`.trim() : '';
+		const row = renderRow(strip, plugin, media, media.type === 'Movie' ? this.aboutFilm(media) : name);
+		row.addEventListener('contextmenu', event => openMediaMenu(plugin, media, event));
+		renderProgress(row, plugin, media);
+		return row;
+	}
+
+	// Like the posters of the library
+	private renderPoster(strip: HTMLElement, media: Media, waiting: Waiting | null, code: string): HTMLElement {
+		const { plugin } = this;
+		const holder = strip.createDiv({ cls: 'seen-and-noted-tile-holder' });
+		const tile = holder.createEl('button', { cls: 'seen-and-noted-tile', attr: { type: 'button' } });
+		const poster = renderPoster(tile, plugin.posters.source(media, 'w342'), media.title);
+		const { size, count } = progressOf(plugin, media);
+		if (size !== null) poster.createDiv({ cls: 'seen-and-noted-poster-progress', attr: { 'aria-hidden': 'true' } }).style.setProperty('--size', String(size));
+		tile.createDiv({ cls: 'seen-and-noted-card-title', text: media.title, attr: { title: media.title } });
+		const detail = media.type === 'Movie' ? this.aboutFilm(media) : [plugin.settings.resumeParts.includes('episode') ? code : '', count].filter(Boolean).join(' · ');
+		if (detail) tile.createDiv({ cls: 'seen-and-noted-card-line', text: detail, attr: { title: waiting ? `${code} ${waiting.next.name}`.trim() : detail } });
+		tile.addEventListener('click', event => openMedia(plugin, media, event));
+		tile.addEventListener('contextmenu', event => openMediaMenu(plugin, media, event));
+		return holder;
 	}
 
 	destroy(): void {

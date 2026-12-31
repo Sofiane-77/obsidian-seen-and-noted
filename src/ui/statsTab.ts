@@ -10,7 +10,7 @@ import { countryLabel, formatDollars, formatDuration, formatNumber, formatRating
 import type SeenAndNotedPlugin from '../main';
 import { inOrder, STATS_BLOCKS, type StatsBlock } from '../domain/order';
 import { isStatsBlockShown } from '../domain/features';
-import { openMedia, renderFigure, renderPoster, section } from './components';
+import { CUSTOMIZE_ICON, openMedia, renderFigure, renderPoster, section } from './components';
 import { renderDayGrid } from './dayGrid';
 import { FeaturesModal } from './featuresModal';
 import { renderGoal, renderPastGoal } from './goal';
@@ -114,7 +114,7 @@ export class StatsTab {
 		}
 		this.renderFoldAll(toolbar);
 		const customize = toolbar.createEl('button', { cls: 'seen-and-noted-link seen-and-noted-customize', attr: { type: 'button' } });
-		setIcon(customize.createSpan(), 'settings-2');
+		setIcon(customize.createSpan(), CUSTOMIZE_ICON);
 		customize.appendText(t('customize'));
 		// Drawn again meanwhile
 		customize.addEventListener('click', () => new FeaturesModal(plugin, () => parent.querySelector<HTMLElement>('.seen-and-noted-customize')?.focus({ preventScroll: true }), 'figures').open());

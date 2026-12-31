@@ -6,7 +6,7 @@ import { titleLink } from '../domain/titleLink';
 import { menuStatuses, WATCHED_STATUSES, type Media, type MediaType } from '../domain/media';
 import { countryLabel, formatDate, formatDuration, formatNumber, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
-import type { CardInfo } from '../settings';
+import { LIST_INFO, type CardInfo, type ListInfo } from '../settings';
 import type { SearchResult } from '../tmdb';
 import { ListPicker } from './listModals';
 import { PlanModal } from './planModal';
@@ -49,6 +49,9 @@ export function renderFigure(parent: HTMLElement, value: string, label: string):
 	tile.createDiv({ cls: 'seen-and-noted-figure', text: value });
 	tile.createDiv({ cls: 'seen-and-noted-muted', text: label });
 }
+
+// The same everywhere: the filters have their own
+export const CUSTOMIZE_ICON = 'settings';
 
 export function iconButton(parent: HTMLElement, icon: string, label: string, onClick: () => void): HTMLButtonElement {
 	const button = parent.createEl('button', { cls: 'clickable-icon', attr: { type: 'button', 'aria-label': label } });
@@ -156,19 +159,39 @@ export function renderCard(parent: Node, plugin: SeenAndNotedPlugin, media: Medi
 	card.addEventListener('contextmenu', event => openMediaMenu(plugin, media, event));
 }
 
+const LIST_WIDTHS: Record<ListInfo, string> = {
+	year: '3em', director: 'minmax(0, 2fr)', genres: 'minmax(0, 2fr)', runtime: '5em', average: '5em', rating: '6em', date: 'minmax(0, 11em)',
+};
+
 // The same title on one line, for the compact list
 export function renderRow(parent: Node, plugin: SeenAndNotedPlugin, media: Media, date: string = lastEvent(media), around: string[] = []): void {
 	const row = parent.createEl('button', { cls: 'seen-and-noted-row', attr: { type: 'button', 'data-path': media.path } });
 	renderPoster(row, plugin.posters.source(media, 'w185'), '');
-	const title = row.createDiv({ cls: 'seen-and-noted-row-title' });
+	const text = row.createDiv({ cls: 'seen-and-noted-row-text' });
+	const title = text.createDiv({ cls: 'seen-and-noted-row-title' });
 	title.createSpan({ cls: 'seen-and-noted-card-title', text: media.title, attr: { title: media.title } });
 	if (media.isFavorite) setIcon(title.createSpan({ cls: 'seen-and-noted-row-heart', attr: { 'aria-label': t('favorite') } }), 'heart');
-	row.createSpan({ cls: 'seen-and-noted-row-year', text: media.year ? String(media.year) : '' });
-	row.createSpan({ cls: 'seen-and-noted-row-extra', text: media.directors.join(', '), attr: { title: media.directors.join(', ') } });
-	row.createSpan({ cls: 'seen-and-noted-row-extra', text: media.runtime ? formatDuration(media.runtime) : '' });
-	const rating = row.createSpan({ cls: 'seen-and-noted-row-rating' });
-	if (media.rating !== null) renderStars(rating, plugin, media.rating);
-	row.createSpan({ cls: 'seen-and-noted-row-date', text: date });
+	const { listInfo } = plugin.settings;
+	const has = (name: ListInfo) => listInfo.includes(name) && (name !== 'rating' || plugin.shows('ratings'));
+	const texts: Record<Exclude<ListInfo, 'rating'>, string> = {
+		year: media.year ? String(media.year) : '',
+		director: media.directors.join(', '),
+		genres: media.genres.slice(0, 2).join(', '),
+		runtime: media.runtime ? formatDuration(media.runtime) : '',
+		average: media.average ? `TMDB ${formatNumber(media.average)}` : '',
+		date,
+	};
+	const shown = LIST_INFO.filter(has);
+	row.style.setProperty('--seen-and-noted-columns', shown.map(name => LIST_WIDTHS[name]).join(' '));
+	for (const name of shown) {
+		if (name === 'rating') {
+			const rating = row.createSpan({ cls: 'seen-and-noted-row-rating' });
+			if (media.rating !== null) renderStars(rating, plugin, media.rating);
+		} else row.createSpan({ cls: `seen-and-noted-row-extra is-${name}`, text: texts[name], attr: { title: texts[name] } });
+	}
+	// Without the room for columns: under the title
+	const more = shown.map(name => name === 'rating' ? '' : texts[name]).filter(Boolean).join(' · ');
+	if (more) text.createDiv({ cls: 'seen-and-noted-row-more', text: more });
 	row.addEventListener('click', event => openMedia(plugin, media, event, around));
 	row.addEventListener('contextmenu', event => openMediaMenu(plugin, media, event));
 }

@@ -5,6 +5,7 @@ import { viewingYears } from '../domain/stats';
 import { AUTOMATIC, MAX_TITLE, OWN, type YearTitleChoice } from '../domain/yearTitle';
 import { countryLabel, formatDuration, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
+import { CUSTOMIZE_ICON } from './components';
 import { GuessDatesModal } from './bulkModals';
 import { reachedGoal } from './goal';
 import { copyPicture, describePicture, renderLooks, savePicture } from './picture';
@@ -87,7 +88,7 @@ export class RecapModal extends Modal {
 			return button;
 		});
 		const customize = createEl('button', { cls: 'seen-and-noted-pick', attr: { type: 'button' } });
-		setIcon(customize.createSpan(), 'sliders-horizontal');
+		setIcon(customize.createSpan(), CUSTOMIZE_ICON);
 		customize.appendText(t('customize'));
 		if (Platform.isPhone) select.after(customize);
 		else toolbar.append(customize);

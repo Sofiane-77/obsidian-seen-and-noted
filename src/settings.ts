@@ -39,6 +39,14 @@ export interface GameChoice {
 
 export const CARD_INFO = ['title', 'year', 'runtime', 'average', 'rating', 'director', 'genres', 'date'] as const;
 export type CardInfo = typeof CARD_INFO[number];
+// On a line, the title is always there
+export const LIST_INFO = ['year', 'director', 'genres', 'runtime', 'average', 'rating', 'date'] as const satisfies readonly CardInfo[];
+export type ListInfo = typeof LIST_INFO[number];
+// The row of what is being watched, at the top of the library
+export const RESUME_LAYOUTS = ['rows', 'posters'] as const;
+export type ResumeLayout = typeof RESUME_LAYOUTS[number];
+export const RESUME_PARTS = ['episode', 'bar', 'count', 'seen', 'films'] as const;
+export type ResumePart = typeof RESUME_PARTS[number];
 
 export interface SeenAndNotedSettings extends PropertyOptions {
 	apiKey: string;
@@ -75,6 +83,10 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	posterWidth: number;
 	// Under the posters
 	cardInfo: CardInfo[];
+	listInfo: ListInfo[];
+	resumeLayout: ResumeLayout;
+	resumeParts: ResumePart[];
+	isResumeFolded: boolean;
 	// What a click on a title opens. Ctrl or Cmd opens the other one.
 	clickOpens: 'sheet' | 'note';
 	libraryLayout: 'grid' | 'list';
@@ -243,6 +255,10 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	descending: true,
 	posterWidth: 150,
 	cardInfo: ['title', 'year', 'rating', 'date'],
+	listInfo: ['year', 'director', 'runtime', 'rating', 'date'],
+	resumeLayout: 'rows',
+	resumeParts: [...RESUME_PARTS],
+	isResumeFolded: false,
 	clickOpens: 'sheet',
 	libraryLayout: 'grid',
 	libraryGroup: '',

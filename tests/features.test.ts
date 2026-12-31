@@ -35,7 +35,10 @@ describe('episodes', () => {
 	it('takes over the count of the older plugin', () => {
 		const seasons = [{ season: 0, episodes: 3 }, { season: 1, episodes: 10 }, { season: 2, episodes: 8 }];
 		expect(formatSeen(readSeen({ episodes_seen: 12 }, seasons))).toEqual(['S1E1-10', 'S2E1-2']);
-		expect(formatSeen(readSeen({ episodes_seen: 12, seen_episodes: [] }, seasons))).toEqual([]);
+		// An empty list beside a count must not start the show again from zero
+		expect(formatSeen(readSeen({ episodes_seen: 12, seen_episodes: [] }, seasons))).toEqual(['S1E1-10', 'S2E1-2']);
+		expect(formatSeen(readSeen({ episodes_seen: 0, seen_episodes: [] }, seasons))).toEqual([]);
+		expect(formatSeen(readSeen({ episodes_seen: 12, seen_episodes: ['S1E1'] }, seasons))).toEqual(['S1E1']);
 	});
 	it('finds the next one, also in shows numbered through seasons', () => {
 		const list = [[1, 1], [1, 2], [2, 3], [0, 1]].map(([season, number]) => ({ season, number, name: '', airDate: '2020-01-01', runtime: null, overview: '' }) as Episode);

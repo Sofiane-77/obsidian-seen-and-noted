@@ -1,4 +1,4 @@
-import { setIcon } from 'obsidian';
+import { setIcon, Platform } from 'obsidian';
 import { NOT_ESSENTIAL, presetOf } from '../domain/features';
 import { languageLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
@@ -82,7 +82,7 @@ export class Welcome {
 		const isOnlyOne = sources.length === 1;
 		const count = sources.reduce((total, source) => total + source.count, 0);
 		const line = offer.createDiv({ cls: 'seen-and-noted-offer' });
-		line.createSpan({ text: isOnlyOne ? t('offerFound', { count, name: first.name }) : t('offerFoundMany', { count, plugins: sources.length }), attr: isOnlyOne ? {} : { 'aria-label': sources.map(({ name }) => name).join(', ') } });
+		line.createSpan({ text: isOnlyOne ? t('offerFound', { count, name: first.name }) : t(Platform.isPhone ? 'offerFoundShort' : 'offerFoundMany', { count, plugins: sources.length }), attr: isOnlyOne ? {} : { 'aria-label': sources.map(({ name }) => name).join(', ') } });
 		line.createEl('button', { cls: 'seen-and-noted-link', text: t('welcomeFoundImport', { count }), attr: { type: 'button' } }).addEventListener('click', () => new ImportModal(plugin, null, isOnlyOne ? first.name : null).open());
 		iconButton(line, 'x', t('offerRefuse'), () => void plugin.answerPlugins(sources.map(({ name }) => name)));
 	}

@@ -9,11 +9,11 @@ import { isTheme } from '../domain/theme';
 import { TONIGHT_WARNINGS } from '../domain/warnings';
 import { t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
-import { DEFAULT_SETTINGS } from '../settings';
+import { DEFAULT_SETTINGS, RESUME_LAYOUTS } from '../settings';
 import { UserError } from '../userError';
 
 const CHOICES = {
-	sort: SORTS, libraryGroup: GROUPINGS, ratingScale: RATING_SCALES, clickOpens: ['sheet', 'note'], libraryLayout: ['grid', 'list'],
+	sort: SORTS, libraryGroup: GROUPINGS, ratingScale: RATING_SCALES, clickOpens: ['sheet', 'note'], libraryLayout: ['grid', 'list'], resumeLayout: RESUME_LAYOUTS,
 	journalView: ['list', 'month'], weekStart: ['monday', 'sunday'], warningsTonight: TONIGHT_WARNINGS, openedMinutes: OPENED_MINUTES,
 } as const;
 

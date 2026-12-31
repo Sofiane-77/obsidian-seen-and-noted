@@ -20,7 +20,7 @@ import type SeenAndNotedPlugin from '../main';
 import { isImdbId, OmdbError } from '../omdb';
 import { TmdbError, toResult, type SearchResult } from '../tmdb';
 import { renderAddForm } from './addForm';
-import { copyTitleLink, iconButton, renderPoster, renderTile, section, typeLabel } from './components';
+import { copyTitleLink, CUSTOMIZE_ICON, iconButton, renderPoster, renderTile, section, typeLabel } from './components';
 import { onSwipe } from './swipe';
 import { posterTint } from '../tint';
 import { AddModal } from './addModal';
@@ -474,7 +474,7 @@ export class SheetModal extends Modal {
 			add('search', t('findOnTmdb'), () => this.replaceBy(media));
 		}
 		menu.addSeparator();
-		add('settings-2', t('customizeSheet'), () => new FeaturesModal(plugin, hasChanged => {
+		add(CUSTOMIZE_ICON, t('customizeSheet'), () => new FeaturesModal(plugin, hasChanged => {
 			if (!hasChanged) return;
 			this.show(this.page, this.place());
 			this.contentEl.querySelector<HTMLElement>('.seen-and-noted-more-actions')?.focus({ preventScroll: true });
@@ -844,12 +844,14 @@ export class SheetModal extends Modal {
 			input.addEventListener('keydown', event => { if (event.key === 'Enter') save(); });
 			add.addButton(button => button.setButtonText(t('save')).setCta().onClick(save));
 			add.addExtraButton(button => button.setIcon('x').setTooltip(t('stopEditing')).onClick(() => showDate(false)));
-		} else add.addButton(button => {
-			button.setButtonText(t('addViewing')).onClick(() => showDate(true));
-			button.buttonEl.dataset['field'] = 'new-date';
-		});
-
-		if (estimate) add.addExtraButton(button => button.setIcon('check').setTooltip(t('keepDate', { date: formatDate(estimate) })).onClick(() => void plugin.run(() => plugin.addViewing(media, estimate))));
+		} else {
+			// Beside the field, it would look like the button that saves the date being typed
+			if (estimate) add.addButton(button => button.setButtonText(t('keepDate', { date: formatDate(estimate) })).onClick(() => void plugin.run(() => plugin.addViewing(media, estimate))));
+			add.addButton(button => {
+				button.setButtonText(t('addViewing')).onClick(() => showDate(true));
+				button.buttonEl.dataset['field'] = 'new-date';
+			});
+		}
 
 		for (const viewing of viewings) {
 			const row = element.createDiv({ cls: 'seen-and-noted-viewing is-dated' });

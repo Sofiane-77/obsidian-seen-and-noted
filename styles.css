@@ -1160,25 +1160,32 @@ button.seen-and-noted-link { font-size: var(--font-ui-small); }
 
 /* One title on each line */
 .seen-and-noted-grid.is-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
-button.seen-and-noted-row { display: grid; grid-template-columns: 28px minmax(0, 3fr) 3em minmax(0, 2fr) 5em 6em minmax(0, 11em); align-items: center; justify-items: start; gap: var(--size-4-3); width: 100%; height: 50px; padding: var(--size-4-1) var(--size-4-2); border-bottom: 1px solid var(--background-modifier-border); border-radius: 0; background: none; box-shadow: none; color: var(--text-muted); font-size: var(--font-ui-small); font-weight: var(--font-normal); text-align: start; content-visibility: auto; contain-intrinsic-size: auto 50px; }
+button.seen-and-noted-row { display: grid; grid-template-columns: 28px minmax(0, 3fr) var(--seen-and-noted-columns,); align-items: center; justify-items: start; gap: var(--size-4-3); width: 100%; height: 50px; padding: var(--size-4-1) var(--size-4-2); border-bottom: 1px solid var(--background-modifier-border); border-radius: 0; background: none; box-shadow: none; color: var(--text-muted); font-size: var(--font-ui-small); font-weight: var(--font-normal); text-align: start; content-visibility: auto; contain-intrinsic-size: auto 50px; }
 button.seen-and-noted-row:is(:hover, :focus-visible) { background: var(--background-modifier-hover); }
 .seen-and-noted-row > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .seen-and-noted-row .seen-and-noted-poster { width: 28px; border-radius: var(--radius-s); }
 .seen-and-noted-row-title { display: flex; align-items: center; gap: var(--size-4-1); max-width: 100%; }
 .seen-and-noted-row-title .seen-and-noted-card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seen-and-noted-row-heart { display: flex; flex: none; color: var(--text-error); --icon-size: 12px; }
-.seen-and-noted-row .seen-and-noted-row-date { justify-self: end; }
+.seen-and-noted-row > .is-date { justify-self: end; }
+.seen-and-noted-row-text { max-width: 100%; }
+.seen-and-noted-row-more { display: none; overflow: hidden; font-size: var(--font-ui-smaller); text-overflow: ellipsis; white-space: nowrap; }
 @container (max-width: 700px) {
-	button.seen-and-noted-row { grid-template-columns: 28px minmax(0, 1fr) 3em 6em; gap: var(--size-4-2); }
-	.seen-and-noted-row > :is(.seen-and-noted-row-extra, .seen-and-noted-row-date) { display: none; }
+	button.seen-and-noted-row { grid-template-columns: 28px minmax(0, 1fr) auto; gap: var(--size-4-2); }
+	.seen-and-noted-row > .seen-and-noted-row-extra { display: none; }
+	.seen-and-noted-row-more { display: block; }
 	.seen-and-noted-row .seen-and-noted-row-rating { justify-self: end; }
 }
 
 .seen-and-noted-card-more { overflow: hidden; color: var(--text-muted); font-size: var(--font-ui-smaller); line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
 .seen-and-noted-card-choice { display: flex; flex-wrap: wrap-reverse; gap: var(--size-4-8); }
-.seen-and-noted-card-choice > :first-child { flex: 1 1 260px; }
-.seen-and-noted-card-example { flex: 0 0 150px; }
-.seen-and-noted-card-example .seen-and-noted-card { width: 100%; }
+.modal.seen-and-noted-card-window { --dialog-width: 700px; }
+.seen-and-noted-card-choice > :first-child { flex: 1 1 280px; }
+.seen-and-noted-card-example { display: flex; flex-wrap: wrap; flex: 0 0 312px; gap: var(--size-4-3); align-content: flex-start; align-self: flex-end; }
+body:not(.is-phone) .seen-and-noted-card-example:not(.is-list) { position: sticky; top: 0; }
+.seen-and-noted-card-example.is-list { display: block; flex: 1 1 100%; min-width: 0; container-type: inline-size; }
+.seen-and-noted-card-example .seen-and-noted-card { width: min(75px + var(--seen-and-noted-poster-width) * 0.4, 47%); }
+.is-phone .seen-and-noted-card-example .seen-and-noted-card { width: min(var(--seen-and-noted-poster-width), 47%); }
 
 /* The arrows of the sheet, next to the close button */
 .seen-and-noted-pager { position: absolute; z-index: 2; top: var(--size-4-5); inset-inline-end: calc(var(--size-4-5) + 34px); display: flex; gap: var(--size-4-1); }
@@ -1292,7 +1299,7 @@ ul.seen-and-noted-credits > li { margin: 0; }
 .is-phone .setting-item.seen-and-noted-button-toggle > .setting-item-control { justify-content: space-between; width: 100%; }
 
 /* The button that adds a viewing stays next to its date */
-.is-phone .seen-and-noted-opinion .setting-item.seen-and-noted-add-viewing > .setting-item-control { flex-flow: row nowrap; align-items: center; }
+.is-phone .seen-and-noted-opinion .setting-item.seen-and-noted-add-viewing > .setting-item-control { flex-flow: row wrap; align-items: center; }
 .is-phone .seen-and-noted-opinion .setting-item.seen-and-noted-add-viewing > .setting-item-control > input[type='date'] { flex: 1 1 0; min-width: 0; width: auto; }
 .is-phone .seen-and-noted-opinion .setting-item.seen-and-noted-add-viewing > .setting-item-control > input[type='date'] + button { flex: none; width: auto; }
 /* On the smallest screens, the button to save goes under the date */
@@ -1323,7 +1330,7 @@ ul.seen-and-noted-credits > li { margin: 0; }
 .is-phone .modal[class*='seen-and-noted'] .seen-and-noted-add-form > .seen-and-noted-buttons > .setting-item-control { flex-flow: row nowrap; }
 .is-phone .modal[class*='seen-and-noted'] .seen-and-noted-add-form > .seen-and-noted-buttons > .setting-item-control > button { flex: 1 1 0; width: auto; }
 /* On a phone and a tablet, the light theme gives the buttons the very colour of these frames */
-.is-mobile.theme-light :is(.seen-and-noted-opinion, .seen-and-noted-recap-undated, .seen-and-noted-alike, .seen-and-noted-who-status, .seen-and-noted-resume, .seen-and-noted-coming, .modal.has-tint) { --interactive-normal: color-mix(in srgb, var(--text-normal) 8%, transparent); --dropdown-background: var(--interactive-normal); --background-modifier-form-field: var(--interactive-normal); }
+.is-mobile.theme-light :is(.seen-and-noted-opinion, .seen-and-noted-recap-undated, .seen-and-noted-alike, .seen-and-noted-who-status, .seen-and-noted-resume.is-rows, .seen-and-noted-waiting.is-cards, .seen-and-noted-coming, .modal.has-tint) { --interactive-normal: color-mix(in srgb, var(--text-normal) 8%, transparent); --dropdown-background: var(--interactive-normal); --background-modifier-form-field: var(--interactive-normal); }
 .seen-and-noted-more-fields { border-top: 1px solid var(--background-modifier-border); }
 .seen-and-noted-more-fields > summary { padding: var(--size-4-3) 0; cursor: pointer; color: var(--text-muted); }
 .is-phone .seen-and-noted-sheet [data-block='opinion'] > .seen-and-noted-section { margin-top: var(--size-4-3); }
@@ -1432,9 +1439,19 @@ button.seen-and-noted-warnings-button { display: inline-flex; align-items: cente
 
 /* What was started, at the top of the library */
 .seen-and-noted-resume-holder .seen-and-noted-section { margin-top: var(--size-4-3); }
-.seen-and-noted-resume { display: flex; gap: var(--size-4-2); padding: 3px 3px var(--size-4-2); overflow-x: auto; }
-.seen-and-noted-resume .seen-and-noted-release { flex: 0 0 min(270px, 84%); min-width: 0; padding: var(--size-4-1) var(--size-4-2) var(--size-4-1) var(--size-4-1); border-radius: var(--radius-m); background: var(--background-secondary); }
-.seen-and-noted-resume .seen-and-noted-result-text > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seen-and-noted-resume-holder h3 { align-items: center; }
+:is(.seen-and-noted-resume-holder h3, .seen-and-noted-count) > .clickable-icon { height: auto; padding: 4px; color: var(--text-muted); --icon-size: 14px; }
+.seen-and-noted-count > .clickable-icon { margin-block: -4px; margin-inline-start: calc(-1 * var(--size-4-1)); }
+.is-mobile :is(.seen-and-noted-resume-holder h3, .seen-and-noted-count) > .clickable-icon { margin-block: -11px; padding: 11px; }
+.seen-and-noted-resume.is-rows { display: flex; gap: var(--size-4-2); padding: 3px 3px var(--size-4-2); overflow-x: auto; }
+.seen-and-noted-resume.is-rows .seen-and-noted-release { flex: 0 0 min(270px, 84%); min-width: 0; padding: var(--size-4-1) var(--size-4-2) var(--size-4-1) var(--size-4-1); border-radius: var(--radius-m); background: var(--background-secondary); }
+.seen-and-noted-resume.is-rows .seen-and-noted-result-text { flex: 1; min-width: 0; }
+.seen-and-noted-resume.is-rows .seen-and-noted-result-text > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seen-and-noted-result-text > .seen-and-noted-resume-progress { display: flex; align-items: center; gap: var(--size-4-2); margin-top: 2px; color: var(--text-muted); font-size: var(--font-ui-smaller); font-variant-numeric: tabular-nums; }
+.seen-and-noted-resume-progress > .seen-and-noted-progress { flex: 1; min-width: 0; height: 4px; }
+.seen-and-noted-resume-example { margin-bottom: var(--size-4-3); }
+.seen-and-noted-resume-example h3 { display: none; }
+.seen-and-noted-resume-example .seen-and-noted-resume.is-rows .seen-and-noted-release { background: color-mix(in srgb, var(--text-normal) 7%, transparent); }
 
 /* Several titles at once: the bar stays in sight while choosing */
 .seen-and-noted-selection { position: sticky; z-index: 2; top: 0; margin: var(--size-4-3) 0; padding: var(--size-4-2) var(--size-4-3); border: 1px solid var(--interactive-accent, var(--background-modifier-border)); border-radius: var(--radius-m); background: var(--background-primary); }
@@ -1498,3 +1515,28 @@ button.seen-and-noted-warnings-button { display: inline-flex; align-items: cente
 .modal.seen-and-noted-time { height: min(680px, 85vh); }
 .is-phone .seen-and-noted-time .seen-and-noted-ideas { gap: var(--size-4-1); }
 .is-phone .seen-and-noted-time .seen-and-noted-idea .seen-and-noted-poster { flex-basis: 52px; width: 52px; }
+
+/* Folded, the row of what is being watched is only its title */
+.seen-and-noted-resume-holder h3 > button.seen-and-noted-fold { flex: 0 1 auto; }
+.seen-and-noted-resume-holder .seen-and-noted-fold-icon { margin-inline-start: 0; }
+.seen-and-noted-resume-holder .seen-and-noted-section.is-folded { padding-bottom: 0; border-bottom: 0; }
+
+/* The same cards for what waits and the people to follow */
+.seen-and-noted-waiting.is-cards { gap: var(--size-4-2); }
+.seen-and-noted-waiting.is-cards > .seen-and-noted-release { padding: var(--size-4-1) var(--size-4-2) var(--size-4-1) var(--size-4-1); border-radius: var(--radius-m); background: var(--background-secondary); }
+.seen-and-noted-waiting.is-cards .seen-and-noted-result-text { flex: 1; }
+.seen-and-noted-facts.is-one-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The journal uses the whole width */
+@container (min-width: 700px) {
+	.seen-and-noted-journal .seen-and-noted-section { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0 var(--size-4-6); }
+	.seen-and-noted-journal .seen-and-noted-section > :is(h3, .is-whole) { grid-column: 1 / -1; }
+	/* In line with the days that have one title */
+	.is-whole > .seen-and-noted-journal-titles:not(.is-alone) { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0 var(--size-4-6); align-items: start; margin-inline-start: calc(-44px - var(--size-4-3)); }
+	.is-whole > .seen-and-noted-journal-titles:not(.is-alone) > button.seen-and-noted-result { width: auto; margin-inline-start: calc(44px + var(--size-4-3)); }
+	.is-whole > .is-alone .seen-and-noted-result-text { display: flex; flex: 1; flex-wrap: wrap; gap: 0 var(--size-4-6); }
+	.is-whole > .is-alone .seen-and-noted-journal-head { flex: 0 0 240px; }
+	.is-whole > .is-alone .seen-and-noted-journal-comment { flex: 1; min-width: 0; margin-top: 0; -webkit-line-clamp: 3; }
+}
+.is-phone .seen-and-noted-toolbar > .seen-and-noted-count { flex: 1; margin: 0; justify-content: flex-end; white-space: nowrap; }
+.is-phone .seen-and-noted-toolbar > .seen-and-noted-count ~ .dropdown { flex: 1 1 40%; min-width: 0; }

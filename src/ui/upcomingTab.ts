@@ -107,7 +107,7 @@ export class UpcomingTab {
 		if (left.length === 0) return;
 		const element = section(parent, t('peopleYouLike'));
 		element.createEl('p', { cls: 'seen-and-noted-muted', text: t('peopleYouLikeHelp') });
-		const list = element.createDiv({ cls: 'seen-and-noted-waiting' });
+		const list = element.createDiv({ cls: 'seen-and-noted-waiting is-cards' });
 		for (const { id, name, photoPath, count, next } of left) {
 			const row = list.createDiv({ cls: 'seen-and-noted-release' });
 			const button = row.createEl('button', { cls: 'seen-and-noted-result', attr: { type: 'button' } });
@@ -115,7 +115,10 @@ export class UpcomingTab {
 			const text = button.createDiv({ cls: 'seen-and-noted-result-text' });
 			text.createDiv({ cls: 'seen-and-noted-card-title', text: name });
 			text.createDiv({ cls: 'seen-and-noted-facts', text: t('titlesSeen', { count }) });
-			if (next) text.createDiv({ cls: 'seen-and-noted-facts', text: t('nextTitle', { title: next.title, date: formatDate(next.date) }) });
+			if (next) {
+				text.createDiv({ cls: 'seen-and-noted-facts is-one-line', text: t('nextTitle', { title: next.title }), attr: { title: next.title } });
+				text.createDiv({ cls: 'seen-and-noted-facts', text: formatDate(next.date) });
+			}
 			button.addEventListener('click', () => plugin.openSheet({ kind: 'person', id }));
 			row.createEl('button', { text: t('follow'), attr: { type: 'button', 'aria-label': `${t('follow')} ${name}` } }).addEventListener('click', () => {
 				plugin.settings.followed = toggleFollowed(plugin.settings.followed, { id, name });

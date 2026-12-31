@@ -80,8 +80,10 @@ export function hasAired(episode: Pick<Episode, 'airDate'>, today: string): bool
 
 // Movie and TV show tracker only counts episodes: the first ones are the seen ones
 export function readSeen(frontmatter: Frontmatter, seasons: { season: number; episodes: number }[]): SeenEpisodes {
-	if (Array.isArray(frontmatter['seen_episodes'])) return parseSeen(frontmatter['seen_episodes']);
+	const list = frontmatter['seen_episodes'];
 	let left = toNumber(frontmatter['episodes_seen']) ?? 0;
+	// An empty list beside a count says nothing: trusting it would start the show again from zero
+	if (Array.isArray(list) && (list.length > 0 || left === 0)) return parseSeen(list);
 	const seen: SeenEpisodes = new Map();
 	for (const { season, episodes } of seasons.filter(({ season }) => season > 0).sort((a, b) => a.season - b.season)) {
 		const count = Math.min(left, episodes);

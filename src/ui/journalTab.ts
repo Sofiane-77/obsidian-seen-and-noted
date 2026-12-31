@@ -1,4 +1,4 @@
-import { setIcon } from 'obsidian';
+import { Platform, setIcon } from 'obsidian';
 import { byMonth, firstMonths, journal, type JournalEntry } from '../domain/journal';
 import type { MediaType } from '../domain/media';
 import { formatDate, formatRating, monthName, t, weekdayOf } from '../i18n';
@@ -53,7 +53,10 @@ export class JournalTab {
 		const { settings } = this.plugin;
 		const hadFocus = this.views.contains(activeDocument.activeElement);
 		this.views.empty();
-		this.views.toggle(this.plugin.shows('monthView'));
+		const hasViews = this.plugin.shows('monthView');
+		this.views.toggle(hasViews);
+		// One line less before the first title
+		if (Platform.isPhone) (hasViews ? this.views : this.views.parentElement)?.after(this.counter);
 		for (const view of ['list', 'month'] as const) {
 			const isOn = isMonth === (view === 'month');
 			const button = this.views.createEl('button', { text: t(`journal.${view}`), attr: { type: 'button', 'aria-pressed': String(isOn) } });
@@ -111,10 +114,13 @@ export class JournalTab {
 			heading.createSpan({ cls: 'seen-and-noted-muted', text: [t('journalCount', { count }), average === null ? '' : t('journalAverage', { rating: formatRating(average) })].filter(Boolean).join(' · ') });
 			for (const { date, entries: seen } of days) {
 				const day = section.createDiv({ cls: 'seen-and-noted-journal-day' });
+				// Several titles or something to read: the whole line
+				day.toggleClass('is-whole', seen.length > 1 || (this.plugin.shows('viewingNotes') && seen.some(({ comment }) => comment)));
 				const name = day.createDiv({ cls: 'seen-and-noted-day-name', attr: { 'aria-label': formatDate(date) } });
 				name.createDiv({ cls: 'seen-and-noted-day-number', text: String(Number(date.slice(8))) });
 				name.createDiv({ cls: 'seen-and-noted-muted', text: weekdayOf(date) });
-				const list = day.createDiv();
+				const list = day.createDiv({ cls: 'seen-and-noted-journal-titles' });
+				list.toggleClass('is-alone', seen.length === 1);
 				seen.forEach(entry => this.renderEntry(list, entry, true));
 			}
 		}
@@ -133,9 +139,10 @@ export class JournalTab {
 		const row = parent.createEl('button', { cls: 'seen-and-noted-result', attr: { type: 'button' } });
 		renderPoster(row, plugin.posters.source(media, 'w185'), '');
 		const text = row.createDiv({ cls: 'seen-and-noted-result-text' });
-		text.createDiv({ cls: 'seen-and-noted-card-title', text: media.title });
+		const head = text.createDiv({ cls: 'seen-and-noted-journal-head' });
+		head.createDiv({ cls: 'seen-and-noted-card-title', text: media.title });
 		const hasNotes = plugin.shows('viewingNotes');
-		const facts = text.createDiv({ cls: 'seen-and-noted-facts', text: [
+		const facts = head.createDiv({ cls: 'seen-and-noted-facts', text: [
 			media.year ? String(media.year) : '', episodes > 0 ? t('episodeTotal', { count: episodes }) : '', isAgain ? t('seenAgain') : '',
 			media.isDateEstimated && !isExplained ? t('journalEstimated') : '',
 			started && plugin.shows('viewingStart') ? t('journalStarted', { date: formatDate(started) }) : '',

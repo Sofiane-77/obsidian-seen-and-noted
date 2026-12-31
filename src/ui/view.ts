@@ -2,6 +2,7 @@ import { ItemView, Menu, Scope, setIcon, type WorkspaceLeaf } from 'obsidian';
 import { inOrder, TABS, type TabName } from '../domain/order';
 import { t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
+import { CUSTOMIZE_ICON } from './components';
 import { FeaturesModal } from './featuresModal';
 import { shownGames } from './games/games';
 import { GamesTab } from './gamesTab';
@@ -82,7 +83,7 @@ export class LibraryView extends ItemView {
 			menu.addItem(item => { item.setTitle(t(name)).setIcon(TAB_ICONS[name]).setChecked(name === this.current).onClick(() => this.show(name)); });
 		}
 		menu.addSeparator();
-		menu.addItem(item => { item.setTitle(t('arrangeTabs')).setIcon('settings-2').onClick(() => new FeaturesModal(this.plugin, () => {}, 'tabs').open()); });
+		menu.addItem(item => { item.setTitle(t('arrangeTabs')).setIcon(CUSTOMIZE_ICON).onClick(() => new FeaturesModal(this.plugin, () => {}, 'tabs').open()); });
 		const { right, bottom } = button.getBoundingClientRect();
 		menu.showAtPosition({ x: right, y: bottom, left: true }, button.doc);
 	}

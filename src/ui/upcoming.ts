@@ -1,4 +1,5 @@
 import { toLocalDate } from '../domain/dates';
+import type { Media } from '../domain/media';
 import { episodeCode, type Release } from '../domain/schedule';
 import { formatDay, formatDuration, formatIn, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
@@ -22,6 +23,23 @@ export function renderRow(parent: HTMLElement, plugin: SeenAndNotedPlugin, media
 	text.createDiv({ cls: 'seen-and-noted-facts', text: detail });
 	button.addEventListener('click', event => openMedia(plugin, media, event));
 	return row;
+}
+
+// How far a show is, with what was chosen for "Continue watching"
+export function progressOf({ settings: { resumeParts } }: SeenAndNotedPlugin, { episodesSeen, episodesTotal, type }: Media): { size: number | null; count: string } {
+	const isShow = type === 'Series';
+	return {
+		size: isShow && episodesTotal && resumeParts.includes('bar') ? Math.min(1, episodesSeen / episodesTotal) : null,
+		count: isShow && resumeParts.includes('count') ? `${episodesSeen}${episodesTotal ? ` / ${episodesTotal}` : ''}` : '',
+	};
+}
+
+export function renderProgress(row: HTMLElement, plugin: SeenAndNotedPlugin, media: Media): void {
+	const { size, count } = progressOf(plugin, media);
+	if (size === null && !count) return;
+	const line = row.querySelector('.seen-and-noted-result-text')?.createDiv({ cls: 'seen-and-noted-resume-progress' });
+	if (size !== null) line?.createEl('progress', { cls: 'seen-and-noted-progress', attr: { max: 1, value: size, 'aria-hidden': 'true' } });
+	if (count) line?.createSpan({ text: count });
 }
 
 // How soon it is, then the day
@@ -49,6 +67,7 @@ export function renderPlan(parent: HTMLElement, plugin: SeenAndNotedPlugin, medi
 function renderWaiting(parent: HTMLElement, plugin: SeenAndNotedPlugin, { media, details, next, count }: Waiting): void {
 	const code = episodeCode([next]);
 	const row = renderRow(parent, plugin, media, [`${code} ${next.name}`.trim(), t('behindCount', { count })].join(' · '));
+	renderProgress(row, plugin, media);
 	const seen = row.createEl('button', { text: t('markSeen'), attr: { type: 'button', 'aria-label': `${t('markSeen')} ${media.title} ${code}` } });
 	seen.addEventListener('click', () => {
 		seen.disabled = true;
@@ -71,7 +90,7 @@ export function renderSchedule(parent: HTMLElement, plugin: SeenAndNotedPlugin, 
 		return;
 	}
 	if (schedule.waiting.length > 0) {
-		const list = section(parent, t('behind')).createDiv({ cls: 'seen-and-noted-waiting' });
+		const list = section(parent, t('behind')).createDiv({ cls: 'seen-and-noted-waiting is-cards' });
 		schedule.waiting.slice(0, limit).forEach(waiting => renderWaiting(list, plugin, waiting));
 	}
 	if (schedule.releases.length === 0) return;

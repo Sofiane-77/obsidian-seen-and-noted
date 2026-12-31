@@ -12,7 +12,8 @@ import type SeenAndNotedPlugin from '../main';
 import { GROUPINGS, groupMedia, hasFilters, isSameView, matchesFilters, MORE_FILTERS, NO_FILTERS, RATINGS, RUNTIMES, readFilters, readView, type Group, type Grouping, type LibraryFilters, type SavedView, type TypeFilter } from '../domain/libraryView';
 import { indexNames, searchIdeas, type SearchIndex } from '../domain/searchIdeas';
 import { GRID_KEYS, moveInGrid } from './gridKeys';
-import { iconButton, openMediaMenu, renderCard, renderRow } from './components';
+import { CUSTOMIZE_ICON, iconButton, openMediaMenu, renderCard, renderRow } from './components';
+import { CardModal } from './cardModal';
 import { ResumeRow } from './resumeRow';
 import { SelectionBar } from './selectionBar';
 import { NearbyPlaces } from './nearby';
@@ -63,6 +64,7 @@ export class LibraryTab {
 	// What is in the grid and where
 	private arrangement = '';
 	private readonly counter: HTMLElement;
+	private readonly customize: HTMLElement;
 	private readonly unrated: HTMLButtonElement;
 	private filters!: Record<SelectName, HTMLSelectElement>;
 	private typeSelect!: HTMLSelectElement;
@@ -97,6 +99,7 @@ export class LibraryTab {
 		const selection = parent.createDiv();
 		const line = parent.createDiv({ cls: 'seen-and-noted-count' });
 		this.counter = line.createSpan({ attr: { 'aria-live': 'polite' } });
+		this.customize = iconButton(line, CUSTOMIZE_ICON, t('cardInfo'), () => new CardModal(this.plugin).open());
 		this.unrated = line.createEl('button', { cls: 'seen-and-noted-link', attr: { type: 'button' } });
 		this.unrated.addEventListener('click', () => this.plugin.openRating());
 		this.grid = parent.createDiv({ cls: 'seen-and-noted-grid' });
@@ -558,6 +561,7 @@ export class LibraryTab {
 		), sort, descending, addedAt);
 
 		this.counter.setText(items.length === all.length ? t('count', { count: all.length }) : t('countFiltered', { count: items.length, total: all.length }));
+		this.customize.toggle(all.length > 0);
 		this.grid.style.setProperty('--seen-and-noted-poster-width', `${posterWidth}px`);
 		if (items.length === 0) {
 			this.around = [];
@@ -587,7 +591,7 @@ export class LibraryTab {
 			else renderCard(place, this.plugin, media, null, date, around);
 			if (this.selection.isOn) this.paintSelected(place);
 		};
-		const arrangement = JSON.stringify([by, isList, this.plugin.settings.cardInfo, groups.map(({ value, items }) => [value, items.map(({ path }) => path)])]);
+		const arrangement = JSON.stringify([by, isList, isList ? this.plugin.settings.listInfo : this.plugin.settings.cardInfo, groups.map(({ value, items }) => [value, items.map(({ path }) => path)])]);
 		if (this.places && arrangement === this.arrangement) {
 			this.places.redraw(groups.flatMap(group => group.items.map(draw)));
 			return this.returnToTop();

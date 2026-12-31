@@ -6,8 +6,9 @@ import { outOf, RATING_SCALES, RATINGS } from '../domain/rating';
 import { defaultLanguage, ratingNumber, t } from '../i18n';
 import { NOTED_TAGS } from '../domain/noted';
 import type SeenAndNotedPlugin from '../main';
-import { CARD_INFO, type SeenAndNotedSettings } from '../settings';
+import { CARD_INFO, RESUME_PARTS, type SeenAndNotedSettings } from '../settings';
 import { CardModal } from './cardModal';
+import { ResumeModal } from './resumeModal';
 import { renderOtherCredits, renderTmdbCredit, TMDB_NOTICE } from './credits';
 import { ExportModal } from './exportModal';
 import { countrySelect } from './components';
@@ -211,7 +212,8 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 			}] },
 			{ heading: t('settings.look'), page: t('settings.look.help'), items: [
 				{ name: t('posterWidth'), render: setting => { setting.addSlider(slider => slider.setLimits(100, 260, 10).setValue(settings.posterWidth).onChange(value => { settings.posterWidth = value; save(); })); } },
-				{ name: t('cardInfo'), desc: t('cardInfoSetting'), aliases: CARD_INFO.map(name => t(`card.${name}`)), render: button(t('customize'), () => new CardModal(plugin).open()) },
+				{ name: t('cardInfo'), desc: t('cardInfoSetting'), aliases: [...CARD_INFO.map(name => t(`card.${name}`)), t('feature.cardStatus'), t('feature.cardProgress')], render: button(t('customize'), () => new CardModal(plugin).open()) },
+				{ name: t('resume'), desc: t('resumeSetting'), aliases: RESUME_PARTS.map(part => t(`resumePart.${part}`)), visible: () => plugin.shows('resume'), render: button(t('customize'), () => new ResumeModal(plugin).open()) },
 				{
 					name: t('clickOpens'), desc: t('clickOpensDescription'),
 					render: setting => {
