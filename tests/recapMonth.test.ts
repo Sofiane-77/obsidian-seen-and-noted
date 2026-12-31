@@ -49,6 +49,12 @@ describe('the favourites of a picture', () => {
 		expect(computeRecap(films, 2026, none).hasSagas).toBe(true);
 		expect(computeRecap(films.slice(3), 2026, none).hasSagas).toBe(false);
 	});
+	it('puts the hearts before the stars, when they are used', () => {
+		const loved = [...films, film('H', 1, '2026-01-06', { favorite: true }), film('I', null, '2026-01-07', { favorite: true })];
+		const of = (hasHearts: boolean) => names(computeRecap(loved, 2026, none, '2026-12-31', '', { hasHearts, isOneBySaga: true }).favourites);
+		expect(of(true)).toEqual(['H', 'I', 'Ring 1', 'X', 'Y']);
+		expect(of(false)).toEqual(['Ring 1', 'X', 'Y', 'W', 'H']);
+	});
 	it('puts the choices of the user first, in their order, even without a rating', () => {
 		const picks = [films[5], films[2]].flatMap(one => one ? [pickId(one)] : []);
 		expect(favourites({ picks, isOneBySaga: true })).toEqual(['Z', 'Ring 3', 'X', 'Y', 'W']);

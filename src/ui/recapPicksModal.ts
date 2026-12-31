@@ -25,7 +25,7 @@ export class RecapPicksModal extends Modal {
 		const { contentEl } = this;
 		this.modalEl.addClass('seen-and-noted-modal');
 		this.setTitle(t('recapPicks'));
-		const help = contentEl.createEl('p', { text: `${t('recapPicksHelp', { count: FAVOURITES })} ` });
+		const help = contentEl.createEl('p', { text: `${t(this.plugin.shows('heart') ? 'recapPicksHelpHearts' : 'recapPicksHelp', { count: FAVOURITES })} ` });
 		const reset = help.createEl('button', { cls: 'seen-and-noted-link', text: t('recapPicksReset'), attr: { type: 'button' } });
 		reset.addEventListener('click', () => { this.change([]); this.render(); input.focus(); });
 		const input = contentEl.createEl('input', { type: 'search', cls: 'seen-and-noted-add-search', placeholder: t('recapPicksSearch'), attr: { 'aria-label': t('recapPicksSearch') } });

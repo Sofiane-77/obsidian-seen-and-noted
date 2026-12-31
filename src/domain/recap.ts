@@ -194,9 +194,9 @@ function oneBySaga(titles: Favourite[], taken: readonly string[]): Favourite[] {
 	return [...first, ...others];
 }
 
-export interface RecapOptions { month?: number | null; picks?: readonly string[]; isOneBySaga?: boolean }
+export interface RecapOptions { month?: number | null; picks?: readonly string[]; isOneBySaga?: boolean; hasHearts?: boolean }
 
-export function computeRecap(all: Media[], year: number, viewingsOf: (media: Media) => Viewing[], today = toLocalDate(new Date()), wanted: RecapKind = '', { month = null, picks = [], isOneBySaga = false }: RecapOptions = {}): Recap {
+export function computeRecap(all: Media[], year: number, viewingsOf: (media: Media) => Viewing[], today = toLocalDate(new Date()), wanted: RecapKind = '', { month = null, picks = [], isOneBySaga = false, hasHearts = false }: RecapOptions = {}): Recap {
 	const period = periodOf(year, month);
 	const types = recapTypes(all, period);
 	const kind: RecapKind = wanted || (types.length === 1 ? types[0] ?? '' : '');
@@ -236,12 +236,14 @@ export function computeRecap(all: Media[], year: number, viewingsOf: (media: Med
 	const marathon = largest(showDays, ({ count }) => count);
 	const busiest = largest(days, ({ count }) => count);
 	const films = seen.filter(({ type }) => type === 'Movie');
-	const order = (a: Favourite, b: Favourite) => (b.rating ?? 0) - (a.rating ?? 0) || (b.media.average ?? 0) - (a.media.average ?? 0) || a.media.title.localeCompare(b.media.title);
-	const favourites = seen.flatMap(media => {
+	// A heart says it better than stars
+	const isLoved = ({ media }: Favourite) => hasHearts && media.isFavorite;
+	const order = (a: Favourite, b: Favourite) => Number(isLoved(b)) - Number(isLoved(a)) || (b.rating ?? 0) - (a.rating ?? 0) || (b.media.average ?? 0) - (a.media.average ?? 0) || a.media.title.localeCompare(b.media.title);
+	const favourites = seen.flatMap((media): Favourite[] => {
 		// What they thought of it that year, when it was written
 		const ratings = viewingsOf(media).filter(({ date, rating }) => inYear(date) && rating !== null);
 		const rating = ratings[ratings.length - 1]?.rating ?? media.rating;
-		return rating === null ? [] : [{ media, rating }];
+		return rating === null && !isLoved({ media, rating }) ? [] : [{ media, rating }];
 	}).sort(order);
 	const pinned = picks.flatMap((id): Favourite[] => {
 		const media = seen.find(one => pickId(one) === id);

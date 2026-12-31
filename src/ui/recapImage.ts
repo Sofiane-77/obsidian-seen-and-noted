@@ -416,15 +416,18 @@ function drawPosters(paint: Painter, recap: Recap, posters: Posters): void {
 function drawNumbers(paint: Painter, recap: Recap): void {
 	const { colors } = paint;
 	const half = INNER / 2;
-	figuresOf(recap, true).slice(0, 4).forEach(([value, label], i) => {
+	const figures = figuresOf(recap, true).slice(0, 4);
+	// A single line of figures: what follows comes closer
+	const isShort = figures.length < 3;
+	figures.forEach(([value, label], i) => {
 		const x = MARGIN + (i % 2) * half;
-		const y = 400 + Math.floor(i / 2) * 190;
+		const y = (isShort ? 440 : 400) + Math.floor(i / 2) * 190;
 		paint.text(value, x, y, { size: 124, weight: 800, width: half - 24 });
 		paint.text(label, x, y + 48, { size: 32, color: colors.muted, width: half - 24 });
 	});
-	drawMonths(paint, recap, 736);
+	drawMonths(paint, recap, isShort ? 640 : 736);
 	highlightsOf(recap).forEach(({ label, name, count }, i) => {
-		const y = 1064 + i * 84;
+		const y = (isShort ? 1010 : 1064) + i * 84;
 		paint.text(label, MARGIN, y, { size: 28, color: colors.muted, width: 270 });
 		paint.text(name, MARGIN + 290, y, { size: 40, weight: 700, width: INNER - 290 - 170 });
 		paint.text(count, WIDTH - MARGIN, y, { size: 28, color: colors.muted, width: 150, align: 'right' });

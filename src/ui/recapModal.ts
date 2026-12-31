@@ -102,7 +102,10 @@ export class RecapModal extends Modal {
 
 		this.key = `${periodOf(year, month)}${kind ? `-${kind}` : ''}`;
 		const { key } = this;
-		const compute = () => computeRecap(items, year, media => plugin.library.viewings(media), undefined, kind, { month, picks: plugin.settings.recapPicks[key] ?? [], isOneBySaga: plugin.settings.recapOneBySaga });
+		const compute = (): Recap => {
+			const found = computeRecap(items, year, media => plugin.library.viewings(media), undefined, kind, { month, picks: plugin.settings.recapPicks[key] ?? [], isOneBySaga: plugin.settings.recapOneBySaga, hasHearts: plugin.shows('heart') });
+			return plugin.shows('networks') ? found : { ...found, network: null };
+		};
 		let recap = compute();
 		const lost = recap.kind === 'Series' ? countUndatedEpisodes(items.filter(({ type }) => type === 'Series')) : 0;
 		if (lost > 0) {
