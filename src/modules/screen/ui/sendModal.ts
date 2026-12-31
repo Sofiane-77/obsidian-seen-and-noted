@@ -1,4 +1,5 @@
-import { Modal, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Setting } from 'obsidian';
 import type { AccountId } from '../providers/account';
 import { SERVICES } from '../services/autoSync';
 import { countOf, type Outgoing } from '../domain/remote';
@@ -8,12 +9,12 @@ import type { ScreenModule } from '../module';
 const SHOWN = 100;
 
 // What is about to leave for an account, before it leaves
-export class SendModal extends Modal {
+export class SendModal extends ModuleModal {
 	private isOpen = false;
 	private reading = 0;
 
 	constructor(private readonly plugin: ScreenModule, private readonly service: AccountId, private readonly onDone: () => void = () => {}) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

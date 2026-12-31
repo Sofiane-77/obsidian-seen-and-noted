@@ -1,4 +1,5 @@
-import { Modal, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Setting } from 'obsidian';
 import { platformNames } from '../domain/names';
 import { normalize } from '../domain/search';
 import { t } from '../i18n';
@@ -12,7 +13,7 @@ const SHOWN = 24;
 const SHOPS = / (?:Store|VOD)$/i;
 
 // The streaming platforms of the user, from the ones that exist in their country
-export class PlatformsModal extends Modal {
+export class PlatformsModal extends ModuleModal {
 	private names: string[] = [];
 	private query = '';
 	private request = 0;
@@ -20,7 +21,7 @@ export class PlatformsModal extends Modal {
 	private status!: HTMLElement;
 
 	constructor(private readonly plugin: ScreenModule, private readonly onDone: () => void) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

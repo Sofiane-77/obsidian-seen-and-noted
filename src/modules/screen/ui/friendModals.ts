@@ -1,4 +1,5 @@
-import { Modal, Notice, normalizePath, Setting, type ButtonComponent } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Notice, normalizePath, Setting, type ButtonComponent } from 'obsidian';
 import { toLocalDate } from '../domain/dates';
 import { sanitizeFileName } from '../domain/filename';
 import type { FriendList } from '../domain/together';
@@ -10,9 +11,9 @@ import { buttonLine } from './components';
 const summary = ({ watchlist, seen, updated }: FriendList) => [t('friendWants', { count: watchlist.length }), t('friendSeen', { count: seen.length }), updated ? t('friendUpdated', { date: formatDate(updated) }) : ''].filter(Boolean).join(' · ');
 
 // The people to watch with
-export class FriendsModal extends Modal {
+export class FriendsModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule, private readonly onDone: () => void) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {
@@ -59,12 +60,12 @@ export class FriendsModal extends Modal {
 }
 
 // What the user sends. They see all of it before, and can take lines out.
-class SendModal extends Modal {
+class SendModal extends ModuleModal {
 	private hasSeen = true;
 	private hasRatings = true;
 
 	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {
@@ -112,11 +113,11 @@ class SendModal extends Modal {
 }
 
 // A text or a file someone sent
-class ReceiveModal extends Modal {
+class ReceiveModal extends ModuleModal {
 	private isClosed = false;
 
 	constructor(private readonly plugin: ScreenModule, private readonly friend: Friend | null, private readonly onSaved: (path: string) => void) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

@@ -1,4 +1,5 @@
-import { Modal, Platform } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Platform } from 'obsidian';
 import { toRate } from '../domain/journal';
 import type { Media } from '../domain/media';
 import { outOf, RATINGS, ratingScale } from '../domain/rating';
@@ -9,14 +10,14 @@ import { renderDuelSide } from './duelModal';
 import { starInput } from './stars';
 
 // The titles seen without a rating, one after the other, or only the one that was chosen
-export class RateModal extends Modal {
+export class RateModal extends ModuleModal {
 	private queue: Media[] = [];
 	private place = 0;
 	private readonly ratings = new Map<string, number>();
 	private isSaving = false;
 
 	constructor(private readonly plugin: ScreenModule, private readonly only: Media | null = null) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

@@ -1,5 +1,6 @@
+import { ModuleModal } from '../../../../core/modal';
 import { addJustWatch } from '../credits';
-import { Modal, Notice, Setting } from 'obsidian';
+import { Notice, Setting } from 'obsidian';
 import { keepPossible, NO_CONDITIONS, withConditions, type Conditions } from '../../domain/conditions';
 import { contenders } from '../../domain/duel';
 import { draw } from '../../domain/favorite';
@@ -59,7 +60,7 @@ async function gameSources(plugin: ScreenModule): Promise<GameSource[]> {
 }
 
 // The first screen is the same for every game: which titles, and how many
-export abstract class GameModal extends Modal {
+export abstract class GameModal extends ModuleModal {
 	protected abstract readonly game: Game;
 	protected readonly sizes: readonly number[] = [8, 16, 32, 64];
 	protected readonly usualSize: number = 16;
@@ -76,7 +77,7 @@ export abstract class GameModal extends Modal {
 	protected readonly least: number = 2;
 
 	constructor(protected readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	protected abstract begin(titles: Media[], source: GameSource): void;
@@ -226,9 +227,9 @@ export abstract class GameModal extends Modal {
 }
 
 // The result of a game becomes a list like the others
-export class SaveListModal extends Modal {
+export class SaveListModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule, private name: string, private readonly titles: SavedTitle[]) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

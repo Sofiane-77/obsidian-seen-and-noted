@@ -184,6 +184,7 @@
 		"checkedOn": "",
 		"back": []
 	},
+	"modules": {},
 	"theme": "obsidian",
 	"customTheme": null,
 	"hidesWelcome": false,

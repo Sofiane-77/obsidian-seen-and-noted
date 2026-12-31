@@ -1,4 +1,5 @@
-import { Modal, normalizePath, Platform, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { normalizePath, Platform, Setting } from 'obsidian';
 import { toLocalDate } from '../domain/dates';
 import { everSeen } from '../domain/runs';
 import { fullExport, letterboxdFilms, letterboxdWatchlist } from '../domain/export';
@@ -24,9 +25,9 @@ const WITH_DATES: readonly Target[] = ['letterboxd', 'trakt', 'simkl', 'yamtrack
 const EXAMPLES = 3;
 type LibraryTitle = TitleToSend & { lists: string[] };
 
-export class ExportModal extends Modal {
+export class ExportModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

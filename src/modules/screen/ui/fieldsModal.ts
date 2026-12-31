@@ -1,4 +1,5 @@
-import { Modal, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Setting } from 'obsidian';
 import { FIELD_KINDS, foundFields, isFreeName, readField, renamedOptions, type FieldKind, type OwnField } from '../domain/fields';
 import { fieldFor, type ImportedField } from '../domain/importedFields';
 import type { MediaType } from '../domain/media';
@@ -11,14 +12,14 @@ const PROPOSED = 12;
 export const fieldLabel = ({ label, name }: Pick<OwnField, 'label' | 'name'>) => label || name;
 
 // Which properties of the notes are on the sheet, in which order
-export class FieldsModal extends Modal {
+export class FieldsModal extends ModuleModal {
 	private imported: ImportedField[] | null = null;
 	private isAllShown = false;
 	// Obsidian reads the notes again a little later
 	private readonly renamed = new Set<string>();
 
 	constructor(private readonly plugin: ScreenModule, private readonly onDone: () => void = () => {}) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {
@@ -107,13 +108,13 @@ export class FieldsModal extends Modal {
 	}
 }
 
-class FieldModal extends Modal {
+class FieldModal extends ModuleModal {
 	private readonly field: OwnField;
 	private followsNotes = true;
 
 	// onDone(null): taken off the sheet
 	constructor(private readonly plugin: ScreenModule, field: OwnField, private readonly before: OwnField | null, private readonly onDone: (field: OwnField | null, renames: [string, string][]) => void) {
-		super(plugin.app);
+		super(plugin);
 		this.field = { ...field, options: [...field.options] };
 	}
 

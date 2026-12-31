@@ -1,4 +1,5 @@
-import { Modal } from 'obsidian';
+
+import { ModuleModal } from '../../../core/modal';
 import { readQuotes, type Media } from '../domain/media';
 import { normalize } from '../domain/search';
 import { isQuoteLanguage, QUOTE_LANGUAGES, type FoundQuote, type QuoteLanguage } from '../domain/wikiquote';
@@ -11,7 +12,7 @@ const byName = <T extends string>(codes: readonly T[]) => codes.map(code => ({ c
 const hasQuotes = ({ quotes, seasons }: QuotePage) => quotes.length > 0 || seasons.length > 0;
 
 // The quotes of Wikiquote for a title. Only the chosen ones go in the note.
-export class QuoteModal extends Modal {
+export class QuoteModal extends ModuleModal {
 	private isClosed = false;
 	private isLoading = true;
 	private failure = '';
@@ -31,7 +32,7 @@ export class QuoteModal extends Modal {
 	private list!: HTMLElement;
 
 	constructor(private readonly plugin: ScreenModule, private readonly media: Media) {
-		super(plugin.app);
+		super(plugin);
 		this.chosen = new Set(media.quotes);
 	}
 

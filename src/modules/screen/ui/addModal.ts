@@ -1,6 +1,7 @@
+import { ModuleModal } from '../../../core/modal';
 import { ELSEWHERE_NAMES, type Found } from '../domain/elsewhere';
 import { pictureUrl } from '../domain/poster';
-import { debounce, Modal } from 'obsidian';
+import { debounce } from 'obsidian';
 import { mediaKey, type MediaType } from '../domain/media';
 import { normalize } from '../domain/text';
 import { hasLink, parseShared } from '../domain/sharedLink';
@@ -31,14 +32,14 @@ const NOTED = 5;
 const PAUSE = 600;
 const SHORTEST = 3;
 
-export class AddModal extends Modal {
+export class AddModal extends ModuleModal {
 	// Answers can arrive out of order: only the last request counts
 	private request = 0;
 	// The title of a note that is being looked for
 	private noted: { key: string; query: string } | null = null;
 
 	constructor(private readonly plugin: ScreenModule, private query = '', private readonly pick: TitlePick | null = null, private isShared = false, private readonly startsByHand = false) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

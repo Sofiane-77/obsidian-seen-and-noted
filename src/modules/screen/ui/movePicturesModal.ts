@@ -1,4 +1,5 @@
-import { Modal, Setting, type TFile } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Setting, type TFile } from 'obsidian';
 import { t } from '../i18n';
 import type { ScreenModule } from '../module';
 import { buttonLine } from './components';
@@ -17,9 +18,9 @@ export function pictureMoves(plugin: ScreenModule, before: PictureFolders): Pict
 		.filter(({ files }) => files.length > 0);
 }
 
-export class MovePicturesModal extends Modal {
+export class MovePicturesModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule, private readonly moves: PictureMove[]) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

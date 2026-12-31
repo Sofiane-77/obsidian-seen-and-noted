@@ -1,4 +1,5 @@
-import { Modal, Platform, setIcon, Setting, type ButtonComponent } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Platform, setIcon, Setting, type ButtonComponent } from 'obsidian';
 import { mediaKey } from '../domain/media';
 import { EXTRAS, readImport, withMarkedDate, type ImportedTitle, type ImportOptions, type TextFile } from '../domain/imports';
 import { OWN_EXPORT, WITH_TOOL, type Site } from '../domain/sites';
@@ -82,7 +83,7 @@ const titleOf = (title: ImportedTitle) => title.year ? `${nameOf(title)} (${titl
 const TABLE = 'table';
 const NOTHING_KNOWN: Known = { texts: new Map(), newLists: new Set() };
 
-export class ImportModal extends Modal {
+export class ImportModal extends ModuleModal {
 	// A second file dropped while the first is still being read
 	private reading = 0;
 	private areColumnsOpen = false;
@@ -97,7 +98,7 @@ export class ImportModal extends Modal {
 	// news: what was found on a service, to review at once
 	// from: the plugin whose titles are wanted, to skip the first screen
 	constructor(private readonly plugin: ScreenModule, private readonly news: { found: MatchResult; name: string } | null = null, private readonly from: string | null = null) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

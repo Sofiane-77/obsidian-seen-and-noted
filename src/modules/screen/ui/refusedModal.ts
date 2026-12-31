@@ -1,11 +1,12 @@
-import { Modal, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Setting } from 'obsidian';
 import { t } from '../i18n';
 import type { ScreenModule } from '../module';
 
 // The ideas the user does not want any more, to change their mind
-export class RefusedModal extends Modal {
+export class RefusedModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

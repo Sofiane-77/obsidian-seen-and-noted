@@ -24,7 +24,7 @@ import type { Game } from './domain/features';
 import type { Followed } from './domain/follow';
 import type { PropertyOptions } from './domain/propertyMap';
 import type { SheetExtra } from './domain/sheetExtras';
-import type { Theme } from './domain/theme';
+import type { PluginSettings } from '../../core/settings/pluginSettings';
 import type { Refused } from './domain/refused';
 import type { JellyfinAccount } from './domain/jellyfin';
 import type { Sort } from './domain/sort';
@@ -56,7 +56,7 @@ export type ResumeLayout = typeof RESUME_LAYOUTS[number];
 export const RESUME_PARTS = ['episode', 'bar', 'count', 'seen', 'films'] as const;
 export type ResumePart = typeof RESUME_PARTS[number];
 
-export interface SeenAndNotedSettings extends PropertyOptions {
+export interface SeenAndNotedSettings extends PropertyOptions, PluginSettings {
 	apiKey: string;
 	// Optional, for the ratings of other sites. Empty: OMDb is never contacted
 	omdbKey: string;
@@ -64,7 +64,6 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	// Only for some of its keys
 	tvdbPinKey: string;
 	// Kept by Obsidian on this device, not in the vault
-	secretKeys: boolean;
 	// null: not connected, and no server is ever contacted
 	jellyfin: JellyfinAccount | null;
 	jellyfinToken: string;
@@ -283,9 +282,6 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	quoteStyle: QuoteStyle;
 	// Shows that had ended, looked at once a week: TMDB ids of the ones that come back
 	ended: { checkedOn: string; back: number[] };
-	// "obsidian", the name of a file of themes/, or "custom"
-	theme: string;
-	customTheme: Theme | null;
 	// The first steps were put away before a first title
 	hidesWelcome: boolean;
 	// Other plugins whose titles were offered once: imported or refused
@@ -440,6 +436,7 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	tonightShown: [],
 	quoteStyle: 'block',
 	ended: { checkedOn: '', back: [] },
+	modules: {},
 	theme: 'obsidian',
 	customTheme: null,
 	hidesWelcome: false,

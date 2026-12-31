@@ -1,4 +1,5 @@
-import { Menu, Modal, setIcon, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Menu, setIcon, Setting } from 'obsidian';
 import { menuStatuses, type Media } from '../domain/media';
 import { statusLabel, t } from '../i18n';
 import { writeField, type FieldValue, type OwnField } from '../domain/fields';
@@ -126,12 +127,12 @@ export class SelectionBar {
 	}
 }
 
-class ManyFields extends Modal {
+class ManyFields extends ModuleModal {
 	private field: OwnField;
 	private value: FieldValue;
 
 	constructor(private readonly plugin: ScreenModule, private readonly items: Media[]) {
-		super(plugin.app);
+		super(plugin);
 		this.field = plugin.settings.ownFields[0] ?? { name: '', label: '', kind: 'text', options: [], type: '' };
 		this.value = this.empty();
 	}
@@ -171,9 +172,9 @@ class ManyFields extends Modal {
 	}
 }
 
-class ManyToList extends Modal {
+class ManyToList extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule, private readonly items: Media[]) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {
@@ -204,9 +205,9 @@ class ManyToList extends Modal {
 	}
 }
 
-class DeleteMany extends Modal {
+class DeleteMany extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule, private readonly items: Media[]) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

@@ -50,7 +50,7 @@ import { Availability, type Arrival } from './services/availability';
 import { EpisodePages } from './services/episodePages';
 import { Lists } from './services/lists';
 import { readMerge, undoMerge } from './services/merger';
-import { Themes } from './services/themes';
+import { attempt } from '../../core/attempt';
 import { runPool } from '../../core/pool';
 import { Posters } from './services/posters';
 import { followedNews, type FollowedNews } from './services/followed';
@@ -67,7 +67,11 @@ import { isPlanDone, NO_PLAN } from './domain/plan';
 import { endStart, isFinished, NO_START, startOnStatus } from './domain/started';
 import { seasonNews, stillWanted, withoutSkipped, type RefreshPreview, type SeasonNews } from './domain/refreshPreview';
 import type { SecretStore } from '../../core/settings/secretKeys';
-import { MediaModule } from '../../core/module';
+import { MediaModule, type ModuleContext } from '../../core/module';
+import { gated, StoppedError } from '../../core/http';
+import type { Themes } from '../../core/theme/themes';
+import type { SettingGroup } from '../../core/settings/settingGroups';
+import { ScreenSettings } from './ui/settingGroups';
 import type { SettingsStore } from '../../core/settings/settingsStore';
 import { episodeCode } from './domain/schedule';
 import { newsSince, releaseNews } from './domain/releaseNews';
@@ -103,7 +107,7 @@ import { TvdbClient, TvdbError } from './providers/tvdb';
 import type { SearchResult } from './domain/searchResult';
 import { TmdbClient, TmdbError, type HttpGet, type HttpResponse } from './providers/tmdb';
 import { AddModal } from './ui/addModal';
-import { BASES_VIEW, createBase, registerBases } from './ui/basesView';
+import { BASES_VIEW, createBase, registerBases, refreshBases } from './ui/basesView';
 import { Suggestions } from './services/suggestions';
 import { openGames, shownGames } from './ui/games/games';
 import { EpisodeLinkModal } from './ui/episodeLink';
@@ -119,7 +123,6 @@ import { PlatformsModal } from './ui/platformsModal';
 import { FriendsModal } from './ui/friendModals';
 import { Friends } from './services/friends';
 import { PasteListModal } from './ui/shareListModals';
-import { SeenAndNotedSettingTab } from './ui/settingsTab';
 import { RateModal } from './ui/rateModal';
 import { SheetModal, type Page } from './ui/sheet';
 import { RecapModal } from './ui/recapModal';
@@ -129,6 +132,13 @@ import { templateFor } from './domain/template';
 import { SideView, SIDE_VIEW } from './ui/sideView';
 import { LibraryView, VIEW_TYPE } from './ui/view';
 import { Widget, WidgetPicker } from './ui/widget';
+
+interface EditOptions {
+	isQuiet?: boolean;
+	// Also goes in the daily note of that day
+	seenOn?: () => string | null;
+	onUndo?: (before: Frontmatter) => void;
+}
 
 export interface Progress {
 	update: (done: number, total: number) => void;
@@ -170,6 +180,12 @@ function cleanLists(settings: SeenAndNotedSettings): void {
 export class ScreenModule extends MediaModule {
 	private readonly store: SettingsStore<SeenAndNotedSettings>;
 	private readonly folder: string;
+	readonly themes: Themes;
+	private readonly screens = new ScreenSettings(this);
+	// Waiting a moment before what a sheet read is written
+	private readonly keeping = new Set<number>();
+	// The bases that are open, with their posters
+	readonly posterViews = new Set<{ leave(): void }>();
 	library!: Library;
 	posters!: Posters;
 	tmdb!: TmdbClient;
@@ -181,7 +197,6 @@ export class ScreenModule extends MediaModule {
 	private readonly company = { paths: new Set<string>(), names: [] as string[], at: 0 };
 	readonly noted = new NotedTitles(this);
 	private readonly askedAgain = new Map<string, Promise<SearchResult | null>>();
-	themes!: Themes;
 	episodePages!: EpisodePages;
 	personPages!: PersonPages;
 	omdb!: OmdbClient;
@@ -207,15 +222,15 @@ export class ScreenModule extends MediaModule {
 	changes!: Changes;
 	history!: History;
 	offline!: OfflineSheets;
-	private isBusy = false;
+	private isWorking = false;
 	// Said once until Obsidian is opened again
 	private readonly toldLost = new Set<string>();
-	isUnloaded = false;
 
-	constructor(host: Plugin, { settings, folder }: { settings: SettingsStore<SeenAndNotedSettings>; folder: string }) {
+	constructor(host: Plugin, { settings, folder, themes }: ModuleContext & { settings: SettingsStore<SeenAndNotedSettings> }) {
 		super(host);
 		this.store = settings;
 		this.folder = folder;
+		this.themes = themes;
 	}
 
 	get settings(): SeenAndNotedSettings {
@@ -240,14 +255,14 @@ export class ScreenModule extends MediaModule {
 		this.episodePages = new EpisodePages(this.app, this.library, () => this.settings);
 		this.personPages = new PersonPages(this.app, this.library, () => this.settings);
 		this.availability = new Availability(this, `${folder}/availability.json`);
-		this.posters = new Posters(this.app, this.library, () => this.settings);
+		this.posters = new Posters(this.app, this.library, () => this.settings, gated(this.stopped, requestUrl));
 		this.offline = new OfflineSheets(() => this.shows('offlineSheets'), () => this.settings.offlineSize);
 		this.register(() => this.offline.close());
-		this.tmdb = new TmdbClient(async (url, headers) => {
+		this.tmdb = new TmdbClient(gated(this.stopped, async (url: string, headers: Record<string, string>) => {
 			const response = await requestUrl({ url, headers, throw: false });
 			// The body of an error is not always JSON
 			return { status: response.status, headers: response.headers, json: response.status < 300 ? response.json as unknown : null };
-		}, () => ({ apiKey: this.settings.apiKey, language: this.language(), latinTitles: this.shows('latinTitles'), sagaNumbers: this.wantsSagaNumbers(), country: this.settings.country, isKeyless: this.shows('keyless'), imdbIdOf: (type, id) => this.library.find(type, id)?.imdbId ?? '' }), undefined, this.offline);
+		}), () => ({ apiKey: this.settings.apiKey, language: this.language(), latinTitles: this.shows('latinTitles'), sagaNumbers: this.wantsSagaNumbers(), country: this.settings.country, isKeyless: this.shows('keyless'), imdbIdOf: (type, id) => this.library.find(type, id)?.imdbId ?? '' }), undefined, this.offline);
 
 		const send = async (request: RequestUrlParam): Promise<HttpResponse> => {
 			const response = await requestUrl({ ...request, throw: false });
@@ -259,7 +274,9 @@ export class ScreenModule extends MediaModule {
 			}
 			return { status: response.status, headers: response.headers, json };
 		};
-		const get: HttpGet = (url, headers) => send({ url, headers });
+		// For the sites that inform. The connected accounts are not cut off: a send that was accepted would be forgotten.
+		const ask = gated(this.stopped, send);
+		const get: HttpGet = (url, headers) => ask({ url, headers });
 		useOwnStatuses(() => this.settings.ownStatuses);
 		nameStatuses(() => this.settings.statusNames);
 		useScale(() => this.settings.ratingScale);
@@ -278,10 +295,11 @@ export class ScreenModule extends MediaModule {
 			write: data => adapter.write(votesPath, JSON.stringify(data)),
 			remove: async () => { if (await adapter.exists(votesPath)) await adapter.remove(votesPath); },
 		}, () => this.settings.dogDieKey, () => this.settings.dogDiePages);
-		this.sensCritique = new SensCritiqueClient((url, body, headers) => send({ url, method: 'POST', contentType: 'application/json', body, headers }));
+		this.sensCritique = new SensCritiqueClient((url, body, headers) => ask({ url, method: 'POST', contentType: 'application/json', body, headers }));
 		const sendJson: HttpSend = ({ body, contentType, ...request }) => withLimit(send({ ...request, ...(body ? { body, contentType: contentType ?? 'application/json' } : {}) }));
-		this.tvdb = new TvdbClient(sendJson, () => ({ key: this.settings.tvdbKey, pin: this.settings.tvdbPinKey }));
-		this.elsewhere = new ElsewhereClient(get, sendJson, this.animeList, this.tmdb, this.tvdb, () => ({ sources: this.settings.elsewhereSources, hasTmdbKey: this.settings.apiKey !== '', language: this.language() }));
+		const askJson = gated(this.stopped, sendJson);
+		this.tvdb = new TvdbClient(askJson, () => ({ key: this.settings.tvdbKey, pin: this.settings.tvdbPinKey }));
+		this.elsewhere = new ElsewhereClient(get, askJson, this.animeList, this.tmdb, this.tvdb, () => ({ sources: this.settings.elsewhereSources, hasTmdbKey: this.settings.apiKey !== '', language: this.language() }));
 		this.jellyfin = new JellyfinClient(sendJson, () => {
 			const { jellyfin: account, jellyfinToken: token } = this.settings;
 			return account && token ? { account, token } : null;
@@ -317,11 +335,8 @@ export class ScreenModule extends MediaModule {
 		this.wikiquote = new WikiquoteClient(get);
 		this.wikidata = new WikidataClient(get, () => this.language());
 
-		this.themes = new Themes(this);
-		this.themes.start();
 		this.obsidian.registerView(VIEW_TYPE, leaf => new LibraryView(leaf, this));
 		this.obsidian.registerView(SIDE_VIEW, leaf => new SideView(leaf, this));
-		this.host.addSettingTab(new SeenAndNotedSettingTab(this));
 		this.obsidian.addRibbonIcon('clapperboard', t('open'), () => void this.openLibrary());
 		this.obsidian.addCommand({ id: 'open', name: t('open'), callback: () => void this.openLibrary() });
 		this.obsidian.addCommand({ id: 'open-sidebar', name: t('openSidebar'), checkCallback: isCheck => this.ifShown('sidebar', isCheck, () => void this.openSidebar()) });
@@ -415,13 +430,17 @@ export class ScreenModule extends MediaModule {
 		};
 		this.registerEvent(this.app.metadataCache.on('changed', file => { onChange(file.path); onListChange(file.path, file); this.daily.touch(file.path); }));
 		this.registerEvent(this.app.workspace.on('active-leaf-change', leaf => this.daily.leave(leaf)));
+		this.register(() => this.keeping.forEach(timer => window.clearTimeout(timer)));
 		this.app.workspace.onLayoutReady(() => {
+			// Turned off before Obsidian was ready: nothing is plugged in
+			if (this.stopped.aborted) return;
+			attempt(() => refreshBases(this.app));
 			this.library.invalidate();
 			if (this.shows('history')) void this.history.load();
 			// Once a day, after the start of Obsidian has calmed down
-			const start = window.setTimeout(() => void this.checkDaily(), 10_000);
+			const start = window.setTimeout(() => void this.track(this.checkDaily()), 10_000);
 			this.register(() => window.clearTimeout(start));
-			this.registerInterval(window.setInterval(() => void this.checkDaily(), 60 * 60 * 1000));
+			this.registerInterval(window.setInterval(() => void this.track(this.checkDaily()), 60 * 60 * 1000));
 			this.registerEvent(this.app.vault.on('create', file => onChange(file.path)));
 			this.app.vault.getMarkdownFiles().filter(file => this.lists.isList(file)).forEach(({ path }) => listPaths.add(path));
 			this.registerEvent(this.app.vault.on('delete', file => { onChange(file.path); onListChange(file.path, null); }));
@@ -434,7 +453,7 @@ export class ScreenModule extends MediaModule {
 		this.obsidian.registerObsidianProtocolHandler(this.manifest.id, ({ add, open }) => {
 			const title = titleOfLink(open);
 			// A link can be what starts Obsidian
-			if (title) this.app.workspace.onLayoutReady(() => { if (this.library.find(title.type, title.id) || this.hasCatalog()) this.openSheet({ kind: 'title', ...title }); });
+			if (title) this.app.workspace.onLayoutReady(() => { if (!this.stopped.aborted && (this.library.find(title.type, title.id) || this.hasCatalog())) this.openSheet({ kind: 'title', ...title }); });
 			else if (add) this.openAdd(add, true);
 			else void this.openLibrary();
 		});
@@ -449,17 +468,29 @@ export class ScreenModule extends MediaModule {
 	// Read again from data.json: the screens follow
 	onSettingsReplaced(): void {
 		cleanLists(this.settings);
-		this.themes.apply();
 		this.updateViewCommands();
 		this.library.invalidate();
 	}
 
 	onunload(): void {
-		this.isUnloaded = true;
 		this.changes.hide();
-		this.history.stop();
-		this.themes.stop();
+		void this.track(this.history.stop());
 		this.library.dispose();
+		// Their posters would not follow anymore
+		this.posterViews.forEach(view => view.leave());
+		this.posterViews.clear();
+	}
+
+	settingGroups(refresh: () => void): SettingGroup[] {
+		return this.screens.groups(refresh);
+	}
+
+	onSettingsHidden(): void {
+		this.screens.left();
+	}
+
+	isBusy(): boolean {
+		return this.isWorking;
 	}
 
 	shows(feature: Feature): boolean {
@@ -554,10 +585,11 @@ export class ScreenModule extends MediaModule {
 		}
 		if (media && settings.warnings && settings.dogDieNotes) {
 			const isRefused = settings.dogDiePages[dogDieKey(title)] === 0;
+			this.dropIfStopped();
 			// Gone from their site: what was read stays
 			if (!votes && noted && !isRefused) return noted;
 			// The votes are shown even if the note cannot be written
-			await this.library.update(media, votes ? writeVotes(votes.id, votes.checkedOn, this.subjectsOf(votes)) : NO_VOTES, true).catch(error => console.warn('Seen & Noted: votes not written', error));
+			await this.track(this.library.update(media, votes ? writeVotes(votes.id, votes.checkedOn, this.subjectsOf(votes)) : NO_VOTES, true)).catch(error => console.warn('Seen & Noted: votes not written', error));
 		}
 		return votes;
 	}
@@ -673,13 +705,13 @@ export class ScreenModule extends MediaModule {
 
 	// Too much at once to leave without the user
 	announceSending(service: AccountId, count: number): void {
-		const notice = new Notice(createFragment(fragment => {
+		const notice = this.keep(new Notice(createFragment(fragment => {
 			fragment.createDiv({ text: t('sendWaiting', { count, name: SERVICES[service] }) });
 			fragment.createDiv({ cls: 'seen-and-noted-notice-actions' }).createEl('button', { text: t('see'), attr: { type: 'button' } }).addEventListener('click', () => {
 				notice.hide();
 				new SendModal(this, service).open();
 			});
-		}), 20_000);
+		}), 20_000));
 	}
 
 	// In the background, only what the user can do something about is said, once
@@ -718,6 +750,8 @@ export class ScreenModule extends MediaModule {
 
 	async saveSettings(): Promise<void> {
 		await this.store.write();
+		// Turned off meanwhile: its commands are gone
+		if (this.stopped.aborted) return;
 		this.updateViewCommands();
 		this.library.invalidate();
 	}
@@ -798,13 +832,13 @@ export class ScreenModule extends MediaModule {
 	offerCompletion(): void {
 		const waiting = this.library.all().filter(({ poster, tmdbId }) => tmdbId !== null && isStandIn(poster));
 		if (waiting.length === 0) return;
-		const notice = new Notice(createFragment(fragment => {
+		const notice = this.keep(new Notice(createFragment(fragment => {
 			fragment.append(t('keylessComplete', { count: waiting.length }));
 			fragment.createDiv({ cls: 'seen-and-noted-notice-actions' }).createEl('button', { text: t('keylessCompleteYes'), attr: { type: 'button' } }).addEventListener('click', () => {
 				notice.hide();
 				void this.refreshAll(waiting);
 			});
-		}), 30_000);
+		}), 30_000));
 	}
 
 	private hasCatalog(): boolean {
@@ -925,14 +959,16 @@ export class ScreenModule extends MediaModule {
 	}
 
 	// Shows the errors of a user action. Returns whether it worked.
-	async run(action: () => Promise<unknown>): Promise<boolean> {
-		try {
-			await action();
-			return true;
-		} catch (error) {
-			new Notice(this.describeError(error));
-			return false;
-		}
+	run(action: () => Promise<unknown>): Promise<boolean> {
+		return this.track((async () => {
+			try {
+				await action();
+				return true;
+			} catch (error) {
+				if (!(error instanceof StoppedError)) new Notice(this.describeError(error));
+				return false;
+			}
+		})());
 	}
 
 	async addTitle(type: MediaType, id: number, choices: UserChoices): Promise<string> {
@@ -977,6 +1013,7 @@ export class ScreenModule extends MediaModule {
 	}
 
 	private async saveNew(type: MediaType, id: number | null, properties: Frontmatter, choices: UserChoices): Promise<string> {
+		this.dropIfStopped();
 		if (choices.planned) properties['planned'] = choices.planned;
 		if (type === 'Movie') Object.assign(properties, startOnStatus(properties, choices.status, choices.started ?? toLocalDate(new Date()), this.shows('viewingStart')));
 		const [date] = choices.watched;
@@ -1056,8 +1093,12 @@ export class ScreenModule extends MediaModule {
 		}
 	}
 
-	// One change by the user, with a way back. "seenOn": also goes in the daily note of that day.
-	async edit(media: Media, what: string, changes: Frontmatter | ((current: Frontmatter) => Frontmatter), { isQuiet = false, seenOn = () => null as string | null, onUndo = (_before: Frontmatter) => {} } = {}): Promise<UndoEntry | null> {
+	// One change by the user, with a way back
+	edit(media: Media, what: string, changes: Frontmatter | ((current: Frontmatter) => Frontmatter), options: EditOptions = {}): Promise<UndoEntry | null> {
+		return this.track(this.editNow(media, what, changes, options));
+	}
+
+	private async editNow(media: Media, what: string, changes: Frontmatter | ((current: Frontmatter) => Frontmatter), { isQuiet = false, seenOn = () => null, onUndo = () => {} }: EditOptions): Promise<UndoEntry | null> {
 		const entry = await this.library.update(media, changes);
 		if (!entry) return null;
 		const file = this.library.file(media);
@@ -1617,11 +1658,14 @@ export class ScreenModule extends MediaModule {
 
 	// What the plugin completes by itself in a note that was just added is not a change of the user: the addition can still be undone.
 	private complete<T>({ path }: Pick<Media, 'path'>, write: () => Promise<T>): Promise<T> {
+		if (this.stopped.aborted) return Promise.reject(new StoppedError());
 		const read = async () => {
 			const file = this.library.file({ path });
 			return file ? markOf(await this.app.vault.read(file)) : '';
 		};
-		const next = this.writing.then(async () => {
+		const next = this.track(this.writing.then(async () => {
+			// Its turn comes after the stop
+			this.dropIfStopped();
 			const step = this.addedNotes.get(path);
 			const isUntouched = step !== undefined && await read() === step.mark;
 			const result = await write();
@@ -1630,21 +1674,25 @@ export class ScreenModule extends MediaModule {
 				if (this.shows('history')) await this.history.trim();
 			}
 			return result;
-		});
+		}));
 		this.writing = next.catch(() => {});
 		return next;
 	}
 
 	// What a sheet has just read elsewhere, when the note does not say it yet. The answers come one by one: written together, a moment later.
 	keepDetails(media: Pick<Media, 'path'>, found: Partial<KeptDetails>): void {
-		if (!this.shows('keepDetails')) return;
-		if (!this.toKeep.has(media.path)) window.setTimeout(() => {
+		if (this.stopped.aborted || !this.shows('keepDetails')) return;
+		if (!this.toKeep.has(media.path)) {
+			const timer = window.setTimeout(() => {
+				this.keeping.delete(timer);
 			const all = this.toKeep.get(media.path) ?? {};
 			this.toKeep.delete(media.path);
 			// Deleted or renamed in the meantime
 			if (!this.library.at(media.path)) return;
-			this.complete(media, () => this.library.update(media, note => keptChanges(note, all), true)).catch(error => console.warn('Seen & Noted: details not kept', error));
-		}, 2500);
+				this.complete(media, () => this.library.update(media, note => keptChanges(note, all), true)).catch(error => console.warn('Seen & Noted: details not kept', error));
+			}, 2500);
+			this.keeping.add(timer);
+		}
 		this.toKeep.set(media.path, { ...this.toKeep.get(media.path), ...found });
 	}
 
@@ -1762,6 +1810,11 @@ export class ScreenModule extends MediaModule {
 		if (count !== null) new Notice(count > 0 ? t('refreshed', { count }) : t('refreshNothing'));
 	}
 
+	// Between an answer and the note it would change
+	private dropIfStopped(): void {
+		if (this.stopped.aborted) throw new StoppedError();
+	}
+
 	// How many notes changed. null: stopped.
 	private async eachNote(items: Media[], change: (media: Media) => Promise<unknown>): Promise<number | null> {
 		return this.exclusive(async progress => {
@@ -1797,7 +1850,9 @@ export class ScreenModule extends MediaModule {
 		// What comes without a key says less than a note that already exists
 		if (!this.settings.apiKey) throw new UserError(t('error.missing-key'));
 		const details = await this.tmdb.noteDetails(media.type, media.tmdbId);
-		let entry = await this.library.update(media, await this.refreshedAndKept(media, details), true);
+		const changes = await this.refreshedAndKept(media, details);
+		this.dropIfStopped();
+		let entry = await this.library.update(media, changes, true);
 		const block = media.type === 'Series' ? await this.keepEpisodes(media, details, true).catch(error => void console.warn('Seen & Noted: episodes not kept', error)) : null;
 		if (block) entry = { ...entry ?? { path: media.path, before: {}, after: {} }, block };
 		if (entry) await this.library.saveUndo([entry]);
@@ -2138,17 +2193,19 @@ export class ScreenModule extends MediaModule {
 	// In the background, a problem stays silent: the next hour tries again
 	private async checkDaily(): Promise<void> {
 		await this.checkPlatforms(false);
+		if (this.stopped.aborted) return;
 		await this.checkReleases(false);
-		if (!this.isBusy && !this.store.isDamaged) await this.showKeeper.check(false).catch(error => console.warn('Seen & Noted: shows not updated', error));
-		if (this.settings.autoSync && this.canSearch() && !this.isBusy) await this.checkServices(false);
+		if (this.stopped.aborted) return;
+		if (!this.isWorking && !this.store.isDamaged) await this.showKeeper.check(false).catch(error => console.warn('Seen & Noted: shows not updated', error));
+		if (this.settings.autoSync && this.canSearch() && !this.isWorking && !this.stopped.aborted) await this.checkServices(false);
 	}
 
 	// Only tells what is new: the user chooses what to add
 	async checkServices(isAsked: boolean): Promise<void> {
 		const result = isAsked
 			? await this.exclusive(progress => this.autoSync.check(true, progress))
-			: await this.autoSync.check(false, { update: () => {}, isCancelled: () => this.isUnloaded }).catch(() => null);
-		if (!result || this.isUnloaded) return;
+			: await this.autoSync.check(false, { update: () => {}, isCancelled: () => this.stopped.aborted }).catch(() => null);
+		if (!result || this.stopped.aborted) return;
 		const { news, errors } = result;
 		news.forEach(item => this.announceNews(item));
 		if (!isAsked) {
@@ -2163,12 +2220,12 @@ export class ScreenModule extends MediaModule {
 
 	private announceNews({ service, found, names, settle }: News): void {
 		const name = SERVICES[service];
-		const notice = new Notice(createFragment(fragment => {
+		const notice = this.keep(new Notice(createFragment(fragment => {
 			fragment.createEl('strong', { text: t('syncNews', { count: names.length, name }) });
 			fragment.createDiv({ text: names.slice(0, 4).join(', ') + (names.length > 4 ? '…' : '') });
 			fragment.createDiv({ cls: 'seen-and-noted-notice-actions' }).createEl('button', { text: t('see'), attr: { type: 'button' } })
 				.addEventListener('click', () => new ImportModal(this, { found, name }).open());
-		}), 30_000);
+		}), 30_000));
 		// Seen or closed by the user. One that went away by itself comes back the next day.
 		notice.messageEl.parentElement?.addEventListener('click', () => {
 			notice.hide();
@@ -2180,14 +2237,14 @@ export class ScreenModule extends MediaModule {
 		try {
 			if (isAsked && this.settings.platforms.length === 0) return this.choosePlatforms();
 			if (!isAsked && !await this.availability.isDue()) return;
-			const found = await this.availability.check(() => this.isUnloaded);
-			if (this.isUnloaded) return;
+			const found = await this.availability.check(() => this.stopped.aborted);
+			if (this.stopped.aborted) return;
 			if (found.length > 0) {
 				this.announce(found);
 				this.library.invalidate();
 			} else if (isAsked) new Notice(t('noArrival'));
 		} catch (error) {
-			if (isAsked) new Notice(this.describeError(error));
+			if (isAsked && !this.stopped.aborted) new Notice(this.describeError(error));
 		}
 	}
 
@@ -2198,15 +2255,15 @@ export class ScreenModule extends MediaModule {
 		if (!this.settings.releaseAlerts || !this.settings.apiKey || (!isAsked && last === today)) return;
 		try {
 			const since = newsSince(isAsked ? null : last, today);
-			const { releases: dates, waiting, failed, error } = await releases(this, () => this.isUnloaded, since);
-			if (this.isUnloaded || !this.settings.releaseAlerts) return;
+			const { releases: dates, waiting, failed, error } = await releases(this, () => this.stopped.aborted, since);
+			if (this.stopped.aborted || !this.settings.releaseAlerts) return;
 			const news = releaseNews(dates, waiting, since, today);
 			if (news.length === 0 && failed > 0) throw error;
 			this.app.saveLocalStorage(LAST_NEWS, today);
 			if (news.length > 0) this.tellNews(t('released', { titles: shortList(news.map(({ media, what }) => what ? `${media.title} ${what}` : media.title)) }), news.map(({ media }) => media), 0);
 			else if (isAsked) new Notice(t('noRelease'));
 		} catch (error) {
-			if (isAsked) new Notice(this.describeError(error));
+			if (isAsked && !this.stopped.aborted) new Notice(this.describeError(error));
 		}
 	}
 
@@ -2217,7 +2274,7 @@ export class ScreenModule extends MediaModule {
 	// One title leads to its sheet, several to the tab where they are. Time 0: until it is read
 	private tellNews(text: string, items: Media[], time: number): void {
 		const [only] = items;
-		const notice = new Notice(createFragment(fragment => {
+		const notice = this.keep(new Notice(createFragment(fragment => {
 			const row = fragment.createDiv({ cls: 'seen-and-noted-notice' });
 			row.createSpan({ text });
 			if (!only || (items.length > 1 && !this.shows('upcoming'))) return;
@@ -2226,7 +2283,7 @@ export class ScreenModule extends MediaModule {
 				if (items.length === 1) this.openSheet({ kind: 'media', path: only.path });
 				else void this.openUpcoming();
 			});
-		}), time);
+		}), time));
 		notice.messageEl.addClass('seen-and-noted-message');
 	}
 
@@ -2261,11 +2318,11 @@ export class ScreenModule extends MediaModule {
 	}
 
 	schedule(): Promise<Schedule> {
-		return releases(this, () => this.isUnloaded);
+		return releases(this, () => this.stopped.aborted);
 	}
 
 	followedNews(): Promise<FollowedNews> {
-		return followedNews(this, () => this.isUnloaded);
+		return followedNews(this, () => this.stopped.aborted);
 	}
 
 	async undo(): Promise<void> {
@@ -2291,13 +2348,17 @@ export class ScreenModule extends MediaModule {
 	}
 
 	// Two bulk changes at once would mix up their undo
-	private async exclusive<T>(task: (progress: Progress) => Promise<T>): Promise<T | null> {
-		if (this.isBusy) {
+	private exclusive<T>(task: (progress: Progress) => Promise<T>): Promise<T | null> {
+		return this.track(this.alone(task));
+	}
+
+	private async alone<T>(task: (progress: Progress) => Promise<T>): Promise<T | null> {
+		if (this.isWorking) {
 			new Notice(t('busy'));
 			return null;
 		}
-		this.isBusy = true;
-		const notice = new Notice('…', 0);
+		this.isWorking = true;
+		const notice = this.keep(new Notice('…', 0));
 		let isStopped = false;
 		const text = createSpan();
 		const stop = createEl('button', { text: t('stop'), attr: { type: 'button' } });
@@ -2310,18 +2371,19 @@ export class ScreenModule extends MediaModule {
 					notice.messageEl.addClass('seen-and-noted-message');
 					notice.setMessage(createFragment(fragment => fragment.createDiv({ cls: 'seen-and-noted-notice' }).append(text, stop)));
 				},
-				isCancelled: () => isStopped || this.isUnloaded,
+				isCancelled: () => isStopped || this.stopped.aborted,
 			});
 		} catch (error) {
-			new Notice(this.describeError(error));
+			if (!(error instanceof StoppedError)) new Notice(this.describeError(error));
 			return null;
 		} finally {
-			this.isBusy = false;
+			this.isWorking = false;
 			notice.hide();
 		}
 	}
 
-	private reportFailures(failed: { item: Media; error: unknown }[]): void {
+	private reportFailures(all: { item: Media; error: unknown }[]): void {
+		const failed = all.filter(({ error }) => !(error instanceof StoppedError));
 		if (failed.length === 0) return;
 		new Notice(t('failed', { count: failed.length, titles: failedTitles(failed.map(({ item, error }) => ({ title: item.title, reason: this.describeError(error) }))) }), 15000);
 	}

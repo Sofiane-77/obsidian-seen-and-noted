@@ -1,4 +1,5 @@
-import { Modal, Notice } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Notice } from 'obsidian';
 import { t } from '../i18n';
 import type { ScreenModule } from '../module';
 
@@ -41,9 +42,9 @@ export function renderLogin(parent: HTMLElement, plugin: ScreenModule, onDone: (
 	(known ? password : address).focus();
 }
 
-export class JellyfinModal extends Modal {
+export class JellyfinModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule, private readonly onDone: () => void) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

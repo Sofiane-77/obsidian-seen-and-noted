@@ -1,4 +1,5 @@
-import { Modal } from 'obsidian';
+
+import { ModuleModal } from '../../../core/modal';
 import { outOf } from '../domain/rating';
 import { t } from '../i18n';
 import type { ScreenModule } from '../module';
@@ -10,9 +11,9 @@ const EXAMPLES = ['words', 'genre', 'without', 'year', 'runtime', 'rating', 'wat
 const guideUrl = (name: string) => `${REPOSITORY}/blob/main/docs/${name}.md`;
 
 // How to search, the guides and where to ask
-export class HelpModal extends Modal {
+export class HelpModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

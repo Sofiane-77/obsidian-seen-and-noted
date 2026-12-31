@@ -1,4 +1,5 @@
-import { Modal } from 'obsidian';
+
+import { ModuleModal } from '../../../core/modal';
 import type { EventRef } from 'obsidian';
 import { toLocalDate } from '../domain/dates';
 import { normalize } from '../domain/text';
@@ -13,7 +14,7 @@ const SHOWN = 60;
 interface Line { at: number; label: string; path?: string; state?: PastChange['state']; canUndo: boolean; undo: () => Promise<void> }
 
 // What was changed, the last first, with a way back for each one
-export class HistoryModal extends Modal {
+export class HistoryModal extends ModuleModal {
 	private query = '';
 	private shown = SHOWN;
 	private events: EventRef[] = [];
@@ -22,7 +23,7 @@ export class HistoryModal extends Modal {
 
 	// path: only what was changed on this title
 	constructor(private readonly plugin: ScreenModule, private readonly about: { path: string; title: string } | null = null) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

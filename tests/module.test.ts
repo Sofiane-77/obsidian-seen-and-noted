@@ -13,6 +13,8 @@ class Fake extends MediaModule {
 	}
 
 	onSettingsReplaced(): void {}
+	settingGroups() { return []; }
+	isBusy() { return false; }
 }
 const host = { app: {}, manifest: { id: 'seen-and-noted' } as PluginManifest } as never;
 

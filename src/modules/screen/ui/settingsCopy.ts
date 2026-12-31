@@ -8,7 +8,7 @@ import { PERSON_TITLES } from '../domain/personPages';
 import { readSettingsFile, writeSettingsFile } from '../domain/settingsFile';
 import { SORTS } from '../domain/sort';
 import { RECAP_KINDS } from '../domain/recap';
-import { isTheme } from '../domain/theme';
+import { isTheme } from '../../../core/theme/theme';
 import { TONIGHT_WARNINGS } from '../domain/warnings';
 import { t } from '../i18n';
 import type { ScreenModule } from '../module';

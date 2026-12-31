@@ -1,4 +1,5 @@
-import { debounce, Modal, Notice, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { debounce, Notice, Setting } from 'obsidian';
 import type { Media } from '../domain/media';
 import { isAbout, type Topic } from '../domain/dogDie';
 import { toLocalDate } from '../domain/dates';
@@ -39,13 +40,13 @@ function focusOwn(parent: HTMLElement): void {
 }
 
 // Whether the content warnings are used, which ones and where
-export class WarningSettingsModal extends Modal {
+export class WarningSettingsModal extends ModuleModal {
 	private readonly save = debounce(() => void this.plugin.saveSettings(), 400, true);
 	// Their subjects, once read
 	private topics: Topic[] | null = null;
 
 	constructor(private readonly plugin: ScreenModule, private readonly onDone: () => void = () => {}) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {
@@ -192,13 +193,13 @@ export class WarningSettingsModal extends Modal {
 }
 
 // The ones of a title. Nothing is written before "Save".
-export class WarningsModal extends Modal {
+export class WarningsModal extends ModuleModal {
 	private chosen: string[];
 	private names: string[];
 	private hasAll: boolean;
 
 	constructor(private readonly plugin: ScreenModule, private readonly media: Media) {
-		super(plugin.app);
+		super(plugin);
 		const { warningSubjects } = plugin.settings;
 		this.chosen = [...media.warnings];
 		this.names = joinWarnings(warningSubjects, media.warnings);

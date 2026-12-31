@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { contrast, hardToRead, isTheme, textOn, themeProblems, themeVariables, writeTheme, type Theme } from '../src/modules/screen/domain/theme';
+import { contrast, hardToRead, isTheme, textOn, themeProblems, themeVariables, writeTheme, type Theme } from '../src/core/theme/theme';
 import { THEMES } from '../themes';
 
 const folder = new URL('../themes/', import.meta.url);

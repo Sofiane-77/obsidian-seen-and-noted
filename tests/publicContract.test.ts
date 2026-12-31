@@ -4,7 +4,7 @@ import manifest from '../manifest.json';
 import { forgetKeys, toSave } from '../src/core/settings/secretKeys';
 import { DEFAULT_TAG } from '../src/modules/screen/domain/media';
 import { PROPERTIES } from '../src/modules/screen/domain/propertyMap';
-import { themeVariables } from '../src/modules/screen/domain/theme';
+import { themeVariables } from '../src/core/theme/theme';
 import { readMerge } from '../src/modules/screen/services/merger';
 import { DEFAULT_SETTINGS, SECRET_IDS } from '../src/modules/screen/settings';
 import { THEMES } from '../themes';

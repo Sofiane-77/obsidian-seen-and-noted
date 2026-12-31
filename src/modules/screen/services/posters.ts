@@ -1,4 +1,4 @@
-import { normalizePath, requestUrl, TFile, TFolder, type App } from 'obsidian';
+import { normalizePath, TFile, TFolder, type App, type RequestUrlParam } from 'obsidian';
 import { mediaKey, type Media } from '../domain/media';
 import { bannerFileName, imageExtension, isCopy, isImage, isRemote, localPosterPath, pictureFolders, pictureKind, posterFileName, posterUrl } from '../domain/poster';
 import type { Library } from '../library';
@@ -33,7 +33,7 @@ async function toPicture(data: ArrayBuffer, maxWidth: number): Promise<{ data: A
 
 // Local copies are found by their name, so the notes keep their original link
 export class Posters {
-	constructor(private readonly app: App, private readonly library: Library, private readonly settings: () => SeenAndNotedSettings) {}
+	constructor(private readonly app: App, private readonly library: Library, private readonly settings: () => SeenAndNotedSettings, private readonly request: (request: RequestUrlParam) => Promise<{ status: number; arrayBuffer: ArrayBuffer }>) {}
 
 	folder(): string {
 		return normalizePath(pictureFolders(this.settings()).posters);
@@ -83,7 +83,7 @@ export class Posters {
 				|| (media.poster && !isRemote(media.poster) ? this.app.metadataCache.getFirstLinkpathDest(localPosterPath(media.poster), media.path) : null);
 			let data: ArrayBuffer | null = null;
 			if (file instanceof TFile) data = await this.app.vault.readBinary(file);
-			else if (isRemote(media.poster)) data = (await requestUrl({ url: posterUrl(media.poster, size), throw: false })).arrayBuffer;
+			else if (isRemote(media.poster)) data = (await this.request({ url: posterUrl(media.poster, size), throw: false })).arrayBuffer;
 			return data && isImage(data) ? await createImageBitmap(new Blob([data])) : null;
 		} catch {
 			// Offline: the title is written instead
@@ -94,7 +94,7 @@ export class Posters {
 	// The poster of a title that has no note
 	async remoteBitmap(url: string): Promise<ImageBitmap | null> {
 		try {
-			const { arrayBuffer: data } = await requestUrl({ url, throw: false });
+			const { arrayBuffer: data } = await this.request({ url, throw: false });
 			return isImage(data) ? await createImageBitmap(new Blob([data])) : null;
 		} catch {
 			return null;
@@ -174,7 +174,7 @@ export class Posters {
 	}
 
 	private async save(url: string, folder: string, path: string): Promise<void> {
-		const response = await requestUrl({ url, throw: false });
+		const response = await this.request({ url, throw: false });
 		if (response.status !== 200 || !isImage(response.arrayBuffer)) throw new Error(`Picture not available (${response.status})`);
 		await this.library.ensureFolder(folder);
 		await this.app.vault.createBinary(path, response.arrayBuffer);

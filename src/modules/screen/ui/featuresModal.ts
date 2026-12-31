@@ -1,6 +1,7 @@
+import { ModuleModal } from '../../../core/modal';
 import { ELSEWHERE, ELSEWHERE_NAMES, type ElsewhereSource } from '../domain/elsewhere';
 import { TemplateModal } from './templateModal';
-import { Modal, normalizePath, Notice, Platform, Setting } from 'obsidian';
+import { normalizePath, Notice, Platform, Setting } from 'obsidian';
 import { canShowStats, FEATURE_GROUPS, hasFeature, missingFor, NOT_ESSENTIAL, presetOf, setFeature, statsFeature, type Feature, type FeatureGroup, type Preset } from '../domain/features';
 import { HISTORY_SIZES } from '../domain/history';
 import { OFFLINE_SIZES } from '../domain/offline';
@@ -22,10 +23,10 @@ import { statsBlockName } from './statsNames';
 
 const AWARDS_SHOWN = [1, 2, 3, 5, 10];
 
-export class FeaturesModal extends Modal {
+export class FeaturesModal extends ModuleModal {
 	// With a group: opened from the screen it changes, so straight to it
 	constructor(private readonly plugin: ScreenModule, private readonly onDone: (hasChanged: boolean) => void, private readonly start?: FeatureGroup) {
-		super(plugin.app);
+		super(plugin);
 		if (start) this.opened.add(start);
 	}
 

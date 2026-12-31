@@ -1,4 +1,5 @@
-import { Modal, Notice, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Notice, Setting } from 'obsidian';
 import { outOf } from '../domain/rating';
 import { newTitle } from '../domain/imports';
 import { mediaKey, NEEDED_STATUSES, type Media, type MediaType } from '../domain/media';
@@ -17,12 +18,12 @@ import { AddModal } from './addModal';
 import { iconButton, typeLabel } from './components';
 
 // The list as a text to send. Ratings and comments are left out unless asked for.
-export class CopyListModal extends Modal {
+export class CopyListModal extends ModuleModal {
 	private hasRatings = false;
 	private hasComments = false;
 
 	constructor(private readonly plugin: ScreenModule, private readonly list: TitleList) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {
@@ -77,7 +78,7 @@ type Target = 'list' | 'add';
 const placeOf = ({ type, id, elsewhere }: SharedItem) => elsewhere ? elsewhere.page : type && id !== null ? mediaKey(type, id) : null;
 
 // Several titles at once, from any text: to make a list or only to add them
-export class PasteListModal extends Modal {
+export class PasteListModal extends ModuleModal {
 	private isClosed = false;
 	// What TMDB calls the titles found by their name, to check them before adding
 	private readonly found = new Map<SharedItem, string>();
@@ -86,7 +87,7 @@ export class PasteListModal extends Modal {
 	private readonly keys = new Map<SharedItem, string>();
 
 	constructor(private readonly plugin: ScreenModule, private readonly onDone: (path: string) => void, private target: Target = 'list', private readonly text = '') {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

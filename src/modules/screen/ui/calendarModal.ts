@@ -1,4 +1,5 @@
-import { Modal, normalizePath, Platform, Setting, TFile } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { normalizePath, Platform, Setting, TFile } from 'obsidian';
 import { chosenReleases, REMINDERS, writeCalendar, type Reminder } from '../domain/calendar';
 import { toLocalDate } from '../domain/dates';
 import { planReleases } from '../domain/plan';
@@ -8,9 +9,9 @@ import type { ScreenModule } from '../module';
 import { TmdbError } from '../providers/tmdb';
 import { buttonLine } from './components';
 
-export class CalendarModal extends Modal {
+export class CalendarModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule, private releases: Release[] | null = null) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	private problem = '';

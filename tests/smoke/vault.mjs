@@ -10,6 +10,7 @@ const NOTES = {
 	'Films/Dark.md': title({ 'Title': 'Dark', 'Type': 'Series', 'TMDB ID': 70523, 'Status': 'Watching', 'Rating': 5, 'season_episodes': 'S1 (10), S2 (8), S3 (8)', 'total_episodes': 26, 'episodes_seen': 3, 'seen_episodes': 'S1E1-3', 'in_production': 'No' }),
 	'Best.md': '---\nseen-and-noted: list\nranked: true\n---\n1. [[Heat]]\n2. [[Dark]]\n',
 	'Widget.md': 'Before\n\n```seen-and-noted\nstatus: watchlist\n```\n',
+	'Embed.md': 'Before\n\n![[Posters.base]]\n',
 	'Posters.base': 'filters: file.inFolder("Films")\nviews:\n  - type: seen-and-noted-posters\n    name: Posters\n',
 };
 

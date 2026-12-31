@@ -1,4 +1,5 @@
-import { FuzzySuggestModal, Modal, setIcon, Setting } from 'obsidian';
+import { ModuleFuzzyModal, ModuleModal } from '../../../../core/modal';
+import { setIcon, Setting } from 'obsidian';
 import { WATCHED_STATUSES, type Media } from '../../domain/media';
 import { t } from '../../i18n';
 import type { ScreenModule } from '../../module';
@@ -9,9 +10,9 @@ import { drawGrid } from './gridImage';
 
 const SIZES = [2, 3, 4, 5];
 
-class TitlePicker extends FuzzySuggestModal<Media> {
+class TitlePicker extends ModuleFuzzyModal<Media> {
 	constructor(plugin: ScreenModule, private readonly titles: Media[], private readonly onPick: (media: Media) => void) {
-		super(plugin.app);
+		super(plugin);
 		this.setPlaceholder(t('gridPick'));
 	}
 
@@ -31,12 +32,12 @@ class TitlePicker extends FuzzySuggestModal<Media> {
 const byRating = (a: Media, b: Media) => (b.rating ?? 0) - (a.rating ?? 0) || (b.average ?? 0) - (a.average ?? 0);
 
 // The titles that sum someone up, as a picture. Kept in the settings until it is changed.
-export class GridModal extends Modal {
+export class GridModal extends ModuleModal {
 	private dragged: number | null = null;
 	private posters = new Map<string, ImageBitmap | null>();
 
 	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

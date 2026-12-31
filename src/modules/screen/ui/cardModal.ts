@@ -1,4 +1,5 @@
-import { Modal, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Setting } from 'obsidian';
 import { setFeature, type Feature } from '../domain/features';
 import type { Media } from '../domain/media';
 import { t } from '../i18n';
@@ -9,9 +10,9 @@ import { renderCard, renderRow } from './components';
 const MARKS = ['cardStatus', 'cardProgress'] as const satisfies readonly Feature[];
 
 // What is said of each title in the library, with an example that follows the choices
-export class CardModal extends Modal {
+export class CardModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

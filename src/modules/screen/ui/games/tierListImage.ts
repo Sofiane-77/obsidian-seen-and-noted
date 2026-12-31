@@ -1,7 +1,7 @@
 import type { Tier } from '../../domain/games';
 import type { Media } from '../../domain/media';
 import { flow, type Look } from '../../domain/pictures';
-import type { Palette } from '../../domain/theme';
+import type { Palette } from '../../../../core/theme/theme';
 import { fontOf, Painter, WIDTH } from '../painter';
 
 // The usual colours of tier lists, the same in the window. The letter tells the tier too.

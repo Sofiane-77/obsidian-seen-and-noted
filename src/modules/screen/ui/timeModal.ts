@@ -1,4 +1,5 @@
-import { Modal } from 'obsidian';
+
+import { ModuleModal } from '../../../core/modal';
 import { episodeCode } from '../domain/schedule';
 import { episodesThatFit, filmsThatFit, TIMES } from '../domain/timeTonight';
 import { minutesLeft } from '../domain/stopped';
@@ -16,14 +17,14 @@ const SHOWS = 4;
 interface ShowInProgress { path: string; title: string; poster: string | null; code: string; runtime: number | null; count: number }
 
 // “I have an hour and a half”: a film that fits, or a few episodes
-export class TimeModal extends Modal {
+export class TimeModal extends ModuleModal {
 	private minutes: number;
 	private shownFilms = SHOWN;
 	private shows: ShowInProgress[] | null = null;
 	private isClosed = false;
 
 	constructor(private readonly plugin: ScreenModule, private readonly films: Idea[]) {
-		super(plugin.app);
+		super(plugin);
 		const saved = Number(plugin.app.loadLocalStorage(MEMORY));
 		this.minutes = TIMES.find(time => time === saved) ?? 90;
 	}

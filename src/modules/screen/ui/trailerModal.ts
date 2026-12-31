@@ -1,4 +1,5 @@
-import { Modal, Platform } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Platform } from 'obsidian';
 import { youtubeId } from '../domain/trailer';
 import { t } from '../i18n';
 import type { ScreenModule } from '../module';
@@ -10,9 +11,9 @@ export function openTrailer(plugin: ScreenModule, title: string, address: string
 	else window.open(address);
 }
 
-class TrailerModal extends Modal {
+class TrailerModal extends ModuleModal {
 	constructor(plugin: ScreenModule, private readonly title: string, private readonly address: string, private readonly id: string) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

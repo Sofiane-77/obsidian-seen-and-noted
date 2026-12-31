@@ -43,7 +43,9 @@ export class History {
 	private set(items: PastChange[]): void {
 		this.items = kept(items, this.plugin.settings.historySize);
 		window.clearTimeout(this.timer);
-		this.timer = window.setTimeout(() => void this.save(), SAVED_AFTER);
+		// After a stop, written at once: the next module reads this file when this is done
+		if (this.plugin.stopped.aborted) void this.plugin.track(this.save());
+		else this.timer = window.setTimeout(() => void this.save(), SAVED_AFTER);
 		this.plugin.library.trigger('history');
 	}
 
@@ -57,10 +59,11 @@ export class History {
 		this.set(await this.load());
 	}
 
-	stop(): void {
+	// Saves what was waiting
+	async stop(): Promise<void> {
 		if (!this.timer) return;
 		window.clearTimeout(this.timer);
-		void this.save();
+		await this.save();
 	}
 
 	async clear(): Promise<void> {

@@ -37,7 +37,7 @@ export class ShowKeeper {
 	private async run(isAsked: boolean): Promise<void> {
 		const { app, library, settings, tmdb } = this.plugin;
 		const today = toLocalDate(new Date());
-		const isStopped = () => this.plugin.isUnloaded || !settings.keepShows;
+		const isStopped = () => this.plugin.stopped.aborted || !settings.keepShows;
 		const items = library.all().filter(media => isRunning(media, library.frontmatter(media)));
 		const entries: UndoEntry[] = [];
 		// Without a connection or a valid key, the other shows would fail too

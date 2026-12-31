@@ -2,7 +2,7 @@ import { isFieldKey } from './fields';
 
 // What belongs to a vault and to its titles, or to a device: copied elsewhere, it would hide notes or erase what is there.
 const NOT_COPIED: readonly string[] = [
-	'secretKeys', 'jellyfin', 'jellyfinTonight', 'nuvio', 'autoSync', 'autoSend',
+	'modules', 'secretKeys', 'jellyfin', 'jellyfinTonight', 'nuvio', 'autoSync', 'autoSend',
 	'folder', 'personFolder', 'posterFolder', 'bannerFolder', 'isSharedFolder', 'templatePath', 'hasShowTemplate', 'showTemplatePath', 'propertyNames', 'formerNames',
 	'goal', 'goals', 'yearTitles', 'recapPicks', 'verified', 'refreshSkipped', 'notedAs', 'dailyIgnored', 'followed', 'refused', 'episodeOrders', 'dogDiePages', 'dogDieSubjectsOn',
 	'tonightShown', 'ended', 'bingo', 'grid', 'bestStreak', 'alike', 'alikeSaved', 'hidesWelcome', 'answeredPlugins', 'filtersOpen',

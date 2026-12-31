@@ -1,6 +1,6 @@
 import type { Media } from '../../domain/media';
 import type { Look } from '../../domain/pictures';
-import type { Palette } from '../../domain/theme';
+import type { Palette } from '../../../../core/theme/theme';
 import { formatRating } from '../../i18n';
 import { Painter, WIDTH } from '../painter';
 

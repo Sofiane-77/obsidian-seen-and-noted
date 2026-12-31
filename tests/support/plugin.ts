@@ -11,6 +11,8 @@ const running = new Set<Host>();
 vi.stubGlobal('window', globalThis);
 vi.stubGlobal('document', { body, querySelector: () => null, addEventListener: () => undefined, removeEventListener: () => undefined });
 vi.stubGlobal('activeDocument', document);
+vi.stubGlobal('createSpan', () => new FakeElement().createEl('span'));
+vi.stubGlobal('createEl', (tag: string, options?: object) => new FakeElement().createEl(tag, options));
 vi.stubGlobal('createFragment', (fill?: (fragment: FakeElement) => void) => {
 	const fragment = new FakeElement();
 	fill?.(fragment);
@@ -37,11 +39,19 @@ export const stopPlugin = (plugin: SeenAndNoted) => plugin.host.unload();
 // The real plugin on a vault in memory, seen through its module. Called again after stopPlugin(), it is Obsidian
 // opened again on the same files.
 export async function startPlugin(vault: FakeVault, settings?: object): Promise<SeenAndNoted> {
+	const host = await startHost(vault, settings);
+	// Just stopped, it can still be writing: the new one waits for that
+	for (let i = 0; i < 100 && !host.module; i++) await Promise.resolve();
+	if (!host.module) throw new Error('No module');
+	return host.module;
+}
+
+// The plugin alone: its module can be turned off
+export async function startHost(vault: FakeVault, settings?: object): Promise<Host> {
 	if (settings) vault.setFile(DATA, JSON.stringify(settings));
 	const host = new SeenAndNotedPlugin(vault.app, { ...manifest, dir: FOLDER } as PluginManifest);
 	running.add(host);
 	await host.load();
 	vault.ready();
-	if (!host.module) throw new Error('No module');
-	return host.module;
+	return host;
 }

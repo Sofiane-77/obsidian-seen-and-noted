@@ -1,4 +1,5 @@
-import { Modal, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Setting } from 'obsidian';
 import { toLocalDate } from '../domain/dates';
 import type { Media } from '../domain/media';
 import { nextDay, nextSaturday } from '../domain/plan';
@@ -7,12 +8,12 @@ import type { ScreenModule } from '../module';
 import { planPlaceInput } from './nameSuggest';
 
 // Picks the day to watch a title
-export class PlanModal extends Modal {
+export class PlanModal extends ModuleModal {
 	private place: HTMLInputElement | null = null;
 	private isChosen = false;
 
 	constructor(private readonly plugin: ScreenModule, private readonly media: Media) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

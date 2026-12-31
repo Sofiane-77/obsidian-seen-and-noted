@@ -1,4 +1,5 @@
-import { AbstractInputSuggest, Modal, normalizePath, Notice, Setting, TFile, type App } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { AbstractInputSuggest, normalizePath, Notice, Setting, TFile, type App } from 'obsidian';
 import { newNoteProperties, type TmdbDetails } from '../domain/properties';
 import type { MediaType } from '../domain/media';
 import { inOrder } from '../domain/order';
@@ -46,14 +47,14 @@ class NoteSuggest extends AbstractInputSuggest<TFile> {
 }
 
 // Everything here is about new notes, except the last button
-export class TemplateModal extends Modal {
+export class TemplateModal extends ModuleModal {
 	private preview!: HTMLElement;
 	private rendering = 0;
 	private isOrdering = false;
 	private shown: MediaType = 'Movie';
 
 	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

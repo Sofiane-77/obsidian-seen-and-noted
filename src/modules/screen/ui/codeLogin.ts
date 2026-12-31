@@ -1,4 +1,5 @@
-import { Modal, Notice } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Notice } from 'obsidian';
 import { APP_PAGES } from '../providers/account';
 import { isAccount, SERVICES, type Service } from '../services/autoSync';
 import { ANILIST_REDIRECT } from '../providers/anilist';
@@ -106,9 +107,9 @@ function renderAppId(parent: HTMLElement, plugin: ScreenModule, player: keyof ty
 	input.focus();
 }
 
-export class PlayerModal extends Modal {
+export class PlayerModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule, private readonly player: Player, private readonly onDone: () => void) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

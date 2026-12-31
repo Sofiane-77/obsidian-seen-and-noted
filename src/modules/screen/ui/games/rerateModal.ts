@@ -1,4 +1,5 @@
-import { Modal, Setting } from 'obsidian';
+import { ModuleModal } from '../../../../core/modal';
+import { Setting } from 'obsidian';
 import { oldRatings, shuffle } from '../../domain/games';
 import type { Media } from '../../domain/media';
 import { ratingNumber, ratingText, t } from '../../i18n';
@@ -8,11 +9,11 @@ import { renderDuelSide } from '../duelModal';
 import { starInput } from '../stars';
 
 // The only game that can write in a note, and only when the new rating is chosen
-export class RerateModal extends Modal {
+export class RerateModal extends ModuleModal {
 	private waiting: Media[] = [];
 
 	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

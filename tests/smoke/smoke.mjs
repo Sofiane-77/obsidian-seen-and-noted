@@ -94,6 +94,8 @@ async function walk(page, isMobile) {
 		if (wide > 1) throw new Error(`${wide} px too wide`);
 	});
 	await check('the link of a title opens its sheet', async () => {
+		// Not reachable from here before Obsidian 1.11
+		if (!await page.evaluate(() => !!app.workspace.protocolHandler)) return 'skipped: no handlers to call in this version';
 		await page.evaluate(id => app.workspace.protocolHandler.handlers.get(id)({ action: id, open: 'movie-949' }), ID);
 		await until('the sheet of Heat', () => page.evaluate(() => document.querySelector('.seen-and-noted-sheet')?.innerText.includes('Heat')));
 		await page.keyboard.press('Escape');
@@ -104,7 +106,10 @@ async function walk(page, isMobile) {
 		await open('Widget.md');
 		await until('the widget', () => page.evaluate(() => document.querySelector('.markdown-preview-view .block-language-seen-and-noted')?.innerText.includes('Ran')));
 		await open('Posters.base');
-		await until('the posters of the base', () => page.evaluate(() => app.workspace.getLeavesOfType('bases')[0]?.view.containerEl.innerText.includes('Dark')));
+		await until('the posters of the base', () => page.evaluate(() => app.workspace.getLeavesOfType('bases').some(leaf => leaf.view.containerEl.innerText.includes('Dark')))).catch(async error => {
+			const seen = await page.evaluate(() => JSON.stringify(app.workspace.getLeavesOfType('bases').map(leaf => ({ deferred: leaf.isDeferred, visible: leaf.view.containerEl.isShown(), text: leaf.view.containerEl.innerText.slice(0, 120), type: app.plugins.plugins['seen-and-noted'].module !== null })))) ;
+			throw new Error(`${error.message.split('\n')[0]} ${seen}`);
+		});
 	});
 	await check('the side panel', async () => {
 		await run(page, 'open-sidebar');
@@ -115,15 +120,127 @@ async function walk(page, isMobile) {
 		await until('its page', () => page.evaluate(() => app.setting.activeTab?.id === 'seen-and-noted' && app.setting.activeTab.containerEl.innerText.length > 200));
 		await page.evaluate(() => app.setting.close());
 	});
+	// A base in a note that is being edited: Obsidian does not draw it again by itself
+	const embedded = () => page.evaluate(async () => {
+		const leaf = app.workspace.getLeavesOfType('markdown').find(({ view }) => view.file?.path === 'Embed.md') ?? app.workspace.getLeaf('tab');
+		if (leaf.view.file?.path !== 'Embed.md') await leaf.openFile(app.vault.getFileByPath('Embed.md'), { state: { mode: 'source', source: false } });
+		app.workspace.setActiveLeaf(leaf);
+		const text = leaf.view.containerEl.querySelector('.markdown-source-view')?.innerText ?? '';
+		return text.includes('Dark') && !/turned off|désactivée|seen-and-noted-posters/.test(text);
+	});
+	await check('the module turned off then on from its switch', async () => {
+		const open = path => page.evaluate(async path => { await app.workspace.getLeaf('tab').openFile(app.vault.getFileByPath(path), { state: { mode: 'preview' } }); }, path);
+		await run(page, 'open');
+		await run(page, 'open-sidebar');
+		await until('the posters of the base in a note', embedded);
+		await open('Widget.md');
+		await open('Posters.base');
+		await until('the posters of the base', () => page.evaluate(() => app.workspace.getLeavesOfType('bases').some(leaf => leaf.view.containerEl.innerText.includes('Dark'))));
+		await page.evaluate(id => {
+			app.hotkeyManager.setHotkeys(`${id}:add`, [{ modifiers: ['Mod', 'Shift'], key: 'J' }]);
+			const icon = app.workspace.leftRibbon.items.find(item => item.id.startsWith(`${id}:`));
+			if (icon) icon.hidden = true;
+		}, ID);
+		const files = () => [HEAT, 'Films/Ran.md', 'Films/Dark.md', 'Best.md', 'Widget.md', 'Posters.base'].map(file);
+		const data = () => JSON.parse(file('.obsidian/plugins/seen-and-noted/data.json'));
+		const state = () => page.evaluate(id => ({
+			commands: Object.keys(app.commands.commands).filter(name => name.startsWith(`${id}:`)).length,
+			views: ['seen-and-noted-library', 'seen-and-noted-side'].flatMap(type => app.workspace.getLeavesOfType(type)).length,
+			icons: app.workspace.leftRibbon.items.filter(item => item.id.startsWith(`${id}:`) && item.buttonEl?.isConnected && !item.hidden).length,
+			hidden: app.workspace.leftRibbon.items.find(item => item.id.startsWith(`${id}:`))?.hidden === true,
+			hotkey: app.hotkeyManager.getHotkeys(`${id}:add`)?.[0]?.key ?? '',
+			base: app.workspace.getLeavesOfType('bases').map(leaf => leaf.view.containerEl.innerText).join(' '),
+		}), ID);
+		// Opened from the start each time: a phone shows the list of tabs first
+		const openTab = async () => {
+			await page.evaluate(() => app.setting.close());
+			await wait(300);
+			await page.evaluate(id => { app.setting.open(); app.setting.openTabById(id); }, ID);
+			await until('the settings of the plugin', () => page.evaluate(() => (app.setting.activeTab?.containerEl.querySelectorAll('.setting-item').length ?? 0) > 1));
+		};
+		const press = async () => {
+			await openTab();
+			await page.evaluate(() => Array.from(app.setting.activeTab.containerEl.querySelectorAll('.setting-item')).find(item => /^(Movies and series|Films et séries)$/.test(item.querySelector('.setting-item-name')?.textContent)).querySelector('.checkbox-container').click());
+		};
+		const rows = () => page.evaluate(() => Array.from(app.setting.activeTab.containerEl.querySelectorAll('.setting-item:not(.setting-item-heading) > .setting-item-info > .setting-item-name')).map(name => name.textContent));
+		await openTab();
+		await until('the rows of the settings', async () => (await rows()).length > 5);
+		// Every setting written once: the switch is then the only news
+		await page.evaluate(id => app.plugins.plugins[id].module.saveSettings(), ID);
+		const settingsBefore = data(), notes = files(), before = await state(), full = (await rows()).length;
+
+		await press();
+		await until('its commands are gone', async () => (await state()).commands === 0);
+		await until('only the modules and the colors in the settings', async () => (await rows()).length === 2);
+		const off = await state();
+		await page.evaluate(() => app.setting.close());
+		// One more, opened while it is off: Obsidian does not know the view then
+		await open('Widget.md');
+		await open('Posters.base');
+		await wait(300);
+		if (off.views + off.icons !== 0 || !/turned off|désactivée/.test(off.base)) throw new Error(`Still there: ${JSON.stringify(off)}`);
+		await until('its choice is saved', async () => data().modules.screen === false);
+
+		await press();
+		await until('its commands are back', async () => (await state()).commands === before.commands);
+		await page.evaluate(() => app.setting.close());
+		await until('the posters of every base again', async () => {
+			const { base } = await state();
+			return base.includes('Dark') && !/turned off|désactivée|seen-and-noted-posters/.test(base);
+		});
+		await until('the posters of the base in the note again', embedded);
+		await open('Widget.md');
+		await until('the widget again', () => page.evaluate(() => Array.from(document.querySelectorAll('.markdown-preview-view .block-language-seen-and-noted')).some(block => block.innerText.includes('Ran'))));
+		const after = await state();
+		if (after.hotkey !== 'J' || after.hidden !== before.hidden) throw new Error(`Choices of the person lost: ${JSON.stringify(after)}`);
+		const { modules, ...rest } = data();
+		const { modules: _, ...old } = settingsBefore;
+		const changed = Object.keys({ ...rest, ...old }).filter(name => JSON.stringify(rest[name]) !== JSON.stringify(old[name])).map(name => `${name}: ${JSON.stringify(old[name])} -> ${JSON.stringify(rest[name])}`);
+		if (changed.length > 0 || !modules.screen) throw new Error(`data.json changed beyond the switch: ${changed.join(', ')}`);
+		if (JSON.stringify(files()) !== JSON.stringify(notes)) throw new Error('A file of the vault changed');
+		await page.evaluate(id => {
+			app.hotkeyManager.removeHotkeys(`${id}:add`);
+			const icon = app.workspace.leftRibbon.items.find(item => item.id.startsWith(`${id}:`));
+			if (icon) icon.hidden = false;
+			// Left as it was found, for the checks that follow
+			app.workspace.detachLeavesOfType('bases');
+			app.workspace.detachLeavesOfType('markdown');
+		}, ID);
+		return `${full} rows of settings, ${before.commands} commands`;
+	});
+	await check('a module that fails can still be turned off and on', async () => {
+		const set = isOn => page.evaluate(([id, isOn]) => app.plugins.plugins[id].modules.set('screen', isOn), [ID, isOn]);
+		const count = () => page.evaluate(id => Object.keys(app.commands.commands).filter(name => name.startsWith(`${id}:`)).length, ID);
+		const full = await count();
+		await run(page, 'help');
+		await page.evaluate(id => { for (const window of app.plugins.plugins[id].module.windows) window.onClose = () => { throw new Error('expected: window'); }; }, ID);
+		await set(false);
+		if (await count() !== 0) throw new Error('Commands left by a window that fails');
+		// A phone moves it away first
+		await until('the window is closed', () => page.evaluate(() => !document.querySelector('.modal-container')));
+		// The last thing its start does
+		await page.evaluate(() => { const { workspace } = app; workspace.onLayoutReady = () => { delete workspace.onLayoutReady; throw new Error('expected: start'); }; });
+		await set(true);
+		if (await count() !== 0) throw new Error('Commands left by a start that fails');
+		if (!await page.evaluate(() => Array.from(document.querySelectorAll('.notice')).some(notice => notice.innerText.includes('expected: start')))) throw new Error('Nothing is said');
+		await set(false);
+		await set(true);
+		if (await count() !== full) throw new Error('Not all the commands are back');
+		const others = errors.splice(0).filter(error => !error.includes('expected:'));
+		errors.push(...others);
+		await page.evaluate(() => document.querySelectorAll('.notice').forEach(notice => notice.remove()));
+	});
 	await check('a rating is written and undone after the plugin was closed', async () => {
 		const before = file(HEAT);
 		await page.evaluate(async ([id, path]) => { const plugin = app.plugins.plugins[id].module; await plugin.setRating(plugin.library.at(path), 2); }, [ID, HEAT]);
 		await until('the rating in the note', async () => file(HEAT) !== before);
 		if (file(HEAT) !== before.replace('Rating: 4', 'Rating: 2').replace('watched: [2026-01-10]', 'watched:\n  - 2026-01-10').replace('tags: [tvtracker]', 'tags:\n  - tvtracker')) throw new Error(`More than the rating has changed:\n${file(HEAT)}`);
 		const rated = file(HEAT);
+		await until('the posters of the base in a note', embedded);
 		await page.evaluate(id => app.plugins.disablePlugin(id), ID);
 		await page.evaluate(id => app.plugins.enablePlugin(id), ID);
 		await loaded(page);
+		await until('the posters of the base in the note, as after an update', embedded);
 		await run(page, 'undo');
 		await until('the rating it had', async () => file(HEAT) === rated.replace('Rating: 2', 'Rating: 4'));
 	});
@@ -132,7 +249,8 @@ async function walk(page, isMobile) {
 			await app.plugins.disablePlugin(id);
 			const commands = Object.keys(app.commands.commands).filter(name => name.startsWith(`${id}:`));
 			const icons = app.workspace.leftRibbon.items.filter(item => item.id.startsWith(`${id}:`) && item.buttonEl?.isConnected).map(item => item.id);
-			const sheets = document.querySelectorAll('.seen-and-noted-sheet, .seen-and-noted-notice').length;
+			// A message that fades out is already gone
+			const sheets = Array.from(document.querySelectorAll('.seen-and-noted-sheet, .seen-and-noted-notice')).filter(element => !element.closest('.is-closing')).length;
 			return { commands, icons, sheets };
 		}, ID);
 		if (left.commands.length + left.icons.length + left.sheets > 0) throw new Error(JSON.stringify(left));

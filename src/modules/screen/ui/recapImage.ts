@@ -2,7 +2,7 @@ import { MAP_STEPS, mapStep } from '../domain/countries';
 import { FORMAT_HEIGHTS, storyPages, wallRows, type Look } from '../domain/pictures';
 import { isWeekend, RECAP_BLOCKS, SHOW_BLOCKS, type Favourite, type Recap, type RecapBlock } from '../domain/recap';
 import { MAP_HEIGHT, MAP_POINTS, MAP_SHAPES, MAP_WIDTH } from '../domain/worldMap';
-import { textOn, type Palette } from '../domain/theme';
+import { textOn, type Palette } from '../../../core/theme/theme';
 import { chosenTitle, type YearTitle, type YearTitleChoice } from '../domain/yearTitle';
 import { countryLabel, formatDayMonth, formatDuration, formatNumber, formatRating, monthName, t, weekdayName } from '../i18n';
 import { INNER, Painter, WIDTH } from './painter';

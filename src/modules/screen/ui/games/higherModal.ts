@@ -1,4 +1,5 @@
-import { Modal, Setting } from 'obsidian';
+import { ModuleModal } from '../../../../core/modal';
+import { Setting } from 'obsidian';
 import { answerOf, makeQuestion, type Question } from '../../domain/games';
 import { WATCHED_STATUSES, type Media } from '../../domain/media';
 import { formatDate, formatDuration, formatNumber, t } from '../../i18n';
@@ -12,13 +13,13 @@ export function answerText(media: Media, question: Question): string {
 
 // One mistake ends the run. Only the best run is kept, in the settings, as soon as it is beaten:
 // closing the window in the middle of a run must not lose it.
-export class HigherModal extends Modal {
+export class HigherModal extends ModuleModal {
 	private streak = 0;
 	private isRecord = false;
 	private last = '';
 
 	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

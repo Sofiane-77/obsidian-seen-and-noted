@@ -1,4 +1,5 @@
-import { Modal, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Setting } from 'obsidian';
 import { countChanges, isRunning, withoutSkipped, type RefreshPreview } from '../domain/refreshPreview';
 import { formatNumber, t } from '../i18n';
 import type { ScreenModule } from '../module';
@@ -7,9 +8,9 @@ import { propertyLabel, valueText } from './propertyText';
 
 const PAGE = 100;
 
-export class RefreshModal extends Modal {
+export class RefreshModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {
@@ -54,14 +55,14 @@ export class RefreshModal extends Modal {
 }
 
 // What an update would write, to leave out some information or some titles
-class RefreshPreviewModal extends Modal {
+class RefreshPreviewModal extends ModuleModal {
 	// Titles left out, by path. They are only left out this time.
 	private readonly refused = new Set<string>();
 	private list!: HTMLElement;
 	private apply!: HTMLButtonElement;
 
 	constructor(private readonly plugin: ScreenModule, private readonly previews: RefreshPreview[], private readonly total: number) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

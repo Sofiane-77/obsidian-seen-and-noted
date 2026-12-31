@@ -1,3 +1,4 @@
+import { ModuleModal } from '../../../../core/modal';
 import { Modal, setIcon } from 'obsidian';
 import { FEATURE_GROUPS, GAME_MENU, type Game } from '../../domain/features';
 import type { Media } from '../../domain/media';
@@ -62,9 +63,9 @@ export function openGames(plugin: ScreenModule): void {
 	else new GamesModal(plugin).open();
 }
 
-class GamesModal extends Modal {
+class GamesModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

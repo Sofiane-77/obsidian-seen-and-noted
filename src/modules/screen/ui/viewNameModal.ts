@@ -1,10 +1,11 @@
-import { Modal, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Setting } from 'obsidian';
 import { t } from '../i18n';
 import type { ScreenModule } from '../module';
 
-export class ViewNameModal extends Modal {
+export class ViewNameModal extends ModuleModal {
 	constructor(plugin: ScreenModule, private name: string, private readonly taken: string[], private readonly onDone: (name: string) => void) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

@@ -12,7 +12,9 @@ const USED = {
 	views: [{ name: 'Noir', filters: { genre: ['Crime'] } }], ownFields: [{ name: 'shelf', label: 'Shelf', kind: 'text', options: [], type: '' }],
 	propertyNames: { Rating: 'Note' }, formerNames: { Rating: ['Avis'] }, propertyOrder: ['Title', 'Rating'],
 	refused: [{ type: 'Movie', id: 1, title: 'Ran' }], accountIds: { ...usual.accountIds, trakt: 'an-id' }, autoSend: ['trakt'],
-	modules: { other: { isOn: true, settings: { folder: 'Other' } } },
+	// A module of a later version and its settings
+	modules: { other: true },
+	other: { folder: 'Other' },
 };
 const text = (settings: object) => JSON.stringify(settings, null, 2);
 const saved = (vault: FakeVault) => JSON.parse(vault.file(DATA) ?? 'null') as Record<string, unknown>;

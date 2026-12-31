@@ -1,4 +1,5 @@
-import { type ButtonComponent, FuzzySuggestModal, Modal, Notice, setIcon, Setting } from 'obsidian';
+import { ModuleFuzzyModal, ModuleModal } from '../../../core/modal';
+import { type ButtonComponent, Notice, setIcon, Setting } from 'obsidian';
 import { type SubjectVotes, type ToldEpisode, type Topic, type Verdict } from '../domain/dogDie';
 import { itemNumber } from '../domain/dogDie';
 import { toLocalDate } from '../domain/dates';
@@ -189,9 +190,9 @@ export class WarningPanel {
 }
 
 // Which page of their site is about this title
-class DogDiePageModal extends Modal {
+class DogDiePageModal extends ModuleModal {
 	constructor(plugin: ScreenModule, private readonly title: string, private readonly isChosen: boolean, private readonly onPick: (id: number | null) => void) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {
@@ -234,9 +235,9 @@ class DogDiePageModal extends Modal {
 }
 
 // One of their 280 subjects or so
-export class TopicPicker extends FuzzySuggestModal<Topic> {
+export class TopicPicker extends ModuleFuzzyModal<Topic> {
 	constructor(plugin: ScreenModule, private readonly topics: Topic[], private readonly onPick: (topic: Topic) => void) {
-		super(plugin.app);
+		super(plugin);
 		this.setPlaceholder(t('dogDieTopicSearch'));
 	}
 

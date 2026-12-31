@@ -1,4 +1,5 @@
-import { debounce, Modal, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { debounce, Setting } from 'obsidian';
 import type { Media } from '../domain/media';
 import { parseSearch } from '../domain/search';
 import { sortMedia } from '../domain/sort';
@@ -11,9 +12,9 @@ import { renderStars } from './stars';
 const SHOWN = 60;
 
 // Creates a list, or renames one
-export class ListNameModal extends Modal {
+export class ListNameModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule, private readonly list: TitleList | null, private readonly onDone: (path: string) => void, private readonly titles: Media[] = []) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {
@@ -44,9 +45,9 @@ export class ListNameModal extends Modal {
 }
 
 // The lists that have a title, ticked
-export class ListPicker extends Modal {
+export class ListPicker extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule, private readonly media: Media) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {
@@ -73,11 +74,11 @@ export class ListPicker extends Modal {
 }
 
 // Adds titles of the library, found with the same words as in it
-export class ListAddModal extends Modal {
+export class ListAddModal extends ModuleModal {
 	private readonly added: Set<string>;
 
 	constructor(private readonly plugin: ScreenModule, private readonly list: TitleList) {
-		super(plugin.app);
+		super(plugin);
 		this.added = new Set(list.entries.flatMap(({ media }) => media ? [media.path] : []));
 	}
 

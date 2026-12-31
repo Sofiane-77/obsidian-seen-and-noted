@@ -1,4 +1,5 @@
-import { Modal, Platform, setIcon, type EventRef } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Platform, setIcon, type EventRef } from 'obsidian';
 import type { Look } from '../domain/pictures';
 import { computeRecap, countEstimated, countUndated, countUndatedEpisodes, periodOf, pickId, RECAP_KINDS, RECAP_PARTS, recapMonths, recapTypes, type Recap, type RecapKind } from '../domain/recap';
 import { viewingYears } from '../domain/stats';
@@ -17,7 +18,7 @@ const NAMES = { '': 'recapEverything', Movie: 'movies', Series: 'shows' } as con
 const FILES = { '': 'recapFileAll', Movie: 'recapFile', Series: 'recapFileShows' } as const;
 const MONTH_PARTS: Partial<Record<typeof RECAP_PARTS[number], 'recapMonthDays' | 'recapMonthBefore'>> = { months: 'recapMonthDays', comparison: 'recapMonthBefore' };
 
-export class RecapModal extends Modal {
+export class RecapModal extends ModuleModal {
 	private event: EventRef | null = null;
 	private drawing = 0;
 	private hasAskedCountries = false;
@@ -29,7 +30,7 @@ export class RecapModal extends Modal {
 	private readonly posters = new Map<string, ImageBitmap | null>();
 
 	constructor(private readonly plugin: ScreenModule, private year: number | null = null, private month: number | null = null) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

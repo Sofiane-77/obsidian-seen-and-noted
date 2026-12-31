@@ -1,4 +1,5 @@
-import { Modal } from 'obsidian';
+
+import { ModuleModal } from '../../../core/modal';
 import type { Media } from '../domain/media';
 import { startOf } from '../domain/started';
 import { formatDate, ratingNumber, statusLabel, t } from '../i18n';
@@ -13,14 +14,14 @@ export function noteFacts(media: Media): string {
 }
 
 // The user chooses the note that stays and sees what it receives before anything is written
-export class MergeModal extends Modal {
+export class MergeModal extends ModuleModal {
 	private plan: MergePlan | null = null;
 	private result!: HTMLElement;
 	private apply!: HTMLButtonElement;
 	private turn = 0;
 
 	constructor(private readonly plugin: ScreenModule, private readonly group: Media[]) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

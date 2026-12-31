@@ -1,7 +1,7 @@
-import { getLanguage } from 'obsidian';
-import { THEMES } from '../../../../themes';
-import { isTheme, themeVariables, type Palette, type Theme } from '../domain/theme';
-import type { ScreenModule } from '../module';
+import { getLanguage, type Plugin } from 'obsidian';
+import { THEMES } from '../../../themes';
+import type { PluginSettings } from '../settings/pluginSettings';
+import { isTheme, themeVariables, type Palette, type Theme } from './theme';
 
 // The colours of Obsidian, nothing to change
 export const NO_THEME = 'obsidian';
@@ -13,22 +13,23 @@ export class Themes {
 	// The main window, and the ones opened apart
 	private readonly documents = new Set<Document>();
 
-	constructor(private readonly plugin: ScreenModule) {}
+	constructor(private readonly host: Plugin, private readonly settings: () => PluginSettings) {}
 
 	list(): [string, Theme][] {
 		return Object.entries(THEMES);
 	}
 
 	get(id: string): Theme | null {
-		if (id === CUSTOM_THEME) return isTheme(this.plugin.settings.customTheme) ? this.plugin.settings.customTheme : null;
+		if (id === CUSTOM_THEME) return isTheme(this.settings().customTheme) ? this.settings().customTheme : null;
 		return this.list().find(([name]) => name === id)?.[1] ?? null;
 	}
 
 	start(): void {
 		this.add(activeDocument);
-		this.add(this.plugin.app.workspace.containerEl.ownerDocument);
-		this.plugin.registerEvent(this.plugin.app.workspace.on('window-open', ({ doc }) => this.add(doc)));
-		this.plugin.registerEvent(this.plugin.app.workspace.on('window-close', ({ doc }) => this.documents.delete(doc)));
+		const { workspace } = this.host.app;
+		this.add(workspace.containerEl.ownerDocument);
+		this.host.registerEvent(workspace.on('window-open', ({ doc }) => this.add(doc)));
+		this.host.registerEvent(workspace.on('window-close', ({ doc }) => this.documents.delete(doc)));
 	}
 
 	add(doc: Document): void {
@@ -51,7 +52,7 @@ export class Themes {
 	}
 
 	private paint(doc: Document): void {
-		const theme = this.get(this.plugin.settings.theme);
+		const theme = this.get(this.settings().theme);
 		this.clean(doc);
 		if (!theme) return;
 		doc.body.setCssProps(themeVariables(theme));
@@ -60,6 +61,6 @@ export class Themes {
 
 	// For pictures, which have no CSS
 	palette(doc: Document): Palette | null {
-		return this.get(this.plugin.settings.theme)?.[doc.body.hasClass('theme-dark') ? 'dark' : 'light'] ?? null;
+		return this.get(this.settings().theme)?.[doc.body.hasClass('theme-dark') ? 'dark' : 'light'] ?? null;
 	}
 }

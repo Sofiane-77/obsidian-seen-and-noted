@@ -1,23 +1,25 @@
-import { debounce, Modal, Notice, Setting } from 'obsidian';
-import { COLORS, hardToRead, VARIANTS, writeTheme, type Palette, type Theme, type Variant } from '../domain/theme';
-import { formatNumber, t } from '../i18n';
-import type { ScreenModule } from '../module';
-import { CUSTOM_THEME, NO_THEME, themeName } from '../services/themes';
+import { debounce, Modal, Notice, Setting, type App } from 'obsidian';
+import { formatNumber } from '../i18n/formats';
+import { hostText as t } from '../i18n/hostTexts';
+import type { PluginSettings } from '../settings/pluginSettings';
+import type { SettingsStore } from '../settings/settingsStore';
+import { COLORS, hardToRead, VARIANTS, writeTheme, type Palette, type Theme, type Variant } from './theme';
+import { CUSTOM_THEME, NO_THEME, themeName, type Themes } from './themes';
 
 const START = 'dark-theater';
 
 export class ThemeModal extends Modal {
 	private variant: Variant = 'light';
-	private readonly save = debounce(() => void this.plugin.saveSettings(), 400, true);
+	private readonly save = debounce(() => void this.store.write(), 400, true);
 
-	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+	constructor(app: App, private readonly themes: Themes, private readonly store: SettingsStore<PluginSettings>) {
+		super(app);
 	}
 
 	onOpen(): void {
 		this.modalEl.addClass('seen-and-noted-modal');
 		this.setTitle(t('colors'));
-		this.plugin.themes.add(this.contentEl.ownerDocument);
+		this.themes.add(this.contentEl.ownerDocument);
 		this.variant = this.currentVariant();
 		this.render();
 	}
@@ -32,7 +34,8 @@ export class ThemeModal extends Modal {
 	}
 
 	private choose(id: string): void {
-		const { settings, themes } = this.plugin;
+		const { themes } = this;
+		const settings = this.store.current;
 		// "My colours" starts from the theme that was on screen
 		if (id === CUSTOM_THEME && !themes.get(id)) settings.customTheme = this.copy(themes.get(settings.theme) ?? themes.get(START));
 		settings.theme = id;
@@ -64,8 +67,8 @@ export class ThemeModal extends Modal {
 	}
 
 	private render(): void {
-		const { contentEl, plugin } = this;
-		const { themes, settings } = plugin;
+		const { contentEl, themes } = this;
+		const settings = this.store.current;
 		const variant = this.currentVariant();
 		contentEl.empty();
 		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('colorsHelp') });
@@ -94,7 +97,7 @@ export class ThemeModal extends Modal {
 	}
 
 	private renderEditor(parent: HTMLElement, theme: Theme): void {
-		const { plugin } = this;
+		const { themes } = this;
 		parent.empty();
 		new Setting(parent).setName(t('myColors')).setHeading();
 		const tabs = parent.createDiv({ cls: 'seen-and-noted-segments' });
@@ -115,7 +118,7 @@ export class ThemeModal extends Modal {
 		for (const color of COLORS) {
 			new Setting(colors).setName(t(`color.${color}`)).addColorPicker(picker => picker.setValue(theme[this.variant][color]).onChange(value => {
 				theme[this.variant][color] = value;
-				plugin.themes.apply();
+				themes.apply();
 				this.save();
 				check();
 			}));
@@ -128,17 +131,17 @@ export class ThemeModal extends Modal {
 		new Setting(parent).setName(t('themeAuthor')).setDesc(t('themeAuthorHelp')).addText(text => text.setValue(theme.author).onChange(value => change(() => { theme.author = value.trim(); })));
 		new Setting(parent).setName(t('startAgain')).addDropdown(dropdown => {
 			dropdown.addOption('', t('startAgainChoose'));
-			plugin.themes.list().forEach(([id, listed]) => { dropdown.addOption(id, themeName(listed)); });
+			themes.list().forEach(([id, listed]) => { dropdown.addOption(id, themeName(listed)); });
 			dropdown.onChange(id => {
-				const chosen = plugin.themes.get(id);
+				const chosen = themes.get(id);
 				if (!chosen) return;
 				Object.assign(theme, { light: { ...chosen.light }, dark: { ...chosen.dark } });
 				this.choose(CUSTOM_THEME);
 			});
 		});
-		new Setting(parent).setName(t('shareTheme')).setDesc(t('shareThemeHelp')).addButton(button => button.setButtonText(t('copyTheme')).onClick(() => void plugin.run(async () => {
-			await navigator.clipboard.writeText(writeTheme(theme));
-			new Notice(t('themeCopied'));
-		})));
+		new Setting(parent).setName(t('shareTheme')).setDesc(t('shareThemeHelp')).addButton(button => button.setButtonText(t('copyTheme')).onClick(() => void navigator.clipboard.writeText(writeTheme(theme)).then(
+			() => new Notice(t('themeCopied')),
+			(error: unknown) => new Notice(t('error.unknown', { message: error instanceof Error ? error.message : String(error) })),
+		)));
 	}
 }

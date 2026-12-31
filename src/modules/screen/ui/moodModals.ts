@@ -1,4 +1,5 @@
-import { Modal, Notice, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Notice, Setting } from 'obsidian';
 import type { Media } from '../domain/media';
 import { allMoods, changedMoods, hasMood, isInMood, isOnlyLength, isUsualMood, matchesMoods, MOOD_CHANGES, MOOD_GENRES, moodGenreName, newMoodId, USUAL_MOODS, type Mood, type MoodChange } from '../domain/moods';
 import { formatDuration, isFrench, moodName, t } from '../i18n';
@@ -16,9 +17,9 @@ export function describeMood({ genres, without, length }: Mood): string {
 }
 
 // Which moods are offered, in which order and what each one means
-export class MoodsModal extends Modal {
+export class MoodsModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule, private readonly onDone: () => void = () => {}) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {
@@ -82,11 +83,11 @@ export class MoodsModal extends Modal {
 	}
 }
 
-class MoodModal extends Modal {
+class MoodModal extends ModuleModal {
 	private readonly mood: Mood;
 
 	constructor(private readonly plugin: ScreenModule, private readonly before: Mood, private readonly isNew: boolean, private readonly moods: Mood[], private readonly onDone: (moods: Mood[]) => void) {
-		super(plugin.app);
+		super(plugin);
 		this.mood = { ...before, genres: [...before.genres], without: [...before.without] };
 	}
 
@@ -188,9 +189,9 @@ class MoodModal extends Modal {
 }
 
 // A title is not always what its genres say
-export class TitleMoodsModal extends Modal {
+export class TitleMoodsModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule, private readonly media: Media) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	async onOpen(): Promise<void> {
@@ -236,12 +237,12 @@ export class TitleMoodsModal extends Modal {
 }
 
 // Several titles at once, from the selection of the library
-export class ManyMoodsModal extends Modal {
+export class ManyMoodsModal extends ModuleModal {
 	private readonly chosen = new Set<string>();
 	private how: MoodChange = 'add';
 
 	constructor(private readonly plugin: ScreenModule, private readonly items: Media[]) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	async onOpen(): Promise<void> {

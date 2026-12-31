@@ -179,7 +179,10 @@ export class AbstractInputSuggest extends Screen {}
 export class ItemView extends Screen {}
 export class FileView extends ItemView {}
 export class BasesView extends Screen {}
-export class PluginSettingTab extends Screen {}
+export class PluginSettingTab extends Screen {
+	update(): void {}
+	display(): void {}
+}
 export class MarkdownRenderChild extends Screen {}
 export class Menu {}
 export class Scope {}
@@ -192,7 +195,14 @@ export const debounce = <T>(action: T): T => action;
 export { moment };
 export const getLanguage = () => 'en';
 export const requireApiVersion = () => true;
-export const requestUrl = async (): Promise<never> => { throw new Error('No network in the tests'); };
+// A test can answer in the place of the sites
+export interface Answer { status: number; headers: Record<string, string>; json: unknown; arrayBuffer: ArrayBuffer }
+export const network: { asked: string[]; answer: ((url: string) => Promise<Answer>) | null } = { asked: [], answer: null };
+export const requestUrl = async ({ url }: { url: string }): Promise<Answer> => {
+	network.asked.push(url);
+	if (!network.answer) throw new Error('No network in the tests');
+	return network.answer(url);
+};
 export const base64ToArrayBuffer = (text: string) => Uint8Array.from(Buffer.from(text, 'base64')).buffer;
 
 export const normalizePath = (path: string) => path.replace(/[\\/]+/g, '/').replace(/^\/|\/$/g, '').normalize('NFC') || '/';

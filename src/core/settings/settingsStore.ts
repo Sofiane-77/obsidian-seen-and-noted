@@ -1,5 +1,6 @@
 import { Notice, requireApiVersion, type Plugin } from 'obsidian';
 import { hostText } from '../i18n/hostTexts';
+import { messageOf } from '../attempt';
 import { readSaved } from './savedSettings';
 import { fillKeys, forgetKeys, toSave, type SecretIds, type SecretSettings, type SecretStore } from './secretKeys';
 
@@ -20,6 +21,7 @@ export class SettingsStore<T extends SecretSettings = SecretSettings> {
 	isDamaged = false;
 	private notice: Notice | null = null;
 	private isStopped = false;
+	private reading: Promise<void> = Promise.resolve();
 
 	// folder: the one of the plugin. replaced: the settings were read again.
 	constructor(private readonly plugin: Plugin, private readonly options: SettingsOptions<T>, private readonly folder: string, private readonly replaced: () => void) {
@@ -40,7 +42,12 @@ export class SettingsStore<T extends SecretSettings = SecretSettings> {
 	}
 
 	// Another device changed them, through a sync. Without this, the next save here would erase its changes.
-	async reload(): Promise<void> {
+	// One after the other: the last one received wins.
+	reload(): Promise<void> {
+		return this.reading = this.reading.catch(() => {}).then(() => this.readAgain());
+	}
+
+	private async readAgain(): Promise<void> {
 		const data = await this.read();
 		const { settings, isDamaged } = readSaved(this.options.defaults, data);
 		// Missing or half written: what is known here is better
@@ -83,7 +90,7 @@ export class SettingsStore<T extends SecretSettings = SecretSettings> {
 			});
 			actions.createEl('button', { text: hostText('newSettings'), attr: { type: 'button' } }).addEventListener('click', () => {
 				notice.hide();
-				void this.startAgain().catch((error: unknown) => new Notice(hostText('error.unknown', { message: error instanceof Error ? error.message : String(error) })));
+				void this.startAgain().catch((error: unknown) => new Notice(hostText('error.unknown', { message: messageOf(error) })));
 			});
 		}), 0);
 	}

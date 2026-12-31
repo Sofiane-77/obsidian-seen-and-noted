@@ -1,4 +1,5 @@
-import { debounce, Modal } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { debounce } from 'obsidian';
 import type { Media } from '../domain/media';
 import { FAVOURITES, pickId } from '../domain/recap';
 import { parseSearch } from '../domain/search';
@@ -11,11 +12,11 @@ import { renderStars } from './stars';
 const SHOWN = 60;
 
 // The titles that go first in the picture, in the order they are chosen
-export class RecapPicksModal extends Modal {
+export class RecapPicksModal extends ModuleModal {
 	private render = () => {};
 
 	constructor(private readonly plugin: ScreenModule, private readonly titles: Media[], private picks: string[], private readonly onChange: (picks: string[]) => void) {
-		super(plugin.app);
+		super(plugin);
 		// A title that is not in this picture any more would take a place
 		const known = new Set(titles.map(pickId));
 		this.picks = picks.filter(id => known.has(id));

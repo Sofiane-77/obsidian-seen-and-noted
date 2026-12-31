@@ -1,4 +1,5 @@
-import { Modal, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Setting } from 'obsidian';
 import { choose, chooseEqual, contenders, duelsLeft, isPlaced, opponent, startRange, type Range } from '../domain/duel';
 import type { Media, MediaType } from '../domain/media';
 import { t } from '../i18n';
@@ -15,7 +16,7 @@ export function renderDuelSide(parent: HTMLElement, plugin: ScreenModule, media:
 	button.addEventListener('click', onClick);
 }
 
-export class DuelModal extends Modal {
+export class DuelModal extends ModuleModal {
 	private path: string | null = null;
 	private ranking: Media[] = [];
 	private waiting: Media[] = [];
@@ -25,7 +26,7 @@ export class DuelModal extends Modal {
 	private isSaving = false;
 
 	constructor(private readonly plugin: ScreenModule, private type: MediaType | null = null) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

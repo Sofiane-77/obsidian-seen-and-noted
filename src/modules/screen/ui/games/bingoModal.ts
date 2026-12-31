@@ -1,4 +1,5 @@
-import { Modal, setIcon, Setting } from 'obsidian';
+import { ModuleModal } from '../../../../core/modal';
+import { setIcon, Setting } from 'obsidian';
 import { challengePool, fillCard, fullLines, genreOf, makeCard, matcherOf, ownNameOf, viewingsOf, type BingoCard, type Challenge, type OwnChallenge } from '../../domain/bingo';
 import { toLocalDate } from '../../domain/dates';
 import { genreName } from '../../domain/genres';
@@ -27,9 +28,9 @@ function cellText(cell: string, language: string): string {
 }
 
 // A card of challenges for the month. It reads the viewing dates of the notes, and never writes in them.
-export class BingoModal extends Modal {
+export class BingoModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

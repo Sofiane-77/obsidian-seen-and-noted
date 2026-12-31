@@ -1,10 +1,11 @@
+import { ModuleModal } from '../../../core/modal';
 import { renderComments } from './comments';
 import { backgroundDetails, readKept, splitRole, tmdbDetails, type KeptDetails } from '../domain/keptDetails';
 import { ELSEWHERE_NAMES, readPage } from '../domain/elsewhere';
 import { isUnnumbered } from '../domain/keyless';
 import { pictureUrl, posterUrl } from '../domain/poster';
 import { addJustWatch, addTvdb } from './credits';
-import { Component, MarkdownRenderer, Menu, Modal, Notice, Platform, Scope, setIcon, Setting, type EventRef } from 'obsidian';
+import { Component, MarkdownRenderer, Menu, Notice, Platform, Scope, setIcon, Setting, type EventRef } from 'obsidian';
 import { FeaturesModal } from './featuresModal';
 import { dayBefore, toLocalDate } from '../domain/dates';
 import { parseMedia, readQuotes, replaceQuote, shownStatuses, toList, toText, type Media, type MediaType } from '../domain/media';
@@ -74,7 +75,7 @@ interface Place {
 const SETTLE = 5000;
 
 // One window for titles and people: links open in it and "back" goes through the history
-export class SheetModal extends Modal {
+export class SheetModal extends ModuleModal {
 	private readonly history: { page: Page; place: Place }[] = [];
 	private opened = new Set<string>();
 	private stopReturning: () => void = () => {};
@@ -112,7 +113,7 @@ export class SheetModal extends Modal {
 	private shortcuts: Shortcuts | null = null;
 
 	constructor(private readonly plugin: ScreenModule, private page: Page, private readonly around: string[] = []) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

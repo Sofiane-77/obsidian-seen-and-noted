@@ -1,4 +1,5 @@
-import { FuzzySuggestModal, MarkdownRenderChild, SuggestModal, type Editor } from 'obsidian';
+import { ModuleFuzzyModal, ModuleSuggestModal } from '../../../core/modal';
+import { MarkdownRenderChild, type Editor } from 'obsidian';
 import { inScale, outOf } from '../domain/rating';
 import { toLocalDate } from '../domain/dates';
 import { dayOfNote, memories } from '../domain/memories';
@@ -219,9 +220,9 @@ const template = (kind: WidgetKind, hasRatings: boolean) => hasRatings ? TEMPLAT
 const FEATURE_OF: Partial<Record<WidgetKind, Feature>> = { grid: 'episodeGrid', upcoming: 'upcoming', goal: 'goal', memories: 'memories', quote: 'quotes', stats: 'statistics' };
 
 // Which show, when the note is not the one of a show
-class ShowPicker extends FuzzySuggestModal<Media> {
+class ShowPicker extends ModuleFuzzyModal<Media> {
 	constructor(private readonly plugin: ScreenModule, private readonly onPick: (title: string) => void) {
-		super(plugin.app);
+		super(plugin);
 		this.setPlaceholder(t('pickShow'));
 		this.emptyStateText = t('noShow');
 	}
@@ -240,9 +241,9 @@ class ShowPicker extends FuzzySuggestModal<Media> {
 	}
 }
 
-export class WidgetPicker extends SuggestModal<WidgetKind> {
+export class WidgetPicker extends ModuleSuggestModal<WidgetKind> {
 	constructor(private readonly plugin: ScreenModule, private readonly editor: Editor, private readonly sourcePath: string) {
-		super(plugin.app);
+		super(plugin);
 		this.setPlaceholder(t('insertWidget'));
 	}
 

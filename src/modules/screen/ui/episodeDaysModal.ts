@@ -1,4 +1,5 @@
-import { debounce, Modal, Notice } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { debounce, Notice } from 'obsidian';
 import { isValidDate, toLocalDate } from '../domain/dates';
 import { addEpisodeDates, spreadEpisodes, undatedSeasons, type WatchedEpisode } from '../domain/episodeDates';
 import { readSeen } from '../domain/episodes';
@@ -25,14 +26,14 @@ export function undatedShows(plugin: ScreenModule, items: Media[] = plugin.libra
 }
 
 // A date for a whole season at once: nobody remembers the day of each episode
-export class EpisodeDaysModal extends Modal {
+export class EpisodeDaysModal extends ModuleModal {
 	private shows: UndatedShow[] = [];
 	// By show and season. 'all': every season at once
 	private readonly days = new Map<string, Days>();
 	private showCount = () => {};
 
 	constructor(private readonly plugin: ScreenModule, private readonly only: { media: Media; season: number } | null = null) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

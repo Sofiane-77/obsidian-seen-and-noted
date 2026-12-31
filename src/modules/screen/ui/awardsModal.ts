@@ -1,10 +1,11 @@
-import { Modal } from 'obsidian';
+
+import { ModuleModal } from '../../../core/modal';
 import { t } from '../i18n';
 import type { ScreenModule } from '../module';
 
-export class AwardsModal extends Modal {
+export class AwardsModal extends ModuleModal {
 	constructor(plugin: ScreenModule, private readonly title: string, private readonly awards: string[]) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { flow, lookOf, PICTURE_STYLES, STYLE_LOOKS, wallRows } from '../src/modules/screen/domain/pictures';
-import { contrast } from '../src/modules/screen/domain/theme';
+import { contrast } from '../src/core/theme/theme';
 
 describe('pictures', () => {
 	it('uses the usual picture when the choice is missing or unknown', () => {

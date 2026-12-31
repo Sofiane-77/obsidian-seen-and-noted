@@ -1,4 +1,5 @@
-import { Modal, Setting, type DropdownComponent } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Setting, type DropdownComponent } from 'obsidian';
 import type { DailyFound, DailyResult } from '../services/dailyReader';
 import { formatEpisodes } from '../domain/dailyRead';
 import { formatDate, formatRating, t } from '../i18n';
@@ -17,14 +18,14 @@ export function daysDropdown(dropdown: DropdownComponent, plugin: ScreenModule, 
 }
 
 // What was typed in the daily notes and is not in the library yet
-export class DailyReadModal extends Modal {
+export class DailyReadModal extends ModuleModal {
 	private reading = 0;
 	private stop = () => {};
 	// What the user ticked or not. The others follow how clear the line is.
 	private readonly answers = new Map<string, boolean>();
 
 	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

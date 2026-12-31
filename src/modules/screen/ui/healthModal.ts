@@ -1,5 +1,6 @@
+import { ModuleModal } from '../../../core/modal';
 import { pictureUrl } from '../domain/poster';
-import { Modal, Notice, setIcon, type EventRef } from 'obsidian';
+import { Notice, setIcon, type EventRef } from 'obsidian';
 import { toLocalDate } from '../domain/dates';
 import { findDuplicates, findGaps, findSuspicion, seenTooEarly, type Gap, type Suspicion } from '../domain/health';
 import type { Media } from '../domain/media';
@@ -12,7 +13,7 @@ import { renderPoster, section } from './components';
 import { MergeModal, noteFacts } from './mergeModal';
 
 // Nothing is changed without a click. What the user confirms is not shown again.
-export class HealthModal extends Modal {
+export class HealthModal extends ModuleModal {
 	private event: EventRef | null = null;
 	private isClosed = false;
 	private isChecking = false;
@@ -23,7 +24,7 @@ export class HealthModal extends Modal {
 	private list!: HTMLElement;
 
 	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

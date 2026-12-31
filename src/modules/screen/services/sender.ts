@@ -136,7 +136,7 @@ export class Sender {
 	onChange(): void {
 		if (this.wanted().length === 0) return;
 		window.clearTimeout(this.timer);
-		this.timer = window.setTimeout(() => void this.sendAlone(), AFTER_A_CHANGE);
+		if (!this.plugin.stopped.aborted) this.timer = window.setTimeout(() => void this.plugin.track(this.sendAlone()), AFTER_A_CHANGE);
 	}
 
 	stop(): void {
@@ -146,7 +146,7 @@ export class Sender {
 	private async sendAlone(): Promise<void> {
 		if (this.isRunning) return this.onChange();
 		this.isRunning = true;
-		const progress: Progress = { update: () => {}, isCancelled: () => this.plugin.isUnloaded };
+		const progress: Progress = { update: () => {}, isCancelled: () => this.plugin.stopped.aborted };
 		try {
 			for (const service of this.wanted()) {
 				const memory = (await this.load())[service];

@@ -1,5 +1,5 @@
 import { FORMAT_HEIGHTS, STYLE_LOOKS, type Look, type PictureStyle } from '../domain/pictures';
-import { textOn, type Palette } from '../domain/theme';
+import { textOn, type Palette } from '../../../core/theme/theme';
 import { t } from '../i18n';
 
 export const WIDTH = 1080;

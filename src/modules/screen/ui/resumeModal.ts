@@ -1,15 +1,16 @@
-import { Modal, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Setting } from 'obsidian';
 import { t } from '../i18n';
 import type { ScreenModule } from '../module';
 import { DEFAULT_SETTINGS, RESUME_LAYOUTS, RESUME_PARTS, type ResumeLayout } from '../settings';
 import { ResumeRow } from './resumeRow';
 
 // How what is being watched is shown at the top of the library, with an example that follows the choices
-export class ResumeModal extends Modal {
+export class ResumeModal extends ModuleModal {
 	private example: ResumeRow | null = null;
 
 	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

@@ -1,4 +1,5 @@
-import { Modal, Notice, Setting } from 'obsidian';
+import { ModuleModal } from '../../../core/modal';
+import { Notice, Setting } from 'obsidian';
 import type { Media } from '../domain/media';
 import { groupByCreation, type DayGroup } from '../domain/watchDates';
 import { formatDate, t } from '../i18n';
@@ -13,11 +14,11 @@ export function addDatesLink(parent: HTMLElement, plugin: ScreenModule, label: '
 	parent.createEl('button', { cls: 'seen-and-noted-link', text: t(label), attr: { type: 'button' } }).addEventListener('click', () => new GuessDatesModal(plugin).open());
 }
 
-export class GuessDatesModal extends Modal {
+export class GuessDatesModal extends ModuleModal {
 	private isNightOwl = false;
 
 	constructor(private readonly plugin: ScreenModule) {
-		super(plugin.app);
+		super(plugin);
 	}
 
 	onOpen(): void {

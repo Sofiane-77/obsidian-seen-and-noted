@@ -1,4 +1,5 @@
-import { FuzzySuggestModal, type Editor } from 'obsidian';
+import { ModuleFuzzyModal } from '../../../core/modal';
+import { type Editor } from 'obsidian';
 import type { Media } from '../domain/media';
 import { formatQuote, placeQuote } from '../domain/quote';
 import { t } from '../i18n';
@@ -7,9 +8,9 @@ import type { ScreenModule } from '../module';
 interface Item { media: Media; quote: string }
 
 // The quotes kept on the sheets go where the user is writing. The titles named in this note come first.
-export class InsertQuoteModal extends FuzzySuggestModal<Item> {
+export class InsertQuoteModal extends ModuleFuzzyModal<Item> {
 	constructor(private readonly plugin: ScreenModule, private readonly editor: Editor, private readonly sourcePath: string) {
-		super(plugin.app);
+		super(plugin);
 		this.setPlaceholder(t('insertQuotePick'));
 		this.emptyStateText = t('insertQuoteNone');
 	}

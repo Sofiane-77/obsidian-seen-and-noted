@@ -57,6 +57,7 @@ export class Changes {
 		if (isQuiet) return;
 		const hasButton = this.plugin.shows('undoNotice');
 		if (!hasButton && !always && !toRate) return;
+		if (this.plugin.stopped.aborted) return;
 		// Only the last one: ticking ten episodes must not fill the screen
 		this.notice?.hide();
 		const notice = this.notice = new Notice(hasButton || toRate ? createFragment(fragment => {

@@ -1,4 +1,4 @@
-import type { Palette } from './theme';
+import type { Palette } from '../../../core/theme/theme';
 
 // The looks of the pictures to share. The first of each is the usual one.
 export const PICTURE_STYLES = ['simple', 'light', 'cinema', 'paper', 'journal', 'film', 'gala', 'neon', 'pastel'] as const;

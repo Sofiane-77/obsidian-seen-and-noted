@@ -1,3 +1,4 @@
+import { StoppedError } from '../../../core/http';
 import type { Keeper } from '../services/offline';
 import type { SharedLink } from '../domain/sharedLink';
 import type { MediaType } from '../domain/media';
@@ -451,8 +452,9 @@ export class TmdbClient {
 			let response: HttpResponse | null = null;
 			try {
 				response = await this.get(url, headers);
-			} catch {
-				// No connection
+			} catch (error) {
+				// Not a problem of connection: nothing to retry nor to replace with a copy
+				if (error instanceof StoppedError) throw error;
 			}
 			if (response && response.status >= 200 && response.status < 300) return response.json;
 			if (response?.status === 401) throw new TmdbError('invalid-key', 401);

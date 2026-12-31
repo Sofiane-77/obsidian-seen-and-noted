@@ -1,4 +1,5 @@
-import { normalizePath, Notice, PluginSettingTab, requireApiVersion, Setting, type SettingDefinitionItem, type TextComponent } from 'obsidian';
+import { normalizePath, Notice, type Setting, type TextComponent } from 'obsidian';
+import type { SettingGroup } from '../../../core/settings/settingGroups';
 import { FEATURE_GROUPS } from '../domain/features';
 import { STATS_BLOCKS } from '../domain/order';
 import { statsBlockName } from './statsNames';
@@ -30,70 +31,22 @@ import { KEY_PAGE } from './welcome';
 import { StatusModal } from './statusModal';
 import { WarningSettingsModal } from './warningModals';
 import { TemplateModal } from './templateModal';
-import { ThemeModal } from './themeModal';
 import { renderSettingsCopy } from './settingsCopy';
-
-interface Row {
-	name: string;
-	desc?: string | DocumentFragment;
-	// Other words that find it in the search of Obsidian
-	aliases?: string[];
-	visible?: () => boolean;
-	// What it returns removes what was added outside the usual place of the controls
-	render: (setting: Setting) => void | (() => void);
-}
-interface Group {
-	heading?: string;
-	// What is in it, for the groups that have their own page: only what is changed often stays on the first one
-	page?: string;
-	items: Row[];
-}
 
 type KeysOf<T> = { [K in keyof SeenAndNotedSettings]: [T] extends [SeenAndNotedSettings[K]] ? [SeenAndNotedSettings[K]] extends [T] ? K : never : never }[keyof SeenAndNotedSettings];
 
-export class SeenAndNotedSettingTab extends PluginSettingTab {
+export class ScreenSettings {
 	// The settings of TV Tracker, when it is in this vault
 	private tracker: Partial<SeenAndNotedSettings> | null = null;
+	private isTrackerRead = false;
 	// Where the pictures were before the user changed a folder
 	private placed: PictureFolders | null = null;
+	private refresh: () => void = () => {};
 
-	constructor(private readonly plugin: ScreenModule) {
-		// Added by the plugin itself: Obsidian refreshes its tab after a sync
-		super(plugin.app, plugin.host);
-		void plugin.readTrackerSettings().then(tracker => {
-			this.tracker = tracker;
-			if (tracker && (this.containerEl.isShown() || requireApiVersion('1.13.0'))) this.refresh();
-		});
-	}
+	constructor(private readonly plugin: ScreenModule) {}
 
-	// Since Obsidian 1.13: these can be found from the search of the settings
-	getSettingDefinitions(): SettingDefinitionItem[] {
-		// A group with nothing to show would leave a hole
-		const groups = this.groups().filter(({ items }) => items.some(({ visible }) => visible?.() !== false));
-		return [
-			...groups.filter(({ page }) => !page).map(({ heading, items }) => ({ type: 'group' as const, heading, items })),
-			{ type: 'group', heading: t('settings.more'), items: groups.flatMap(({ heading, page, items }) => heading && page ? [{ type: 'page' as const, name: heading, desc: page, items }] : []) },
-		];
-	}
-
-	// Before Obsidian 1.13
-	display(): void {
-		const { containerEl } = this;
-		containerEl.empty();
-		for (const { heading, items } of this.groups()) {
-			if (heading) new Setting(containerEl).setName(heading).setHeading();
-			for (const { name, desc, visible, render } of items) {
-				if (visible?.() === false) continue;
-				const setting = new Setting(containerEl).setName(name);
-				if (desc) setting.setDesc(desc);
-				render(setting);
-			}
-		}
-	}
-
-	hide(): void {
-		super.hide();
-		// A field closed before it lost the focus
+	// A field closed before it lost the focus
+	left(): void {
 		this.askToMove();
 	}
 
@@ -104,15 +57,15 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 		if (moves.length > 0) new MovePicturesModal(this.plugin, moves).open();
 	}
 
-	// Some settings come and go with another one
-	private refresh(): void {
-		const { scrollTop } = this.containerEl;
-		if (requireApiVersion('1.13.0')) this.update();
-		else this.display();
-		this.containerEl.scrollTop = scrollTop;
-	}
-
-	private groups(): Group[] {
+	groups(refresh: () => void): SettingGroup[] {
+		this.refresh = refresh;
+		if (!this.isTrackerRead) {
+			this.isTrackerRead = true;
+			void this.plugin.readTrackerSettings().then(tracker => {
+				this.tracker = tracker;
+				if (tracker) this.refresh();
+			});
+		}
 		const { plugin } = this;
 		const { settings } = plugin;
 		const save = () => void plugin.saveSettings();
@@ -202,10 +155,9 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				{ name: t('country'), desc: t('countryDescription'), render: setting => { countrySelect(setting.controlEl, plugin); } },
 				{ name: t('myPlatforms'), desc: `${t('platformsSetting')} ${chosen}`.trim(), aliases: ['streaming', 'Netflix'], render: button(t('choosePlatforms'), () => plugin.choosePlatforms(() => this.refresh())) },
 			] },
-			{ heading: t('settings.display'), items: [
+			{ heading: t('settings.display'), pluginRowsAt: 1, items: [
 				// Each feature leads to the window where it is turned on and off
 				{ name: t('features'), desc: t('featuresSetting'), aliases: [t('tabOrder'), t('sheetOrder'), ...Object.values(FEATURE_GROUPS).flat().map(feature => t(`feature.${feature}`)), ...STATS_BLOCKS.map(statsBlockName)], render: button(t('customize'), () => new FeaturesModal(plugin, () => this.refresh()).open()) },
-				{ name: t('colors'), desc: t('colorsSetting'), render: button(t('customize'), () => new ThemeModal(plugin).open()) },
 				{ name: t('statuses'), desc: t('statusesSetting'), render: button(t('customize'), () => new StatusModal(plugin).open()) },
 				{ name: t('criteria'), desc: t('criteriaSetting'), visible: () => plugin.shows('ratings'), render: button(t('customize'), () => new CriteriaModal(plugin).open()) },
 				{ name: t('fields'), desc: t('fieldsSetting'), visible: () => plugin.shows('ownFields'), render: button(t('customize'), () => new FieldsModal(plugin).open()) },

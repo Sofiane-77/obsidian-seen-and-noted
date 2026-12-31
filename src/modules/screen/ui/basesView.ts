@@ -1,4 +1,4 @@
-import { BasesView, normalizePath, Notice, stringifyYaml, TFile, type QueryController, type Plugin } from 'obsidian';
+import { BasesView, normalizePath, Notice, stringifyYaml, TFile, type QueryController, type App, type Plugin } from 'obsidian';
 import { hasFeature } from '../domain/features';
 import { statusLabel, t } from '../i18n';
 import type { ScreenModule } from '../module';
@@ -6,6 +6,7 @@ import { renderCard } from './components';
 import { NearbyPlaces } from './nearby';
 
 export const BASES_VIEW = 'seen-and-noted-posters';
+const OFF = 'seen-and-noted-base-off';
 
 class PosterView extends BasesView {
 	type = BASES_VIEW;
@@ -18,16 +19,31 @@ class PosterView extends BasesView {
 	}
 
 	onload(): void {
+		this.plugin.posterViews.add(this);
 		// Posters saved in the vault are not part of the data of the base
 		this.registerEvent(this.plugin.library.on('changed', () => this.onDataUpdated()));
 	}
 
 	onunload(): void {
+		this.plugin.posterViews.delete(this);
 		this.places?.stop();
 		this.element.remove();
 	}
 
+	// Its type goes too: Obsidian would keep it instead of asking the next module for a new one
+	leave(): void {
+		this.type = OFF;
+		this.showOff();
+	}
+
+	private showOff(): void {
+		this.places?.stop();
+		this.element.empty();
+		this.element.createEl('p', { cls: `seen-and-noted-muted ${OFF}`, text: t('viewOff') });
+	}
+
 	onDataUpdated(): void {
+		if (this.plugin.stopped.aborted) return this.showOff();
 		if (!this.data) return;
 		const media = new Map(this.plugin.library.all().map(item => [item.path, item]));
 		const width = Number(this.config.get('posterWidth')) || this.plugin.settings.posterWidth;
@@ -50,6 +66,25 @@ class PosterView extends BasesView {
 		}
 		places.start();
 	}
+}
+
+// Our sentence or the one of Obsidian, which names the view it does not know
+const isOff = (element: Element) => element.querySelector(`.${OFF}`) !== null || element.textContent?.includes(BASES_VIEW) === true;
+
+// The bases that lost their posters while the module was turned off or the plugin updated do not come back by themselves
+export function refreshBases({ vault, workspace }: App): void {
+	let isInNote = false;
+	workspace.iterateAllLeaves(leaf => {
+		const { containerEl } = leaf.view;
+		if (leaf.view.getViewType() !== 'bases') isInNote ||= Array.from(containerEl.querySelectorAll('.bases-embed')).some(isOff);
+		else if (isOff(containerEl)) {
+			const state = leaf.getViewState();
+			void leaf.setViewState({ type: 'empty' }).then(() => leaf.setViewState(state));
+		}
+	});
+	// In a note, Obsidian looks for the view again when it is told that the base has changed.
+	// Nothing is written and the note stays open, with its cursor and its undo.
+	if (isInNote) vault.getFiles().filter(({ extension }) => extension === 'base').forEach(file => vault.trigger('modify', file));
 }
 
 // Does nothing when Bases is turned off

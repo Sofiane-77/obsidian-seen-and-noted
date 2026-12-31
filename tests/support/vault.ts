@@ -206,7 +206,8 @@ export class FakeVault {
 				containerEl: { ownerDocument: globalThis.document, doc: globalThis.document },
 				on: (name: string, callback: () => unknown) => this.workspaceEvents.on(name, callback),
 				onLayoutReady: (action: () => unknown) => { if (this.whenReady) this.whenReady.push(action); else action(); },
-				getLeavesOfType: () => [],
+				getLeavesOfType: () => [], iterateAllLeaves: () => undefined,
+				detachLeavesOfType: () => undefined,
 				getActiveFile: () => null,
 			},
 			secretStorage: {
