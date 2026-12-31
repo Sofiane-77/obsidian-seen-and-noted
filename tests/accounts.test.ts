@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { chunks, type AccountStore } from '../src/account';
+import { AnilistClient, readAnilist, readCode } from '../src/anilist';
+import type { AnimeIds, AnimeList } from '../src/domain/anime';
 import { MalClient, readMalList } from '../src/mal';
 import { knownOf, whatToSend, type LocalTitle, type Outgoing } from '../src/domain/remote';
 import type { HttpRequest } from '../src/jellyfin';
@@ -168,6 +170,9 @@ describe('MyAnimeList', () => {
 		expect(await changes(title(10, 0), [entry(16498, 20, 'watching')])).toEqual([]);
 		expect(await changes(title(25, 2), [entry(16498, 25, 'completed', 8), entry(25777, 1, 'watching', 7)])).toEqual(['25777 num_watched_episodes=2']);
 	});
+	it('keeps the episodes here when the user does not want to send them', async () => {
+		expect(await changes({ ...title(25, 3), episodes: [], isWithoutViewings: true }, [])).toEqual([]);
+	});
 	it('stops at a hole', async () => {
 		const item = title(5, 0);
 		item.title.episodes = item.title.episodes.filter(({ number }) => number !== 3);
@@ -177,6 +182,9 @@ describe('MyAnimeList', () => {
 		const item = title(0, 0, 'Watchlist');
 		item.title.isSeen = false;
 		expect(await changes({ ...item, status: 'Watchlist' }, [])).toEqual(['16498 status=plan_to_watch']);
+	});
+	it('says that a show is in progress before its first episode', async () => {
+		expect(await changes({ ...title(0, 0), status: 'In Progress' }, [])).toEqual(['16498 status=watching']);
 	});
 	it('only believes the link it is waiting for', async () => {
 		const { send } = site(() => ({ json: { access_token: 'A', refresh_token: 'R', expires_in: 10 } }));
@@ -191,6 +199,120 @@ describe('MyAnimeList', () => {
 	});
 	it('reads its list', () => {
 		expect(readMalList([entry(1, 0, 'completed', 8), { node: { id: 2, title: 'Song', media_type: 'music' } }])).toMatchObject([{ seen: 12, status: 'completed', rating: 4 }]);
+	});
+});
+
+describe('AniList', () => {
+	const ids = (season: number) => ({ tv: 1429, movie: null, imdb: '', season, offset: 0 });
+	const list: AnimeList = new Map<number, AnimeIds>([[16498, ids(1)], [20958, ids(2)], [21519, { tv: null, movie: 372058, imdb: '', season: null, offset: 0 }]]);
+	const client = (send: ReturnType<typeof site>['send'], kept = store()) => new AnilistClient(send, kept, { list: () => Promise.resolve(list), seasons: () => Promise.resolve([{ season: 1, episodes: 25 }, { season: 2, episodes: 12 }]), seasonRating: (_, season) => season === 2 ? 9 : null });
+	const entry = (id: number, progress: number, status: string, values: Record<string, unknown> = {}) => ({ status, progress, repeat: 0, score: 0, startedAt: null, completedAt: null, media: { id, format: 'TV', episodes: id === 16498 ? 25 : 12, title: { romaji: `T${id}` } }, ...values });
+	const day = (year: number, month: number | null, date: number | null) => ({ year, month, day: date });
+	interface Body { query: string; variables: Record<string, unknown> }
+	const said = (request: HttpRequest) => JSON.parse(request.body ?? '{}') as Body;
+	const answers = (rows: unknown[], extra: (body: Body) => Answer = () => undefined) => site(request => {
+		const body = said(request);
+		const own = extra(body);
+		if (own) return own;
+		if (body.query.includes('MediaListCollection')) return { json: { data: { MediaListCollection: { hasNextChunk: false, lists: [{ entries: rows }] } } } };
+		if (body.query.includes('id_in')) return { json: { data: { Page: { media: [{ id: 16498, episodes: 25 }, { id: 20958, episodes: 12 }, { id: 21519, episodes: 1 }] } } } };
+		if (body.query.includes('updatedAt')) return { json: { data: { Page: { mediaList: [{ updatedAt: 1700 }] } } } };
+		if (body.query.includes('Viewer')) return { json: { data: { Viewer: { id: 7 } } } };
+		return { json: { data: { SaveMediaListEntry: { id: 1 } } } };
+	});
+	const saved = (asked: HttpRequest[]) => asked.map(said).filter(({ query }) => query.startsWith('mutation')).map(({ variables }) => variables);
+	const title = (one: number, two: number, status = 'In Progress'): Outgoing => {
+		const make = (season: number, count: number) => Array.from({ length: count }, (_, i) => ({ season, number: i + 1, date: season === 1 && (i === 0 || i === 24) ? `2024-01-${i === 0 ? '01' : '30'}` : null }));
+		const episodes = [...make(1, one), ...make(2, two)];
+		return { title: { type: 'Series', tmdbId: 1429, imdbId: '', title: 'Titan', isSeen: true, days: [], episodes, rating: null, status }, days: [], isUndated: false, episodes, rating: null, status: '' };
+	};
+	const none = { year: null, month: null, day: null };
+
+	it('reads an entry', () => {
+		expect(readAnilist([
+			entry(16498, 3, 'COMPLETED', { score: 85, repeat: 1, notes: 'So good', startedAt: day(2024, 1, 5), completedAt: day(2024, 2, null) }),
+			// The same one, in a list of the user
+			entry(16498, 3, 'COMPLETED'), entry(20958, 4, 'REPEATING'), entry(5, 0, 'PLANNING', { media: { id: 5, format: 'MUSIC', title: { romaji: 'Song' } } }),
+		])).toMatchObject([
+			{ id: 16498, seen: 25, status: 'completed', start: '2024-01-05', end: null, comment: 'So good', extras: [{ name: 'timesSeen', value: '2' }] }, { id: 20958, seen: 12, status: 'completed' },
+		]);
+	});
+	it('only reads the whole list when something changed there', async () => {
+		const { send, asked } = answers([entry(16498, 25, 'COMPLETED'), entry(20958, 3, 'CURRENT')]);
+		const anilist = client(send);
+		const reading = await anilist.library();
+		expect(reading).toMatchObject({ newest: '1700', isPart: false, titles: [{ tmdbId: 1429, from: 'AniList', status: 'In Progress' }] });
+		asked.length = 0;
+		expect(await anilist.library({ since: '1700' })).toEqual({ titles: [], newest: '1700', isPart: true });
+		expect(asked).toHaveLength(1);
+	});
+	it('reads a long list in several parts', async () => {
+		const { send, asked } = answers([], ({ query, variables }) => query.includes('MediaListCollection') ? { json: { data: { MediaListCollection: { hasNextChunk: variables['chunk'] === 1, lists: [{ entries: [entry(variables['chunk'] === 1 ? 16498 : 20958, 2, 'CURRENT')] }] } } } } : undefined);
+		expect((await client(send).library())?.titles[0]?.parts).toHaveLength(2);
+		expect(asked.map(said).filter(({ query }) => query.includes('MediaListCollection'))).toHaveLength(2);
+	});
+	it('sends the episodes with the days it knows', async () => {
+		const { send, asked } = answers([]);
+		await client(send).send([title(25, 3)]);
+		expect(saved(asked)).toEqual([
+			{ mediaId: 16498, status: 'COMPLETED', progress: 25, startedAt: day(2024, 1, 1), completedAt: day(2024, 1, 30) }, { mediaId: 20958, status: 'CURRENT', progress: 3, scoreRaw: 90, startedAt: none },
+		]);
+	});
+	it('never goes back and leaves the days that are there', async () => {
+		const { send, asked } = answers([entry(16498, 25, 'REPEATING'), entry(20958, 1, 'CURRENT', { score: 70, startedAt: day(2020, 1, 1) })]);
+		await client(send).send([title(25, 2)]);
+		expect(saved(asked)).toEqual([{ mediaId: 20958, progress: 2 }]);
+	});
+	it('sends a movie', async () => {
+		const { send, asked } = answers([]);
+		const movie = film(372058);
+		movie.title.rating = 8;
+		await client(send).send([movie]);
+		expect(saved(asked)).toEqual([{ mediaId: 21519, status: 'COMPLETED', progress: 1, scoreRaw: 80, startedAt: none, completedAt: day(2024, 5, 10) }]);
+	});
+	it('has no place for the rating of a whole show of several seasons', async () => {
+		const { send } = answers([]);
+		const { title: show } = title(1, 0);
+		expect(await client(send).takesRating(film(372058).title)).toBe(true);
+		// Its second season has its own rating
+		expect(await client(send).takesRating(show)).toBe(true);
+		const without = new AnilistClient(send, store(), { list: () => Promise.resolve(list), seasons: () => Promise.resolve([]), seasonRating: () => null });
+		expect(await without.takesRating(show)).toBe(false);
+		expect(await without.partsOf(film(1).title)).toEqual([]);
+	});
+	it('says what is no longer there and goes on', async () => {
+		const { send, asked } = answers([], ({ variables }) => variables['mediaId'] === 21519 ? { status: 404, json: { data: null } } : undefined);
+		const reports: number[][] = [];
+		await client(send).send([film(372058), film(1), title(1, 0)], { onSent: ({ done, unknown }) => { reports.push([done.length, unknown.length]); return Promise.resolve(); } });
+		expect(reports).toEqual([[0, 1], [0, 1], [1, 0]]);
+		expect(saved(asked)).toHaveLength(2);
+	});
+	it('says when the access is over', async () => {
+		await expect(client(site(() => ({ status: 400, json: { data: null, errors: [{ message: 'Invalid token', status: 400 }] } })).send).activity()).rejects.toMatchObject({ code: 'expired' });
+		await expect(client(site(() => ({ status: 400, json: { errors: [{ message: 'Syntax' }] } })).send).activity()).rejects.toMatchObject({ code: 'unavailable' });
+		// A year later
+		await expect(client(answers([]).send, store(0)).activity()).rejects.toMatchObject({ code: 'expired' });
+	});
+	it('takes the code the user pastes', async () => {
+		const code = 'eyJ0eXAi.eyJhdWQi.abc-DEF_123';
+		expect(readCode(` ${code.slice(0, 9)}\n${code.slice(9)} `)?.access).toBe(code);
+		expect(readCode(`https://anilist.co/api/v2/oauth/pin#access_token=${code}&token_type=Bearer&expires_in=100`)).toEqual({ access: code, lasts: 100_000 });
+		expect(readCode('hello')).toBeNull();
+		expect(readCode('')).toBeNull();
+		const { send, asked } = answers([]);
+		const pairing = await client(send).pair();
+		expect(pairing.link).toBe('https://anilist.co/api/v2/oauth/authorize?client_id=app&response_type=token');
+		expect(await pairing.check()).toBeNull();
+		expect(pairing.paste?.('hello')).toBe(false);
+		expect(asked).toHaveLength(0);
+		expect(pairing.paste?.(code)).toBe(true);
+		expect(await pairing.check()).toMatchObject({ access: code });
+		expect(asked[0]?.headers['Authorization']).toBe(`Bearer ${code}`);
+	});
+	it('refuses a code that opens nothing', async () => {
+		const pairing = await client(site(() => ({ status: 400, json: { errors: [{ message: 'Invalid token' }] } })).send).pair();
+		pairing.paste?.('a'.repeat(40));
+		await expect(pairing.check()).rejects.toMatchObject({ code: 'refused' });
 	});
 });
 

@@ -13,10 +13,11 @@ export interface Keys {
 	traktToken: string;
 	simklToken: string;
 	malToken: string;
+	anilistToken: string;
 	secretKeys: boolean;
 }
 
-const IDS = { apiKey: 'seen-and-noted-tmdb', omdbKey: 'seen-and-noted-omdb', dogDieKey: 'seen-and-noted-doesthedogdie', jellyfinToken: 'seen-and-noted-jellyfin', stremioToken: 'seen-and-noted-stremio', nuvioToken: 'seen-and-noted-nuvio', traktToken: 'seen-and-noted-trakt', simklToken: 'seen-and-noted-simkl', malToken: 'seen-and-noted-myanimelist' } as const;
+const IDS = { apiKey: 'seen-and-noted-tmdb', omdbKey: 'seen-and-noted-omdb', dogDieKey: 'seen-and-noted-doesthedogdie', jellyfinToken: 'seen-and-noted-jellyfin', stremioToken: 'seen-and-noted-stremio', nuvioToken: 'seen-and-noted-nuvio', traktToken: 'seen-and-noted-trakt', simklToken: 'seen-and-noted-simkl', malToken: 'seen-and-noted-myanimelist', anilistToken: 'seen-and-noted-anilist' } as const;
 const NAMES = Object.keys(IDS) as (keyof typeof IDS)[];
 
 function store(secrets: SecretStore, id: string, value: string): boolean {

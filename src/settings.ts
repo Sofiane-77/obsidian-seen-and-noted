@@ -75,6 +75,7 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	traktToken: string;
 	simklToken: string;
 	malToken: string;
+	anilistToken: string;
 	// The number of the app on each site, when the user has their own
 	accountIds: Record<AccountId, string>;
 	// What a change in a note sends by itself
@@ -286,7 +287,8 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	traktToken: '',
 	simklToken: '',
 	malToken: '',
-	accountIds: { trakt: '', simkl: '', mal: '' },
+	anilistToken: '',
+	accountIds: { trakt: '', simkl: '', mal: '', anilist: '' },
 	autoSend: [],
 	sendParts: { viewings: true, ratings: true, statuses: true },
 	openedMinutes: 5,

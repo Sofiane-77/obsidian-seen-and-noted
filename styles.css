@@ -825,6 +825,7 @@ button.seen-and-noted-fact:not(.clickable-icon):hover { background: var(--backgr
 /* Code of Stremio and Nuvio */
 .seen-and-noted-pairing { display: grid; justify-items: start; gap: var(--size-4-2); }
 .seen-and-noted-pairing p { margin: 0; }
+.seen-and-noted-pairing .seen-and-noted-account { width: 100%; margin: 0; }
 .seen-and-noted-pairing .seen-and-noted-problem:empty { display: none; }
 .seen-and-noted-pairing-code { font-size: 2em; letter-spacing: 0.2em; font-family: var(--font-monospace); user-select: all; }
 

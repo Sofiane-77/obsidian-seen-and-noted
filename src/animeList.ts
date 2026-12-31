@@ -1,22 +1,24 @@
-import { readAnimeList, type AnimeList } from './domain/anime';
+import { readAnimeList, type AnimeList, type AnimeSite } from './domain/anime';
 import { t } from './i18n';
 import type { HttpGet } from './tmdb';
 import { UserError } from './userError';
 
-// Says which title of TMDB is behind each one of MyAnimeList. Open data (ODbL), asked only to read such a file.
+// Says which title of TMDB is behind each one of MyAnimeList and AniList. Open data (ODbL), asked only for these sites.
 const URL = 'https://raw.githubusercontent.com/Fribb/anime-lists/master/anime-list-mini.json';
 
 export class AnimeListClient {
-	private list: AnimeList | null = null;
+	private lists: Record<AnimeSite, AnimeList> | null = null;
 
 	constructor(private readonly get: HttpGet) {}
 
 	// Kept until Obsidian is closed
-	async load(): Promise<AnimeList> {
-		if (this.list) return this.list;
+	async load(site: AnimeSite = 'mal_id'): Promise<AnimeList> {
+		if (this.lists) return this.lists[site];
 		const response = await this.get(URL, {}).catch(() => null);
-		const list = response?.status === 200 ? readAnimeList(response.json) : null;
-		if (!list || list.size === 0) throw new UserError(t('animeListMissing'));
-		return this.list = list;
+		const json = response?.status === 200 ? response.json : null;
+		const lists = { mal_id: readAnimeList(json), anilist_id: readAnimeList(json, 'anilist_id') };
+		if (lists[site].size === 0) throw new UserError(t('animeListMissing'));
+		this.lists = lists;
+		return lists[site];
 	}
 }

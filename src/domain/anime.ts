@@ -23,7 +23,7 @@ export interface EpisodePart {
 	end: string | null;
 }
 
-// One title of MyAnimeList on TMDB
+// One title of MyAnimeList or AniList on TMDB
 export interface AnimeIds {
 	tv: number | null;
 	movie: number | null;
@@ -40,10 +40,11 @@ const idIn = (value: unknown): number | null => {
 };
 
 // The list of https://github.com/Fribb/anime-lists, without what is not needed
-export function readAnimeList(data: unknown): AnimeList {
+export type AnimeSite = 'mal_id' | 'anilist_id';
+export function readAnimeList(data: unknown, site: AnimeSite = 'mal_id'): AnimeList {
 	const list: AnimeList = new Map();
 	for (const item of toObjects(data)) {
-		const id = toNumber(item['mal_id']);
+		const id = toNumber(item[site]);
 		if (id === null) continue;
 		const part = (name: string): Json => isObject(item[name]) ? item[name] : {};
 		const tmdb = part('themoviedb_id');

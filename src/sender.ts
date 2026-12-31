@@ -1,4 +1,5 @@
 import { ACCOUNT_IDS, type AccountId } from './account';
+import { AnimeAccountClient } from './animeAccount';
 import { placeParts } from './domain/anime';
 import { newTitle, type ImportedTitle } from './domain/imports';
 import { toLocalDate } from './domain/dates';
@@ -75,10 +76,10 @@ export class Sender {
 		const items: Outgoing[] = [], same: LocalTitle[] = [];
 		for (const media of plugin.library.all()) {
 			const title = localTitle(media, plugin.library.frontmatter(media));
-			if (!title || (service === 'mal' && !await plugin.mal.knows(title))) continue;
+			if (!title || (client instanceof AnimeAccountClient && (await client.partsOf(title)).length === 0)) continue;
 			const item = whatToSend(title, known[remoteKey(title)] ?? known[title.imdbId], client.rules);
 			const wanted: Outgoing | null = item && {
-				...item, ...(sendParts.viewings ? {} : { days: [], episodes: [], isUndated: false }), rating: sendParts.ratings ? item.rating : null, status: sendParts.statuses ? item.status : '',
+				...item, ...(sendParts.viewings ? {} : { days: [], episodes: [], isUndated: false, isWithoutViewings: true }), rating: sendParts.ratings && item.rating !== null && (!(client instanceof AnimeAccountClient) || await client.takesRating(title)) ? item.rating : null, status: sendParts.statuses ? item.status : '',
 			};
 			if (wanted && (wanted.days.length + wanted.episodes.length > 0 || wanted.isUndated || wanted.rating !== null || wanted.status)) items.push(wanted);
 			else same.push(title);

@@ -11,7 +11,7 @@ import type SeenAndNotedPlugin from './main';
 import type { Progress } from './main';
 import { PlayerError } from './pairing';
 
-export const SERVICES = { stremio: 'Stremio', nuvio: 'Nuvio', jellyfin: 'Jellyfin', trakt: 'Trakt', simkl: 'Simkl', mal: 'MyAnimeList' } as const;
+export const SERVICES = { stremio: 'Stremio', nuvio: 'Nuvio', jellyfin: 'Jellyfin', trakt: 'Trakt', simkl: 'Simkl', mal: 'MyAnimeList', anilist: 'AniList' } as const;
 export type Service = keyof typeof SERVICES;
 export const isAccount = (service: Service): service is AccountId => (ACCOUNT_IDS as readonly string[]).includes(service);
 export const SERVICE_NAMES = Object.keys(SERVICES) as Service[];

@@ -1,7 +1,7 @@
 import type { HttpRequest, HttpSend } from './jellyfin';
 import type { HttpResponse } from './tmdb';
 
-export type PlayerErrorCode = 'offline' | 'unavailable' | 'expired' | 'code-expired' | 'refused' | 'limit' | 'full' | 'empty';
+export type PlayerErrorCode = 'offline' | 'unavailable' | 'expired' | 'code-expired' | 'refused' | 'limit' | 'full' | 'empty' | 'missing';
 
 export class PlayerError extends Error {
 	constructor(readonly code: PlayerErrorCode, readonly player: string) {
@@ -14,6 +14,8 @@ export interface Pairing<T> {
 	// Empty: the site sends the user back to Obsidian by itself
 	code: string;
 	link: string;
+	// The site shows a long code to bring back here. False: this is not one.
+	paste?: (text: string) => boolean;
 	// In milliseconds
 	interval: number;
 	// Null until the code is accepted

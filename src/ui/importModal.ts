@@ -167,13 +167,24 @@ export class ImportModal extends Modal {
 			drop.toggleClass('is-hidden', render !== undefined);
 			if (this.site === TABLE) help.createEl('p', { text: t('importOwnTable') });
 			if (!site) return;
+			const accounts = { trakt: 'trakt', simkl: 'simkl', myanimelist: 'mal', anilist: 'anilist' } as const;
+			const account = accounts[site.id as keyof typeof accounts];
+			const hasAccount = Boolean(account) && this.plugin.shows(account);
+			// No export of its own: the account first, the tool of someone else after
+			if (hasAccount && WITH_TOOL.includes(site)) {
+				this.renderPlayer(help.createDiv(), account);
+				const tool = help.createEl('details', { cls: 'seen-and-noted-direct' });
+				tool.createEl('summary', { text: t('importWithTool') });
+				tool.createEl('p', { text: t('importHelpTool', { name: site.name }) });
+				tool.createEl('p').createEl('a', { text: t('openPage', { name: new URL(site.url).hostname }), href: site.url });
+				return;
+			}
 			help.createEl('p', { text: WITH_TOOL.includes(site) ? t('importHelpTool', { name: site.name }) : t(`importHelp.${site.id as typeof OWN_EXPORT[number]['id']}`) });
 			if (render) return render(help, site);
 			if (site.url) help.createEl('p').createEl('a', { text: t('openPage', { name: new URL(site.url).hostname.replace(/^www\./, '') }), href: site.url });
 			if (site.more) help.createEl('p').createEl('a', { text: t('openAllData'), href: site.more });
 			// Or without a file
-			const account = ({ trakt: 'trakt', simkl: 'simkl', myanimelist: 'mal' } as const)[site.id as 'trakt'];
-			if (account && this.plugin.shows(account)) {
+			if (hasAccount) {
 				const direct = help.createEl('details', { cls: 'seen-and-noted-direct' });
 				direct.createEl('summary', { text: t('importFromAccount', { name: site.name }) });
 				const place = direct.createDiv();

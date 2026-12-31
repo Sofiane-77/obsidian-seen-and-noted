@@ -39,6 +39,8 @@ export interface Outgoing {
 	rating: number | null;
 	// Empty: nothing to say
 	status: string;
+	// The user keeps them here
+	isWithoutViewings?: boolean;
 }
 
 export interface SiteRules {

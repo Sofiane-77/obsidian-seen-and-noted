@@ -11,7 +11,7 @@ export const FEATURE_GROUPS = {
 	sheet: ['neighbours', 'swipe', 'backdrop', 'posterTint', 'ownPoster', 'latinTitles', 'tagline', 'otherRatings', 'keepDetails', 'titleFacts', 'ageRating', 'writers', 'networks', 'awards', 'sourceBook', 'whereToWatch', 'trailer', 'overview', 'viewingNotes', 'viewingStart', 'stoppedAt', 'company', 'quotes', 'quoteSearch', 'episodeGrid', 'episodeNotes', 'episodeDates', 'skipEpisodes', 'episodePages', 'seasonPages', 'episodeLinks', 'episodeOrders', 'restartShow', 'ownFields', 'mentions', 'cast', 'personPages', 'selfRoles', 'saga', 'sagaNumber', 'releaseDates', 'boxOffice', 'similar', 'comments'],
 	figures: ['goal', 'watchlistTime', 'memories', 'dayGrid', 'rankings', 'littleFacts', 'surprises', 'recap'],
 	games: ['bingo', 'wheel', 'lastOne', 'guess', 'link', 'higher', 'timeline', 'who', 'favorite', 'duel', 'blindRank', 'rerate', 'tierList', 'grid'],
-	services: ['trakt', 'simkl', 'mal', 'stremio', 'nuvio', 'jellyfin'],
+	services: ['trakt', 'simkl', 'mal', 'anilist', 'stremio', 'nuvio', 'jellyfin'],
 	extras: ['undoNotice', 'history', 'offlineSheets', 'sidebar', 'deleteTitle', 'noteMenu', 'titleLinks', 'insertQuote', 'shareLists', 'meanings', 'oneGenreName', 'onePlatformName', 'shortSagas'],
 } as const;
 export type FeatureGroup = keyof typeof FEATURE_GROUPS;

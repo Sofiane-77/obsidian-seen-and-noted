@@ -1,11 +1,11 @@
-import { AccountClient, form, FORM, type AccountReading, type AccountReadingOptions, type AccountStore, type SendingOptions, type Session } from './account';
-import { animeTitles, isListed, type AnimeList, type AnimeStatus, type Entry } from './domain/anime';
+import { form, FORM, type AccountReading, type AccountReadingOptions, type SendingOptions, type Session } from './account';
+import { AnimeAccountClient } from './animeAccount';
+import { animeTitles, isListed, type AnimeStatus, type Entry } from './domain/anime';
 import { parseDate } from './domain/dates';
 import { isObject, toObjects, toRating, type Json } from './domain/imports';
-import { malChanges, malIndex, type MalEntry } from './domain/malSend';
+import { malChanges, type MalEntry } from './domain/malSend';
 import { toNumber, toText } from './domain/media';
-import { remoteKey, type LocalTitle, type Outgoing } from './domain/remote';
-import type { HttpSend } from './jellyfin';
+import type { Outgoing } from './domain/remote';
 import { PlayerError, type Pairing } from './pairing';
 import type { HttpResponse } from './tmdb';
 
@@ -35,23 +35,11 @@ export function readMalList(rows: readonly Json[]): Entry[] {
 	});
 }
 
-export interface MalHelp {
-	list(): Promise<AnimeList>;
-	seasons(tmdbId: number): Promise<{ season: number; episodes: number }[]>;
-	seasonRating(title: LocalTitle, season: number): number | null;
-}
-
 const secret = () => Array.from(crypto.getRandomValues(new Uint8Array(48)), byte => byte.toString(16).padStart(2, '0')).join('');
 
-export class MalClient extends AccountClient {
+export class MalClient extends AnimeAccountClient {
 	readonly name = 'MyAnimeList';
-	readonly rules = { countsAgain: false, statuses: { Movie: ['Watchlist', 'Incomplete'], Series: ['Watchlist', 'In Progress', 'Paused', 'Incomplete', 'Watched'] } };
-	private index: Map<string, unknown> | null = null;
 	private waiting: { state: string; answer: { code: string } | { isRefused: true } | null } | null = null;
-
-	constructor(http: HttpSend, store: AccountStore, private readonly help: MalHelp) {
-		super(http, store);
-	}
 
 	protected headers(): Record<string, string> {
 		return {};
@@ -122,14 +110,7 @@ export class MalClient extends AccountClient {
 		return entries && { titles: animeTitles(entries, list).titles.map(title => ({ ...title, from: this.name })), newest: '', isPart: false };
 	}
 
-	// Only the anime it has
-	async knows(title: LocalTitle): Promise<boolean> {
-		this.index ??= malIndex(await this.help.list());
-		return this.index.has(remoteKey(title));
-	}
-
 	async send(items: Outgoing[], { onProgress, isCancelled, onSent }: SendingOptions = {}): Promise<void> {
-		const index = malIndex(await this.help.list());
 		// What is there right now: the number of episodes must never go back
 		const entries = new Map((await this.entries({ isCancelled }) ?? []).map(entry => [entry.id, entry]));
 		const names: Record<AnimeStatus, string> = { watching: 'watching', completed: 'completed', paused: 'on_hold', dropped: 'dropped', planned: 'plan_to_watch' };
@@ -141,7 +122,7 @@ export class MalClient extends AccountClient {
 		for (const item of items) {
 			if (isCancelled?.()) return;
 			const { title } = item;
-			const parts = await Promise.all((index.get(remoteKey(title)) ?? []).map(async ({ id, ids }) => ({ id, ids, total: entries.get(id)?.total || await this.length(id) })));
+			const parts = await Promise.all((await this.partsOf(title)).map(async ({ id, ids }) => ({ id, ids, total: entries.get(id)?.total || await this.length(id) })));
 			const changes = malChanges(title, item, parts, title.type === 'Series' ? await this.help.seasons(title.tmdbId) : [], known, season => this.help.seasonRating(title, season));
 			for (const { id, seen, status, score } of changes) {
 				await this.call(`${API}/anime/${id}/my_list_status`, { method: 'PATCH', contentType: FORM, body: form({ ...(status ? { status } : {}), ...(seen !== null ? { num_watched_episodes: String(seen) } : {}), ...(score !== null ? { score: String(score) } : {}) }) });

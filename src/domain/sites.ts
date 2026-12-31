@@ -30,7 +30,7 @@ export const OWN_EXPORT = [
 
 // Someone made a tool that writes the file. FilmAffinity and Listal: RatS saves a .json that Seen & Noted reads
 export const WITH_TOOL: readonly Site[] = [
-	// They write the file of MyAnimeList. The API of AniList is not for other trackers.
+	// They write the file of MyAnimeList. AniList can also be read from the account.
 	{ id: 'anilist', name: 'AniList', url: 'https://malscraper.azurewebsites.net/' },
 	{ id: 'kitsu', name: 'Kitsu', url: 'https://malscraper.azurewebsites.net/' },
 	{ id: 'animeplanet', name: 'Anime-Planet', url: 'https://malscraper.azurewebsites.net/' },

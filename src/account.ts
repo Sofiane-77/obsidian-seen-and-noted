@@ -5,13 +5,13 @@ import { readSession, sessionOf, type NuvioSession } from './nuvio';
 import { ask, isOk, PlayerError, type Pairing } from './pairing';
 import type { HttpResponse } from './tmdb';
 
-export type AccountId = 'trakt' | 'simkl' | 'mal';
-export const ACCOUNT_IDS = ['trakt', 'simkl', 'mal'] as const satisfies readonly AccountId[];
+export type AccountId = 'trakt' | 'simkl' | 'mal' | 'anilist';
+export const ACCOUNT_IDS = ['trakt', 'simkl', 'mal', 'anilist'] as const satisfies readonly AccountId[];
 
 // Each app has its own number on these sites. It is public: it opens nothing without the code the user accepts.
 // Empty: the user creates one on the site and pastes it.
-export const CLIENT_IDS: Record<AccountId, string> = { trakt: '', simkl: '', mal: '' };
-export const APP_PAGES: Record<AccountId, string> = { trakt: 'https://app.trakt.tv/settings/apps', simkl: 'https://simkl.com/settings/developer/', mal: 'https://myanimelist.net/apiconfig' };
+export const CLIENT_IDS: Record<AccountId, string> = { trakt: '', simkl: '', mal: '', anilist: '' };
+export const APP_PAGES: Record<AccountId, string> = { trakt: 'https://app.trakt.tv/settings/apps', simkl: 'https://simkl.com/settings/developer/', mal: 'https://myanimelist.net/apiconfig', anilist: 'https://anilist.co/settings/developer' };
 export const APP_NAME = 'seen-and-noted';
 
 export type Session = NuvioSession;
@@ -85,6 +85,11 @@ export abstract class AccountClient {
 		})().finally(() => { this.renewing = null; });
 	}
 
+	// The user has taken the access back
+	protected isLost({ status }: HttpResponse): boolean {
+		return status === 401;
+	}
+
 	protected raw(request: HttpRequest): Promise<HttpResponse> {
 		return ask(this.http, this.name, request);
 	}
@@ -99,7 +104,8 @@ export abstract class AccountClient {
 			}
 			const answer = await this.raw({ url, method, headers, ...(body === undefined ? {} : { body, contentType }) });
 			if (isOk(answer)) return answer;
-			if (answer.status === 401) throw new PlayerError('expired', this.name);
+			if (this.isLost(answer)) throw new PlayerError('expired', this.name);
+			if (answer.status === 404) throw new PlayerError('missing', this.name);
 			// 420: Trakt has no more room on this account
 			if (answer.status === 420) throw new PlayerError('full', this.name);
 			if (answer.status !== 429 || attempt >= 2) throw new PlayerError(answer.status === 429 ? 'limit' : 'unavailable', this.name);

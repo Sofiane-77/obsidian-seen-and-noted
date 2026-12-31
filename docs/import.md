@@ -48,7 +48,8 @@ If you ask for the comments in the text of the note later, they leave the block.
 |---|---|
 | Letterboxd, Trakt, IMDb, TV Time, Simkl, Netflix, Criticker, MovieLens, Rate Your Music, iCheckMovies, Filmtipset, Sofa Time, Cinemaniac, Yamtrack | their own export |
 | MyAnimeList | its own export, the `.xml.gz` as it is |
-| AniList, Kitsu, Anime-Planet | the file a free tool writes in the format of MyAnimeList, linked in the window. It is made by someone else. |
+| AniList | [your account](#from-your-account) or the file of the free tool below |
+| Kitsu, Anime-Planet | the file a free tool writes in the format of MyAnimeList, linked in the window. It is made by someone else. |
 | SensCritique | nothing: type your username in the window. Your collection must be public. |
 | Stremio, Nuvio | nothing: accept the code shown in the window on their site. |
 | Jellyfin | nothing: type the address of your server, your username and your password. |
@@ -78,9 +79,11 @@ From Jellyfin, movies and episodes come with the date they were last watched. Je
 
 ### From your account
 
-Trakt, Simkl and MyAnimeList can be read without a file. Choose the site in the import window, then "Or read my account, without a file".
+Trakt, Simkl, MyAnimeList and AniList can be read without a file. Choose the site in the import window, then "Or read my account, without a file".
 
 These sites give a number, the Client ID, to each app. You create yours once, for free. The window tells you what to write. The secret they may show is not needed.
+
+AniList shows a long code once you have accepted. Copy it whole and paste it in the window. It lasts a year, then Seen & Noted asks you to connect again.
 
 ### Send what you watch
 
@@ -90,9 +93,9 @@ Once connected, "Send" in the settings, under "Import and export", compares your
 - A rating that is already there stays the first time. After that, the one you change here replaces it.
 - A movie watched a day apart on both sides is the same viewing.
 - "Send my next changes by themselves" does it a few seconds after each change. It is off until you turn it on. When there is a lot at once, after an import for example, it asks you first.
-- Trakt keeps every viewing of a movie, Simkl the first one. MyAnimeList only has anime, one title per season, without the days. Its number of episodes never goes back.
+- Trakt keeps every viewing of a movie, Simkl the first one. MyAnimeList and AniList only have anime, one title per season. Their number of episodes never goes back. AniList also gets the day you started and the day you finished, when your note says them and it has none.
 
-AniList does not allow trackers to use its service, so its list comes in [with a file](#anime).
+AniList takes few requests at a time: count about two seconds for each season sent. You can stop and go on later. Only your own list is read there: titles, posters and episodes still come from TMDB.
 
 ## Anime
 

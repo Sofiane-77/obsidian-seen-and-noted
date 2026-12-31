@@ -267,7 +267,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 
 **Can I keep my current tracker next to it?** Yes. An import only reads the notes of the other plugin and never changes them. With [Movie and TV show tracker](https://github.com/Shreshth-mehra/Obsidian-TV-Tracker), you don't even need to import: both plugins can use the same notes, so a rating you change in one also changes in the other.
 
-**Does it do anime?** Yes, the series and movies TMDB knows. Your list comes from MyAnimeList with its own export or from AniList, Kitsu and Anime-Planet with a free tool. [Seasons are gathered into one show](docs/import.md#anime).
+**Does it do anime?** Yes, the series and movies TMDB knows. Your list comes from your MyAnimeList or AniList account, from the export of MyAnimeList or from Kitsu and Anime-Planet with a free tool. [Seasons are gathered into one show](docs/import.md#anime).
 
 **Books and games?** No, only what you watch.
 
@@ -288,9 +288,9 @@ Your library stays in your vault. There is no telemetry, no advertising and no s
 | Wikiquote | quotes | when you click "Find quotes" | `en.wikiquote.org` and the other languages |
 | YouTube | trailers | when you click a trailer | `www.youtube-nocookie.com` |
 | SensCritique | your public collection | when you import it | `apollo.senscritique.com` |
-| GitHub | a public list that links MyAnimeList to TMDB, nothing about you is sent | when you import an anime list or connect MyAnimeList | `raw.githubusercontent.com` |
+| GitHub | a public list that links MyAnimeList and AniList to TMDB, nothing about you is sent | when you import an anime list or connect one of them | `raw.githubusercontent.com` |
 | Trakt | your history, ratings and watchlist, both ways. Comments too | only if you connect it. Comments: when you click | `api.trakt.tv`, `auth.trakt.tv` |
-| Simkl, MyAnimeList | your lists, both ways | only if you connect them | `api.simkl.com`, `api.myanimelist.net` and `myanimelist.net` |
+| Simkl, MyAnimeList, AniList | your lists, both ways | only if you connect them | `api.simkl.com`, `api.myanimelist.net`, `myanimelist.net` and `graphql.anilist.co` |
 | Stremio, Nuvio, your Jellyfin server | what you watched | only if you connect them | `link.stremio.com`, `api.strem.io`, `v3-cinemeta.strem.io`, `api.nuvio.tv` or the address of your server |
 
 What is sent to each one and how to turn it off is in [Network use](docs/network.md).
@@ -318,6 +318,6 @@ Found a bug or missing something? [Open an issue](https://github.com/Sofiane-77/
 
 ## Credits
 
-This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming platforms come from JustWatch, awards from [Wikidata](https://www.wikidata.org/) and quotes from [Wikiquote](https://www.wikiquote.org/). Votes on content warnings are powered by [DoesTheDogDie.com](https://www.doesthedogdie.com). The link between MyAnimeList and TMDB comes from [anime-lists](https://github.com/Fribb/anime-lists) (ODbL). Seen & Noted is not affiliated with any of the sites named here.
+This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming platforms come from JustWatch, awards from [Wikidata](https://www.wikidata.org/) and quotes from [Wikiquote](https://www.wikiquote.org/). Votes on content warnings are powered by [DoesTheDogDie.com](https://www.doesthedogdie.com). The link between MyAnimeList, AniList and TMDB comes from [anime-lists](https://github.com/Fribb/anime-lists) (ODbL). Seen & Noted is not affiliated with any of the sites named here.
 
 The code is under the [MIT License](LICENSE). The TMDB logo belongs to TMDB: it is only here to credit them and is not covered by this license.

@@ -85,7 +85,10 @@ import { isNoteOld, readNotedVotes, type SubjectVotes, toldBySubject, VOTES_PROP
 import { SensCritiqueClient, SensCritiqueError } from './sensCritique';
 import { WikidataClient } from './wikidata';
 import { WikiquoteClient, WikiquoteError } from './wikiquote';
+import { AnilistClient } from './anilist';
+import type { AnimeHelp } from './animeAccount';
 import { AnimeListClient } from './animeList';
+import type { AnimeSite } from './domain/anime';
 import { TmdbClient, TmdbError, type HttpGet, type HttpResponse, type SearchResult } from './tmdb';
 import { AddModal } from './ui/addModal';
 import { BASES_VIEW, createBase, registerBases } from './ui/basesView';
@@ -175,6 +178,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	trakt!: TraktClient;
 	simkl!: SimklClient;
 	mal!: MalClient;
+	anilist!: AnilistClient;
 	sender!: Sender;
 	daily!: DailyReader;
 	autoSync!: AutoSync;
@@ -268,14 +272,16 @@ export default class SeenAndNotedPlugin extends Plugin {
 		});
 		this.trakt = new TraktClient(sendJson, this.accountStore('trakt'));
 		this.simkl = new SimklClient(sendJson, this.accountStore('simkl'), this.manifest.version);
-		this.mal = new MalClient(sendJson, this.accountStore('mal'), {
-			list: () => this.animeList.load(), seasons: id => this.seasonsOf(id),
+		const animeHelp = (site: AnimeSite): AnimeHelp => ({
+			list: () => this.animeList.load(site), seasons: id => this.seasonsOf(id),
 			seasonRating: ({ type, tmdbId }, season) => {
 				const media = this.library.find(type, tmdbId);
 				const found = media ? seasonRating(parseEpisodeNotes(this.library.frontmatter(media)['episode_notes']), season) : null;
 				return found && !found.isAverage ? Math.round(found.rating * 2) : null;
 			},
 		});
+		this.mal = new MalClient(sendJson, this.accountStore('mal'), animeHelp('mal_id'));
+		this.anilist = new AnilistClient(sendJson, this.accountStore('anilist'), animeHelp('anilist_id'));
 		this.daily = new DailyReader(this);
 		this.register(() => this.daily.stop());
 		this.sender = new Sender(this, `${folder}/accounts.json`);

@@ -300,6 +300,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				player('trakt'),
 				player('simkl'),
 				player('mal'),
+				player('anilist'),
 				player('stremio'),
 				player('nuvio'),
 				{

@@ -68,7 +68,7 @@ export class SendModal extends Modal {
 			}
 			if (items.length > SHOWN) list.createEl('li', { cls: 'seen-and-noted-muted', text: t('sendMore', { count: items.length - SHOWN }) });
 		}
-		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t(service === 'mal' ? 'sendSafeAnime' : 'sendSafe', { name }) });
+		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t(service === 'mal' || service === 'anilist' ? 'sendSafeAnime' : 'sendSafe', { name }) });
 
 		const { settings } = plugin;
 		for (const part of ['viewings', 'ratings', 'statuses'] as const) new Setting(contentEl).setName(t(`sendPart.${part}`)).setClass('seen-and-noted-send-part').addToggle(toggle => toggle.setValue(settings.sendParts[part]).onChange(value => {
