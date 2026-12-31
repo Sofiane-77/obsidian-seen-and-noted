@@ -177,7 +177,7 @@ Your own properties stay as they are. "My fields" can show them on the sheet: se
 
 `imdb_rating`, `rotten_tomatoes`, `metacritic`, `tagline`, `awards` and `based_on` keep [the essentials of other services](settings.md#what-the-notes-keep). They are missing when nothing is known or when your note already has them under another name.
 
-`seen_without_date` is the number of times you saw a title without knowing the day. The statistics and the journal only count the dates.
+`seen_without_date` is the number of times you saw a title without knowing the day: "I do not remember when", under "Add a viewing", adds one. The statistics and the journal only count the dates.
 
 `added` is the day you added the title. New notes have it, so "Date added" stays right when your vault is copied to another device. Without it, the date of the file counts.
 

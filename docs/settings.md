@@ -18,7 +18,7 @@ Everything below is in Settings → Seen & Noted, unless said otherwise.
 In "On the sheet of a title", "Off at first" has the details not everyone wants. They stay off, even with "Everything", until you turn them on:
 
 - **Priority**: high, medium or low, ready in one click. It is one of [your fields](#my-fields), so you can sort, group and filter by it and change its words. A priority kept from an import goes in it.
-- **Times seen**: your dates are counted and the + is for the times whose day you forgot.
+- **Times seen**: beside "Viewings". It counts your dates and the times without a date.
 - **Number of IMDb votes**, beside the rating. It needs an OMDb key.
 - **Day it was added**, under the title.
 - **Shortcuts on a computer and a tablet too**: the line of words that is at the top of the sheet on a phone.

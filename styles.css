@@ -1662,6 +1662,5 @@ button.seen-and-noted-squares-name:hover > span:first-child { color: var(--text-
 .seen-and-noted-sheet .seen-and-noted-shortcuts button.is-active { background: color-mix(in srgb, var(--text-normal) 12%, transparent); color: var(--text-normal); }
 .seen-and-noted-shortcuts button:focus-visible { box-shadow: inset 0 0 0 2px var(--background-modifier-border-focus); }
 .seen-and-noted-show-time { margin-bottom: var(--size-4-2); font-size: var(--font-ui-small); }
-.seen-and-noted-times-count { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
-.seen-and-noted-modal .modal-content .setting-item.seen-and-noted-times:nth-child(n) { flex-direction: row; align-items: center; }
-.seen-and-noted-modal .setting-item.seen-and-noted-times > .setting-item-control { flex: none; width: auto; margin: 0; }
+.seen-and-noted-times { margin-inline-start: var(--size-4-2); font-size: var(--font-ui-smaller); }
+.modal[class*='seen-and-noted'] .modal-content .setting-item.seen-and-noted-add-viewing .setting-item-description button.seen-and-noted-link { color: var(--text-accent); font-weight: var(--font-medium); }

@@ -6,7 +6,7 @@ import { addJustWatch } from './credits';
 import { Component, MarkdownRenderer, Menu, Modal, Notice, Platform, Scope, setIcon, Setting, type EventRef } from 'obsidian';
 import { FeaturesModal } from './featuresModal';
 import { dayBefore, toLocalDate } from '../domain/dates';
-import { parseMedia, readQuotes, replaceQuote, shownStatuses, toList, toText, type Frontmatter, type Media, type MediaType } from '../domain/media';
+import { parseMedia, readQuotes, replaceQuote, shownStatuses, toList, toText, type Media, type MediaType } from '../domain/media';
 import { timesSeen, UNDATED, undatedTimes } from '../domain/timesSeen';
 import { latinTitle } from '../domain/latinTitle';
 import { ageRating } from '../domain/ageRating';
@@ -920,21 +920,6 @@ export class SheetModal extends Modal {
 		if (names.length > 0 && this.plugin.shows('networks')) parent.setText(`${t('firstShownOn')} ${names.join(', ')}`);
 	}
 
-	private renderTimes(parent: HTMLElement, media: Media, note: Frontmatter): void {
-		const { plugin } = this;
-		const undated = undatedTimes(note);
-		const line = new Setting(parent).setClass('seen-and-noted-times').setName(t('timesSeen'));
-		const step = (icon: string, label: string, by: -1 | 1, field: string) => line.addExtraButton(button => {
-			button.setIcon(icon).setTooltip(label).onClick(() => void plugin.run(() => plugin.setUndated(media, by)));
-			Object.assign(button.extraSettingsEl.dataset, { field });
-			button.extraSettingsEl.tabIndex = 0;
-			if (by < 0) button.setDisabled(undated === 0);
-		});
-		step('minus', t(undated === 0 ? 'timesSeenDated' : 'timesSeenLess'), -1, 'times-less');
-		line.controlEl.createSpan({ cls: 'seen-and-noted-times-count', text: String(timesSeen(note, media.type)) });
-		step('plus', t('timesSeenMore'), 1, 'times-more');
-	}
-
 	private renderOpinion(parent: HTMLElement, media: Media): void {
 		const { plugin } = this;
 		// A comment being typed must survive the update caused by the previous field
@@ -961,9 +946,11 @@ export class SheetModal extends Modal {
 		const today = toLocalDate(new Date());
 		if (media.type === 'Movie' && plugin.shows('viewingStart') && (media.started || media.status === 'In Progress')) this.renderMovieStart(element, media, today);
 		if (media.type === 'Movie' && plugin.shows('stoppedAt') && (media.stoppedAt || ['In Progress', 'Paused'].includes(media.status))) this.renderStop(element, media);
-		if (plugin.hasExtra('timesSeen') && timesSeen(note, media.type) > 0) this.renderTimes(element, media, note);
+		const undated = undatedTimes(note);
+		const times = plugin.hasExtra('timesSeen') ? timesSeen(note, media.type) : 0;
 		const estimate = media.isDateEstimated ? media.watched[0] : undefined;
-		const add = new Setting(element).setClass('seen-and-noted-add-viewing').setName(t('viewings')).setDesc(viewings.length > 0 ? '' : estimate ? t('estimatedViewing', { date: formatDate(estimate) }) : t('noViewing'));
+		const add = new Setting(element).setClass('seen-and-noted-add-viewing').setName(t('viewings')).setDesc(viewings.length + undated > 0 ? '' : estimate ? t('estimatedViewing', { date: formatDate(estimate) }) : t('noViewing'));
+		if (times > 0) add.nameEl.createSpan({ cls: 'seen-and-noted-muted seen-and-noted-times', text: t('seenTimes', { count: times }) });
 		const showDate = (isShown: boolean) => {
 			this.isDateShown = isShown;
 			this.renderOpinion(parent, plugin.library.at(media.path) ?? media);
@@ -979,6 +966,9 @@ export class SheetModal extends Modal {
 			const input = day(t('finishedOn')).createEl('input', { type: 'date', value: today, attr: { max: today, 'aria-label': t(hasStart ? 'finishedOn' : 'viewingDate'), 'data-field': 'date' } });
 			const save = () => void plugin.run(() => plugin.addViewing(media, input.value, start?.value ?? '')).then(isAdded => { if (isAdded && input.isConnected) showDate(false); });
 			for (const field of [start, input]) field?.addEventListener('keydown', event => { if (event.key === 'Enter') save(); });
+			add.descEl.empty();
+			add.descEl.createEl('button', { cls: 'seen-and-noted-link', text: t('dateUnknown'), attr: { type: 'button' } })
+				.addEventListener('click', () => void plugin.run(() => plugin.addUndated(media)).then(isAdded => { if (isAdded && add.settingEl.isConnected) showDate(false); }));
 			add.addButton(button => button.setButtonText(t('save')).setCta().onClick(save));
 			add.addExtraButton(button => button.setIcon('x').setTooltip(t('stopEditing')).onClick(() => showDate(false)));
 		} else {
@@ -1034,6 +1024,12 @@ export class SheetModal extends Modal {
 			inputs.place.dataset['field'] = `at-${viewing.date}`;
 			inputs.people.addEventListener('change', () => void plugin.run(() => plugin.editViewing(media, viewing.date, { people: toList(inputs.people.value) })));
 			inputs.place.addEventListener('change', () => void plugin.run(() => plugin.editViewing(media, viewing.date, { place: inputs.place.value.trim() })));
+		}
+		// Under the dates: older, most of the time
+		if (undated > 0) {
+			const row = element.createDiv({ cls: 'seen-and-noted-viewing is-dated is-plain' });
+			row.createSpan({ cls: 'seen-and-noted-viewing-date', text: t('undatedTimes', { count: undated }) });
+			iconButton(row, 'x', t(undated > 1 ? 'removeOneUndated' : 'removeUndated'), () => void plugin.run(() => plugin.removeUndated(media)));
 		}
 		// What is empty is one button beside the title: the line comes with something to show
 		const heading = element.querySelector('h3');

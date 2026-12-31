@@ -6,13 +6,16 @@ export const UNDATED = 'seen_without_date';
 
 export const undatedTimes = (note: Frontmatter): number => Math.max(0, Math.floor(toNumber(note[UNDATED]) ?? 0));
 
-export function datedTimes(note: Frontmatter, type: MediaType): number {
-	const dates = toDates(note['watched']).length;
-	const isSeen = ['Watched', 'Complete'].includes(meaningOf(toText(note['Status']), type)) ? 1 : 0;
-	return Math.max(dates, type === 'Series' ? linesOf(note['earlier_runs']).length + isSeen : isSeen);
-}
+const isSeen = (note: Frontmatter, type: MediaType) => ['Watched', 'Complete'].includes(meaningOf(toText(note['Status']), type));
+// A show started again counts by its runs
+const datedTimes = (note: Frontmatter, type: MediaType): number =>
+	Math.max(toDates(note['watched']).length, type === 'Series' ? linesOf(note['earlier_runs']).length + (isSeen(note, type) ? 1 : 0) : 0);
 
-export const timesSeen = (note: Frontmatter, type: MediaType): number => datedTimes(note, type) + undatedTimes(note);
+// Seen, without anything that says when: once
+export const timesSeen = (note: Frontmatter, type: MediaType): number => Math.max(datedTimes(note, type) + undatedTimes(note), isSeen(note, type) ? 1 : 0);
+
+// How many have no date when it was seen that many times
+export const undatedOf = (note: Frontmatter, type: MediaType, times: number): number => Math.max(0, times - datedTimes(note, type));
 
 // 0 leaves nothing in the note
 export const undatedProperty = (count: number): Frontmatter => ({ [UNDATED]: count > 0 ? count : undefined });

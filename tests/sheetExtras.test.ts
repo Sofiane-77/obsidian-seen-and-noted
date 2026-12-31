@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { cleanExtras } from '../src/domain/sheetExtras';
 import { episodeLength, showTime } from '../src/domain/showTime';
 import { isPriority, priorityField, priorityWord } from '../src/domain/priority';
-import { datedTimes, timesSeen, undatedProperty } from '../src/domain/timesSeen';
+import { timesSeen, undatedOf, undatedProperty } from '../src/domain/timesSeen';
 import { importChanges, newTitle } from '../src/domain/imports';
 import { readWatchLog } from '../src/domain/pluginImports';
 import { mergeProperties } from '../src/domain/merge';
@@ -38,12 +38,18 @@ describe('the number of times', () => {
 		expect(timesSeen({ Status: 'Watchlist' }, 'Movie')).toBe(0);
 	});
 	it('counts the earlier runs of a show', () => {
-		expect(datedTimes({ Status: 'In Progress', earlier_runs: ['2024-01-01 \u2192 2024-02-01 \u00b7 S1E1-10'] }, 'Series')).toBe(1);
-		expect(datedTimes({ Status: 'Complete', earlier_runs: ['2024-01-01 \u2192 2024-02-01 \u00b7 S1E1-10'] }, 'Series')).toBe(2);
+		expect(timesSeen({ Status: 'In Progress', earlier_runs: ['2024-01-01 \u2192 2024-02-01 \u00b7 S1E1-10'] }, 'Series')).toBe(1);
+		expect(timesSeen({ Status: 'Complete', earlier_runs: ['2024-01-01 \u2192 2024-02-01 \u00b7 S1E1-10'] }, 'Series')).toBe(2);
 	});
 	it('adds the times without a date and leaves nothing at zero', () => {
 		expect(timesSeen({ Status: 'Watched', watched: ['2024-01-01'], seen_without_date: 3 }, 'Movie')).toBe(4);
 		expect(undatedProperty(0)).toEqual({ seen_without_date: undefined });
+	});
+	it('counts a new date beside the times without one', () => {
+		expect(undatedOf({ Status: 'Watched' }, 'Movie', 2)).toBe(2);
+		expect(timesSeen({ Status: 'Watched', seen_without_date: 2 }, 'Movie')).toBe(2);
+		expect(timesSeen({ Status: 'Watched', seen_without_date: 2, watched: ['2026-01-01'] }, 'Movie')).toBe(3);
+		expect(timesSeen({ Status: 'Watched', watched: ['2026-01-01'] }, 'Movie')).toBe(1);
 	});
 	it('comes with an import, without counting a date twice', () => {
 		const title = newTitle({ type: 'Movie', title: 'Heat', isWatched: true, status: 'Watched', viewings: [{ date: '2024-01-01', rating: null, comment: '' }], extras: [{ name: 'timesSeen', value: '4' }] });

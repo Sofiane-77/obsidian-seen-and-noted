@@ -151,6 +151,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Tick episodes in a list or as small squares, with the whole show in sight.
 - On a phone, go to the episodes, the cast or the saga in one tap: a line of words stays at the top of the sheet.
 - Click a studio to see your other titles from it.
+- Add a viewing even when you no longer know the day: it is kept without inventing a date.
 - See the hours you spent on a show and the ones left.
 - Put your own properties on the sheet, like a priority or the person who has your disc. Change them there.
 - Make a note about an actor or a director from their page, when you want one.

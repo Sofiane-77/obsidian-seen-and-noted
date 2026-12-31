@@ -1,4 +1,4 @@
-import { datedTimes, undatedProperty, undatedTimes } from './timesSeen';
+import { undatedOf, undatedProperty, undatedTimes } from './timesSeen';
 import { isMalXml, readMal, type AnimeList, type EpisodePart } from './anime';
 import { parseCsv } from './csv';
 import { parseDate, toLocalDate } from './dates';
@@ -563,7 +563,7 @@ export function importChanges(current: Frontmatter, type: MediaType, title: Impo
 // The number of times and the day it was added, when the other place knows more. They fill a note like the rest.
 export function memoryProperties(current: Frontmatter, type: MediaType, title: ImportedTitle): Frontmatter {
 	const times = toNumber(title.extras.find(({ name }) => name === 'timesSeen')?.value) ?? 0;
-	const undated = times - datedTimes(current, type);
+	const undated = undatedOf(current, type, times);
 	const added = parseDate(current['added']);
 	return {
 		...(undated > undatedTimes(current) ? undatedProperty(undated) : {}),

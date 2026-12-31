@@ -30,7 +30,7 @@ import { PERSON_PARTS } from './domain/personPages';
 import { PersonPages } from './personPages';
 import { isPriority, priorityField, priorityWord } from './domain/priority';
 import { cleanExtras, type SheetExtra } from './domain/sheetExtras';
-import { undatedProperty, undatedTimes } from './domain/timesSeen';
+import { timesSeen, undatedOf, undatedProperty, undatedTimes } from './domain/timesSeen';
 import { History } from './history';
 import { OfflineSheets } from './offline';
 import { markOf, packEntry, type SettingStep } from './domain/history';
@@ -1226,9 +1226,16 @@ export default class SeenAndNotedPlugin extends Plugin {
 		await this.saveSettings();
 	}
 
-	// The times nobody knows the day of
-	async setUndated(media: Media, step: -1 | 1): Promise<void> {
-		await this.edit(media, t('timesSeen'), current => undatedProperty(undatedTimes(current) + step));
+	// Seen one more time, nobody knows when
+	async addUndated(media: Media): Promise<void> {
+		await this.edit(media, t('change.undatedAdded'), current => ({
+			...undatedProperty(undatedOf(current, media.type, timesSeen(current, media.type) + 1)),
+			...(media.type === 'Movie' && media.status === 'Watchlist' ? { Status: keepOwn(toText(current['Status']), 'Watched') } : {}),
+		}));
+	}
+
+	async removeUndated(media: Media): Promise<void> {
+		await this.edit(media, t('change.undatedRemoved'), current => undatedProperty(undatedTimes(current) - 1));
 	}
 
 	// null: what its genres say is right
