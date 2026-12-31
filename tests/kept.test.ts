@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { missingQuote } from '../src/domain/importPreview';
-import { newTitle, readImport } from '../src/domain/imports';
-import { conflictsOf, isPublic, keptOf, leftovers, nameInBlock, ownText, putBlock, readBlocks, withoutBlocks, writeBlock, type Kept } from '../src/domain/kept';
-import type { Frontmatter } from '../src/domain/media';
-import { readMediaVault, readNotes, readWatchLog } from '../src/domain/pluginImports';
+import { missingQuote } from '../src/modules/screen/domain/importPreview';
+import { newTitle, readImport } from '../src/modules/screen/domain/imports';
+import { conflictsOf, isPublic, keptOf, leftovers, nameInBlock, ownText, putBlock, readBlocks, withoutBlocks, writeBlock, type Kept } from '../src/modules/screen/domain/kept';
+import type { Frontmatter } from '../src/modules/screen/domain/media';
+import { readMediaVault, readNotes, readWatchLog } from '../src/modules/screen/domain/pluginImports';
 
 const one = (properties: Frontmatter, text = '') => { const [source] = readNotes([{ path: 'a.md', properties, text }]); return source!.read(source!.scale)[0]!; };
 const names = (extras: { name: string }[]) => extras.map(({ name }) => name);

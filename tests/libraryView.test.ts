@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { groupMedia, hasFilters, isSameView, NO_FILTERS, readFilters, readView } from '../src/domain/libraryView';
-import { isAnime } from '../src/domain/genres';
-import { parseSearch } from '../src/domain/search';
-import { inOrder, STATS_BLOCKS } from '../src/domain/order';
-import { useScale } from '../src/domain/rating';
+import { groupMedia, hasFilters, isSameView, NO_FILTERS, readFilters, readView } from '../src/modules/screen/domain/libraryView';
+import { isAnime } from '../src/modules/screen/domain/genres';
+import { parseSearch } from '../src/modules/screen/domain/search';
+import { inOrder, STATS_BLOCKS } from '../src/modules/screen/domain/order';
+import { useScale } from '../src/modules/screen/domain/rating';
 import { media } from './helpers';
 
 afterEach(() => useScale(() => 'five'));

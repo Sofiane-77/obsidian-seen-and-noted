@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { outOf, RATING_SCALES, useScale, type RatingScale } from '../src/domain/rating';
-import { restartProperties, rewatched } from '../src/domain/restart';
-import { parseSearch } from '../src/domain/search';
-import { computeStats } from '../src/domain/stats';
-import { formatRating, ratingText, t } from '../src/i18n';
+import { outOf, RATING_SCALES, useScale, type RatingScale } from '../src/modules/screen/domain/rating';
+import { restartProperties, rewatched } from '../src/modules/screen/domain/restart';
+import { parseSearch } from '../src/modules/screen/domain/search';
+import { computeStats } from '../src/modules/screen/domain/stats';
+import { formatRating, ratingText, t } from '../src/modules/screen/i18n';
 import { media } from './helpers';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));

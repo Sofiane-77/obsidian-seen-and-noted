@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
-import { cleanLanguage, LANGUAGES } from '../src/domain/languages';
-import { parseSearch } from '../src/domain/search';
-import { en, fr } from '../src/i18n';
+import { cleanLanguage, LANGUAGES } from '../src/modules/screen/domain/languages';
+import { parseSearch } from '../src/modules/screen/domain/search';
+import { en, fr } from '../src/modules/screen/i18n';
 import { media } from './helpers';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));

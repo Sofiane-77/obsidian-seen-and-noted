@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { fillCard, viewingsOf } from '../src/domain/bingo';
-import { genreName, genreNames, isSameGenre, withOneGenreName } from '../src/domain/genres';
-import { parseSearch } from '../src/domain/search';
+import { fillCard, viewingsOf } from '../src/modules/screen/domain/bingo';
+import { genreName, genreNames, isSameGenre, withOneGenreName } from '../src/modules/screen/domain/genres';
+import { parseSearch } from '../src/modules/screen/domain/search';
 import { media } from './helpers';
 
 const film = media({ Genre: 'Comedy, Comédie, Action, Science-Fiction', watched: ['2026-12-01'] });

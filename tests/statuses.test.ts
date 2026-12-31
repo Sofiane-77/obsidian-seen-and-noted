@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
-import { episodesUpTo, showStatus } from '../src/domain/episodes';
-import { importChanges, readImport } from '../src/domain/imports';
-import { shownStatuses } from '../src/domain/media';
-import { nameStatuses, statusLabel } from '../src/i18n';
+import { episodesUpTo, showStatus } from '../src/modules/screen/domain/episodes';
+import { importChanges, readImport } from '../src/modules/screen/domain/imports';
+import { shownStatuses } from '../src/modules/screen/domain/media';
+import { nameStatuses, statusLabel } from '../src/modules/screen/i18n';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 

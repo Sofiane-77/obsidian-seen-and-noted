@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Media } from '../src/domain/media';
-import { computeRecap, countUndatedEpisodes, recapTypes, SHOW_BLOCKS, RECAP_BLOCKS } from '../src/domain/recap';
+import type { Media } from '../src/modules/screen/domain/media';
+import { computeRecap, countUndatedEpisodes, recapTypes, SHOW_BLOCKS, RECAP_BLOCKS } from '../src/modules/screen/domain/recap';
 import { media } from './helpers';
 
 const film = (title: string, rating: number, date = '2026-03-01') => media({ Title: title, Rating: rating, Duration: '100 minutes', watched: [date] }, `${title}.md`);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { isCheckDue } from '../src/domain/schedule';
-import { parseSearch } from '../src/domain/search';
-import { splitYear, TmdbClient } from '../src/tmdb';
+import { isCheckDue } from '../src/modules/screen/domain/schedule';
+import { parseSearch } from '../src/modules/screen/domain/search';
+import { splitYear, TmdbClient } from '../src/modules/screen/providers/tmdb';
 import { media } from './helpers';
 
 // Problems reported by the users of other trackers

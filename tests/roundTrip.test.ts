@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseSeen } from '../src/domain/episodes';
-import { fullExport } from '../src/domain/export';
-import { readImport } from '../src/domain/imports';
-import { parseMedia, type Frontmatter } from '../src/domain/media';
-import { parseViewings } from '../src/domain/viewings';
+import { parseSeen } from '../src/modules/screen/domain/episodes';
+import { fullExport } from '../src/modules/screen/domain/export';
+import { readImport } from '../src/modules/screen/domain/imports';
+import { parseMedia, type Frontmatter } from '../src/modules/screen/domain/media';
+import { parseViewings } from '../src/modules/screen/domain/viewings';
 
 const make = (properties: Frontmatter, lists: string[] = []) => {
 	const all = { Type: 'Movie', 'TMDB ID': 949, Title: 'Heat', Status: 'Watched', release_date: '1995-12-15', ...properties };

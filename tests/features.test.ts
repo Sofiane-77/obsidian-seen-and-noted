@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { countSeen, formatSeen, hasAired, nextEpisode, parseSeen, readSeen, showStatus, withEpisodes, type Episode } from '../src/domain/episodes';
-import { computeStats, viewingYears } from '../src/domain/stats';
-import { rate, tasteOf } from '../src/domain/taste';
-import { parseViewings, viewingProperties } from '../src/domain/viewings';
+import { countSeen, formatSeen, hasAired, nextEpisode, parseSeen, readSeen, showStatus, withEpisodes, type Episode } from '../src/modules/screen/domain/episodes';
+import { computeStats, viewingYears } from '../src/modules/screen/domain/stats';
+import { rate, tasteOf } from '../src/modules/screen/domain/taste';
+import { parseViewings, viewingProperties } from '../src/modules/screen/domain/viewings';
 import { media } from './helpers';
 
 describe('viewings', () => {

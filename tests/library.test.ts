@@ -9,8 +9,8 @@ vi.mock('obsidian', () => ({
 }));
 vi.stubGlobal('window', { setTimeout: () => 1, clearTimeout: () => undefined });
 
-const { Library } = await import('../src/library');
-const { DEFAULT_SETTINGS } = await import('../src/settings');
+const { Library } = await import('../src/modules/screen/library');
+const { DEFAULT_SETTINGS } = await import('../src/modules/screen/settings');
 
 const note = (path: string, title: string) => ({ path, extension: 'md', stat: { ctime: 1, mtime: 1 }, frontmatter: { Title: title, Type: 'Movie', 'TMDB ID': 1, Rating: 4, rating_details: ['Music · 4/5'], tags: ['tvtracker', 'Movie'] } });
 

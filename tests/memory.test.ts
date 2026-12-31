@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { kept, markOf, packEntry, readHistory, unpackEntry, withRenamed, type HistoryItem } from '../src/domain/history';
-import { isTooOld, KEPT_DAYS, smallDetails, toForget } from '../src/domain/offline';
-import type { TmdbDetails } from '../src/domain/properties';
-import { TmdbClient } from '../src/tmdb';
-import { parseWidget } from '../src/domain/widget';
+import { kept, markOf, packEntry, readHistory, unpackEntry, withRenamed, type HistoryItem } from '../src/modules/screen/domain/history';
+import { isTooOld, KEPT_DAYS, smallDetails, toForget } from '../src/modules/screen/domain/offline';
+import type { TmdbDetails } from '../src/modules/screen/domain/properties';
+import { TmdbClient } from '../src/modules/screen/providers/tmdb';
+import { parseWidget } from '../src/modules/screen/domain/widget';
 
 const DAY = 86_400_000;
 const NOW = 1000 * DAY;

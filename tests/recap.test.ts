@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { computeRecap, countUndated } from '../src/domain/recap';
-import { parseViewings } from '../src/domain/viewings';
+import { computeRecap, countUndated } from '../src/modules/screen/domain/recap';
+import { parseViewings } from '../src/modules/screen/domain/viewings';
 import { media } from './helpers';
 
 describe('year in review', () => {

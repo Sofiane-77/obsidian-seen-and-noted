@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { Outgoing } from '../src/domain/remote';
-import type { SendingOptions } from '../src/account';
+import type { Outgoing } from '../src/modules/screen/domain/remote';
+import type { SendingOptions } from '../src/modules/screen/providers/account';
 import { notices } from './support/obsidian';
 import { startPlugin, type SeenAndNoted } from './support/plugin';
 import { FakeVault } from './support/vault';

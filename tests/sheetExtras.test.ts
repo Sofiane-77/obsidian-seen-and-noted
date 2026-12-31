@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cleanExtras } from '../src/domain/sheetExtras';
-import { episodeLength, showTime } from '../src/domain/showTime';
-import { isPriority, priorityField, priorityWord } from '../src/domain/priority';
-import { timesSeen, undatedOf, undatedProperty } from '../src/domain/timesSeen';
-import { importChanges, newTitle } from '../src/domain/imports';
-import { readWatchLog } from '../src/domain/pluginImports';
-import { mergeProperties } from '../src/domain/merge';
-import { readRatings } from '../src/omdb';
-import { DEFAULT_SETTINGS } from '../src/settings';
+import { cleanExtras } from '../src/modules/screen/domain/sheetExtras';
+import { episodeLength, showTime } from '../src/modules/screen/domain/showTime';
+import { isPriority, priorityField, priorityWord } from '../src/modules/screen/domain/priority';
+import { timesSeen, undatedOf, undatedProperty } from '../src/modules/screen/domain/timesSeen';
+import { importChanges, newTitle } from '../src/modules/screen/domain/imports';
+import { readWatchLog } from '../src/modules/screen/domain/pluginImports';
+import { mergeProperties } from '../src/modules/screen/domain/merge';
+import { readRatings } from '../src/modules/screen/providers/omdb';
+import { DEFAULT_SETTINGS } from '../src/modules/screen/settings';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 

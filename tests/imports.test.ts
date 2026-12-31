@@ -1,8 +1,8 @@
 import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { parseCsv } from '../src/domain/csv';
-import { importChanges, pickMatch, readImport, withMarkedDate } from '../src/domain/imports';
-import { readZip } from '../src/zip';
+import { parseCsv } from '../src/modules/screen/domain/csv';
+import { importChanges, pickMatch, readImport, withMarkedDate } from '../src/modules/screen/domain/imports';
+import { readZip } from '../src/modules/screen/services/zip';
 
 const LB = 'Date,Name,Year,Letterboxd URI';
 

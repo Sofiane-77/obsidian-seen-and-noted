@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { hasFeature } from '../src/domain/features';
-import { importChanges, mergeTitles, newTitle } from '../src/domain/imports';
-import { previewImport } from '../src/domain/importPreview';
-import { journal } from '../src/domain/journal';
-import { canMove, monthItems, monthWeeks, shiftMonth } from '../src/domain/month';
-import { readReelCalendar } from '../src/domain/pluginImports';
+import { hasFeature } from '../src/modules/screen/domain/features';
+import { importChanges, mergeTitles, newTitle } from '../src/modules/screen/domain/imports';
+import { previewImport } from '../src/modules/screen/domain/importPreview';
+import { journal } from '../src/modules/screen/domain/journal';
+import { canMove, monthItems, monthWeeks, shiftMonth } from '../src/modules/screen/domain/month';
+import { readReelCalendar } from '../src/modules/screen/domain/pluginImports';
 import { media } from './helpers';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));

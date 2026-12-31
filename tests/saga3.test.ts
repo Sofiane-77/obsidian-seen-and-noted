@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { replaceChanges } from '../src/domain/health';
-import { networksOf, refreshChanges, tmdbProperties, type TmdbDetails } from '../src/domain/properties';
-import { parseSearch } from '../src/domain/search';
-import { hasSeveralTitles, parseSharedList } from '../src/domain/shareList';
-import { computeStats } from '../src/domain/stats';
-import { fillText, noteVariables } from '../src/domain/template';
-import { TmdbClient } from '../src/tmdb';
+import { replaceChanges } from '../src/modules/screen/domain/health';
+import { networksOf, refreshChanges, tmdbProperties, type TmdbDetails } from '../src/modules/screen/domain/properties';
+import { parseSearch } from '../src/modules/screen/domain/search';
+import { hasSeveralTitles, parseSharedList } from '../src/modules/screen/domain/shareList';
+import { computeStats } from '../src/modules/screen/domain/stats';
+import { fillText, noteVariables } from '../src/modules/screen/domain/template';
+import { TmdbClient } from '../src/modules/screen/providers/tmdb';
 import { media } from './helpers';
 
 const KILL_BILL = [{ id: 3, title: 'Vol. 3' }, { id: 2, title: 'Vol. 2', release_date: '2003-11-20' }, { id: 1, title: 'Vol. 1', release_date: '2003-10-10' }];

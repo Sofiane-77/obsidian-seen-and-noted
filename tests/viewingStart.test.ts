@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { dayBefore } from '../src/domain/dates';
-import { fullExport } from '../src/domain/export';
-import { readImport } from '../src/domain/imports';
-import { parseMedia } from '../src/domain/media';
-import { mergeProperties } from '../src/domain/merge';
-import { yamtrackFile } from '../src/domain/siteExports';
-import { parseViewings, viewingProperties } from '../src/domain/viewings';
+import { dayBefore } from '../src/modules/screen/domain/dates';
+import { fullExport } from '../src/modules/screen/domain/export';
+import { readImport } from '../src/modules/screen/domain/imports';
+import { parseMedia } from '../src/modules/screen/domain/media';
+import { mergeProperties } from '../src/modules/screen/domain/merge';
+import { yamtrackFile } from '../src/modules/screen/domain/siteExports';
+import { parseViewings, viewingProperties } from '../src/modules/screen/domain/viewings';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 

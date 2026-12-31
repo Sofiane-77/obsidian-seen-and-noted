@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { canShowStats, FEATURE_GROUPS, FEATURES, hasFeature, isStatsBlockShown, NOT_ESSENTIAL, setFeature, statsFeature, type Feature } from '../src/domain/features';
-import { STATS_BLOCKS } from '../src/domain/order';
+import { canShowStats, FEATURE_GROUPS, FEATURES, hasFeature, isStatsBlockShown, NOT_ESSENTIAL, setFeature, statsFeature, type Feature } from '../src/modules/screen/domain/features';
+import { STATS_BLOCKS } from '../src/modules/screen/domain/order';
 
 const without = (...hidden: Feature[]) => (feature: Feature) => hasFeature(hidden, feature);
 

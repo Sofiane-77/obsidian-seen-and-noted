@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { isValidDate, toLocalDate, toWatchDate } from '../src/domain/dates';
-import { noteFileName, sanitizeFileName } from '../src/domain/filename';
-import { parseMedia, toDates } from '../src/domain/media';
-import { isImage, localPosterPath, posterFileName, posterUrl } from '../src/domain/poster';
-import { newNoteProperties, refreshChanges, type TmdbDetails } from '../src/domain/properties';
-import { parseSearch } from '../src/domain/search';
-import { sortMedia } from '../src/domain/sort';
-import { groupByCreation } from '../src/domain/watchDates';
+import { isValidDate, toLocalDate, toWatchDate } from '../src/modules/screen/domain/dates';
+import { noteFileName, sanitizeFileName } from '../src/modules/screen/domain/filename';
+import { parseMedia, toDates } from '../src/modules/screen/domain/media';
+import { isImage, localPosterPath, posterFileName, posterUrl } from '../src/modules/screen/domain/poster';
+import { newNoteProperties, refreshChanges, type TmdbDetails } from '../src/modules/screen/domain/properties';
+import { parseSearch } from '../src/modules/screen/domain/search';
+import { sortMedia } from '../src/modules/screen/domain/sort';
+import { groupByCreation } from '../src/modules/screen/domain/watchDates';
 import { media } from './helpers';
 
 describe('dates', () => {

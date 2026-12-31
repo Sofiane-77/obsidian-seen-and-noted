@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { airDay, factsQuery, originQuery, readOrigin, toDetails } from '../src/domain/keyless';
-import { pictureUrl } from '../src/domain/poster';
-import { newNoteProperties, refreshChanges, type TmdbDetails } from '../src/domain/properties';
-import { TmdbClient } from '../src/tmdb';
+import { airDay, factsQuery, originQuery, readOrigin, toDetails } from '../src/modules/screen/domain/keyless';
+import { pictureUrl } from '../src/modules/screen/domain/poster';
+import { newNoteProperties, refreshChanges, type TmdbDetails } from '../src/modules/screen/domain/properties';
+import { TmdbClient } from '../src/modules/screen/providers/tmdb';
 
 const cell = (value: string) => ({ type: 'literal', value });
 const listed = (id: string, name: string, year: string) => ({ id, imdb_id: id, name, releaseInfo: year });

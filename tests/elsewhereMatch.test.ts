@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
-import { surest, type Found } from '../src/domain/elsewhere';
-import { mergeTitles, newTitle } from '../src/domain/imports';
-import { canBeElsewhere, findElsewhere, matchElsewhere } from '../src/elsewhereMatch';
-import { keyOf, matchTitles, pickFor, writeMatches, type Match } from '../src/importer';
+import { surest, type Found } from '../src/modules/screen/domain/elsewhere';
+import { mergeTitles, newTitle } from '../src/modules/screen/domain/imports';
+import { canBeElsewhere, findElsewhere, matchElsewhere } from '../src/modules/screen/services/elsewhereMatch';
+import { keyOf, matchTitles, pickFor, writeMatches, type Match } from '../src/modules/screen/services/importer';
 import type SeenAndNotedPlugin from '../src/main';
 
 const found = (values: Partial<Found> = {}): Found => ({ source: 'tvmaze', type: 'Series', title: 'My Show', year: '2020', imdbId: '', tvdbId: null, page: 'https://www.tvmaze.com/shows/5', poster: null, overview: '', ...values });

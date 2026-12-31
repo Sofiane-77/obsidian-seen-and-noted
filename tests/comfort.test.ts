@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Episode } from '../src/domain/episodes';
-import { newsSince, releaseNews } from '../src/domain/releaseNews';
-import { plainWords } from '../src/domain/search';
-import { isCopied, readSettingsFile, writeSettingsFile } from '../src/domain/settingsFile';
-import { swipeStep } from '../src/domain/swipe';
-import { episodesThatFit, filmsThatFit } from '../src/domain/timeTonight';
-import { DEFAULT_SETTINGS } from '../src/settings';
+import type { Episode } from '../src/modules/screen/domain/episodes';
+import { newsSince, releaseNews } from '../src/modules/screen/domain/releaseNews';
+import { plainWords } from '../src/modules/screen/domain/search';
+import { isCopied, readSettingsFile, writeSettingsFile } from '../src/modules/screen/domain/settingsFile';
+import { swipeStep } from '../src/modules/screen/domain/swipe';
+import { episodesThatFit, filmsThatFit } from '../src/modules/screen/domain/timeTonight';
+import { DEFAULT_SETTINGS } from '../src/modules/screen/settings';
 import { media } from './helpers';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));

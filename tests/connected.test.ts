@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { withCriterionRenamed } from '../src/domain/criteria';
-import { fullExport } from '../src/domain/export';
-import { cleanFields, fieldRenamed, fieldRenamedBack, ownProperties, type OwnField } from '../src/domain/fields';
-import { fieldFor, importedFields, importedValue } from '../src/domain/importedFields';
-import { importChanges, readImport } from '../src/domain/imports';
-import { previewImport } from '../src/domain/importPreview';
-import { readBlocks } from '../src/domain/kept';
-import type { Frontmatter } from '../src/domain/media';
-import { parseCriteria } from '../src/domain/criteria';
-import { parseSearch, useOwnWords, withWord, wordIn } from '../src/domain/search';
-import { parseViewings } from '../src/domain/viewings';
+import { withCriterionRenamed } from '../src/modules/screen/domain/criteria';
+import { fullExport } from '../src/modules/screen/domain/export';
+import { cleanFields, fieldRenamed, fieldRenamedBack, ownProperties, type OwnField } from '../src/modules/screen/domain/fields';
+import { fieldFor, importedFields, importedValue } from '../src/modules/screen/domain/importedFields';
+import { importChanges, readImport } from '../src/modules/screen/domain/imports';
+import { previewImport } from '../src/modules/screen/domain/importPreview';
+import { readBlocks } from '../src/modules/screen/domain/kept';
+import type { Frontmatter } from '../src/modules/screen/domain/media';
+import { parseCriteria } from '../src/modules/screen/domain/criteria';
+import { parseSearch, useOwnWords, withWord, wordIn } from '../src/modules/screen/domain/search';
+import { parseViewings } from '../src/modules/screen/domain/viewings';
 import { media } from './helpers';
 
 const field = (name: string, kind: OwnField['kind'], options: string[] = [], label = ''): OwnField => ({ name, label, kind, options, type: '' });

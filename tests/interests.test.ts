@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hasInterest, INTERESTS, NOT_ESSENTIAL, presetOf, setInterest, type Interest } from '../src/domain/features';
-import { TmdbClient } from '../src/tmdb';
+import { hasInterest, INTERESTS, NOT_ESSENTIAL, presetOf, setInterest, type Interest } from '../src/modules/screen/domain/features';
+import { TmdbClient } from '../src/modules/screen/providers/tmdb';
 
 const names = Object.keys(INTERESTS) as Interest[];
 

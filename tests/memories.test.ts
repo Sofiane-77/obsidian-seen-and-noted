@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
-import { mergeViewings } from '../src/domain/imports';
-import { parseMedia, type Frontmatter } from '../src/domain/media';
-import { dayOfNote, memories, quoteOfDay } from '../src/domain/memories';
-import { parseSearch } from '../src/domain/search';
-import { computeStats } from '../src/domain/stats';
-import { parseViewings, viewingProperties, withCompany } from '../src/domain/viewings';
+import { mergeViewings } from '../src/modules/screen/domain/imports';
+import { parseMedia, type Frontmatter } from '../src/modules/screen/domain/media';
+import { dayOfNote, memories, quoteOfDay } from '../src/modules/screen/domain/memories';
+import { parseSearch } from '../src/modules/screen/domain/search';
+import { computeStats } from '../src/modules/screen/domain/stats';
+import { parseViewings, viewingProperties, withCompany } from '../src/modules/screen/domain/viewings';
 
 const make = (Title: string, properties: Frontmatter) => {
 	const all = { Type: 'Movie', 'TMDB ID': 1, Title, Status: 'Watched', ...properties };

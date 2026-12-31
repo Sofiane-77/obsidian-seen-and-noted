@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { episodeNoteProperties, parseEpisodeNotes, seasonRating, showAverage } from '../src/domain/episodeNotes';
-import { importChanges, readImport } from '../src/domain/imports';
+import { episodeNoteProperties, parseEpisodeNotes, seasonRating, showAverage } from '../src/modules/screen/domain/episodeNotes';
+import { importChanges, readImport } from '../src/modules/screen/domain/imports';
 
 const note = (season: number, number: number | null, rating: number | null, comment = '') => ({ season, number, rating, comment });
 const lines = ['S1E3 · 5/5', 's1 · 3,5/5 · Slow · start', 'my own line', 'S2E1 · 4/5', 'S2E2 · 3/5', 'S0E1 · 1/5', 'S3E1 · just a comment'];

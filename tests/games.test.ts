@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agreement, answerOf, choicesFor, makeQuestion, oldRatings, readTier } from '../src/domain/games';
+import { agreement, answerOf, choicesFor, makeQuestion, oldRatings, readTier } from '../src/modules/screen/domain/games';
 import { media } from './helpers';
 
 const film = (title: string, values = {}) => media({ Title: title, ...values }, `${title}.md`);

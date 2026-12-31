@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Frontmatter } from '../src/domain/media';
-import { bodyOf, mergeAll, mergeProperties, needsSeasons, textsToAdd, weight } from '../src/domain/merge';
-import { PropertyMap } from '../src/domain/propertyMap';
+import type { Frontmatter } from '../src/modules/screen/domain/media';
+import { bodyOf, mergeAll, mergeProperties, needsSeasons, textsToAdd, weight } from '../src/modules/screen/domain/merge';
+import { PropertyMap } from '../src/modules/screen/domain/propertyMap';
 
 const movie = (values: Frontmatter = {}): Frontmatter => ({ Title: 'Heat', Type: 'Movie', Status: 'Watched', Rating: 0, 'TMDB ID': 949, tags: ['tvtracker'], ...values });
 const show = (values: Frontmatter = {}): Frontmatter => ({ Title: 'Dark', Type: 'Series', Status: 'In Progress', Rating: 0, 'TMDB ID': 70523, ...values });

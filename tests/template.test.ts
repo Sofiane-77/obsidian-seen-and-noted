@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { parseMedia } from '../src/domain/media';
-import { refreshChanges } from '../src/domain/properties';
-import { checkName, PROPERTIES, PropertyMap, renameKeys, type PropertyOptions } from '../src/domain/propertyMap';
-import { fillFileName, fillTags, fillText, mergeTemplate, noteVariables, quoteVariables, safeProperties, splitTemplate } from '../src/domain/template';
+import { parseMedia } from '../src/modules/screen/domain/media';
+import { refreshChanges } from '../src/modules/screen/domain/properties';
+import { checkName, PROPERTIES, PropertyMap, renameKeys, type PropertyOptions } from '../src/modules/screen/domain/propertyMap';
+import { fillFileName, fillTags, fillText, mergeTemplate, noteVariables, quoteVariables, safeProperties, splitTemplate } from '../src/modules/screen/domain/template';
 
 const options = (values: Partial<PropertyOptions> = {}): PropertyOptions => ({ propertyOrder: [], propertyNames: {}, formerNames: {}, hiddenProperties: [], listFormat: 'text', ...values });
 const french = Object.fromEntries(PROPERTIES.map(property => [property.name, property.french]));

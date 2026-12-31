@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { addEpisodeDates, spreadEpisodes, undatedSeasons } from '../src/domain/episodeDates';
-import { parseSeen } from '../src/domain/episodes';
-import { storyPages } from '../src/domain/pictures';
-import { computeRecap, periodOf, pickId, recapMonths, recapTypes } from '../src/domain/recap';
+import { addEpisodeDates, spreadEpisodes, undatedSeasons } from '../src/modules/screen/domain/episodeDates';
+import { parseSeen } from '../src/modules/screen/domain/episodes';
+import { storyPages } from '../src/modules/screen/domain/pictures';
+import { computeRecap, periodOf, pickId, recapMonths, recapTypes } from '../src/modules/screen/domain/recap';
 import { media } from './helpers';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { pageBody, pageKey, pageName, pageProperties, parsePage, seasonPageName, seasonPageProperties } from '../src/domain/episodePages';
-import { parseMedia } from '../src/domain/media';
+import { pageBody, pageKey, pageName, pageProperties, parsePage, seasonPageName, seasonPageProperties } from '../src/modules/screen/domain/episodePages';
+import { parseMedia } from '../src/modules/screen/domain/media';
 
 const episode = { season: 1, number: 3, name: 'A: "Muddy" Road', airDate: '2014-04-29', runtime: 50, overview: 'Line one.\n\n# Not a title' };
 

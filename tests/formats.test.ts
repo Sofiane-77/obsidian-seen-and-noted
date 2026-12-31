@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { parseCsv } from '../src/domain/csv';
-import { fullExport } from '../src/domain/export';
-import { readImport, withMarkedDate } from '../src/domain/imports';
-import { countOnly, sensCritiqueFile, simklFile, traktFile, withEstimatedDay, yamtrackFile, type TitleToSend } from '../src/domain/siteExports';
-import { dateReader, toImdbId } from '../src/domain/table';
-import { parseSeen } from '../src/domain/episodes';
-import type { Media } from '../src/domain/media';
+import { parseCsv } from '../src/modules/screen/domain/csv';
+import { fullExport } from '../src/modules/screen/domain/export';
+import { readImport, withMarkedDate } from '../src/modules/screen/domain/imports';
+import { countOnly, sensCritiqueFile, simklFile, traktFile, withEstimatedDay, yamtrackFile, type TitleToSend } from '../src/modules/screen/domain/siteExports';
+import { dateReader, toImdbId } from '../src/modules/screen/domain/table';
+import { parseSeen } from '../src/modules/screen/domain/episodes';
+import type { Media } from '../src/modules/screen/domain/media';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 

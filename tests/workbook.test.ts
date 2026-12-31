@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { readImport } from '../src/domain/imports';
-import { readWorkbook, WORKBOOK_PARTS } from '../src/domain/workbook';
-import { parseCsv } from '../src/domain/csv';
-import { readZip } from '../src/zip';
+import { readImport } from '../src/modules/screen/domain/imports';
+import { readWorkbook, WORKBOOK_PARTS } from '../src/modules/screen/domain/workbook';
+import { parseCsv } from '../src/modules/screen/domain/csv';
+import { readZip } from '../src/modules/screen/services/zip';
 
 async function open(name: string) {
 	const { buffer, byteOffset, byteLength } = readFileSync(`tests/fixtures/${name}`);

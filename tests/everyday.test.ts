@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FEATURES, INTERESTS, NOT_ESSENTIAL } from '../src/domain/features';
-import { hasFilters, isSameView, matchesFilters, NO_FILTERS, readFilters, readView, type LibraryFilters } from '../src/domain/libraryView';
-import { parseSearch } from '../src/domain/search';
-import { IDEA_FIELDS, indexNames, searchIdeas } from '../src/domain/searchIdeas';
-import { en, fr } from '../src/i18n';
+import { FEATURES, INTERESTS, NOT_ESSENTIAL } from '../src/modules/screen/domain/features';
+import { hasFilters, isSameView, matchesFilters, NO_FILTERS, readFilters, readView, type LibraryFilters } from '../src/modules/screen/domain/libraryView';
+import { parseSearch } from '../src/modules/screen/domain/search';
+import { IDEA_FIELDS, indexNames, searchIdeas } from '../src/modules/screen/domain/searchIdeas';
+import { en, fr } from '../src/modules/screen/i18n';
 import { media } from './helpers';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));

@@ -1,13 +1,13 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { chunks, type AccountStore } from '../src/account';
-import { AnilistClient, readAnilist, readCode } from '../src/anilist';
-import type { AnimeIds, AnimeList } from '../src/domain/anime';
-import { MalClient, readMalList } from '../src/mal';
-import { knownOf, whatToSend, type LocalTitle, type Outgoing } from '../src/domain/remote';
-import type { HttpRequest } from '../src/jellyfin';
-import { SimklClient, simklHistory } from '../src/simkl';
-import { historyBody, readComments, TraktClient } from '../src/trakt';
-import type { HttpResponse } from '../src/tmdb';
+import { chunks, type AccountStore } from '../src/modules/screen/providers/account';
+import { AnilistClient, readAnilist, readCode } from '../src/modules/screen/providers/anilist';
+import type { AnimeIds, AnimeList } from '../src/modules/screen/domain/anime';
+import { MalClient, readMalList } from '../src/modules/screen/providers/mal';
+import { knownOf, whatToSend, type LocalTitle, type Outgoing } from '../src/modules/screen/domain/remote';
+import type { HttpRequest } from '../src/modules/screen/providers/jellyfin';
+import { SimklClient, simklHistory } from '../src/modules/screen/providers/simkl';
+import { historyBody, readComments, TraktClient } from '../src/modules/screen/providers/trakt';
+import type { HttpResponse } from '../src/modules/screen/providers/tmdb';
 
 // Obsidian's window, without its pauses
 beforeAll(() => vi.stubGlobal('window', { setTimeout: (run: () => void) => setTimeout(run, 0) }));

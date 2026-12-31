@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
-import { anilistDetails, animeEpisodes, cleanSources, kitsuDetails, readAnilistSearch, readKitsuEpisodes, readKitsuSearch, closeness, mazeDetails, merged, nearest, pageOf, plainText, readMazeSearch, readPage, readTvdbSearch, tvdbDetails, withoutSeason, type Found } from '../src/domain/elsewhere';
-import { detailsFromNote } from '../src/domain/noteShow';
-import { elsewhereProperties, showProgress } from '../src/domain/properties';
-import { replaceChanges } from '../src/domain/health';
-import { ElsewhereClient } from '../src/elsewhere';
-import { TmdbError, type SearchResult, type TmdbClient } from '../src/tmdb';
-import type { TvdbClient } from '../src/tvdb';
-import { DEFAULT_TAG } from '../src/domain/media';
+import { anilistDetails, animeEpisodes, cleanSources, kitsuDetails, readAnilistSearch, readKitsuEpisodes, readKitsuSearch, closeness, mazeDetails, merged, nearest, pageOf, plainText, readMazeSearch, readPage, readTvdbSearch, tvdbDetails, withoutSeason, type Found } from '../src/modules/screen/domain/elsewhere';
+import { detailsFromNote } from '../src/modules/screen/domain/noteShow';
+import { elsewhereProperties, showProgress } from '../src/modules/screen/domain/properties';
+import { replaceChanges } from '../src/modules/screen/domain/health';
+import { ElsewhereClient } from '../src/modules/screen/providers/elsewhere';
+import { TmdbError, type SearchResult, type TmdbClient } from '../src/modules/screen/providers/tmdb';
+import type { TvdbClient } from '../src/modules/screen/providers/tvdb';
+import { DEFAULT_TAG } from '../src/modules/screen/domain/media';
 import { media } from './helpers';
 
 const found = (title: string, year = '', values: Partial<Found> = {}): Found => ({ source: 'cinemeta', type: 'Series', title, year, imdbId: '', tvdbId: null, page: '', poster: null, overview: '', ...values });

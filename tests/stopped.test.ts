@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseMedia } from '../src/domain/media';
-import { mergeProperties } from '../src/domain/merge';
-import { restartProperties } from '../src/domain/restart';
-import { endStop, minutesLeft } from '../src/domain/stopped';
-import { TmdbClient } from '../src/tmdb';
+import { parseMedia } from '../src/modules/screen/domain/media';
+import { mergeProperties } from '../src/modules/screen/domain/merge';
+import { restartProperties } from '../src/modules/screen/domain/restart';
+import { endStop, minutesLeft } from '../src/modules/screen/domain/stopped';
+import { TmdbClient } from '../src/modules/screen/providers/tmdb';
 
 const heat = { Type: 'Movie', 'TMDB ID': 949, Title: 'Heat', Status: 'In Progress', Duration: 170, stopped_at: 72 };
 

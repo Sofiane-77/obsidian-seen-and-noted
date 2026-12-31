@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { chosenReleases, writeCalendar } from '../src/domain/calendar';
-import { likelyDays, littleFacts, longestStreak, watchlistTime } from '../src/domain/littleFacts';
-import { isPlanDone, nextDay, nextSaturday, planReleases, plansOf } from '../src/domain/plan';
-import { countChanges, stillWanted, withoutSkipped } from '../src/domain/refreshPreview';
-import { fillKeys, forgetKeys, toSave, type SecretStore } from '../src/domain/secretKeys';
+import { chosenReleases, writeCalendar } from '../src/modules/screen/domain/calendar';
+import { likelyDays, littleFacts, longestStreak, watchlistTime } from '../src/modules/screen/domain/littleFacts';
+import { isPlanDone, nextDay, nextSaturday, planReleases, plansOf } from '../src/modules/screen/domain/plan';
+import { countChanges, stillWanted, withoutSkipped } from '../src/modules/screen/domain/refreshPreview';
+import { fillKeys, forgetKeys, toSave, type SecretStore } from '../src/core/settings/secretKeys';
 import { media } from './helpers';
 
 const TODAY = '2026-12-27';

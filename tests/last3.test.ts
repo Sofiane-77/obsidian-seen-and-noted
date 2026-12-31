@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { chosenReleases, writeCalendar } from '../src/domain/calendar';
-import { countSeen, formatSeen, joinEpisodes, parseSeen, showStatus, skippedProperty, type Episode } from '../src/domain/episodes';
-import { imageExtension } from '../src/domain/poster';
+import { chosenReleases, writeCalendar } from '../src/modules/screen/domain/calendar';
+import { countSeen, formatSeen, joinEpisodes, parseSeen, showStatus, skippedProperty, type Episode } from '../src/modules/screen/domain/episodes';
+import { imageExtension } from '../src/modules/screen/domain/poster';
 import { media } from './helpers';
 
 it('skips episodes without counting them', () => {

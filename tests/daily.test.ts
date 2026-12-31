@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { dailyLine, insertLine } from '../src/domain/dailyNote';
-import { countEstimated, countUndated } from '../src/domain/recap';
-import { computeStats } from '../src/domain/stats';
-import { groupByCreation, withEstimate } from '../src/domain/watchDates';
+import { dailyLine, insertLine } from '../src/modules/screen/domain/dailyNote';
+import { countEstimated, countUndated } from '../src/modules/screen/domain/recap';
+import { computeStats } from '../src/modules/screen/domain/stats';
+import { groupByCreation, withEstimate } from '../src/modules/screen/domain/watchDates';
 import { media } from './helpers';
 
 describe('daily note', () => {

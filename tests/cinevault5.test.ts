@@ -1,13 +1,13 @@
 import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('obsidian', () => ({ getLanguage: () => 'en', requestUrl: vi.fn() }));
-import { dayGrid } from '../src/domain/dayGrid';
-import { readImport } from '../src/domain/imports';
-import { parseMedia, type Media } from '../src/domain/media';
-import { titleFacts } from '../src/domain/titleFacts';
-import { youtubeId } from '../src/domain/trailer';
-import { TmdbClient } from '../src/tmdb';
-import { readZip } from '../src/zip';
+import { dayGrid } from '../src/modules/screen/domain/dayGrid';
+import { readImport } from '../src/modules/screen/domain/imports';
+import { parseMedia, type Media } from '../src/modules/screen/domain/media';
+import { titleFacts } from '../src/modules/screen/domain/titleFacts';
+import { youtubeId } from '../src/modules/screen/domain/trailer';
+import { TmdbClient } from '../src/modules/screen/providers/tmdb';
+import { readZip } from '../src/modules/screen/services/zip';
 
 let next = 1;
 function film(values: Record<string, unknown>): Media {

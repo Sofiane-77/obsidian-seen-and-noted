@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { runPool } from '../src/pool';
-import { TmdbClient, type HttpResponse } from '../src/tmdb';
+import { runPool } from '../src/core/pool';
+import { TmdbClient, type HttpResponse } from '../src/modules/screen/providers/tmdb';
 
 function setup(answers: (Partial<HttpResponse> | Error)[], apiKey = 'secret') {
 	const calls: { url: string; headers: Record<string, string> }[] = [];

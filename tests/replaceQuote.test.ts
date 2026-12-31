@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { replaceQuote } from '../src/domain/media';
+import { replaceQuote } from '../src/modules/screen/domain/media';
 
 it('corrects a quote in its place', () => {
 	expect(replaceQuote(['A', 'B', 'C'], 'B', 'b')).toEqual(['A', 'b', 'C']);

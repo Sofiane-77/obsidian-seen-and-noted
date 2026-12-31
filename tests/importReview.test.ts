@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { lineKeys, onlyNew, splitLines } from '../src/domain/exportDiff';
-import { hasQuote, previewImport, quoteBlock } from '../src/domain/importPreview';
-import { newTitle } from '../src/domain/imports';
-import { parseCsv } from '../src/domain/csv';
-import { addMatch, type Match } from '../src/importer';
+import { lineKeys, onlyNew, splitLines } from '../src/modules/screen/domain/exportDiff';
+import { hasQuote, previewImport, quoteBlock } from '../src/modules/screen/domain/importPreview';
+import { newTitle } from '../src/modules/screen/domain/imports';
+import { parseCsv } from '../src/modules/screen/domain/csv';
+import { addMatch, type Match } from '../src/modules/screen/services/importer';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 

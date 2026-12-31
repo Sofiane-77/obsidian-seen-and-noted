@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
-import { isCopied } from '../src/domain/settingsFile';
-import { en, fr } from '../src/i18n';
-import { isTemplate, templateFor } from '../src/domain/template';
+import { isCopied } from '../src/modules/screen/domain/settingsFile';
+import { en, fr } from '../src/modules/screen/i18n';
+import { isTemplate, templateFor } from '../src/modules/screen/domain/template';
 
 const both = { templatePath: 'Movie.md', hasShowTemplate: true, showTemplatePath: 'Show.md' };
 

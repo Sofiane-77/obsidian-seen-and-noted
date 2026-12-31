@@ -1,14 +1,14 @@
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { importChanges, newTitle } from '../src/domain/imports';
-import { nuvioTitles, timeAt } from '../src/domain/nuvio';
-import { readPlayer, tickedTogether } from '../src/domain/player';
-import { readWatchSync, readWatchSyncSettings } from '../src/domain/pluginImports';
-import { episodeOf, idsOf, readEpisodes, stremioTitles, type StremioItem, type StremioState, type StremioVideo } from '../src/domain/stremio';
-import type { HttpRequest } from '../src/jellyfin';
-import { NuvioClient, readSession, type NuvioSession } from '../src/nuvio';
-import { isPageOf } from '../src/pairing';
-import { StremioClient } from '../src/stremio';
+import { importChanges, newTitle } from '../src/modules/screen/domain/imports';
+import { nuvioTitles, timeAt } from '../src/modules/screen/domain/nuvio';
+import { readPlayer, tickedTogether } from '../src/modules/screen/domain/player';
+import { readWatchSync, readWatchSyncSettings } from '../src/modules/screen/domain/pluginImports';
+import { episodeOf, idsOf, readEpisodes, stremioTitles, type StremioItem, type StremioState, type StremioVideo } from '../src/modules/screen/domain/stremio';
+import type { HttpRequest } from '../src/modules/screen/providers/jellyfin';
+import { NuvioClient, readSession, type NuvioSession } from '../src/modules/screen/providers/nuvio';
+import { isPageOf } from '../src/modules/screen/providers/pairing';
+import { StremioClient } from '../src/modules/screen/providers/stremio';
 
 const list = (id: string, ...counts: number[]): StremioVideo[] => counts.flatMap((count, season) => Array.from({ length: count }, (_, i) => ({ id: `${id}:${season + 1}:${i + 1}`, season: season + 1, episode: i + 1, released: `202${season}-01-0${i + 1}` })));
 const bits = (...values: number[]) => deflateSync(Uint8Array.from(Array.from({ length: Math.ceil(values.length / 8) }, (_, i) => values.slice(i * 8, i * 8 + 8).reduce((byte, bit, j) => byte | (bit << j), 0)))).toString('base64');

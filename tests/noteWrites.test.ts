@@ -1,8 +1,8 @@
 import type { App } from 'obsidian';
 import { describe, expect, test, vi } from 'vitest';
-import type { Kept } from '../src/domain/kept';
-import { Library } from '../src/library';
-import { DEFAULT_SETTINGS, type SeenAndNotedSettings } from '../src/settings';
+import type { Kept } from '../src/modules/screen/domain/kept';
+import { Library } from '../src/modules/screen/library';
+import { DEFAULT_SETTINGS, type SeenAndNotedSettings } from '../src/modules/screen/settings';
 import { FakeVault } from './support/vault';
 
 vi.stubGlobal('window', globalThis);

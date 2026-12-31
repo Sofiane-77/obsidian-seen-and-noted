@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { replaceChanges } from '../src/domain/health';
-import { refreshChanges } from '../src/domain/properties';
-import { bannerFileName, isCopy, pictureFolders, pictureKind } from '../src/domain/poster';
-import { TmdbClient } from '../src/tmdb';
+import { replaceChanges } from '../src/modules/screen/domain/health';
+import { refreshChanges } from '../src/modules/screen/domain/properties';
+import { bannerFileName, isCopy, pictureFolders, pictureKind } from '../src/modules/screen/domain/poster';
+import { TmdbClient } from '../src/modules/screen/providers/tmdb';
 import { media } from './helpers';
 
 const TMDB = 'https://image.tmdb.org/t/p/original/scene.jpg';

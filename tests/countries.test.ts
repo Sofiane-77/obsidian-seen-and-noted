@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { countryName, mapStep } from '../src/domain/countries';
-import { hasFormat, lookOf } from '../src/domain/pictures';
-import { originCountries } from '../src/domain/properties';
-import { computeRecap } from '../src/domain/recap';
-import { parseSearch } from '../src/domain/search';
-import { MAP_POINTS, MAP_SHAPES } from '../src/domain/worldMap';
+import { countryName, mapStep } from '../src/modules/screen/domain/countries';
+import { hasFormat, lookOf } from '../src/modules/screen/domain/pictures';
+import { originCountries } from '../src/modules/screen/domain/properties';
+import { computeRecap } from '../src/modules/screen/domain/recap';
+import { parseSearch } from '../src/modules/screen/domain/search';
+import { MAP_POINTS, MAP_SHAPES } from '../src/modules/screen/domain/worldMap';
 import { media } from './helpers';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));

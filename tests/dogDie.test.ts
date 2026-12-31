@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DogDieClient, DogDieError, wantedTitle, type WantedTitle } from '../src/dogDie';
-import { mergeProperties } from '../src/domain/merge';
-import { parseSearch } from '../src/domain/search';
-import { isAbout, isNoteOld, itemNumber, readItems, readNotedVotes, readTopics, readVotes, toldBySubject, verdictOf, votesBySubject, writeVotes } from '../src/domain/dogDie';
-import type { HttpResponse } from '../src/tmdb';
+import { DogDieClient, DogDieError, wantedTitle, type WantedTitle } from '../src/modules/screen/providers/dogDie';
+import { mergeProperties } from '../src/modules/screen/domain/merge';
+import { parseSearch } from '../src/modules/screen/domain/search';
+import { isAbout, isNoteOld, itemNumber, readItems, readNotedVotes, readTopics, readVotes, toldBySubject, verdictOf, votesBySubject, writeVotes } from '../src/modules/screen/domain/dogDie';
+import type { HttpResponse } from '../src/modules/screen/providers/tmdb';
 import { media } from './helpers';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));

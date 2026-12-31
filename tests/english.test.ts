@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 let language = 'en';
 vi.mock('obsidian', () => ({ getLanguage: () => language }));
-const { en, formatDate, t } = await import('../src/i18n');
-const { toBritish } = await import('../src/domain/british');
+const { en, formatDate, t } = await import('../src/modules/screen/i18n');
+const { toBritish } = await import('../src/core/i18n/british');
 // What these texts say is a name: a button of another site, a style of picture, a class
 const NAMES = ['templateExample', 'importHelp.rym', 'recapTitle', 'recapMonth', 'recapFile', 'picture.film', 'picture.cinema', 'jellyfin.bad-address'];
 const texts = Object.entries(en).filter(([key]) => !NAMES.includes(key)).map(([, text]) => text);

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { matchTvdb, readTvdbEpisodes, readTvdbOrders, tvdbGroups, tvdbOrderId, tvdbOrderOf, type TvdbEpisode } from '../src/domain/tvdb';
-import type { Episode } from '../src/domain/episodes';
-import type { HttpRequest } from '../src/jellyfin';
-import type { HttpResponse } from '../src/tmdb';
-import { TvdbClient } from '../src/tvdb';
+import { matchTvdb, readTvdbEpisodes, readTvdbOrders, tvdbGroups, tvdbOrderId, tvdbOrderOf, type TvdbEpisode } from '../src/modules/screen/domain/tvdb';
+import type { Episode } from '../src/modules/screen/domain/episodes';
+import type { HttpRequest } from '../src/modules/screen/providers/jellyfin';
+import type { HttpResponse } from '../src/modules/screen/providers/tmdb';
+import { TvdbClient } from '../src/modules/screen/providers/tvdb';
 
 const day = (from: string, days: number) => new Date(Date.parse(from) + days * 86_400_000).toISOString().slice(0, 10);
 const own = (season: number, number: number, airDate: string | null, name = ''): Episode => ({ season, number, name, airDate, runtime: null, overview: '' });

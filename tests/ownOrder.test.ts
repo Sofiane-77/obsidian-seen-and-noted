@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { cleanFields, fieldKey, groupValue, renamedOptions, startsDown, withRenamedOptions, type OwnField } from '../src/domain/fields';
-import { groupMedia, readView, type SavedView } from '../src/domain/libraryView';
-import type { Frontmatter } from '../src/domain/media';
-import { allMoods, changedMoods, isOnlyLength } from '../src/domain/moods';
-import { parseSearch, useOwnWords } from '../src/domain/search';
-import { readSettingsFile, writeSettingsFile } from '../src/domain/settingsFile';
-import { sortMedia } from '../src/domain/sort';
-import { computeStats } from '../src/domain/stats';
-import { parseWidget } from '../src/domain/widget';
+import { cleanFields, fieldKey, groupValue, renamedOptions, startsDown, withRenamedOptions, type OwnField } from '../src/modules/screen/domain/fields';
+import { groupMedia, readView, type SavedView } from '../src/modules/screen/domain/libraryView';
+import type { Frontmatter } from '../src/modules/screen/domain/media';
+import { allMoods, changedMoods, isOnlyLength } from '../src/modules/screen/domain/moods';
+import { parseSearch, useOwnWords } from '../src/modules/screen/domain/search';
+import { readSettingsFile, writeSettingsFile } from '../src/modules/screen/domain/settingsFile';
+import { sortMedia } from '../src/modules/screen/domain/sort';
+import { computeStats } from '../src/modules/screen/domain/stats';
+import { parseWidget } from '../src/modules/screen/domain/widget';
 import { media } from './helpers';
 
 const field = (name: string, kind: OwnField['kind'], options: string[] = []): OwnField => ({ name, label: '', kind, options, type: '' });

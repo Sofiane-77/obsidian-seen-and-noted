@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { arrivals, checkTitle } from '../src/domain/availability';
-import { favoritePeople } from '../src/domain/follow';
-import { platformName, platformNames, sagaName, withShownNames } from '../src/domain/names';
-import { parseSearch } from '../src/domain/search';
+import { arrivals, checkTitle } from '../src/modules/screen/domain/availability';
+import { favoritePeople } from '../src/modules/screen/domain/follow';
+import { platformName, platformNames, sagaName, withShownNames } from '../src/modules/screen/domain/names';
+import { parseSearch } from '../src/modules/screen/domain/search';
 import { media } from './helpers';
 
 describe('names', () => {

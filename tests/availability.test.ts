@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivals, checkTitle } from '../src/domain/availability';
+import { arrivals, checkTitle } from '../src/modules/screen/domain/availability';
 
 describe('availability', () => {
 	const first = checkTitle(undefined, ['Netflix'], '2026-01-01');

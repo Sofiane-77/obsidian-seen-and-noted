@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isImdbId, OmdbClient, readRatings } from '../src/omdb';
-import type { HttpResponse } from '../src/tmdb';
+import { isImdbId, OmdbClient, readRatings } from '../src/modules/screen/providers/omdb';
+import type { HttpResponse } from '../src/modules/screen/providers/tmdb';
 
 const HEAT = {
 	Title: 'Heat', imdbRating: '8.3', Metascore: '76', Response: 'True',

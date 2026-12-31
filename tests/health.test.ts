@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { fillGaps, findDuplicates, findGaps, findSuspicion, replaceChanges } from '../src/domain/health';
-import { refreshChanges, type TmdbDetails } from '../src/domain/properties';
-import type { Frontmatter } from '../src/domain/media';
+import { fillGaps, findDuplicates, findGaps, findSuspicion, replaceChanges } from '../src/modules/screen/domain/health';
+import { refreshChanges, type TmdbDetails } from '../src/modules/screen/domain/properties';
+import type { Frontmatter } from '../src/modules/screen/domain/media';
 import { media } from './helpers';
 
 const candidate = (id: number, title: string, votes: number, originalTitle = title) => ({ id, title, originalTitle, year: '2019', votes });

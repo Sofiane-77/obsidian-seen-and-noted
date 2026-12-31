@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { draw, keep, matchCount, startMatch } from '../src/domain/favorite';
+import { draw, keep, matchCount, startMatch } from '../src/modules/screen/domain/favorite';
 
 it('keeps the winner in its place and changes the other one', () => {
 	const match = startMatch(['a', 'b', 'c', 'd']);

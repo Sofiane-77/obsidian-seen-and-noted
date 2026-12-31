@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { parseCsv } from '../src/domain/csv';
-import { choose, chooseEqual, contenders, duelsLeft, isPlaced, opponent, startRange, type Range } from '../src/domain/duel';
-import { fullExport, letterboxdFilms, letterboxdWatchlist, writeCsv, type ExportedTitle } from '../src/domain/export';
-import { parseMedia, type Frontmatter, type Media } from '../src/domain/media';
-import { hasLink, parseShared } from '../src/domain/sharedLink';
-import { parseViewings } from '../src/domain/viewings';
+import { parseCsv } from '../src/modules/screen/domain/csv';
+import { choose, chooseEqual, contenders, duelsLeft, isPlaced, opponent, startRange, type Range } from '../src/modules/screen/domain/duel';
+import { fullExport, letterboxdFilms, letterboxdWatchlist, writeCsv, type ExportedTitle } from '../src/modules/screen/domain/export';
+import { parseMedia, type Frontmatter, type Media } from '../src/modules/screen/domain/media';
+import { hasLink, parseShared } from '../src/modules/screen/domain/sharedLink';
+import { parseViewings } from '../src/modules/screen/domain/viewings';
 
 const make = (properties: Frontmatter, changes: Partial<Media> = {}): ExportedTitle => {
 	const all = { Type: 'Movie', 'TMDB ID': 949, Title: 'Heat', Status: 'Watched', release_date: '1995-12-15', Director: 'Michael Mann', ...properties };

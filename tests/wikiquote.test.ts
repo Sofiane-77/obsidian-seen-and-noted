@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { hasFeature } from '../src/domain/features';
-import { cleanWikitext, readQuotePage, readSeasonPages } from '../src/domain/wikiquote';
-import type { HttpResponse } from '../src/tmdb';
-import { WikiquoteClient } from '../src/wikiquote';
+import { hasFeature } from '../src/modules/screen/domain/features';
+import { cleanWikitext, readQuotePage, readSeasonPages } from '../src/modules/screen/domain/wikiquote';
+import type { HttpResponse } from '../src/modules/screen/providers/tmdb';
+import { WikiquoteClient } from '../src/modules/screen/providers/wikiquote';
 
 const texts = (page: string, language: 'fr' | 'en', isSeason = false) => readQuotePage(page, language, isSeason).map(({ text }) => text);
 const LONG = 'This sentence is long enough to be understood alone.';

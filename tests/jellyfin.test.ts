@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ageOf, ageRating, isForAge } from '../src/domain/ageRating';
-import { cleanAddress, indexOf, itemOf, pageUrl, readJellyfin, type JellyfinItem } from '../src/domain/jellyfin';
-import { newNoteProperties, refreshChanges, tmdbProperties } from '../src/domain/properties';
-import { PropertyMap, sortKeys, USUAL_ORDER, withMoved, PROPERTIES } from '../src/domain/propertyMap';
-import { parseSearch } from '../src/domain/search';
-import { JellyfinClient, type HttpRequest } from '../src/jellyfin';
+import { ageOf, ageRating, isForAge } from '../src/modules/screen/domain/ageRating';
+import { cleanAddress, indexOf, itemOf, pageUrl, readJellyfin, type JellyfinItem } from '../src/modules/screen/domain/jellyfin';
+import { newNoteProperties, refreshChanges, tmdbProperties } from '../src/modules/screen/domain/properties';
+import { PropertyMap, sortKeys, USUAL_ORDER, withMoved, PROPERTIES } from '../src/modules/screen/domain/propertyMap';
+import { parseSearch } from '../src/modules/screen/domain/search';
+import { JellyfinClient, type HttpRequest } from '../src/modules/screen/providers/jellyfin';
 import { media } from './helpers';
 
 const film = (...marks: [string, string, number][]) => ({ id: 1, title: 'X', release_dates: { results: marks.map(([iso_3166_1, certification, type]) => ({ iso_3166_1, release_dates: [{ certification, type }] })) } });

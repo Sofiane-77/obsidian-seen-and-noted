@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { criteriaAverage, criteriaOf, criteriaProperty, criterionName, joinCriteria, parseCriteria } from '../src/domain/criteria';
-import { cleanFields, foundFields, guessKind, isFreeName, readField, writeField } from '../src/domain/fields';
-import { mergeProperties } from '../src/domain/merge';
-import { allMoods, cleanMoods, hasMood, isInMood, matchesMoods, newMoodId, USUAL_MOODS, type Mood } from '../src/domain/moods';
-import { parsePerson, personBody, personProperties } from '../src/domain/personPages';
-import { parseSearch } from '../src/domain/search';
-import { parseWidget } from '../src/domain/widget';
-import type { Person } from '../src/tmdb';
+import { criteriaAverage, criteriaOf, criteriaProperty, criterionName, joinCriteria, parseCriteria } from '../src/modules/screen/domain/criteria';
+import { cleanFields, foundFields, guessKind, isFreeName, readField, writeField } from '../src/modules/screen/domain/fields';
+import { mergeProperties } from '../src/modules/screen/domain/merge';
+import { allMoods, cleanMoods, hasMood, isInMood, matchesMoods, newMoodId, USUAL_MOODS, type Mood } from '../src/modules/screen/domain/moods';
+import { parsePerson, personBody, personProperties } from '../src/modules/screen/domain/personPages';
+import { parseSearch } from '../src/modules/screen/domain/search';
+import { parseWidget } from '../src/modules/screen/domain/widget';
+import type { Person } from '../src/modules/screen/providers/tmdb';
 import { media } from './helpers';
 
 const usual = (id: string): Mood => {

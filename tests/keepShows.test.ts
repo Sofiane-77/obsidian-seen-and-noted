@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { refreshChanges, type TmdbDetails } from '../src/domain/properties';
-import { isRunning, onlyCounts } from '../src/domain/refreshPreview';
+import { refreshChanges, type TmdbDetails } from '../src/modules/screen/domain/properties';
+import { isRunning, onlyCounts } from '../src/modules/screen/domain/refreshPreview';
 
 const details: TmdbDetails = { id: 1, name: 'Fargo', overview: 'New text', genres: [{ name: 'Crime' }], number_of_episodes: 20, number_of_seasons: 2, last_air_date: '2026-12-29', in_production: false };
 const options = { language: 'en-US', country: 'US', translateTitle: true };

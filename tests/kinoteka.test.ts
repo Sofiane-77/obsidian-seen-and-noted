@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CinemetaClient } from '../src/cinemeta';
-import { readNotes } from '../src/domain/pluginImports';
+import { CinemetaClient } from '../src/modules/screen/providers/cinemeta';
+import { readNotes } from '../src/modules/screen/domain/pluginImports';
 
 describe('IMDb rating without a key', () => {
 	const make = (json: unknown, status = 200) => {

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { keptChanges, readKept, splitRole, tmdbDetails } from '../src/domain/keptDetails';
-import { textsToAdd } from '../src/domain/merge';
-import { detailsFromNote, episodesBlock, readEpisodes, readSeasons, seasonsText, seasonsToRead, withoutEpisodes, writeEpisodes, type KnownEpisodes } from '../src/domain/noteShow';
-import { tmdbProperties } from '../src/domain/properties';
-import { onlyCounts } from '../src/domain/refreshPreview';
-import type { Episode } from '../src/domain/episodes';
+import { keptChanges, readKept, splitRole, tmdbDetails } from '../src/modules/screen/domain/keptDetails';
+import { textsToAdd } from '../src/modules/screen/domain/merge';
+import { detailsFromNote, episodesBlock, readEpisodes, readSeasons, seasonsText, seasonsToRead, withoutEpisodes, writeEpisodes, type KnownEpisodes } from '../src/modules/screen/domain/noteShow';
+import { tmdbProperties } from '../src/modules/screen/domain/properties';
+import { onlyCounts } from '../src/modules/screen/domain/refreshPreview';
+import type { Episode } from '../src/modules/screen/domain/episodes';
 
 const episode = (season: number, number: number, name = '', airDate: string | null = null): Episode => ({ season, number, name, airDate, runtime: null, overview: '' });
 const show = { tmdbId: 1429, title: 'Attack on Titan', episodesTotal: 37, runtime: 24 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { conditionChoices, keepPossible, NO_CONDITIONS, withConditions, type Conditions } from '../src/domain/conditions';
+import { conditionChoices, keepPossible, NO_CONDITIONS, withConditions, type Conditions } from '../src/modules/screen/domain/conditions';
 import { media } from './helpers';
 
 const film = (name: string, values = {}) => media({ Title: name, ...values }, `${name}.md`);

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { goalOf, goalProgress, nextGoalYear } from '../src/domain/goal';
-import { ratingMeaning } from '../src/domain/rating';
-import { episodeCode, groupReleases, releaseDateIn } from '../src/domain/schedule';
-import { parseWidget } from '../src/domain/widget';
+import { goalOf, goalProgress, nextGoalYear } from '../src/modules/screen/domain/goal';
+import { ratingMeaning } from '../src/modules/screen/domain/rating';
+import { episodeCode, groupReleases, releaseDateIn } from '../src/modules/screen/domain/schedule';
+import { parseWidget } from '../src/modules/screen/domain/widget';
 import { media } from './helpers';
 
 describe('widgets', () => {

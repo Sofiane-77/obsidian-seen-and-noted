@@ -1,12 +1,12 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import manifest from '../manifest.json';
-import { forgetKeys, toSave } from '../src/domain/secretKeys';
-import { DEFAULT_TAG } from '../src/domain/media';
-import { PROPERTIES } from '../src/domain/propertyMap';
-import { themeVariables } from '../src/domain/theme';
-import { readMerge } from '../src/merger';
-import { DEFAULT_SETTINGS } from '../src/settings';
+import { forgetKeys, toSave } from '../src/core/settings/secretKeys';
+import { DEFAULT_TAG } from '../src/modules/screen/domain/media';
+import { PROPERTIES } from '../src/modules/screen/domain/propertyMap';
+import { themeVariables } from '../src/modules/screen/domain/theme';
+import { readMerge } from '../src/modules/screen/services/merger';
+import { DEFAULT_SETTINGS } from '../src/modules/screen/settings';
 import { THEMES } from '../themes';
 import settings from './fixtures/settings.json';
 import { registered } from './support/obsidian';

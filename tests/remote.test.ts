@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { newTitle } from '../src/domain/imports';
-import { parseMedia } from '../src/domain/media';
-import { afterSending, countOf, instantOf, knownOf, localTitle, settled, whatToSend, type Known, type LocalTitle, type SiteRules } from '../src/domain/remote';
+import { newTitle } from '../src/modules/screen/domain/imports';
+import { parseMedia } from '../src/modules/screen/domain/media';
+import { afterSending, countOf, instantOf, knownOf, localTitle, settled, whatToSend, type Known, type LocalTitle, type SiteRules } from '../src/modules/screen/domain/remote';
 
 const TRAKT: SiteRules = { countsAgain: true, statuses: { Movie: ['Watchlist'], Series: ['Watchlist'] } };
 const SIMKL: SiteRules = { countsAgain: false, statuses: { Movie: ['Watchlist', 'Incomplete'], Series: ['Watchlist', 'In Progress', 'Paused', 'Incomplete', 'Watched'] } };

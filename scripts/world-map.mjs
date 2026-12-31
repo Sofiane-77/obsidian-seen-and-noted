@@ -1,4 +1,4 @@
-// Writes src/domain/worldMap.ts: the shape of each country, for the year in review.
+// Writes src/modules/screen/domain/worldMap.ts: the shape of each country, for the year in review.
 // npm install --no-save world-atlas topojson-client d3-geo world-countries && node scripts/world-map.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -61,5 +61,5 @@ export const MAP_POINTS: Record<string, [x: number, y: number]> = {
 ${points.map(([code, [x, y]]) => `\t${code}: [${x}, ${y}],`).sort().join('\n')}
 };
 `;
-writeFileSync('src/domain/worldMap.ts', text);
+writeFileSync('src/modules/screen/domain/worldMap.ts', text);
 console.log({ height, shapes: shapes.size, points: points.length, size: text.length });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { plainLines, readImport } from '../src/domain/imports';
-import { parseViewings, viewingProperties } from '../src/domain/viewings';
+import { plainLines, readImport } from '../src/modules/screen/domain/imports';
+import { parseViewings, viewingProperties } from '../src/modules/screen/domain/viewings';
 
 describe('the lines of a comment', () => {
 	it.each([

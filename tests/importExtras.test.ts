@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { hashOf } from '../src/autoSync';
-import { previewImport } from '../src/domain/importPreview';
-import { importChanges, joinExtras, mergeTitles, newTitle, readImport, type ImportedTitle, type TextFile } from '../src/domain/imports';
-import type { Frontmatter } from '../src/domain/media';
-import { readNotes, readPluginFile, readWatchLog } from '../src/domain/pluginImports';
-import { withoutListed, writeMatches, type Match } from '../src/importer';
+import { hashOf } from '../src/modules/screen/services/autoSync';
+import { previewImport } from '../src/modules/screen/domain/importPreview';
+import { importChanges, joinExtras, mergeTitles, newTitle, readImport, type ImportedTitle, type TextFile } from '../src/modules/screen/domain/imports';
+import type { Frontmatter } from '../src/modules/screen/domain/media';
+import { readNotes, readPluginFile, readWatchLog } from '../src/modules/screen/domain/pluginImports';
+import { withoutListed, writeMatches, type Match } from '../src/modules/screen/services/importer';
 import type SeenAndNotedPlugin from '../src/main';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en', Notice: class {}, Modal: class {}, normalizePath: (path: string) => path }));
@@ -175,7 +175,7 @@ describe('what is written', () => {
 		expect(joinExtras([{ name: 'My field', value: 'x' }, { name: 'mood', value: 'y' }]).map(({ name }) => name)).toEqual(['mood', 'My field']);
 	});
 	it('a paragraph already in the note is not written again', async () => {
-		const { missingQuote } = await import('../src/domain/importPreview');
+		const { missingQuote } = await import('../src/modules/screen/domain/importPreview');
 		expect(missingQuote('> Good\n', 'Good\n\nPriority: High')).toBe('Priority: High');
 		expect(missingQuote('> Good\n> \n> Priority: High\n', 'Priority: High')).toBe('');
 		expect(missingQuote('> Good film\n', 'Good')).toBe('Good');

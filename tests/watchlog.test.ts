@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FEATURES, NOT_ESSENTIAL, presetOf } from '../src/domain/features';
-import { isInLibrary, notedKey, notedTags, readNoted } from '../src/domain/noted';
-import { handProgress, handProperties } from '../src/domain/properties';
-import { parseMedia } from '../src/domain/media';
-import { parseSearch } from '../src/domain/search';
-import { parseWidget } from '../src/domain/widget';
+import { FEATURES, NOT_ESSENTIAL, presetOf } from '../src/modules/screen/domain/features';
+import { isInLibrary, notedKey, notedTags, readNoted } from '../src/modules/screen/domain/noted';
+import { handProgress, handProperties } from '../src/modules/screen/domain/properties';
+import { parseMedia } from '../src/modules/screen/domain/media';
+import { parseSearch } from '../src/modules/screen/domain/search';
+import { parseWidget } from '../src/modules/screen/domain/widget';
 import { media } from './helpers';
 
 vi.mock('obsidian', () => ({}));

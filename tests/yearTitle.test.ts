@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { computeRecap } from '../src/domain/recap';
-import { chosenTitle } from '../src/domain/yearTitle';
+import { computeRecap } from '../src/modules/screen/domain/recap';
+import { chosenTitle } from '../src/modules/screen/domain/yearTitle';
 import { media } from './helpers';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));

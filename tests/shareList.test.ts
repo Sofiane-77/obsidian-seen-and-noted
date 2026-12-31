@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseItems } from '../src/domain/lists';
-import { linkedTitle, parseSharedList, toPlainText, writeShared, type SharedList } from '../src/domain/shareList';
+import { parseItems } from '../src/modules/screen/domain/lists';
+import { linkedTitle, parseSharedList, toPlainText, writeShared, type SharedList } from '../src/modules/screen/domain/shareList';
 
 const item = (title: string, year: string, id: number | null = null, comment = '', type: 'Movie' | 'Series' = 'Movie') => ({ title, year, type: id === null ? null : type, id, comment });
 const list: SharedList = { name: 'Best thrillers', isRanked: true, items: [item('Heat', '1995', 949, 'the best heist'), item('Fargo', '2014', 60622, '', 'Series'), item('12 Angry Men', '1957', 389), item('Unknown', '')] };

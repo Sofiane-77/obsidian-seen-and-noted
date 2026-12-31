@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { challengePool, fillCard, fullLines, isMet, makeCard, matcherOf, viewingsOf, type BingoCard } from '../src/domain/bingo';
-import { answerOf, answersTo, makeLinks, makeOrder, questionsAbout, rightOrder } from '../src/domain/games';
+import { challengePool, fillCard, fullLines, isMet, makeCard, matcherOf, viewingsOf, type BingoCard } from '../src/modules/screen/domain/bingo';
+import { answerOf, answersTo, makeLinks, makeOrder, questionsAbout, rightOrder } from '../src/modules/screen/domain/games';
 import { media } from './helpers';
 
 const film = (name: string, values = {}) => media({ Title: name, ...values }, `${name}.md`);

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { jobOf, nextTitles } from '../src/domain/follow';
-import { replaceChanges } from '../src/domain/health';
-import { readNotes } from '../src/domain/pluginImports';
-import { newNoteProperties, tmdbProperties, writersOf, type TmdbDetails } from '../src/domain/properties';
-import { parseSearch } from '../src/domain/search';
+import { jobOf, nextTitles } from '../src/modules/screen/domain/follow';
+import { replaceChanges } from '../src/modules/screen/domain/health';
+import { readNotes } from '../src/modules/screen/domain/pluginImports';
+import { newNoteProperties, tmdbProperties, writersOf, type TmdbDetails } from '../src/modules/screen/domain/properties';
+import { parseSearch } from '../src/modules/screen/domain/search';
 import { media } from './helpers';
 
 const crew = (...jobs: [number, string, string][]): TmdbDetails => ({ id: 949, title: 'Heat', credits: { crew: jobs.map(([id, name, job]) => ({ id, name, job })) } });

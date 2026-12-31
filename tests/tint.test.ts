@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { tintOf } from '../src/domain/tint';
+import { tintOf } from '../src/modules/screen/domain/tint';
 
 const pixels = (...colors: [number, number, number, number][]) => colors.flatMap(([red, green, blue, count]) => Array.from({ length: count }, () => [red, green, blue, 255]).flat());
 

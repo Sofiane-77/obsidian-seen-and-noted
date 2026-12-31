@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { hasOwnRating, keepRating, parseViewings } from '../src/domain/viewings';
+import { hasOwnRating, keepRating, parseViewings } from '../src/modules/screen/domain/viewings';
 
 it('asks for the rating of a day from the second viewing on', () => {
 	const shown = (watched: string[], watch_notes: string[] = []) => {

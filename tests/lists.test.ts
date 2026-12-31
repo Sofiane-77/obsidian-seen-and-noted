@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { moveItem, parseItems, writeItems } from '../src/domain/lists';
-import { parseWidget } from '../src/domain/widget';
+import { moveItem, parseItems, writeItems } from '../src/modules/screen/domain/lists';
+import { parseWidget } from '../src/modules/screen/domain/widget';
 
 const note = `---
 seen-and-noted: list

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { piecesOf } from '../src/domain/textDiff';
+import { piecesOf } from '../src/modules/screen/domain/textDiff';
 
 const marked = (text: string, other: string) => piecesOf(text, other).map(({ text, isOwn }) => isOwn ? `[${text}]` : text).join('');
 

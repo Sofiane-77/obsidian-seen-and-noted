@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FriendIndex, readFriend, scoreTogether, writeFriend, type FriendList } from '../src/domain/together';
-import { tasteOf } from '../src/domain/taste';
-import type { Media } from '../src/domain/media';
+import { FriendIndex, readFriend, scoreTogether, writeFriend, type FriendList } from '../src/modules/screen/domain/together';
+import { tasteOf } from '../src/modules/screen/domain/taste';
+import type { Media } from '../src/modules/screen/domain/media';
 import { media as parsed } from './helpers';
 
 const media = (more: Partial<Media>): Media => ({ ...parsed(), ...more });

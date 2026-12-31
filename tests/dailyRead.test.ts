@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyKey, isViewingKnown, missingFrom, newEpisodes, plainLine, readDailyLine } from '../src/domain/dailyRead';
+import { dailyKey, isViewingKnown, missingFrom, newEpisodes, plainLine, readDailyLine } from '../src/modules/screen/domain/dailyRead';
 
 // Every [[link]] is a title, except the ones of people
 const read = (line: string) => {

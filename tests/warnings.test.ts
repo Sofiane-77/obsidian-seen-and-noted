@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fullExport } from '../src/domain/export';
-import { importChanges, mergeTitles, newTitle, readImport } from '../src/domain/imports';
-import { mergeProperties } from '../src/domain/merge';
-import { PROPERTIES, USUAL_ORDER } from '../src/domain/propertyMap';
-import { parseSearch } from '../src/domain/search';
-import { joinWarnings, readWarnings, WARNING_SUBJECTS, warningIn, warningName } from '../src/domain/warnings';
-import { DEFAULT_SETTINGS } from '../src/settings';
+import { fullExport } from '../src/modules/screen/domain/export';
+import { importChanges, mergeTitles, newTitle, readImport } from '../src/modules/screen/domain/imports';
+import { mergeProperties } from '../src/modules/screen/domain/merge';
+import { PROPERTIES, USUAL_ORDER } from '../src/modules/screen/domain/propertyMap';
+import { parseSearch } from '../src/modules/screen/domain/search';
+import { joinWarnings, readWarnings, WARNING_SUBJECTS, warningIn, warningName } from '../src/modules/screen/domain/warnings';
+import { DEFAULT_SETTINGS } from '../src/modules/screen/settings';
 import { media } from './helpers';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));

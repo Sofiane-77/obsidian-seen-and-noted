@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { changeEpisodeDate, countByDay, datesOf, episodeDateProperties, newEpisodeDates, parseEpisodeDates } from '../src/domain/episodeDates';
-import { parseSeen } from '../src/domain/episodes';
-import { previewImport } from '../src/domain/importPreview';
-import { mergeTitles, newTitle, withoutEpisodeDates } from '../src/domain/imports';
-import { viewingDays } from '../src/domain/media';
-import { readNetflix } from '../src/domain/netflix';
-import { computeRecap } from '../src/domain/recap';
-import { computeStats, viewingYears } from '../src/domain/stats';
-import { readTvTime } from '../src/domain/tvTime';
-import { withEstimate } from '../src/domain/watchDates';
+import { changeEpisodeDate, countByDay, datesOf, episodeDateProperties, newEpisodeDates, parseEpisodeDates } from '../src/modules/screen/domain/episodeDates';
+import { parseSeen } from '../src/modules/screen/domain/episodes';
+import { previewImport } from '../src/modules/screen/domain/importPreview';
+import { mergeTitles, newTitle, withoutEpisodeDates } from '../src/modules/screen/domain/imports';
+import { viewingDays } from '../src/modules/screen/domain/media';
+import { readNetflix } from '../src/modules/screen/domain/netflix';
+import { computeRecap } from '../src/modules/screen/domain/recap';
+import { computeStats, viewingYears } from '../src/modules/screen/domain/stats';
+import { readTvTime } from '../src/modules/screen/domain/tvTime';
+import { withEstimate } from '../src/modules/screen/domain/watchDates';
 import { media } from './helpers';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));

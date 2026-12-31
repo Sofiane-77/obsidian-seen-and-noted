@@ -1,11 +1,11 @@
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it, vi } from 'vitest';
-import { AnimeListClient } from '../src/animeList';
-import { placeParts, readAnimeList, readMal, type EpisodePart } from '../src/domain/anime';
-import { newTitle, readImport, type ImportedTitle } from '../src/domain/imports';
-import { findOnTmdb, matchTitles } from '../src/importer';
+import { AnimeListClient } from '../src/modules/screen/providers/animeList';
+import { placeParts, readAnimeList, readMal, type EpisodePart } from '../src/modules/screen/domain/anime';
+import { newTitle, readImport, type ImportedTitle } from '../src/modules/screen/domain/imports';
+import { findOnTmdb, matchTitles } from '../src/modules/screen/services/importer';
 import type SeenAndNotedPlugin from '../src/main';
-import { gunzip } from '../src/zip';
+import { gunzip } from '../src/modules/screen/services/zip';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 

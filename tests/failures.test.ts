@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { failedTitles } from '../src/domain/failures';
+import { failedTitles } from '../src/modules/screen/domain/failures';
 
 const fail = (title: string, reason = 'No connection.') => ({ title, reason });
 

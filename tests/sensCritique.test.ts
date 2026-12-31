@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ImportedTitle } from '../src/domain/imports';
-import { newTitle } from '../src/domain/imports';
-import { findOnTmdb } from '../src/importer';
+import type { ImportedTitle } from '../src/modules/screen/domain/imports';
+import { newTitle } from '../src/modules/screen/domain/imports';
+import { findOnTmdb } from '../src/modules/screen/services/importer';
 import type SeenAndNotedPlugin from '../src/main';
-import { parisDay, readProduct, readUsername, SensCritiqueClient } from '../src/sensCritique';
-import type { HttpResponse } from '../src/tmdb';
+import { parisDay, readProduct, readUsername, SensCritiqueClient } from '../src/modules/screen/providers/sensCritique';
+import type { HttpResponse } from '../src/modules/screen/providers/tmdb';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 

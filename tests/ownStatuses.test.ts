@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { showStatus } from '../src/domain/episodes';
-import { fullExport } from '../src/domain/export';
-import { importChanges, mergeTitles, namedStatus, newTitle, readImport } from '../src/domain/imports';
-import { isKnownStatus, keepOwn, meaningOf, menuStatuses, parseMedia, shownStatuses, useOwnStatuses, type OwnStatus } from '../src/domain/media';
-import { mergeProperties } from '../src/domain/merge';
-import { handProgress } from '../src/domain/properties';
-import { restartProperties } from '../src/domain/restart';
-import { groupMedia } from '../src/domain/libraryView';
-import { simklFile } from '../src/domain/siteExports';
-import { isFinished, startOnStatus } from '../src/domain/started';
-import { isSeen } from '../src/domain/stats';
+import { showStatus } from '../src/modules/screen/domain/episodes';
+import { fullExport } from '../src/modules/screen/domain/export';
+import { importChanges, mergeTitles, namedStatus, newTitle, readImport } from '../src/modules/screen/domain/imports';
+import { isKnownStatus, keepOwn, meaningOf, menuStatuses, parseMedia, shownStatuses, useOwnStatuses, type OwnStatus } from '../src/modules/screen/domain/media';
+import { mergeProperties } from '../src/modules/screen/domain/merge';
+import { handProgress } from '../src/modules/screen/domain/properties';
+import { restartProperties } from '../src/modules/screen/domain/restart';
+import { groupMedia } from '../src/modules/screen/domain/libraryView';
+import { simklFile } from '../src/modules/screen/domain/siteExports';
+import { isFinished, startOnStatus } from '../src/modules/screen/domain/started';
+import { isSeen } from '../src/modules/screen/domain/stats';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 

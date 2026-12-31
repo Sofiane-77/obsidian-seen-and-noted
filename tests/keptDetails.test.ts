@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backgroundDetails, keptChanges, readKept } from '../src/domain/keptDetails';
+import { backgroundDetails, keptChanges, readKept } from '../src/modules/screen/domain/keptDetails';
 
 const found = { imdb: 8.3, rottenTomatoes: 81, metacritic: 74, tagline: 'One shall fall', awards: ['A', 'B', 'C', 'D'], basedOn: ['Dune (Frank Herbert)'] };
 

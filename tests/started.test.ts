@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { parseMedia } from '../src/domain/media';
-import { mergeProperties } from '../src/domain/merge';
-import { endStart, isFinished, NO_START, startOnStatus } from '../src/domain/started';
+import { parseMedia } from '../src/modules/screen/domain/media';
+import { mergeProperties } from '../src/modules/screen/domain/merge';
+import { endStart, isFinished, NO_START, startOnStatus } from '../src/modules/screen/domain/started';
 
 const TODAY = '2026-12-29';
 const heat = { Type: 'Movie', 'TMDB ID': 949, Title: 'Heat', Status: 'In Progress', started: '2026-12-28' };

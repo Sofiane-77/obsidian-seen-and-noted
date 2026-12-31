@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { findBookNote } from '../src/domain/bookNote';
-import type { HttpResponse } from '../src/tmdb';
-import { backgroundQuery, readBackground, WikidataClient } from '../src/wikidata';
+import { findBookNote } from '../src/modules/screen/domain/bookNote';
+import type { HttpResponse } from '../src/modules/screen/providers/tmdb';
+import { backgroundQuery, readBackground, WikidataClient } from '../src/modules/screen/providers/wikidata';
 
 const cell = (value: string) => ({ value });
 const award = (name: string, links: number) => ({ item: cell(`a/${name}`), itemLabel: cell(name), links: cell(String(links)) });

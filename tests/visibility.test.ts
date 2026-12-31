@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { FEATURES, hasFeature, NOT_ESSENTIAL, setFeature } from '../src/domain/features';
-import { DEFAULT_SETTINGS } from '../src/settings';
+import { FEATURES, hasFeature, NOT_ESSENTIAL, setFeature } from '../src/modules/screen/domain/features';
+import { DEFAULT_SETTINGS } from '../src/modules/screen/settings';
 
 it('shows everything by default, also features added later', () => {
 	expect(FEATURES.every(feature => hasFeature(DEFAULT_SETTINGS.hiddenFeatures, feature))).toBe(true);

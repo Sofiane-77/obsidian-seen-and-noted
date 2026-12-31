@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { readNotes } from '../src/domain/pluginImports';
-import { seasonNews } from '../src/domain/refreshPreview';
-import { hasLink, parseShared } from '../src/domain/sharedLink';
+import { readNotes } from '../src/modules/screen/domain/pluginImports';
+import { seasonNews } from '../src/modules/screen/domain/refreshPreview';
+import { hasLink, parseShared } from '../src/modules/screen/domain/sharedLink';
 
 it('takes an IMDb number alone', () => {
 	expect(['tt0113277', ' TT0113277 ', 'tt12', 'tt0113277 heat', 'Heat'].map(hasLink)).toEqual([true, true, false, false, false]);

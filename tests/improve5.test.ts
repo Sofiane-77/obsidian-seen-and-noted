@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('obsidian', () => ({ getLanguage: () => 'fr', requestUrl: vi.fn() }));
-import { COUNTRIES, countryName, guessCountry } from '../src/domain/countries';
-import { readImport, type ImportOptions } from '../src/domain/imports';
-import { parseMedia } from '../src/domain/media';
-import { momentTitles } from '../src/moment';
+import { COUNTRIES, countryName, guessCountry } from '../src/modules/screen/domain/countries';
+import { readImport, type ImportOptions } from '../src/modules/screen/domain/imports';
+import { parseMedia } from '../src/modules/screen/domain/media';
+import { momentTitles } from '../src/modules/screen/services/moment';
 
 describe('guessCountry', () => {
 	it('trusts the clock before the language', () => {

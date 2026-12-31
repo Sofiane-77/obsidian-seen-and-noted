@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PROPERTIES } from '../src/domain/propertyMap';
-import { propertyLabel, valueText } from '../src/ui/propertyText';
+import { PROPERTIES } from '../src/modules/screen/domain/propertyMap';
+import { propertyLabel, valueText } from '../src/modules/screen/ui/propertyText';
 
 const language = vi.hoisted(() => ({ now: 'en' }));
 vi.mock('obsidian', () => ({ getLanguage: () => language.now }));

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { insertedText, insertLine } from '../src/domain/dailyNote';
-import { byMonth, firstMonths, journal, toRate } from '../src/domain/journal';
-import type { Frontmatter } from '../src/domain/media';
-import { isFromPlugin, readNotes, readReelCalendar, type Note } from '../src/domain/pluginImports';
-import { isRefused, withoutRefused, withRefused } from '../src/domain/refused';
-import { readSaved } from '../src/domain/savedSettings';
-import { parseViewings } from '../src/domain/viewings';
+import { insertedText, insertLine } from '../src/modules/screen/domain/dailyNote';
+import { byMonth, firstMonths, journal, toRate } from '../src/modules/screen/domain/journal';
+import type { Frontmatter } from '../src/modules/screen/domain/media';
+import { isFromPlugin, readNotes, readReelCalendar, type Note } from '../src/modules/screen/domain/pluginImports';
+import { isRefused, withoutRefused, withRefused } from '../src/modules/screen/domain/refused';
+import { readSaved } from '../src/core/settings/savedSettings';
+import { parseViewings } from '../src/modules/screen/domain/viewings';
 import { media } from './helpers';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));

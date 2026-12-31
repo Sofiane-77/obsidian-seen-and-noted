@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { countSeenIn, nextInOrder, readGroups, readOrders, untilInOrder } from '../src/domain/episodeOrder';
-import { parseSeen } from '../src/domain/episodes';
-import { replaceChanges } from '../src/domain/health';
-import { latinTitle } from '../src/domain/latinTitle';
-import { newNoteProperties, refreshChanges, type TmdbDetails } from '../src/domain/properties';
-import { parseSearch } from '../src/domain/search';
+import { countSeenIn, nextInOrder, readGroups, readOrders, untilInOrder } from '../src/modules/screen/domain/episodeOrder';
+import { parseSeen } from '../src/modules/screen/domain/episodes';
+import { replaceChanges } from '../src/modules/screen/domain/health';
+import { latinTitle } from '../src/modules/screen/domain/latinTitle';
+import { newNoteProperties, refreshChanges, type TmdbDetails } from '../src/modules/screen/domain/properties';
+import { parseSearch } from '../src/modules/screen/domain/search';
 import { media } from './helpers';
 
 const show = (alternatives: { iso_3166_1?: string; title: string; type?: string }[], details: Partial<TmdbDetails> = {}): TmdbDetails =>
