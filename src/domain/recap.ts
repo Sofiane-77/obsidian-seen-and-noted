@@ -1,13 +1,19 @@
 import { toLocalDate } from './dates';
-import { viewingDays, type Media } from './media';
+import { viewingDays, WATCHED_STATUSES, type Media, type MediaType } from './media';
 import { computeStats, countEpisodes, rank, type Ranked } from './stats';
 import type { Viewing } from './viewings';
 import { yearTitles, type YearTitle } from './yearTitle';
 
 export interface Favourite { media: Media; rating: number }
 
+// Everything, or only the movies or the shows
+export const RECAP_KINDS = ['', 'Movie', 'Series'] as const;
+export type RecapKind = typeof RECAP_KINDS[number];
+
 export interface Recap {
 	year: number;
+	// A year with only movies or only shows says so by itself
+	kind: RecapKind;
 	movies: number;
 	shows: number;
 	minutes: number;
@@ -15,7 +21,16 @@ export interface Recap {
 	// Viewings of something already seen before
 	rewatches: number;
 	months: number[];
+	// Movies and shows both have their place in it
 	favourites: Favourite[];
+	favouriteMovies: Favourite[];
+	favouriteShows: Favourite[];
+	// Shows ended this year
+	finished: number;
+	network: Ranked | null;
+	longestShow: Media | null;
+	// The months and the days count episodes, not viewings
+	isByEpisodes: boolean;
 	// For the wall: the best first, then the ones without a rating
 	titles: Media[];
 	actor: Ranked | null;
@@ -63,6 +78,8 @@ export interface RecapFacts {
 // The parts of the long picture, in their order. The user leaves out what they want.
 export const RECAP_BLOCKS = ['favourites', 'months', 'people', 'shows', 'map', 'genres', 'decades', 'weekdays', 'records'] as const;
 export type RecapBlock = typeof RECAP_BLOCKS[number];
+// For the shows, what was watched the most comes before the months
+export const SHOW_BLOCKS: readonly RecapBlock[] = ['favourites', 'shows', ...RECAP_BLOCKS.filter(name => name !== 'favourites' && name !== 'shows')];
 // Not parts of their own: the title of the year, the line under the figures and the sentences under the charts
 export const RECAP_PARTS = ['title', ...RECAP_BLOCKS, 'goal', 'comparison', 'sentences'] as const;
 
@@ -127,18 +144,50 @@ function compare(items: Media[], year: number, today: string): Comparison | null
 	return { gap: now.count - before.count, isFilms: now.films === now.count && before.films === before.count, isPartial };
 }
 
-export function computeRecap(items: Media[], year: number, viewingsOf: (media: Media) => Viewing[], today = toLocalDate(new Date())): Recap {
+// Which ones were seen this year: the choice is only worth asking when there are both
+export function recapTypes(items: Media[], year: number): MediaType[] {
+	const seen = items.filter(media => viewingDays(media).some(date => date.startsWith(`${year}-`)));
+	return (['Movie', 'Series'] as const).filter(type => seen.some(media => media.type === type));
+}
+
+// Ticked without a day: nobody knows in which year they were seen
+export function countUndatedEpisodes(items: Media[]): number {
+	return sum(items.map(({ episodesSeen, episodesBefore, episodeDays }) => Math.max(0, episodesSeen + episodesBefore - sum(episodeDays.map(({ count }) => count)))));
+}
+
+const FAVOURITES = 5;
+const LEAST_SHOWS = 2;
+// The best movies do not push the shows out, nor the other way round
+function mixed(movies: Favourite[], shows: Favourite[], order: (a: Favourite, b: Favourite) => number): Favourite[] {
+	const count = Math.min(shows.length, Math.max(LEAST_SHOWS, FAVOURITES - movies.length));
+	return [...movies.slice(0, FAVOURITES - count), ...shows.slice(0, count)].sort(order);
+}
+
+export function computeRecap(all: Media[], year: number, viewingsOf: (media: Media) => Viewing[], today = toLocalDate(new Date()), wanted: RecapKind = ''): Recap {
+	const types = recapTypes(all, year);
+	const kind: RecapKind = wanted || (types.length === 1 ? types[0] ?? '' : '');
+	const items = wanted ? all.filter(({ type }) => type === wanted) : all;
 	const inYear = (date: string) => date.startsWith(`${year}-`);
-	const { movies, shows, minutes, average, months, actors, directors, genres, sagas, episodes, decades, surprises } = computeStats(items, year);
+	const { movies, shows, minutes, average, months: viewingMonths, actors, directors, genres, sagas, networks, episodes, decades, surprises } = computeStats(items, year);
 	const seen = items.filter(media => viewingDays(media).some(inYear));
 	const countDays = (isEstimated: boolean) => {
 		const days = new Map<string, number>();
 		for (const date of seen.flatMap(media => media.isDateEstimated === isEstimated ? viewingDays(media).filter(inYear) : [])) days.set(date, (days.get(date) ?? 0) + 1);
 		return Array.from(days, ([date, count]) => ({ date, count }));
 	};
-	const days = countDays(false);
+	const showDays = seen.flatMap(({ title, episodeDays }) => episodeDays.filter(({ date }) => inYear(date)).map(day => ({ title, ...day })));
+	// When most shows only have a last day, their episodes would tell another year
+	const isByEpisodes = kind === 'Series' && showDays.length > 0 && seen.filter(({ episodeDays }) => episodeDays.some(({ date }) => inYear(date))).length * 2 >= seen.length;
+	const episodesByDay = new Map<string, number>();
+	const months = isByEpisodes ? viewingMonths.map(() => 0) : viewingMonths;
+	if (isByEpisodes) for (const { date, count } of showDays) {
+		const month = Number(date.slice(5, 7)) - 1;
+		months[month] = (months[month] ?? 0) + count;
+		episodesByDay.set(date, (episodesByDay.get(date) ?? 0) + count);
+	}
+	const days = isByEpisodes ? Array.from(episodesByDay, ([date, count]) => ({ date, count })) : countDays(false);
 	// A note is often written on the day of the film, but not when many are written at once
-	const noteDays = countDays(true);
+	const noteDays = isByEpisodes ? [] : countDays(true);
 	const likelyDays = [...days, ...noteDays.filter(({ count }) => count <= MAX_NOTES)];
 	const weekdays = Array.from({ length: 7 }, () => 0);
 	for (const { date, count } of likelyDays) {
@@ -147,20 +196,26 @@ export function computeRecap(items: Media[], year: number, viewingsOf: (media: M
 	}
 	const shownWeekdays = sum(weekdays) >= MIN_VIEWINGS ? weekdays : [];
 	const bulk = sum(noteDays.flatMap(({ count }) => count > MAX_NOTES ? [count] : []));
-	const showDays = seen.flatMap(({ title, episodeDays }) => episodeDays.filter(({ date }) => inYear(date)).map(day => ({ title, ...day })));
 	const marathon = largest(showDays, ({ count }) => count);
 	const busiest = largest(days, ({ count }) => count);
 	const films = seen.filter(({ type }) => type === 'Movie');
+	const order = (a: Favourite, b: Favourite) => b.rating - a.rating || (b.media.average ?? 0) - (a.media.average ?? 0) || a.media.title.localeCompare(b.media.title);
 	const favourites = seen.flatMap(media => {
 		// What they thought of it that year, when it was written
 		const ratings = viewingsOf(media).filter(({ date, rating }) => inYear(date) && rating !== null);
 		const rating = ratings[ratings.length - 1]?.rating ?? media.rating;
 		return rating === null ? [] : [{ media, rating }];
-	}).sort((a, b) => b.rating - a.rating || (b.media.average ?? 0) - (a.media.average ?? 0) || a.media.title.localeCompare(b.media.title));
+	}).sort(order);
+	const [favouriteMovies = [], favouriteShows = []] = (['Movie', 'Series'] as const).map(type => favourites.filter(({ media }) => media.type === type));
 	const recap = {
-		year, movies, shows, minutes, average, months,
+		year, kind, isByEpisodes, movies, shows, minutes, average, months,
 		rewatches: seen.reduce((total, media) => total + media.watched.filter((date, i) => i > 0 && inYear(date)).length, 0),
-		favourites: favourites.slice(0, 5),
+		favourites: mixed(favouriteMovies, favouriteShows, order),
+		favouriteMovies: favouriteMovies.slice(0, FAVOURITES),
+		favouriteShows: favouriteShows.slice(0, FAVOURITES),
+		finished: seen.filter(media => media.type === 'Series' && WATCHED_STATUSES.includes(media.status) && inYear([...viewingDays(media)].pop() ?? '')).length,
+		network: networks[0] ?? null,
+		longestShow: largest(seen.filter(({ type }) => type === 'Series'), ({ episodesTotal }) => episodesTotal || null),
 		titles: Array.from(new Set([...favourites.map(({ media }) => media), ...seen])).slice(0, 24),
 		actor: actors[0] ?? null,
 		director: directors[0] ?? null,
@@ -177,7 +232,7 @@ export function computeRecap(items: Media[], year: number, viewingsOf: (media: M
 		surprise: surprises[0]?.media ?? null,
 		facts: factsOf(months, bulk, shownWeekdays, genres, seen, year),
 		comparison: compare(items, year, today),
-		episodes: episodes.slice(0, 5),
+		episodes: episodes.slice(0, kind === 'Series' ? 8 : 5),
 		episodeCount: seen.reduce((total, media) => total + countEpisodes(media, year), 0),
 		marathon: marathon && marathon.count >= MIN_MARATHON ? marathon : null,
 		marathonDays: new Set(showDays.flatMap(({ date, count }) => count >= LONG_MARATHON ? [date] : [])).size,

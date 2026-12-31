@@ -30,6 +30,7 @@ import type { JellyfinAccount } from './domain/jellyfin';
 import type { Sort } from './domain/sort';
 import type { QuoteLanguage } from './domain/wikiquote';
 import type { TonightWarnings } from './domain/warnings';
+import type { RecapKind } from './domain/recap';
 import type { YearTitleChoice } from './domain/yearTitle';
 
 // What was chosen the last time, so that a game starts in one click
@@ -215,6 +216,8 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	hiddenRecapBlocks: string[];
 	// The title of each year, when it is not the automatic one
 	yearTitles: Record<string, YearTitleChoice>;
+	// The picture of the year: everything, the movies or the shows
+	recapKind: RecapKind;
 	// Titles follow the chosen language too. The original one stays in original_title.
 	translateTitles: boolean;
 	// Left alone by an update from TMDB
@@ -388,6 +391,7 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	trailerWindow: true,
 	hiddenRecapBlocks: [],
 	yearTitles: {},
+	recapKind: '',
 	translateTitles: true,
 	refreshSkipped: [],
 	useCreationDate: true,

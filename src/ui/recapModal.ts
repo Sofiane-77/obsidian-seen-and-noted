@@ -1,15 +1,18 @@
 import { Modal, Platform, setIcon, type EventRef } from 'obsidian';
 import type { Look } from '../domain/pictures';
-import { computeRecap, countEstimated, countUndated, RECAP_PARTS, type Recap } from '../domain/recap';
+import { computeRecap, countEstimated, countUndated, countUndatedEpisodes, RECAP_KINDS, RECAP_PARTS, recapTypes, type Recap, type RecapKind } from '../domain/recap';
 import { viewingYears } from '../domain/stats';
 import { AUTOMATIC, MAX_TITLE, OWN, type YearTitleChoice } from '../domain/yearTitle';
-import { countryLabel, formatDuration, t } from '../i18n';
+import { t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { CUSTOMIZE_ICON } from './components';
 import { GuessDatesModal } from './bulkModals';
 import { reachedGoal } from './goal';
 import { copyPicture, describePicture, renderLooks, savePicture } from './picture';
-import { drawRecap, hasSentences, postersOf, titleOf, yearTitleText } from './recapImage';
+import { drawRecap, hasMap, hasSentences, postersOf, recapInWords, titleOf, yearTitleText } from './recapImage';
+
+const NAMES = { '': 'recapEverything', Movie: 'movies', Series: 'shows' } as const;
+const FILES = { '': 'recapFileAll', Movie: 'recapFile', Series: 'recapFileShows' } as const;
 
 export class RecapModal extends Modal {
 	private event: EventRef | null = null;
@@ -50,8 +53,12 @@ export class RecapModal extends Modal {
 		contentEl.empty();
 		this.freePosters();
 
-		const undated = countUndated(items);
-		const estimated = countEstimated(items, year ?? null);
+		// The choice stays for the years that have both
+		const isMixed = year !== undefined && recapTypes(items, year).length > 1;
+		const kind: RecapKind = isMixed ? plugin.settings.recapKind : '';
+		const wanted = kind ? items.filter(({ type }) => type === kind) : items;
+		const undated = countUndated(wanted);
+		const estimated = countEstimated(wanted, year ?? null);
 		if (undated + estimated > 0) {
 			const warning = contentEl.createDiv({ cls: 'seen-and-noted-recap-undated' });
 			const text = warning.createDiv();
@@ -70,16 +77,21 @@ export class RecapModal extends Modal {
 		select.value = String(year);
 		select.addEventListener('change', () => { this.year = Number(select.value); this.render(); });
 
-		const recap = computeRecap(items, year, media => plugin.library.viewings(media));
+		if (isMixed) this.renderKinds(toolbar, kind);
+
+		const recap = computeRecap(items, year, media => plugin.library.viewings(media), undefined, kind);
+		const lost = recap.kind === 'Series' ? countUndatedEpisodes(items.filter(({ type }) => type === 'Series')) : 0;
+		if (lost > 0) contentEl.createDiv({ cls: 'seen-and-noted-recap-lost seen-and-noted-muted', text: t('recapLostEpisodes', { count: lost }) });
 		// The picture first: its settings come when they are asked for
 		const panel = contentEl.createDiv();
 		const looks = panel.createDiv();
 		const blocks = panel.createDiv({ cls: 'seen-and-noted-recap-blocks' });
 		const canvas = contentEl.createEl('canvas', { cls: 'seen-and-noted-recap' });
-		const buttons = ([['recapCopy', () => copyPicture(canvas)], ['recapSave', () => savePicture(this.app, canvas, t('recapFile', { year }))]] as const).map(([label, action], i) => {
-			const button = toolbar.createEl('button', { cls: i === 0 ? 'mod-cta' : '', text: t(label), attr: { type: 'button' } });
-			// Two short lines of buttons on a phone, then the picture
-			if (Platform.isPhone && label === 'recapSave') {
+		const actions = toolbar.createDiv({ cls: 'seen-and-noted-recap-actions' });
+		const buttons = ([['recapCopy', () => copyPicture(canvas)], ['recapSave', () => savePicture(this.app, canvas, t(FILES[recap.kind], { year }))]] as const).map(([label, action], i) => {
+			const button = actions.createEl('button', { cls: i === 0 ? 'mod-cta' : '', text: t(label), attr: { type: 'button' } });
+			// Short lines of buttons on a phone and a tablet, then the picture
+			if (Platform.isMobile && label === 'recapSave') {
 				button.setText(t('ownStatusSave'));
 				button.setAttribute('aria-label', t(label));
 			}
@@ -90,7 +102,7 @@ export class RecapModal extends Modal {
 		const customize = createEl('button', { cls: 'seen-and-noted-pick', attr: { type: 'button' } });
 		setIcon(customize.createSpan(), CUSTOMIZE_ICON);
 		customize.appendText(t('customize'));
-		if (Platform.isPhone) select.after(customize);
+		if (Platform.isMobile) select.after(customize);
 		else toolbar.append(customize);
 		const showPanel = () => {
 			panel.toggleClass('is-hidden', !this.isPanelOpen);
@@ -113,10 +125,10 @@ export class RecapModal extends Modal {
 			if (drawing === this.drawing) redraw();
 		};
 		const redraw = renderLooks(looks, plugin, 'recap', look => {
-			const title = titleOf(recap, plugin.settings.yearTitles[year]);
-			drawRecap(canvas, recap, this.posters, palette, look, plugin.settings.hiddenRecapBlocks, title, reachedGoal(plugin, year));
+			const title = titleOf(recap, plugin.settings.yearTitles[this.titleKey(year)]);
+			drawRecap(canvas, recap, this.posters, palette, look, plugin.settings.hiddenRecapBlocks, title, recap.kind === 'Series' ? '' : reachedGoal(plugin, year));
 			const isTitled = title && look.layout === 'detailed' && !plugin.settings.hiddenRecapBlocks.includes('title');
-			describePicture(canvas, `${isTitled ? `${title}. ` : ''}${this.describe(recap)}`);
+			describePicture(canvas, `${isTitled ? `${title}. ` : ''}${recapInWords(recap)}`);
 			blocks.toggleClass('is-hidden', look.layout !== 'detailed');
 			const isReady = postersOf(recap, look).every(({ path }) => this.posters.has(path));
 			buttons.forEach(button => { button.disabled = !isReady; });
@@ -124,6 +136,28 @@ export class RecapModal extends Modal {
 		});
 		this.renderBlocks(blocks, recap, () => redraw());
 		redraw();
+	}
+
+	private renderKinds(toolbar: HTMLElement, kind: RecapKind): void {
+		const { plugin } = this;
+		const group = createDiv({ cls: 'seen-and-noted-segments seen-and-noted-recap-kinds', attr: { role: 'group', 'aria-label': t('recapKinds') } });
+		toolbar.prepend(group);
+		for (const name of RECAP_KINDS) {
+			const button = group.createEl('button', { cls: name === kind ? 'is-active' : '', text: t(NAMES[name]), attr: { type: 'button', 'aria-pressed': String(name === kind) } });
+			button.addEventListener('click', () => {
+				if (name === kind) return;
+				plugin.settings.recapKind = name;
+				void plugin.keepSettings();
+				this.render();
+				this.contentEl.querySelector<HTMLElement>('.seen-and-noted-recap-kinds .is-active')?.focus({ preventScroll: true });
+			});
+		}
+	}
+
+	// Each picture of a year has its own title
+	private titleKey(year: number): string {
+		const { recapKind: kind } = this.plugin.settings;
+		return kind && recapTypes(this.plugin.library.all(), year).length > 1 ? `${year}-${kind}` : String(year);
 	}
 
 	// What goes in the long picture
@@ -135,10 +169,10 @@ export class RecapModal extends Modal {
 		const missing = parent.createDiv({ cls: 'seen-and-noted-recap-undated' });
 		const isShown = (block: typeof RECAP_PARTS[number]) => !plugin.settings.hiddenRecapBlocks.includes(block);
 		const count = recap.withoutCountry.length;
-		const showMissing = () => missing.toggleClass('is-hidden', count === 0 || this.hasAskedCountries || !isShown('map') || plugin.library.properties().isHidden('origin_country'));
+		const showMissing = () => missing.toggleClass('is-hidden', count === 0 || this.hasAskedCountries || !isShown('map') || recap.kind === 'Series' || plugin.library.properties().isHidden('origin_country'));
 		const showTitle = () => title.toggleClass('is-hidden', !isShown('title'));
 		for (const block of RECAP_PARTS) {
-			if (block === 'weekdays' && recap.weekdays.length === 0 || block === 'shows' && recap.episodes.length === 0 || block === 'sentences' && !hasSentences(recap) || block === 'comparison' && !recap.comparison || block === 'goal' && !reachedGoal(plugin, recap.year)) continue;
+			if (block === 'weekdays' && recap.weekdays.length === 0 || block === 'map' && recap.kind === 'Series' && !hasMap(recap) || block === 'shows' && recap.episodes.length === 0 || block === 'sentences' && !hasSentences(recap) || block === 'comparison' && !recap.comparison || block === 'goal' && (recap.kind === 'Series' || !reachedGoal(plugin, recap.year))) continue;
 			const chip = chips.createEl('button', { text: t(`recapBlock.${block}`), attr: { type: 'button' } });
 			const update = () => { chip.toggleClass('is-active', isShown(block)); chip.setAttribute('aria-pressed', String(isShown(block))); };
 			chip.addEventListener('click', () => {
@@ -168,9 +202,10 @@ export class RecapModal extends Modal {
 	// One of the titles that are true for this year, or their own words
 	private renderTitle(parent: HTMLElement, recap: Recap, redraw: () => void): void {
 		const { settings } = this.plugin;
-		const choice = (): YearTitleChoice => settings.yearTitles[recap.year] ?? { pick: AUTOMATIC, own: '' };
+		const key = this.titleKey(recap.year);
+		const choice = (): YearTitleChoice => settings.yearTitles[key] ?? { pick: AUTOMATIC, own: '' };
 		const save = (change: Partial<YearTitleChoice>) => {
-			settings.yearTitles = { ...settings.yearTitles, [recap.year]: { ...choice(), ...change } };
+			settings.yearTitles = { ...settings.yearTitles, [key]: { ...choice(), ...change } };
 			void this.plugin.keepSettings();
 			redraw();
 		};
@@ -190,14 +225,5 @@ export class RecapModal extends Modal {
 		});
 		input.addEventListener('input', () => save({ own: input.value }));
 		showInput();
-	}
-
-	private describe(recap: Recap): string {
-		return [
-			`${t('recapTitle')} ${recap.year}`, `${recap.movies} ${t('recapFilms', { count: recap.movies })}`, formatDuration(recap.minutes),
-			`${t('recapFavourites')} ${recap.favourites.map(({ media }) => media.title).join(', ')}`,
-			...recap.countries.slice(0, 6).map(({ name, count }) => `${countryLabel(name)} ${count}`),
-			...[recap.actor, recap.director, recap.genre].flatMap(item => item ? [item.name] : []),
-		].join('. ');
 	}
 }

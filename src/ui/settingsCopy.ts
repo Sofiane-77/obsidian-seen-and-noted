@@ -7,6 +7,7 @@ import { CRITERIA_AVERAGE } from '../domain/criteria';
 import { PERSON_TITLES } from '../domain/personPages';
 import { readSettingsFile, writeSettingsFile } from '../domain/settingsFile';
 import { SORTS } from '../domain/sort';
+import { RECAP_KINDS } from '../domain/recap';
 import { isTheme } from '../domain/theme';
 import { TONIGHT_WARNINGS } from '../domain/warnings';
 import { t } from '../i18n';
@@ -16,7 +17,7 @@ import { UserError } from '../userError';
 
 const CHOICES = {
 	sort: SORTS, criteriaAverage: CRITERIA_AVERAGE, personTitles: PERSON_TITLES, episodeLayout: ['list', 'grid'], libraryGroup: GROUPINGS, ratingScale: RATING_SCALES, clickOpens: ['sheet', 'note'], libraryLayout: ['grid', 'list'], resumeLayout: RESUME_LAYOUTS,
-	journalView: ['list', 'month'], weekStart: ['monday', 'sunday'], warningsTonight: TONIGHT_WARNINGS, openedMinutes: OPENED_MINUTES,
+	journalView: ['list', 'month'], recapKind: RECAP_KINDS, weekStart: ['monday', 'sunday'], warningsTonight: TONIGHT_WARNINGS, openedMinutes: OPENED_MINUTES,
 } as const;
 
 async function save(plugin: SeenAndNotedPlugin): Promise<void> {

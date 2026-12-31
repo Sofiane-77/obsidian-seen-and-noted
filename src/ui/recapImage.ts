@@ -1,6 +1,6 @@
 import { MAP_STEPS, mapStep } from '../domain/countries';
-import { wallSize, type Look } from '../domain/pictures';
-import { isWeekend, RECAP_BLOCKS, type Recap, type RecapBlock } from '../domain/recap';
+import { wallRows, type Look } from '../domain/pictures';
+import { isWeekend, RECAP_BLOCKS, SHOW_BLOCKS, type Favourite, type Recap, type RecapBlock } from '../domain/recap';
 import { MAP_HEIGHT, MAP_POINTS, MAP_SHAPES, MAP_WIDTH } from '../domain/worldMap';
 import { textOn, type Palette } from '../domain/theme';
 import { chosenTitle, type YearTitle, type YearTitleChoice } from '../domain/yearTitle';
@@ -14,11 +14,14 @@ const MARGIN = (WIDTH - INNER) / 2;
 
 function figuresOf(recap: Recap, isLong = false): [string, string][] {
 	const figures: [string, string][] = [];
+	const isShows = recap.kind === 'Series';
+	if (isShows && recap.episodeCount > 0) figures.push([formatNumber(recap.episodeCount), t('recapEpisodesSeen', { count: recap.episodeCount })]);
 	if (recap.movies > 0) figures.push([formatNumber(recap.movies), t('recapFilms', { count: recap.movies })]);
 	if (recap.shows > 0) figures.push([formatNumber(recap.shows), t('recapShows', { count: recap.shows })]);
 	if (recap.minutes > 0) figures.push([recap.minutes >= 600 ? `${formatNumber(recap.minutes / 60, 0)} h` : formatDuration(recap.minutes), t('recapTime')]);
-	if (recap.rewatches > 0) figures.push([formatNumber(recap.rewatches), t('recapRewatches', { count: recap.rewatches })]);
-	if (recap.average !== null && (isLong || recap.rewatches === 0)) figures.push([formatRating(recap.average), t('recapAverage')]);
+	if (isShows && recap.finished > 0) figures.push([formatNumber(recap.finished), t('recapFinished', { count: recap.finished })]);
+	else if (recap.rewatches > 0) figures.push([formatNumber(recap.rewatches), t('recapRewatches', { count: recap.rewatches })]);
+	if (recap.average !== null && (isLong || (isShows ? recap.finished : recap.rewatches) === 0)) figures.push([formatRating(recap.average), t('recapAverage')]);
 	const most = Math.max(...recap.months);
 	// Two by two: no hole
 	if (isLong && figures.length % 2 === 1 && most > 0) figures.push([monthName(recap.months.indexOf(most), 'long'), t('recapBusiest')]);
@@ -29,7 +32,7 @@ function drawFigures(paint: Painter, recap: Recap, y: number): void {
 	const figures = figuresOf(recap);
 	const column = INNER / Math.max(3, figures.length);
 	figures.forEach(([value, label], i) => {
-		paint.text(value, MARGIN + i * column, y, { size: 72, weight: 700, width: column - 24 });
+		paint.text(value, MARGIN + i * column, y, { size: 72, weight: 700, width: column - 44 });
 		paint.text(label, MARGIN + i * column, y + 42, { size: 28, color: paint.colors.muted, width: column - 24 });
 	});
 }
@@ -56,22 +59,62 @@ function drawColumns(paint: Painter, title: string, columns: Column[], y: number
 }
 
 const drawMonths = (paint: Painter, recap: Recap, y: number) =>
-	drawColumns(paint, t('viewingsByMonth'), recap.months.map((count, month) => ({ label: monthName(month, 'short').replace('.', ''), count })), y);
+	drawColumns(paint, t(recap.isByEpisodes ? 'recapEpisodeMonths' : 'viewingsByMonth'), recap.months.map((count, month) => ({ label: monthName(month, 'short').replace('.', ''), count })), y);
 
 // The genre is not said again above its own chart
-const peopleOf = (recap: Recap, hasGenres = false) => ([[t('recapActor'), recap.actor], [t('recapDirector'), recap.director], hasGenres ? [t('recapSaga'), recap.saga] as const : [t('recapGenre'), recap.genre] as const] as const)
-	.flatMap(([label, item]) => item ? [{ label, name: item.name, count: t('titleCount', { count: item.count }) }] : []);
+const peopleOf = (recap: Recap, hasGenres = false) => ([[t('recapActor'), recap.actor], [t(recap.kind === 'Series' ? 'recapCreator' : 'recapDirector'), recap.director], ...(recap.kind === 'Series' ? [[t('recapNetwork'), recap.network] as const] : []), hasGenres ? [t('recapSaga'), recap.saga] as const : [t('recapGenre'), recap.genre] as const] as const)
+	.flatMap(([label, item]) => item ? [{ label, name: item.name, count: recap.kind === 'Series' ? `${item.count} ${t('recapShows', { count: item.count })}` : t('titleCount', { count: item.count }) }] : []);
 
-function drawFavourites(paint: Painter, recap: Recap, posters: Posters, y: number): void {
-	heading(paint, t('recapFavourites'), y);
+// The pictures without the long list of blocks: for shows, what was watched says more than who made it
+function highlightsOf(recap: Recap): ReturnType<typeof peopleOf> {
+	const [first] = recap.episodes;
+	const people = peopleOf(recap);
+	if (recap.kind !== 'Series' || !first) return people.slice(0, 3);
+	const { marathon } = recap;
+	return [
+		{ label: t('recapMostWatched'), name: first.name, count: t('recapEpisodes', { count: first.count }) },
+		...(marathon ? [{ label: t('recapMarathonDay', { date: formatDayMonth(marathon.date) }), name: marathon.title, count: t('recapEpisodes', { count: marathon.count }) }] : []),
+		...people.reverse(),
+	].slice(0, 3);
+}
+
+interface Row { name: string; items: Favourite[] }
+const isMixed = ({ kind, favouriteMovies, favouriteShows }: Recap) => kind === '' && favouriteMovies.length > 0 && favouriteShows.length > 0;
+function rowsOf(recap: Recap): [Row, Row] {
+	const [movies, shows] = (['Movie', 'Series'] as const).map(type => recap.favourites.filter(({ media }) => media.type === type));
+	return [{ name: t('recapMyMovies', { count: movies?.length ?? 0 }), items: movies ?? [] }, { name: t('recapMyShows', { count: shows?.length ?? 0 }), items: shows ?? [] }];
+}
+// Two whole rows, or one for both: never a row with holes
+const hasTwoRows = (recap: Recap) => isMixed(recap) && recap.favouriteMovies.length === 5 && recap.favouriteShows.length === 5;
+const ROW = 324;
+
+function drawFavourites(paint: Painter, recap: Recap, posters: Posters, y: number, canGrow = false): void {
+	if (!isMixed(recap)) return drawRow(paint, [{ name: t('recapFavourites'), items: recap.favourites }], posters, y);
+	if (!canGrow || !hasTwoRows(recap)) return drawRow(paint, rowsOf(recap), posters, y);
+	drawRow(paint, [{ name: t('recapMyMovies', { count: 5 }), items: recap.favouriteMovies }], posters, y);
+	drawRow(paint, [{ name: t('recapMyShows', { count: 5 }), items: recap.favouriteShows }], posters, y + ROW + SPACE);
+}
+
+function drawRow(paint: Painter, rows: Row[], posters: Posters, y: number): void {
 	const gap = 18;
-	const width = (INNER - 4 * gap) / 5;
+	// A wider one between the movies and the shows
+	const between = rows.length > 1 ? 54 : gap;
+	const width = (INNER - 3 * gap - between) / 5;
 	const top = y + 26;
-	recap.favourites.forEach(({ media, rating }, i) => {
-		const x = MARGIN + i * (width + gap);
-		paint.poster(posters.get(media.path), media.title, x, top, width, width * 1.5);
-		paint.text(formatRating(rating), x + width / 2, top + width * 1.5 + 38, { size: 28, weight: 600, color: paint.colors.stars, width, align: 'center' });
-	});
+	let x = MARGIN;
+	for (const { name, items } of rows) {
+		heading(paint, name, y, x, items.length * (width + gap) - gap);
+		for (const { media, rating } of items) {
+			drawFavourite(paint, media, rating, posters, x, top, width);
+			x += width + gap;
+		}
+		x += between - gap;
+	}
+}
+
+function drawFavourite(paint: Painter, media: Favourite['media'], rating: number, posters: Posters, x: number, top: number, width: number): void {
+	paint.poster(posters.get(media.path), media.title, x, top, width, width * 1.5);
+	paint.text(formatRating(rating), x + width / 2, top + width * 1.5 + 38, { size: 28, weight: 600, color: paint.colors.stars, width, align: 'center' });
 }
 
 function drawPeople(paint: Painter, people: ReturnType<typeof peopleOf>, y: number): void {
@@ -89,7 +132,7 @@ function drawFull(paint: Painter, recap: Recap, posters: Posters): void {
 	drawFigures(paint, recap, 356);
 	if (recap.favourites.length > 0) drawFavourites(paint, recap, posters, 486);
 	drawMonths(paint, recap, 890);
-	drawPeople(paint, peopleOf(recap), 1182);
+	drawPeople(paint, highlightsOf(recap), 1182);
 }
 
 const COUNTRIES = 6;
@@ -131,6 +174,8 @@ function drawMap(paint: Painter, { countries }: Recap, y: number): void {
 	});
 	if (others > 0) paint.text(t('recapOtherCountries', { count: others }), MARGIN, y + 28 + TALL + 146, { size: 24, color: colors.muted });
 }
+// Shows often come from one or two countries: that is not a trip around the world
+export const hasMap = ({ kind, countries }: Recap) => countries.length > (kind === 'Series' ? 2 : 0);
 const mapHeight = ({ countries }: Recap) => 28 + TALL + 46 + (countries.length > 3 ? 50 : 0) + (countries.length > COUNTRIES ? 46 : 0);
 
 function drawBars(paint: Painter, title: string, items: { name: string; count: number }[], y: number, x: number, width: number): void {
@@ -148,11 +193,12 @@ function drawBars(paint: Painter, title: string, items: { name: string; count: n
 }
 
 interface RecapRecord { label: string; title: string; value: string }
-function recordsOf({ longest, oldest, busiestDay, surprise }: Recap): RecapRecord[] {
+function recordsOf({ kind, isByEpisodes, longest, longestShow, oldest, busiestDay, surprise }: Recap): RecapRecord[] {
 	return [
+		...(kind === 'Series' && longestShow ? [{ label: t('recapLongestShow'), title: longestShow.title, value: t('recapEpisodes', { count: longestShow.episodesTotal ?? 0 }) }] : []),
 		...(longest ? [{ label: t('recapLongest'), title: longest.title, value: formatDuration(longest.runtime ?? 0) }] : []),
-		...(oldest ? [{ label: t('recapOldest'), title: oldest.title, value: String(oldest.year) }] : []),
-		...(busiestDay ? [{ label: t('recapBusiestDay'), title: formatDayMonth(busiestDay.date), value: t('titleCount', { count: busiestDay.count }) }] : []),
+		...(oldest ? [{ label: t(kind === 'Series' ? 'recapOldestShow' : 'recapOldest'), title: oldest.title, value: String(oldest.year) }] : []),
+		...(busiestDay ? [{ label: t('recapBusiestDay'), title: formatDayMonth(busiestDay.date), value: t(isByEpisodes ? 'recapEpisodes' : 'titleCount', { count: busiestDay.count }) }] : []),
 		...(surprise ? [{ label: t('recapSurprise'), title: surprise.title, value: t('recapSurpriseLine', { mine: formatRating(surprise.rating ?? 0), theirs: formatRating((surprise.average ?? 0) / 2) }) }] : []),
 	];
 }
@@ -167,13 +213,13 @@ function drawRecords(paint: Painter, recap: Recap, y: number, x: number, width: 
 }
 
 // What to remember of a chart, in words
-function sentenceOf(name: RecapBlock, { facts, marathon }: Recap): string {
+function sentenceOf(name: RecapBlock, { facts, marathon, isByEpisodes }: Recap): string {
 	const { months, weekdays, genre, age } = facts;
 	if (name === 'months' && months) {
 		const { peak, empty } = months;
 		const month = peak ? monthName(peak.month, 'long') : '';
 		return [
-			...(peak ? [t('recapPeak', { month: month.charAt(0).toUpperCase() + month.slice(1), share: peak.share })] : []),
+			...(peak ? [t(isByEpisodes ? 'recapPeakEpisodes' : 'recapPeak', { month: month.charAt(0).toUpperCase() + month.slice(1), share: peak.share })] : []),
 			...(empty > 0 ? [t('recapEmptyMonths', { count: empty })] : []),
 		].join(' ');
 	}
@@ -183,10 +229,10 @@ function sentenceOf(name: RecapBlock, { facts, marathon }: Recap): string {
 	// The first bar has its name: a long one does not fit twice
 	return name === 'genres' && genre ? t(genre.name.length > 16 ? 'recapFirstGenre' : 'recapTopGenre', { genre: genre.name, share: genre.share }) : '';
 }
-function comparisonOf({ comparison, year }: Recap): string {
+function comparisonOf({ comparison, year, kind }: Recap): string {
 	if (!comparison) return '';
 	const { gap, isFilms, isPartial } = comparison;
-	const what = t(isFilms ? 'recapFilms' : 'recapTitles', { count: Math.abs(gap) || 2 });
+	const what = t(isFilms ? 'recapFilms' : kind === 'Series' ? 'recapShows' : 'recapTitles', { count: Math.abs(gap) || 2 });
 	const line = t(gap === 0 ? 'recapSame' : gap > 0 ? 'recapMore' : 'recapFewer', { count: Math.abs(gap), what, year: year - 1 });
 	return isPartial ? t('recapSameDay', { line }) : line;
 }
@@ -208,17 +254,17 @@ const HALF = 256;
 function blockOf(name: RecapBlock, recap: Recap, posters: Posters, hidden: readonly string[]): Block | null {
 	const block = (isShown: boolean, height: number, draw: Block['draw'], isHalf = false) => isShown ? { height, draw, isHalf } : null;
 	switch (name) {
-		case 'favourites': return block(recap.favourites.length > 0, 324, (paint, y) => drawFavourites(paint, recap, posters, y));
+		case 'favourites': return block(recap.favourites.length > 0, hasTwoRows(recap) ? 2 * ROW + SPACE : ROW, (paint, y) => drawFavourites(paint, recap, posters, y, true));
 		case 'months': return block(recap.months.some(Boolean), 220, (paint, y) => drawMonths(paint, recap, y));
 		case 'people': {
-			const people = peopleOf(recap, recap.genres.length > 0 && !hidden.includes('genres'));
+			const people = peopleOf(recap, recap.genres.length > 0 && !hidden.includes('genres')).slice(0, 3);
 			return block(people.length > 0, 78, (paint, y) => drawPeople(paint, people, y));
 		}
-		case 'shows': return block(recap.episodes.length > 0, showsHeight(recap), (paint, y, x, width) => drawBars(paint, t('recapEpisodes', { count: recap.episodeCount }), recap.episodes, y, x, width));
-		case 'map': return block(recap.countries.length > 0, mapHeight(recap), (paint, y) => drawMap(paint, recap, y));
+		case 'shows': return block(recap.episodes.length > 0, showsHeight(recap), (paint, y, x, width) => drawBars(paint, recap.kind === 'Series' ? t('recapMostWatchedShows') : t('recapEpisodes', { count: recap.episodeCount }), recap.episodes, y, x, width));
+		case 'map': return block(hasMap(recap), mapHeight(recap), (paint, y) => drawMap(paint, recap, y));
 		case 'genres': return block(recap.genres.length > 0, HALF, (paint, y, x, width) => drawBars(paint, t('genres'), recap.genres, y, x, width), true);
 		case 'decades': return block(recap.decades.length > 0, HALF, (paint, y, x, width) => drawBars(paint, t('decades'), recap.decades, y, x, width), true);
-		case 'weekdays': return block(recap.weekdays.some(Boolean), HALF, (paint, y, x, width) => drawColumns(paint, t('recapWeekdays'), recap.weekdays.map((count, day) => ({ label: weekdayName(day), count, isQuiet: !isWeekend(day) })), y, x, width), true);
+		case 'weekdays': return block(recap.weekdays.some(Boolean), HALF, (paint, y, x, width) => drawColumns(paint, t(recap.isByEpisodes ? 'recapEpisodeDays' : 'recapWeekdays'), recap.weekdays.map((count, day) => ({ label: weekdayName(day), count, isQuiet: !isWeekend(day) })), y, x, width), true);
 		case 'records': return block(recordsOf(recap).length > 0, HALF, (paint, y, x, width) => drawRecords(paint, recap, y, x, width), true);
 	}
 }
@@ -230,7 +276,7 @@ const TITLE = 84;
 
 // Where each block goes. The small ones are two on a line, unless one is alone.
 function placeBlocks(recap: Recap, posters: Posters, hidden: readonly string[], title: string, goal: string): { height: number; draw: (paint: Painter) => void } {
-	const blocks = RECAP_BLOCKS.filter(name => !hidden.includes(name)).flatMap((name): Block[] => {
+	const blocks = (recap.kind === 'Series' ? SHOW_BLOCKS : RECAP_BLOCKS).filter(name => !hidden.includes(name)).flatMap((name): Block[] => {
 		const block = blockOf(name, recap, posters, hidden);
 		const sentence = block && !hidden.includes('sentences') ? sentenceOf(name, recap) : '';
 		if (!block || !sentence) return block ? [block] : [];
@@ -293,7 +339,7 @@ function drawNumbers(paint: Painter, recap: Recap): void {
 		paint.text(label, x, y + 48, { size: 32, color: colors.muted, width: half - 24 });
 	});
 	drawMonths(paint, recap, 736);
-	peopleOf(recap).forEach(({ label, name, count }, i) => {
+	highlightsOf(recap).forEach(({ label, name, count }, i) => {
 		const y = 1064 + i * 84;
 		paint.text(label, MARGIN, y, { size: 28, color: colors.muted, width: 270 });
 		paint.text(name, MARGIN + 290, y, { size: 40, weight: 700, width: INNER - 290 - 170 });
@@ -324,28 +370,44 @@ function drawPodium(paint: Painter, recap: Recap, posters: Posters): void {
 
 // As many posters as possible, and the figures on one line
 function drawWall(paint: Painter, recap: Recap, posters: Posters): void {
-	const [columns, rows] = wallSize(recap.titles.length);
+	const sizes = wallRows(recap.titles.length);
+	const [columns, rows] = [Math.max(...sizes), sizes.length];
 	const gap = 12;
 	const top = 286;
 	const room = 916;
 	const width = Math.min((INNER - (columns - 1) * gap) / columns, (room - (rows - 1) * gap) / rows / 1.5);
-	const left = MARGIN + (INNER - columns * width - (columns - 1) * gap) / 2;
 	const start = top + (room - rows * width * 1.5 - (rows - 1) * gap) / 2;
-	recap.titles.slice(0, columns * rows).forEach((media, i) => {
-		paint.poster(posters.get(media.path), media.title, left + (i % columns) * (width + gap), start + Math.floor(i / columns) * (width * 1.5 + gap), width, width * 1.5, { radius: 8 });
+	let first = 0;
+	sizes.forEach((size, row) => {
+		const left = MARGIN + (INNER - size * width - (size - 1) * gap) / 2;
+		recap.titles.slice(first, first + size).forEach((media, i) => {
+			paint.poster(posters.get(media.path), media.title, left + i * (width + gap), start + row * (width * 1.5 + gap), width, width * 1.5, { radius: 8 });
+		});
+		first += size;
 	});
 	paint.text(figuresOf(recap).map(([value, label]) => label === t('recapAverage') ? value : `${value} ${label}`).join(' · '), WIDTH / 2, 1262, { size: 34, weight: 600, align: 'center' });
 }
 
 // What has to be loaded for this picture
-export const postersOf = (recap: Recap, { layout }: Pick<Look<'recap'>, 'layout'>) => layout === 'wall' ? recap.titles : recap.favourites.map(({ media }) => media);
+export const postersOf = (recap: Recap, { layout }: Pick<Look<'recap'>, 'layout'>) => layout === 'wall' ? recap.titles :
+	(layout === 'detailed' && hasTwoRows(recap) ? [...recap.favouriteMovies, ...recap.favouriteShows] : recap.favourites).map(({ media }) => media);
+
+const TITLES = { '': 'recapTitleAll', Movie: 'recapTitle', Series: 'recapTitleShows' } as const;
+export const recapHeading = ({ kind }: Recap) => t(TITLES[kind]);
+// The picture in words
+export const recapInWords = (recap: Recap) => [
+	`${recapHeading(recap)} ${recap.year}`, ...figuresOf(recap, true).map(([value, label]) => `${value} ${label}`),
+	`${t('recapFavourites')} ${recap.favourites.map(({ media }) => media.title).join(', ')}`,
+	...recap.countries.slice(0, 6).map(({ name, count }) => `${countryLabel(name)} ${count}`),
+	...peopleOf(recap).map(({ name }) => name),
+].join('. ');
 
 export function drawRecap(canvas: HTMLCanvasElement, recap: Recap, posters: Posters, palette: Palette | null, look: Look<'recap'>, hiddenBlocks: readonly string[] = [], title = '', goal = ''): void {
 	const { layout } = look;
 	const long = layout === 'detailed' ? placeBlocks(recap, posters, hiddenBlocks, hiddenBlocks.includes('title') ? '' : title, goal) : null;
 	const paint = Painter.on(canvas, long?.height ?? HEIGHT, look, palette, recap.favourites.map(({ media }) => posters.get(media.path)).find(Boolean));
 	if (!paint) return;
-	paint.text(t('recapTitle'), MARGIN, 112, { size: 40, color: paint.colors.muted });
+	paint.text(recapHeading(recap), MARGIN, 112, { size: 40, color: paint.colors.muted });
 	paint.text(String(recap.year), MARGIN, 236, { size: 136, weight: 800, color: paint.colors.accent });
 	if (long) long.draw(paint);
 	else if (layout === 'numbers') drawNumbers(paint, recap);

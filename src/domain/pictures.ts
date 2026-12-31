@@ -58,10 +58,12 @@ export const STYLE_LOOKS: Record<PictureStyle, StyleLook> = {
 	pastel: { colors: { background: '#fde4ec', cards: '#f7f3ff', text: '#3b2f4f', muted: '#65557b', accent: '#a82a73', stars: '#a82a73', charts: '#7a55c7' }, end: '#dfe5ff' },
 };
 
-// The wall of the year: always full rows
-export function wallSize(count: number): [columns: number, rows: number] {
-	const sizes: [number, number][] = [[6, 4], [5, 3], [4, 2], [3, 1], [2, 1]];
-	return sizes.find(([columns, rows]) => columns * rows <= count) ?? [1, 1];
+const WALLS: readonly (readonly [columns: number, rows: number])[] = [[1, 1], [2, 1], [3, 1], [2, 2], [3, 2], [4, 2], [3, 3], [4, 3], [5, 3], [4, 4], [5, 4], [6, 4]];
+// How many posters on each row of the wall. Nobody is left out: the rows are even, give or take one, and the longest come first.
+export function wallRows(count: number): number[] {
+	const shown = Math.min(Math.max(count, 1), 24);
+	const [, rows] = WALLS.find(([columns, rows]) => columns * rows >= shown) ?? [6, 4];
+	return Array.from({ length: rows }, (_, i) => Math.floor(shown / rows) + (i < shown % rows ? 1 : 0));
 }
 
 // Titles one after the other, on as many lines as needed

@@ -371,10 +371,19 @@ progress.seen-and-noted-progress { display: block; width: 100%; height: 10px; ap
 	.seen-and-noted-toolbar .seen-and-noted-tonight-actions > button:not(.seen-and-noted-link) { flex: 1 1 auto; padding-inline: var(--size-4-2); }
 	.seen-and-noted-look-cards { grid-template-columns: repeat(3, 1fr); }
 	:is(.seen-and-noted-recap-bar, .seen-and-noted-looks .seen-and-noted-toolbar) > * { flex: 1 1 auto; }
+	.seen-and-noted-toolbar.seen-and-noted-recap-bar > .seen-and-noted-recap-kinds { flex: 1 1 100%; }
+	.seen-and-noted-recap-kinds button { flex: 1; }
+	.seen-and-noted-toolbar.seen-and-noted-recap-bar > .seen-and-noted-recap-actions { flex: 1 1 100%; }
+	.seen-and-noted-recap-actions button { flex: 1 1 auto; min-width: 0; }
+	.seen-and-noted-toolbar.seen-and-noted-recap-bar > .dropdown { flex: 1 1 84px; min-width: 0; }
+	.seen-and-noted-recap-bar button { padding-inline: var(--size-4-2); }
 }
 
 /* Year in review */
 .seen-and-noted-recap { display: block; width: 100%; max-width: 540px; height: auto; margin: var(--size-4-4) auto 0; border-radius: var(--radius-m); }
+.seen-and-noted-recap-actions { display: flex; flex-wrap: wrap; gap: var(--size-4-2); }
+@media (max-width: 360px) { .seen-and-noted-recap-bar :is(button, .dropdown) { padding-inline-start: var(--size-4-2); font-size: var(--font-ui-smaller); } }
+.seen-and-noted-recap-lost { margin-top: var(--size-4-3); font-size: var(--font-ui-small); }
 .seen-and-noted-recap-blocks .seen-and-noted-chips { justify-content: center; }
 .seen-and-noted-recap-title { justify-content: center; margin: var(--size-4-3) 0; }
 .seen-and-noted-recap-title .dropdown { max-width: 100%; }

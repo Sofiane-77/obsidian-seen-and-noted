@@ -1,7 +1,7 @@
 import type { Media } from './media';
 import type { Recap } from './recap';
 
-export const YEAR_TITLES = ['weekends', 'week', 'classics', 'recent', 'genre', 'marathons', 'shows', 'actor', 'director', 'saga', 'world', 'rewatches', 'many'] as const;
+export const YEAR_TITLES = ['weekends', 'week', 'classics', 'recent', 'genre', 'marathons', 'shows', 'actor', 'director', 'saga', 'world', 'rewatches', 'many', 'episodes'] as const;
 export type YearTitleName = typeof YEAR_TITLES[number];
 // The value is a name (genre, actor…) or a number of films
 export interface YearTitle { name: YearTitleName; value: string }
@@ -14,10 +14,10 @@ export const MAX_TITLE = 60;
 
 const MIN_VIEWINGS = 10;
 
-type Known = Pick<Recap, 'year' | 'movies' | 'shows' | 'months' | 'rewatches' | 'facts' | 'actor' | 'director' | 'saga' | 'countries' | 'marathonDays'>;
+type Known = Pick<Recap, 'year' | 'kind' | 'episodeCount' | 'movies' | 'shows' | 'months' | 'rewatches' | 'facts' | 'actor' | 'director' | 'saga' | 'countries' | 'marathonDays'>;
 
 // Only the titles that are true for this year, the most striking first: how far each one is above what makes it worth saying
-export function yearTitles({ year, movies, shows, months, rewatches, facts, actor, director, saga, countries, marathonDays }: Known, seen: Media[]): YearTitle[] {
+export function yearTitles({ year, kind, episodeCount, movies, shows, months, rewatches, facts, actor, director, saga, countries, marathonDays }: Known, seen: Media[]): YearTitle[] {
 	const viewings = months.reduce((a, b) => a + b, 0);
 	if (viewings < MIN_VIEWINGS) return [];
 	const { weekdays, genre, age } = facts;
@@ -25,6 +25,8 @@ export function yearTitles({ year, movies, shows, months, rewatches, facts, acto
 	const recent = dated.length < MIN_VIEWINGS ? 0 : dated.filter(media => (media.year ?? 0) >= year - 1).length / dated.length;
 	// 50, 100, 150…
 	const films = Math.floor(movies / 50) * 50;
+	const isShows = kind === 'Series';
+	const watched = Math.floor(episodeCount / 50) * 50;
 	const scores: [YearTitleName, number, string?][] = [
 		['weekends', weekdays?.isWeekend ? weekdays.share / 60 : 0],
 		['week', weekdays && !weekdays.isWeekend ? weekdays.share / 72 : 0],
@@ -32,13 +34,14 @@ export function yearTitles({ year, movies, shows, months, rewatches, facts, acto
 		['recent', recent / 0.5],
 		['genre', (genre?.share ?? 0) / 45, genre?.name],
 		['marathons', marathonDays / 3],
-		['shows', shows >= 5 ? shows / Math.max(1, movies) / 1.2 : 0],
+		['shows', !isShows && shows >= 5 ? shows / Math.max(1, movies) / 1.2 : 0],
 		['actor', (actor?.count ?? 0) / 5, actor?.name],
 		['director', (director?.count ?? 0) / 4, director?.name],
 		['saga', (saga?.count ?? 0) / 4, saga?.name],
 		['world', countries.length / 12],
 		['rewatches', rewatches / viewings / 0.25],
 		['many', films / 100, String(films)],
+		['episodes', isShows ? watched / 200 : 0, String(watched)],
 	];
 	return scores.filter(([, score]) => score >= 1).sort((a, b) => b[1] - a[1]).map(([name, , value = '']) => ({ name, value }));
 }

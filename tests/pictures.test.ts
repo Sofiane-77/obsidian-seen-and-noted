@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flow, lookOf, PICTURE_STYLES, STYLE_LOOKS, wallSize } from '../src/domain/pictures';
+import { flow, lookOf, PICTURE_STYLES, STYLE_LOOKS, wallRows } from '../src/domain/pictures';
 import { contrast } from '../src/domain/theme';
 
 describe('pictures', () => {
@@ -16,8 +16,9 @@ describe('pictures', () => {
 			expect(contrast(colors.accent, background)).toBeGreaterThan(3);
 		}
 	});
-	it('fills the rows of the wall', () => {
-		expect([134, 24, 23, 9, 3, 2, 1].map(count => wallSize(count).join('×'))).toEqual(['6×4', '6×4', '5×3', '4×2', '3×1', '2×1', '1×1']);
+	it('leaves nobody out of the wall', () => {
+		expect([134, 23, 9, 7, 5, 4, 3, 1].map(count => wallRows(count).join('+'))).toEqual(['6+6+6+6', '6+6+6+5', '3+3+3', '4+3', '3+2', '2+2', '3', '1']);
+		for (let count = 1; count <= 24; count++) expect(wallRows(count).reduce((a, b) => a + b, 0)).toBe(count);
 	});
 	it('writes titles on lines', () => {
 		expect(flow(['Heat', 'Ran', 'A very long title', 'Up'], 12, text => text.length)).toEqual(['Heat · Ran', 'A very long title', 'Up']);
