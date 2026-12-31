@@ -21,12 +21,14 @@ Nothing is written before you confirm.
 - When several titles have the same name, the year decides, then the one that is much better known. "Not the right one?" is next to these titles in the Choose step, to take another one.
 - A title without a sure match is listed instead of guessed. Click it to choose the right one: its rating, dates and comment follow.
 - Titles only liked, commented on or in a list are added to your watchlist only if you ask for it: nothing says you have seen them. Otherwise, your lists keep them as links to TMDB.
+- The number of times you saw a title is kept too, in `seen_without_date` for the ones that have no date.
+- From WatchLog, titles keep the day you added them there.
 - Comments without a date can go in the text of the notes, if you ask for it.
 - Netflix episodes that TMDB calls something else are listed by show.
 
 ### What has no place here
 
-Tags, priority, mood, times seen, your own fields or columns and the text of the original note are kept too. The window names them, then they go in a folded block at the end of the note, "Imported from WatchLog" for example. It is a callout of Obsidian: click to open it, with or without the plugin. To change one of them from the sheet, put it in [your fields](settings.md#my-fields): the end of the import offers it.
+Tags, priority, mood, your own fields or columns and the text of the original note are kept too. The window names them, then they go in a folded block at the end of the note, "Imported from WatchLog" for example. It is a callout of Obsidian: click to open it, with or without the plugin. To change one of them from the sheet, put it in [your fields](settings.md#my-fields): the end of the import offers it.
 
 In Settings → Notes and folders, you can show this block in the sheet of the title or stop keeping it.
 

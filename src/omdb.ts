@@ -17,6 +17,8 @@ export class OmdbError extends Error {
 export interface OtherRatings {
 	// Out of 10
 	imdb: number | null;
+	// How many people rated it there
+	imdbVotes?: number | null;
 	// Percentage of good reviews
 	rottenTomatoes: number | null;
 	// Out of 100
@@ -32,11 +34,18 @@ export function readRating(value: unknown, max: number): number | null {
 	return rating >= 0 && rating <= max ? rating : null;
 }
 
+// "663,123". "N/A" when there is none.
+function readVotes(value: unknown): number | null {
+	return typeof value === 'string' && /^\d[\d,]*$/.test(value.trim()) ? Number(value.replace(/,/g, '')) : null;
+}
+
 export function readRatings(json: unknown): OtherRatings {
-	const data = (json ?? {}) as { imdbRating?: unknown; Metascore?: unknown; Ratings?: unknown };
+	const data = (json ?? {}) as { imdbRating?: unknown; imdbVotes?: unknown; Metascore?: unknown; Ratings?: unknown };
 	const others = (Array.isArray(data.Ratings) ? data.Ratings : []) as ({ Source?: unknown; Value?: unknown } | null)[];
+	const votes = readVotes(data.imdbVotes);
 	return {
 		imdb: readRating(data.imdbRating, 10),
+		...(votes === null ? {} : { imdbVotes: votes }),
 		rottenTomatoes: readRating(others.find(other => other?.Source === 'Rotten Tomatoes')?.Value, 100),
 		metacritic: readRating(data.Metascore, 100),
 	};

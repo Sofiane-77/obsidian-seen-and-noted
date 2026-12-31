@@ -3,7 +3,7 @@ import { placeParts } from './domain/anime';
 import type { UserChoices } from './domain/properties';
 import { newNoteProperties } from './domain/properties';
 import { missingQuote, quoteBlock } from './domain/importPreview';
-import { hasViewings, importChanges, markProperties, mergeTitles, namedStatus, namesakes, plannedProperties, newTitle, pickMatch, pickReleased, clearest, simplify, withoutEpisodeDates, type Candidate, type EpisodeName, type ImportedTitle } from './domain/imports';
+import { hasViewings, importChanges, markProperties, memoryProperties, mergeTitles, namedStatus, namesakes, plannedProperties, newTitle, pickMatch, pickReleased, clearest, simplify, withoutEpisodeDates, type Candidate, type EpisodeName, type ImportedTitle } from './domain/imports';
 import { keptOf, nameInBlock, putBlock, type Answer, type Kept } from './domain/kept';
 import { inEveryLanguage, t } from './i18n';
 import { episodeKeys } from './domain/netflix';
@@ -433,6 +433,7 @@ export async function writeMatches(plugin: SeenAndNotedPlugin, { matches, outsid
 			if (hasViewings(type, title)) Object.assign(properties, viewingProperties(title.viewings, properties));
 			if (title.planned) Object.assign(properties, plannedProperties(title.planned));
 			Object.assign(properties, markProperties(properties, type, title));
+			Object.assign(properties, memoryProperties(properties, type, title));
 			if (type === 'Series') Object.assign(properties, episodeNoteProperties(properties, title.episodeNotes));
 			if (episodes.length > 0) Object.assign(properties, (await plugin.episodeChanges(details, episodes, true))(properties), stopped);
 			const kept = keptIn(plugin, title, options.writesComments === true);

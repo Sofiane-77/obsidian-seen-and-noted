@@ -6,10 +6,11 @@ import { addJustWatch } from './credits';
 import { Component, MarkdownRenderer, Menu, Modal, Notice, Platform, Scope, setIcon, Setting, type EventRef } from 'obsidian';
 import { FeaturesModal } from './featuresModal';
 import { dayBefore, toLocalDate } from '../domain/dates';
-import { parseMedia, readQuotes, replaceQuote, shownStatuses, toList, toText, type Media, type MediaType } from '../domain/media';
+import { parseMedia, readQuotes, replaceQuote, shownStatuses, toList, toText, type Frontmatter, type Media, type MediaType } from '../domain/media';
+import { timesSeen, UNDATED, undatedTimes } from '../domain/timesSeen';
 import { latinTitle } from '../domain/latinTitle';
 import { ageRating } from '../domain/ageRating';
-import { detailsTitle, handProgress, imdbIdOf, networksOf, tmdbProperties, writersOf, type TmdbDetails } from '../domain/properties';
+import { detailsTitle, handProgress, imdbIdOf, networksOf, studiosOf, tmdbProperties, writersOf, type TmdbDetails } from '../domain/properties';
 import type { HomeTitle } from '../domain/jellyfin';
 import { isSeen } from '../domain/stats';
 import { minutesLeft } from '../domain/stopped';
@@ -20,12 +21,13 @@ import { jobOf, toggleFollowed } from '../domain/follow';
 import { readBlocks } from '../domain/kept';
 import { inOrder, PHONE_SHEET_BLOCKS, SHEET_BLOCKS, type SheetBlock } from '../domain/order';
 import { hasOwnRating, parseViewings, type Viewing } from '../domain/viewings';
-import { ageLabel, countryLabel, formatDate, formatDates, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, formatRating, ratingText, statusLabel, t } from '../i18n';
+import { ageLabel, countryLabel, formatCount, formatDate, formatDates, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, formatRating, ratingText, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { isImdbId, OmdbError, type OtherRatings } from '../omdb';
 import { TmdbError, toResult, type SearchResult } from '../tmdb';
 import { renderAddForm } from './addForm';
 import { copyTitleLink, CUSTOMIZE_ICON, iconButton, renderPoster, renderTile, section, typeLabel } from './components';
+import { Shortcuts } from './shortcuts';
 import { onSwipe } from './swipe';
 import { posterTint } from '../tint';
 import { AddModal } from './addModal';
@@ -105,6 +107,7 @@ export class SheetModal extends Modal {
 
 	private pager: HTMLElement | null = null;
 	private bar: HTMLElement | null = null;
+	private shortcuts: Shortcuts | null = null;
 
 	constructor(private readonly plugin: SeenAndNotedPlugin, private page: Page, private readonly around: string[] = []) {
 		super(plugin.app);
@@ -140,7 +143,10 @@ export class SheetModal extends Modal {
 		// Already said by the title of the page
 		this.bar = createDiv({ cls: 'seen-and-noted-sheet-bar', attr: { 'aria-hidden': 'true' } });
 		this.contentEl.before(this.bar);
-		this.contentEl.addEventListener('scroll', () => this.placeBar(), { passive: true });
+		this.contentEl.addEventListener('scroll', () => {
+			this.placeBar();
+			this.shortcuts?.follow();
+		}, { passive: true });
 		this.event = this.plugin.library.on('changed', () => this.onLibraryChange());
 		this.show(this.page);
 	}
@@ -153,6 +159,7 @@ export class SheetModal extends Modal {
 		this.keepStop();
 		this.releaseQuote();
 		this.visit++;
+		this.shortcuts?.stop();
 		this.stopReturning();
 		if (this.event) this.plugin.library.offref(this.event);
 		this.contentEl.empty();
@@ -241,6 +248,9 @@ export class SheetModal extends Modal {
 
 	private show(page: Page, place?: Place): void {
 		this.stopReturning();
+		this.shortcuts?.stop();
+		this.shortcuts = null;
+		this.modalEl.removeClass('has-shortcuts');
 		this.opened = place?.opened ?? new Set();
 		this.page = page;
 		this.visit++;
@@ -352,7 +362,12 @@ export class SheetModal extends Modal {
 		const warnings = new WarningPanel(plugin, text.createDiv(), wantedTitle(media), media);
 		showFacts(media.age === null ? '' : ageLabel(media.age));
 		const directors = text.createDiv({ cls: 'seen-and-noted-facts', text: media.directors.join(', ') });
+		const studios = text.createDiv({ cls: 'seen-and-noted-facts' });
+		this.renderStudios(studios, media.companies, media.path);
 		if (media.providers.length > 0 && plugin.shows('whereToWatch')) addJustWatch(text.createDiv({ cls: 'seen-and-noted-facts', text: `${t('whereToWatch')} ${media.providers.join(', ')}` }));
+
+		const addedAt = plugin.hasExtra('addedDay') ? plugin.library.createdAt(media) : null;
+		if (addedAt !== null) text.createDiv({ cls: 'seen-and-noted-facts', text: t('addedOn', { date: formatDate(toLocalDate(new Date(addedAt))) }) });
 
 		const actions = text.createDiv({ cls: 'seen-and-noted-actions' });
 		let showHeart = (_media: Media) => {};
@@ -478,6 +493,7 @@ export class SheetModal extends Modal {
 			// The one of the note is the choice of the user, when it says something else
 			if (age && (media.age === null || age.age === media.age)) showFacts(age.text);
 			this.renderDirectors(directors, media.type, details);
+			if (media.companies.length === 0) this.renderStudios(studios, studiosOf(details), media.path);
 			// The ones of the note first: they can be a choice of the user
 			if (media.networks.length === 0 && media.type === 'Series') this.renderNetworks(network, networksOf(details));
 			void this.renderOtherRatings(averages, media.type, details, media);
@@ -562,7 +578,7 @@ export class SheetModal extends Modal {
 
 	// Everything the window shows about a title
 	private stateOf(media: Media): string {
-		return JSON.stringify([media, this.plugin.library.frontmatter(media)['watch_notes'], this.plugin.library.frontmatter(media)['seen_episodes'], this.plugin.library.frontmatter(media)['skipped_episodes'], this.plugin.library.frontmatter(media)['episode_notes'], this.plugin.library.frontmatter(media)['episode_dates'], this.plugin.library.frontmatter(media)['earlier_runs'], this.plugin.library.frontmatter(media)['rating_details'], fieldsOf(this.plugin, media).map(({ name }) => this.plugin.library.frontmatter(media)[name])]);
+		return JSON.stringify([media, this.plugin.library.frontmatter(media)['watch_notes'], this.plugin.library.frontmatter(media)['seen_episodes'], this.plugin.library.frontmatter(media)['skipped_episodes'], this.plugin.library.frontmatter(media)['episode_notes'], this.plugin.library.frontmatter(media)['episode_dates'], this.plugin.library.frontmatter(media)['earlier_runs'], this.plugin.library.frontmatter(media)['rating_details'], this.plugin.library.frontmatter(media)[UNDATED], fieldsOf(this.plugin, media).map(({ name }) => this.plugin.library.frontmatter(media)[name])]);
 	}
 
 	private async showPreview(type: MediaType, id: number): Promise<void> {
@@ -598,6 +614,7 @@ export class SheetModal extends Modal {
 		if (media && plugin.usesDogDie()) new WarningPanel(plugin, text.createDiv(), wantedTitle(media), null);
 		void this.renderOtherRatings(averages, type, details);
 		this.renderDirectors(text.createDiv({ cls: 'seen-and-noted-facts' }), type, details);
+		this.renderStudios(text.createDiv({ cls: 'seen-and-noted-facts' }), studiosOf(details), '');
 		if (properties['Available On'] && plugin.shows('whereToWatch')) addJustWatch(text.createDiv({ cls: 'seen-and-noted-facts', text: `${t('whereToWatch')} ${platformNames(toList(properties['Available On']), plugin.settings).join(', ')}` }));
 
 		const actions = text.createDiv({ cls: 'seen-and-noted-actions' });
@@ -647,7 +664,13 @@ export class SheetModal extends Modal {
 	private renderBlocks(): Record<SheetBlock, HTMLElement> {
 		const blocks: Partial<Record<SheetBlock, HTMLElement>> = {};
 		for (const name of inOrder(Platform.isPhone ? PHONE_SHEET_BLOCKS : SHEET_BLOCKS, this.plugin.settings.sheetOrder)) blocks[name] = this.contentEl.createDiv({ attr: { 'data-block': name } });
-		return blocks as Record<SheetBlock, HTMLElement>;
+		const all = blocks as Record<SheetBlock, HTMLElement>;
+		const first = Object.values(all)[0];
+		if (first && this.plugin.shows('sheetShortcuts') && (Platform.isPhone || this.plugin.hasExtra('shortcutsEverywhere'))) {
+			this.shortcuts = new Shortcuts(this.contentEl, all, first, this.bar);
+			this.modalEl.addClass('has-shortcuts');
+		}
+		return all;
 	}
 
 	// Nice to know, under what is needed to decide. Returns the line of the channel, which can come later.
@@ -781,13 +804,14 @@ export class SheetModal extends Modal {
 	}
 
 	// Only with a key of OMDb. The rest of the sheet does not wait for it.
-	private paintRatings(parent: HTMLElement, { imdb, rottenTomatoes, metacritic }: OtherRatings, imdbId: string): void {
+	private paintRatings(parent: HTMLElement, { imdb, imdbVotes, rottenTomatoes, metacritic }: OtherRatings, imdbId: string): void {
 		if (!this.plugin.shows('otherRatings')) return;
 		parent.querySelectorAll('[data-other]').forEach(element => element.remove());
 		const other = { attr: { 'data-other': '' } };
 		if (imdb !== null) {
-			if (isImdbId(imdbId)) parent.createEl('a', { ...other, text: `IMDb ${formatNumber(imdb)}`, href: `https://www.imdb.com/title/${imdbId}/` });
-			else parent.createSpan({ ...other, text: `IMDb ${formatNumber(imdb)}` });
+			const text = `IMDb ${formatNumber(imdb)}${imdbVotes && this.plugin.hasExtra('imdbVotes') ? ` (${formatCount(imdbVotes)})` : ''}`;
+			if (isImdbId(imdbId)) parent.createEl('a', { ...other, text, href: `https://www.imdb.com/title/${imdbId}/` });
+			else parent.createSpan({ ...other, text });
 		}
 		if (rottenTomatoes !== null) parent.createSpan({ ...other, text: `Rotten Tomatoes ${formatPercent(rottenTomatoes)}` });
 		if (metacritic !== null) parent.createSpan({ ...other, text: `Metacritic ${metacritic}` });
@@ -798,12 +822,12 @@ export class SheetModal extends Modal {
 		const imdbId = imdbIdOf(details);
 		if (!plugin.shows('otherRatings') || !isImdbId(imdbId)) return;
 		try {
-			const { imdb, rottenTomatoes, metacritic } = plugin.settings.omdbKey.trim() ? await plugin.omdb.ratings(imdbId)
+			const { imdb, imdbVotes = null, rottenTomatoes, metacritic }: OtherRatings = plugin.settings.omdbKey.trim() ? await plugin.omdb.ratings(imdbId)
 				: { imdb: await plugin.cinemeta.imdbRating(type, imdbId), rottenTomatoes: null, metacritic: null };
 			if (visit !== this.visit) return;
 			// No answer for one of them: the one of the note stays
 			const saved = media ? readKept(plugin.library.frontmatter(media)) : null;
-			this.paintRatings(parent, { imdb: imdb ?? saved?.imdb ?? null, rottenTomatoes: rottenTomatoes ?? saved?.rottenTomatoes ?? null, metacritic: metacritic ?? saved?.metacritic ?? null }, imdbId);
+			this.paintRatings(parent, { imdb: imdb ?? saved?.imdb ?? null, imdbVotes, rottenTomatoes: rottenTomatoes ?? saved?.rottenTomatoes ?? null, metacritic: metacritic ?? saved?.metacritic ?? null }, imdbId);
 			if (media) plugin.keepDetails(media, { imdb, rottenTomatoes, metacritic });
 		} catch (error) {
 			// The user can do something about these two. The others are not worth a message.
@@ -877,8 +901,38 @@ export class SheetModal extends Modal {
 		line(t('writtenBy'), writers);
 	}
 
+	// A name leads to the other titles of the user, when there are some
+	private renderStudios(parent: HTMLElement, names: string[], path: string): void {
+		const { plugin } = this;
+		if (names.length === 0 || !plugin.shows('sheetStudios')) return;
+		parent.setText(`${t('studioLabel', { count: names.length })} `);
+		names.forEach((name, i) => {
+			if (i > 0) parent.appendText(', ');
+			if (!plugin.library.all().some(other => other.path !== path && other.companies.includes(name))) return parent.appendText(name);
+			parent.createEl('button', { cls: 'seen-and-noted-link', text: name, attr: { type: 'button', 'aria-label': t('studioOthers', { name }) } }).addEventListener('click', () => {
+				this.close();
+				void plugin.searchLibrary(`studio:"${name}"`);
+			});
+		});
+	}
+
 	private renderNetworks(parent: HTMLElement, names: string[]): void {
 		if (names.length > 0 && this.plugin.shows('networks')) parent.setText(`${t('firstShownOn')} ${names.join(', ')}`);
+	}
+
+	private renderTimes(parent: HTMLElement, media: Media, note: Frontmatter): void {
+		const { plugin } = this;
+		const undated = undatedTimes(note);
+		const line = new Setting(parent).setClass('seen-and-noted-times').setName(t('timesSeen'));
+		const step = (icon: string, label: string, by: -1 | 1, field: string) => line.addExtraButton(button => {
+			button.setIcon(icon).setTooltip(label).onClick(() => void plugin.run(() => plugin.setUndated(media, by)));
+			Object.assign(button.extraSettingsEl.dataset, { field });
+			button.extraSettingsEl.tabIndex = 0;
+			if (by < 0) button.setDisabled(undated === 0);
+		});
+		step('minus', t(undated === 0 ? 'timesSeenDated' : 'timesSeenLess'), -1, 'times-less');
+		line.controlEl.createSpan({ cls: 'seen-and-noted-times-count', text: String(timesSeen(note, media.type)) });
+		step('plus', t('timesSeenMore'), 1, 'times-more');
 	}
 
 	private renderOpinion(parent: HTMLElement, media: Media): void {
@@ -902,10 +956,12 @@ export class SheetModal extends Modal {
 		if (plugin.shows('ratings')) starInput(new Setting(element).setName(t('rating')).controlEl, plugin, media.rating, value => void plugin.run(() => plugin.setRating(media, value)), true, undefined, 'rating');
 		if (plugin.shows('ratings') && plugin.settings.usesCriteria) this.renderCriteria(element, media, () => this.renderOpinion(parent, plugin.library.at(media.path) ?? media));
 
-		const viewings = parseViewings(plugin.library.frontmatter(media)).reverse();
+		const note = plugin.library.frontmatter(media);
+		const viewings = parseViewings(note).reverse();
 		const today = toLocalDate(new Date());
 		if (media.type === 'Movie' && plugin.shows('viewingStart') && (media.started || media.status === 'In Progress')) this.renderMovieStart(element, media, today);
 		if (media.type === 'Movie' && plugin.shows('stoppedAt') && (media.stoppedAt || ['In Progress', 'Paused'].includes(media.status))) this.renderStop(element, media);
+		if (plugin.hasExtra('timesSeen') && timesSeen(note, media.type) > 0) this.renderTimes(element, media, note);
 		const estimate = media.isDateEstimated ? media.watched[0] : undefined;
 		const add = new Setting(element).setClass('seen-and-noted-add-viewing').setName(t('viewings')).setDesc(viewings.length > 0 ? '' : estimate ? t('estimatedViewing', { date: formatDate(estimate) }) : t('noViewing'));
 		const showDate = (isShown: boolean) => {

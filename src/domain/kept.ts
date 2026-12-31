@@ -301,7 +301,8 @@ export function putBlock(content: string, kept: Kept, heading: string, options: 
 // label: the name of a field in the language of the user. comment: one without a day, that is not written elsewhere.
 export function keptOf(title: ImportedTitle, label: (name: typeof EXTRAS[number]) => string, comment = ''): Kept {
 	const isKnown = (name: string): name is typeof EXTRAS[number] => (EXTRAS as readonly string[]).includes(name);
-	const named = title.extras.map(({ name, value }): [string, string] => [cleanName(isKnown(name) ? label(name) : name).replace(/:/g, ' ').trim(), value]);
+	// The number of times has its own property
+	const named = title.extras.filter(({ name }) => name !== 'timesSeen').map(({ name, value }): [string, string] => [cleanName(isKnown(name) ? label(name) : name).replace(/:/g, ' ').trim(), value]);
 	// A field is one line
 	const isLong = ([, value]: [string, string]) => value.includes('\n');
 	return { from: title.from, fields: named.filter(field => !isLong(field)), text: [comment, ...named.filter(isLong).map(([name, value]) => `**${name}**\n${value}`), title.text].filter(Boolean).join('\n\n') };

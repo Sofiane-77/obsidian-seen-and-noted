@@ -1,3 +1,4 @@
+import { UNDATED } from './timesSeen';
 import { withoutBlocks } from './kept';
 import { newEpisodeDates } from './episodeDates';
 import { parseSeen } from './episodes';
@@ -52,7 +53,7 @@ export function previewImport(current: Frontmatter | null, type: MediaType, titl
 		dates: after.length - before.size,
 		starts: after.filter(({ date, started }) => started && !before.get(date)?.started).length + ('started' in changes ? 1 : 0),
 		episodes, episodeDates, hasMoreEpisodes,
-		hasDetails: 'episode_notes' in changes || 'content_warnings' in changes || Object.keys(title.raw ?? {}).some(name => name in changes) || after.some(({ date, rating, comment, people, place }) => {
+		hasDetails: 'episode_notes' in changes || 'content_warnings' in changes || UNDATED in changes || Object.keys(title.raw ?? {}).some(name => name in changes) || after.some(({ date, rating, comment, people, place }) => {
 			const known = before.get(date);
 			return rating !== (known?.rating ?? null) || comment !== (known?.comment ?? '') || people?.join() !== known?.people?.join() || place !== known?.place;
 		}),

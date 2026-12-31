@@ -149,6 +149,9 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Watch the trailer in Obsidian or in your browser, as you prefer.
 - Read a fact about a title made from your own notes, like "Michael Mann: you saw 2 other titles, rated 4.5 on average".
 - Tick episodes in a list or as small squares, with the whole show in sight.
+- On a phone, go to the episodes, the cast or the saga in one tap: a line of words stays at the top of the sheet.
+- Click a studio to see your other titles from it.
+- See the hours you spent on a show and the ones left.
 - Put your own properties on the sheet, like a priority or the person who has your disc. Change them there.
 - Make a note about an actor or a director from their page, when you want one.
 - Open the sheets you have already seen without a connection.

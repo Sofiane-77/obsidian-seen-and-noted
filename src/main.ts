@@ -21,13 +21,16 @@ import { episodeKey, episodeNoteProperties, parseEpisodeNotes, seasonRating, typ
 import { isStartOf, keepRating, parseViewings, viewingProperties, type Viewing } from './domain/viewings';
 import { defaultLanguage, formatDate, formatDuration, formatRating, inEveryLanguage, moodName, nameStatuses, statusLabel, t } from './i18n';
 import { criteriaAverage as averageOfCriteria, criteriaProperty, isSameCriterion, parseCriteria, withCriterionRenamed } from './domain/criteria';
-import { cleanFields, fieldKey, fieldRenamed, fieldRenamedBack, withRenamedOptions, type OwnField } from './domain/fields';
+import { cleanFields, fieldKey, foundFields, fieldRenamed, fieldRenamedBack, withRenamedOptions, type OwnField } from './domain/fields';
 import { importedFields, importedValue, type ImportedField } from './domain/importedFields';
 import { readBlocks } from './domain/kept';
 import { useOwnWords, withWord, wordIn } from './domain/search';
 import { allMoods, cleanMoods, isInMood, moodKey } from './domain/moods';
 import { PERSON_PARTS } from './domain/personPages';
 import { PersonPages } from './personPages';
+import { isPriority, priorityField, priorityWord } from './domain/priority';
+import { cleanExtras, type SheetExtra } from './domain/sheetExtras';
+import { undatedProperty, undatedTimes } from './domain/timesSeen';
 import { History } from './history';
 import { OfflineSheets } from './offline';
 import { markOf, packEntry, type SettingStep } from './domain/history';
@@ -148,6 +151,7 @@ const isEmptyValue = (value: unknown) => value === undefined || value === null |
 function cleanLists(settings: SeenAndNotedSettings): void {
 	settings.moods = cleanMoods(settings.moods);
 	settings.ownFields = cleanFields(settings.ownFields);
+	settings.sheetExtras = cleanExtras(settings.sheetExtras);
 	settings.criteria = Array.isArray(settings.criteria) ? settings.criteria.filter(name => typeof name === 'string' && name.trim() !== '') : [];
 	settings.personParts = Array.isArray(settings.personParts) ? settings.personParts : [...PERSON_PARTS];
 }
@@ -1181,15 +1185,50 @@ export default class SeenAndNotedPlugin extends Plugin {
 	}
 
 	// The notes where this field has nothing yet
-	fillable({ name, kind }: OwnField, { values }: ImportedField): Media[] {
-		return this.library.all().filter(({ path, own }) => { const text = values.get(path); return text !== undefined && isEmptyValue(own?.[name]) && !isEmptyValue(importedValue(kind, text)); });
+	fillable(field: OwnField, { values }: ImportedField): Media[] {
+		const { name } = field;
+		return this.library.all().filter(({ path, own }) => { const text = values.get(path); return text !== undefined && isEmptyValue(own?.[name]) && !isEmptyValue(this.valueFor(field, text)); });
 	}
 
 	// What the user already wrote is never replaced. isNew: the sheet gets the field too
 	async fillField(field: OwnField, found: ImportedField, isNew: boolean): Promise<void> {
-		const { name, label, kind } = field;
-		await this.library.asPartOfImport(() => this.changeWithSetting(this.fillable(field, found), label || name, ({ path }) => current => isEmptyValue(current[name]) ? { [name]: importedValue(kind, found.values.get(path) ?? '') } : {},
+		const { name, label } = field;
+		await this.library.asPartOfImport(() => this.changeWithSetting(this.fillable(field, found), label || name, ({ path }) => current => isEmptyValue(current[name]) ? { [name]: this.valueFor(field, found.values.get(path) ?? '') } : {},
 			isNew ? { kind: 'setting', what: 'field', from: '', to: name } : null, () => { this.settings.ownFields = [...this.settings.ownFields, field]; }));
+	}
+
+	hasExtra(name: SheetExtra): boolean {
+		return this.settings.sheetExtras.includes(name);
+	}
+
+	// The word of another plugin can be in another language
+	private valueFor(field: OwnField, text: string): ReturnType<typeof importedValue> {
+		return importedValue(field.kind, field.kind === 'choice' && isPriority(field) ? priorityWord(field.options, text) : text);
+	}
+
+	// Ready in one click. The notes that already have one keep it, with their words.
+	async addPriority(): Promise<void> {
+		const { ownFields, propertyNames, formerNames } = this.settings;
+		const levels = (['high', 'medium', 'low'] as const).map(level => t(`priority.${level}`));
+		const known = foundFields(this.library.all().map(media => this.library.frontmatter(media)), propertyNames, formerNames).find(isPriority);
+		const words = known ? known.options.filter(word => !levels.some(level => priorityWord(levels, word) === level)) : [];
+		const field = priorityField(t('extra.priority'), known && words.length > 0 ? known.options : levels, known?.name);
+		if (!ownFields.some(isPriority)) this.settings.ownFields = [field, ...ownFields];
+		await this.saveSettings();
+		const own = this.settings.ownFields.find(isPriority) ?? field;
+		const imported = (await this.importedFields()).find(isPriority);
+		if (imported && this.fillable(own, imported).length > 0) await this.fillField(own, imported, false);
+	}
+
+	// Off the sheet. The notes keep it.
+	async removePriority(): Promise<void> {
+		this.settings.ownFields = this.settings.ownFields.filter(field => !isPriority(field));
+		await this.saveSettings();
+	}
+
+	// The times nobody knows the day of
+	async setUndated(media: Media, step: -1 | 1): Promise<void> {
+		await this.edit(media, t('timesSeen'), current => undatedProperty(undatedTimes(current) + step));
 	}
 
 	// null: what its genres say is right

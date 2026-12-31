@@ -9,8 +9,9 @@ import { tvdbGroups, tvdbOrderId, tvdbOrderOf, type TvdbOrder } from '../domain/
 import type { TmdbDetails, TmdbSeason } from '../domain/properties';
 import { episodeKey, parseEpisodeNotes, seasonRating, showAverage, type EpisodeNote } from '../domain/episodeNotes';
 import { givable } from '../domain/rating';
-import { formatDate, formatRating, ratingNumber, statusLabel, t } from '../i18n';
+import { formatDate, formatDuration, formatPercent, formatRating, ratingNumber, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
+import { episodeLength, showTime } from '../domain/showTime';
 import { TmdbError } from '../tmdb';
 import { TvdbError } from '../tvdb';
 import { Menu } from 'obsidian';
@@ -42,6 +43,8 @@ export class EpisodesSection {
 	// Its number on TheTVDB, when the user has a key for it
 	private readonly tvdbId: number | null;
 	private tvdbOrders: readonly TvdbOrder[] = [];
+	// How many episodes can be watched today
+	private aired = 0;
 	private orderProblem = '';
 	private tvdbProblem = '';
 	private readonly open = new Set<string>();
@@ -161,6 +164,7 @@ export class EpisodesSection {
 				problem = error instanceof TmdbError && error.code === 'not-found' ? t('orderGone') : this.plugin.describeError(error);
 			}
 		}
+		if (!this.light && this.plugin.shows('showTime')) this.aired = await this.plugin.countAired(this.details).catch(() => this.details.number_of_episodes ?? 0);
 		if (run !== this.run) return;
 		this.orderProblem = problem;
 		const groups = this.groups.get(order);
@@ -226,6 +230,7 @@ export class EpisodesSection {
 				void this.start();
 			}).dataset['field'] = 'layout';
 		}
+		if (!this.light && this.plugin.shows('showTime')) this.renderTime(list, countSeen(seen), countSeen(done));
 		if (!this.light) this.renderOrders(list);
 		const next = (groups && nextInOrder(groups, done)?.episode) ?? (current === null ? null : nextEpisode(this.loaded.get(current) ?? [], done));
 		this.nextHolder?.empty();
@@ -265,6 +270,15 @@ export class EpisodesSection {
 		const same = this.element.querySelector<HTMLElement>(`[data-field="${field}"]`);
 		if (same?.instanceOf(HTMLInputElement) && typed !== null) same.value = typed;
 		same?.focus();
+	}
+
+	private renderTime(parent: HTMLElement, seen: number, done: number): void {
+		const time = showTime(episodeLength(this.details, this.media.runtime), seen, done, this.aired);
+		if (!time) return;
+		// An estimate: the minutes of a long time say nothing
+		const about = (minutes: number) => formatDuration(minutes < 600 ? minutes : Math.round(minutes / 60) * 60);
+		const values = { seen: about(time.seen), left: about(time.left), percent: formatPercent(time.percent) };
+		parent.createDiv({ cls: 'seen-and-noted-show-time seen-and-noted-muted', text: t(time.left === 0 ? 'showTimeSeen' : time.seen === 0 ? 'showTimeLeft' : 'showTimeBoth', values) });
 	}
 
 	// Seen before, from the first to the last time

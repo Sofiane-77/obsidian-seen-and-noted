@@ -15,6 +15,14 @@ Everything below is in Settings → Seen & Noted, unless said otherwise.
 - Below, short names add what you like to the essentials: a diary, shows episode by episode, lists, games… Choose several, each one turns on what goes with it.
 - "My way" brings back what you chose one by one.
 
+In "On the sheet of a title", "Off at first" has the details not everyone wants. They stay off, even with "Everything", until you turn them on:
+
+- **Priority**: high, medium or low, ready in one click. It is one of [your fields](#my-fields), so you can sort, group and filter by it and change its words. A priority kept from an import goes in it.
+- **Times seen**: your dates are counted and the + is for the times whose day you forgot.
+- **Number of IMDb votes**, beside the rating. It needs an OMDb key.
+- **Day it was added**, under the title.
+- **Shortcuts on a computer and a tablet too**: the line of words that is at the top of the sheet on a phone.
+
 Nothing is removed from your notes and everything comes back when you turn it on again. A widget already in a note keeps working.
 
 "Customize" in the statistics and "Customize the sheet" in the "…" menu of a title open this window at the right place.

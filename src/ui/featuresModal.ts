@@ -11,6 +11,8 @@ import { ownLanguageName, t, weekdayName } from '../i18n';
 import { MOMENT_LISTS } from '../moment';
 import type SeenAndNotedPlugin from '../main';
 import { PERSON_PARTS, PERSON_TITLES, type PersonTitles } from '../domain/personPages';
+import { isPriority } from '../domain/priority';
+import { SHEET_EXTRAS } from '../domain/sheetExtras';
 import { CriteriaModal } from './criteriaModal';
 import { FieldsModal } from './fieldsModal';
 import { MoodsModal } from './moodModals';
@@ -135,6 +137,7 @@ export class FeaturesModal extends Modal {
 					.onChange(value => this.change(setFeature(settings.hiddenFeatures, feature, value))));
 				if (hasFeature(hidden, feature)) this.renderOptions(feature);
 			}
+			if (group === 'sheet') this.renderExtras();
 			if (group === 'tabs') {
 				this.renderOrder('tabOrder', TABS, name => name === 'library' || hasFeature(hidden, name), (name: TabName) => t(name), order => settings.tabOrder = order);
 			} else if (group === 'sheet') {
@@ -168,6 +171,26 @@ export class FeaturesModal extends Modal {
 			group.open = words.length > 0 ? count > 0 : this.opened.has(group.dataset['group'] ?? '');
 		}
 		return total;
+	}
+
+	// Not in the ready-made sets: these start turned off, whatever the choice
+	private renderExtras(): void {
+		const { plugin } = this;
+		const { settings } = plugin;
+		new Setting(this.list).setClass('seen-and-noted-order-heading').setName(t('sheetExtras')).setDesc(t('sheetExtrasHelp'));
+		const isOn = plugin.shows('ownFields') && settings.ownFields.some(isPriority);
+		new Setting(this.list).setClass('seen-and-noted-option').setClass('seen-and-noted-own-switch').setName(t('extra.priority')).setDesc(t('sheetExtra.priority.help')).addToggle(toggle => toggle.setValue(isOn).onChange(value => {
+			if (value) settings.hiddenFeatures = setFeature(settings.hiddenFeatures, 'ownFields', true);
+			void plugin.run(() => value ? plugin.addPriority() : plugin.removePriority()).then(() => { if (this.contentEl.isConnected) this.save(); });
+		}));
+		for (const name of SHEET_EXTRAS) {
+			if (name === 'shortcutsEverywhere' && !plugin.shows('sheetShortcuts')) continue;
+			new Setting(this.list).setClass('seen-and-noted-option').setClass('seen-and-noted-own-switch').setName(t(`sheetExtra.${name}`))
+				.setDesc(t(name === 'imdbVotes' && !settings.omdbKey.trim() ? 'sheetExtra.imdbVotes.key' : `sheetExtra.${name}.help`)).addToggle(toggle => toggle.setValue(settings.sheetExtras.includes(name)).onChange(value => {
+					settings.sheetExtras = SHEET_EXTRAS.filter(other => other === name ? value : settings.sheetExtras.includes(other));
+					this.keep();
+				}));
+		}
 	}
 
 	private addStatsSwitch(row: Setting, name: StatsBlock): void {

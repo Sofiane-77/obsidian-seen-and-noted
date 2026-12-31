@@ -1,3 +1,4 @@
+import { UNDATED, undatedTimes } from './timesSeen';
 import { joinCriteria } from './criteria';
 import { readNotedVotes, VOTES_PROPERTIES } from './dogDie';
 import { mergeEpisodeDates } from './episodeDates';
@@ -21,7 +22,7 @@ export type SeasonSize = { season: number; episodes: number };
 const KNOWN = new Set(PROPERTIES.map(({ name }) => name));
 // Each has its own rule below
 const RULED = new Set([
-	'Title', 'Type', 'Status', 'Rating', 'rating_details', 'watched', 'watch_notes', 'favorite', 'rewatch', 'started', 'stopped_at', 'added', 'planned', 'planned_at', 'quotes', 'content_warnings', 'reported_warnings', 'disputed_warnings', 'unlikely_warnings', 'warnings_page', 'warnings_checked', 'aliases', 'tags', 'position',
+	'Title', 'Type', 'Status', 'Rating', 'rating_details', 'watched', 'watch_notes', 'seen_without_date', 'favorite', 'rewatch', 'started', 'stopped_at', 'added', 'planned', 'planned_at', 'quotes', 'content_warnings', 'reported_warnings', 'disputed_warnings', 'unlikely_warnings', 'warnings_page', 'warnings_checked', 'aliases', 'tags', 'position',
 	'banner_position', 'episodes_seen', 'seen_episodes', 'skipped_episodes', 'episode_dates', 'episode_notes', 'earlier_runs',
 ]);
 
@@ -159,6 +160,9 @@ export function mergeProperties(kept: Frontmatter, other: Frontmatter, seasons: 
 	const [since, otherSince] = [parseDate(kept['added']), parseDate(other['added'])];
 	if (otherSince && (!since || otherSince < since)) changes['added'] = otherSince;
 	if (isEmpty(kept['stopped_at']) && !isEmpty(other['stopped_at']) && !['Watchlist', ...WATCHED_STATUSES].includes(meaningOf(status))) changes['stopped_at'] = other['stopped_at'];
+
+	// The two notes can speak of the same times: the larger count
+	if (undatedTimes(other) > undatedTimes(kept)) changes[UNDATED] = undatedTimes(other);
 
 	const criteria = joinCriteria(kept, other);
 	if (criteria) changes['rating_details'] = criteria;

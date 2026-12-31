@@ -23,6 +23,7 @@ export const PROPERTIES: Property[] = [
 	{ name: 'favorite', french: 'Favori', isRequired: true },
 	{ name: 'rewatch', french: 'À revoir', isRequired: true },
 	{ name: 'watched', french: 'Vu le', isRequired: true },
+	{ name: 'seen_without_date', french: 'Vu sans date (fois)', isRequired: true },
 	{ name: 'watch_notes', french: 'Avis par visionnage', isRequired: true },
 	{ name: 'started', french: 'Commencé le', isRequired: true },
 	{ name: 'stopped_at', french: 'Arrêté à (minutes)', isRequired: true },
@@ -86,7 +87,7 @@ export const USUAL_ORDER = [
 	'Title', 'aliases', 'Rating', 'rating_details', 'Status', 'watched', 'Type', 'TMDB ID', 'tags', 'original_title', 'latin_title', 'Poster', 'banner', 'banner_position', 'Genre', 'Duration', 'First Air Date', 'Avg vote', 'imdb_rating', 'rotten_tomatoes', 'metacritic', 'Popularity',
 	'Cast', 'Director', 'Writer', 'original_language', 'origin_country', 'overview', 'tagline', 'awards', 'based_on', 'trailer', 'budget', 'revenue', 'imdb_id', 'age_rating', 'belongs_to_collection', 'saga_number', 'production_company',
 	'network', 'Available On', 'release_date', 'total_episodes', 'total_seasons', 'episode_runtime', 'last_episode_date', 'in_production', 'episodes_seen', 'seen_episodes', 'skipped_episodes',
-	'episode_dates', 'episode_notes', 'earlier_runs', 'watch_notes', 'started', 'stopped_at', 'planned', 'planned_at', 'quotes', 'moods', 'content_warnings', 'reported_warnings', 'disputed_warnings', 'unlikely_warnings', 'warnings_page', 'warnings_checked', 'favorite', 'rewatch', 'added',
+	'episode_dates', 'episode_notes', 'earlier_runs', 'watch_notes', 'seen_without_date', 'started', 'stopped_at', 'planned', 'planned_at', 'quotes', 'moods', 'content_warnings', 'reported_warnings', 'disputed_warnings', 'unlikely_warnings', 'warnings_page', 'warnings_checked', 'favorite', 'rewatch', 'added',
 ];
 const BY_NAME = new Map(PROPERTIES.map(property => [property.name, property]));
 // Obsidian gives these a meaning

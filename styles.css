@@ -1651,3 +1651,17 @@ button.seen-and-noted-squares-name:hover > span:first-child { color: var(--text-
 .seen-and-noted-daily-item > .seen-and-noted-day { flex: 1; min-width: 0; border-top: none; overflow-wrap: anywhere; }
 .seen-and-noted-daily-item > .clickable-icon { flex: none; margin-top: var(--size-4-1); }
 .seen-and-noted-daily-line { padding-inline-start: var(--size-4-2); border-inline-start: 2px solid var(--background-modifier-border); }
+
+/* The parts of the sheet, one tap away. It stays under the title once the page has moved. */
+.seen-and-noted-sheet.has-shortcuts { --shortcuts-height: 40px; }
+.seen-and-noted-sheet.has-shortcuts > .modal-content { scroll-padding-top: calc(var(--bar-height) + var(--shortcuts-height)); }
+.seen-and-noted-shortcuts { position: sticky; z-index: 1; top: var(--bar-height); display: flex; align-items: center; gap: var(--size-4-1); height: var(--shortcuts-height); margin-top: var(--size-4-3); overflow: auto hidden; background: var(--modal-background); border-bottom: 1px solid var(--background-modifier-border); scrollbar-width: none; }
+.seen-and-noted-shortcuts:empty { display: none; }
+.seen-and-noted-shortcuts::-webkit-scrollbar { display: none; }
+.seen-and-noted-sheet .seen-and-noted-shortcuts button { flex: none; width: auto; height: 32px; padding: 0 var(--size-4-3); border-radius: 999px; background: none; box-shadow: none; color: var(--text-muted); font-size: var(--font-ui-small); }
+.seen-and-noted-sheet .seen-and-noted-shortcuts button.is-active { background: color-mix(in srgb, var(--text-normal) 12%, transparent); color: var(--text-normal); }
+.seen-and-noted-shortcuts button:focus-visible { box-shadow: inset 0 0 0 2px var(--background-modifier-border-focus); }
+.seen-and-noted-show-time { margin-bottom: var(--size-4-2); font-size: var(--font-ui-small); }
+.seen-and-noted-times-count { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
+.seen-and-noted-modal .modal-content .setting-item.seen-and-noted-times:nth-child(n) { flex-direction: row; align-items: center; }
+.seen-and-noted-modal .setting-item.seen-and-noted-times > .setting-item-control { flex: none; width: auto; margin: 0; }

@@ -484,7 +484,7 @@ export function readWatchLog(data: unknown, notes: Note[] = []): PluginSource | 
 				type, title: toText(item['title']), year: toNumber(toText(item['releaseDate']).slice(0, 4)),
 				tmdbId: typeOf(item['tmdbMediaType']) ? toNumber(item['tmdbId']) : null, imdbId: imdbOf(item['externalLink']), rating: toRating(item['rating'], scale),
 				viewings, comment: viewings.length > 0 ? '' : comment, episodes: type === 'Movie' ? [] : episodes, lists: listsFor(toText(item['id'])),
-				started: isDone ? null : started, isFavorite: isTrue(item['favorite']), 
+				started: isDone ? null : started, isFavorite: isTrue(item['favorite']), addedOn: dayOf(item['dateAdded']),
 			}, item['status']);
 		}, [texts.get(keyOf(record)) ?? ''])),
 	};

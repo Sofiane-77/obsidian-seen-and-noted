@@ -1,3 +1,4 @@
+import { datedTimes, undatedProperty, undatedTimes } from './timesSeen';
 import { isMalXml, readMal, type AnimeList, type EpisodePart } from './anime';
 import { parseCsv } from './csv';
 import { parseDate, toLocalDate } from './dates';
@@ -69,6 +70,8 @@ export interface ImportedTitle {
 	isRewatch: boolean;
 	// The day a movie in progress was started
 	started: string | null;
+	// The day it came in the other plugin
+	addedOn?: string | null;
 	extras: Extra[];
 	// The site, the plugin or the file, and what the user wrote in its note
 	from: string;
@@ -173,6 +176,7 @@ export function mergeTitles(a: ImportedTitle, b: ImportedTitle): ImportedTitle {
 		isFavorite: a.isFavorite || b.isFavorite,
 		isRewatch: a.isRewatch || b.isRewatch,
 		started: a.started ?? b.started,
+		...(a.addedOn || b.addedOn ? { addedOn: [a.addedOn, b.addedOn].filter(Boolean).sort()[0] ?? null } : {}),
 		extras: joinExtras([...a.extras, ...b.extras]),
 		from: a.from || b.from,
 		text: Array.from(new Set([a.text, b.text])).filter(Boolean).join('\n\n'),
@@ -552,7 +556,19 @@ export function importChanges(current: Frontmatter, type: MediaType, title: Impo
 	if (['', 'Watchlist'].includes(meaningOf(known)) && (status !== 'Watchlist' || (named !== status && !ownStatus(known)))) changes['Status'] = named;
 	if (title.planned && !toText(current['planned'])) Object.assign(changes, plannedProperties(title.planned));
 	for (const [name, value] of Object.entries(title.raw ?? {})) if (!(name in changes) && isBlank(current[name]) && (name !== 'stopped_at' || type === 'Movie')) changes[name] = value;
-	return { ...changes, ...markProperties({ ...current, ...changes }, type, title) };
+	const all = { ...changes, ...markProperties({ ...current, ...changes }, type, title) };
+	return { ...all, ...memoryProperties({ ...current, ...all }, type, title) };
+}
+
+// The number of times and the day it was added, when the other place knows more. They fill a note like the rest.
+export function memoryProperties(current: Frontmatter, type: MediaType, title: ImportedTitle): Frontmatter {
+	const times = toNumber(title.extras.find(({ name }) => name === 'timesSeen')?.value) ?? 0;
+	const undated = times - datedTimes(current, type);
+	const added = parseDate(current['added']);
+	return {
+		...(undated > undatedTimes(current) ? undatedProperty(undated) : {}),
+		...(title.addedOn && (!added || title.addedOn < added) ? { added: title.addedOn } : {}),
+	};
 }
 
 // Only added: what the user took off here can come back with a new import, never the other way round

@@ -210,7 +210,8 @@ describe('each source gives all it has', () => {
 	it('WatchLog: every field and what is below its note', () => {
 		const item = { id: 'a', title: 'Heat', type: 'Movie', status: 'Completed', priority: 'High', review: 'Good', notes: 'Home', dateAdded: '2024-01-01T12:00:00Z', dateModified: 'x', totalEpisodes: 1, episodeDuration: 170, watchedEpisodes: [1], seasons: [], pinned: true, posterUrl: 'x', communityRating: 8, manualCast: ['Bob'], director: ['Mann'], malId: 3 };
 		const [film] = readWatchLog({ titles: [item] }, [{ path: 'x.md', properties: { title: 'Heat', dateAdded: item.dateAdded, episodeDuration: 170, priority: 'High' }, text: '---\na: 1\n---\n## Notes\n\nHome\n\n## Mine\n\nTicket' }])!.read(5);
-		expect(film?.extras).toEqual([{ name: 'priority', value: 'High' }, { name: 'Date added', value: '2024-01-01' }, { name: 'Pinned', value: '✓' }, { name: 'Manual cast', value: 'Bob' }]);
+		expect(film?.extras).toEqual([{ name: 'priority', value: 'High' }, { name: 'Pinned', value: '✓' }, { name: 'Manual cast', value: 'Bob' }]);
+		expect(film?.addedOn).toBe('2024-01-01');
 		expect(film?.text).toBe('## Mine\n\nTicket');
 	});
 	it('MediaVault: comfort, platform, its note and what was said of an episode', () => {

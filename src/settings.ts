@@ -22,6 +22,7 @@ import type { Topic } from './domain/dogDie';
 import type { Game } from './domain/features';
 import type { Followed } from './domain/follow';
 import type { PropertyOptions } from './domain/propertyMap';
+import type { SheetExtra } from './domain/sheetExtras';
 import type { Theme } from './domain/theme';
 import type { Refused } from './domain/refused';
 import type { JellyfinAccount } from './domain/jellyfin';
@@ -165,6 +166,8 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	criteriaAverage: CriteriaAverage;
 	// Properties of the user on the sheet
 	ownFields: OwnField[];
+	// What the sheet only shows to who asks for it
+	sheetExtras: SheetExtra[];
 	// The note of a person. Empty: a folder in the one of the library
 	personFolder: string;
 	personParts: PersonPart[];
@@ -348,6 +351,7 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	criteria: [],
 	criteriaAverage: 'suggest',
 	ownFields: [],
+	sheetExtras: [],
 	personFolder: '',
 	personParts: [...PERSON_PARTS],
 	personTitles: 'posters',

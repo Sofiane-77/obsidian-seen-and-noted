@@ -182,7 +182,7 @@ export class Library extends Events {
 	async compose(type: MediaType, tmdbId: number | null, properties: Frontmatter): Promise<{ name: string; content: string; problem: string }> {
 		const { tags, listFormat } = this.settings();
 		const templatePath = templateFor(this.settings(), type);
-		const safe: Frontmatter = { ...safeProperties(properties), added: toLocalDate(new Date()) };
+		const safe: Frontmatter = { ...safeProperties(properties), added: parseDate(properties['added']) ?? toLocalDate(new Date()) };
 		const variables = noteVariables(safe, type, tmdbId, toLocalDate(new Date()), listFormat);
 		let result = this.properties().write({}, { ...safe, tags: fillTags(tags || DEFAULT_TAGS, variables) });
 		let body = '';

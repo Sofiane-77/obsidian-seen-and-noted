@@ -92,6 +92,7 @@ export const imdbIdOf = ({ imdb_id, external_ids }: TmdbDetails) => imdb_id || e
 const names = (items: Named[] | undefined, limit?: number) => (items ?? []).slice(0, limit).map(item => item.name).join(', ');
 
 // Where a show was made for. A long list only names the channels of each region.
+export const studiosOf = ({ production_companies: companies }: TmdbDetails): string[] => (companies ?? []).slice(0, 2).map(({ name }) => name);
 export const networksOf = ({ networks }: TmdbDetails): string[] => (networks ?? []).slice(0, 3).map(({ name }) => name);
 
 export function detailsTitle(details: TmdbDetails): string {
