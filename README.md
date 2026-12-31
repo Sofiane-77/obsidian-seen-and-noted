@@ -156,6 +156,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 <summary><b>Ratings, viewings and memories</b></summary>
 
 - Rate with 5 stars and half stars, with 10 stars, with a number from 1 to 10 or with decimals (8.7). You can also turn ratings off: the ones you gave stay in your notes.
+- Choose [with the people beside you](docs/settings.md#watch-together): what you all want to watch, then what could suit you all. You send your lists to each other, without a server.
 - Mark what you want to rewatch: it has its own place in "What to watch" and the next viewing takes the mark off.
 - Give each rating a word (3 = "Time pass"). Change the words in the settings.
 - Put a heart on the titles you love, whatever their rating, then filter, search or play with them.

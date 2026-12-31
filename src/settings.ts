@@ -173,6 +173,8 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	hiddenFeatures: string[];
 	// The same, chosen one by one: kept when a ready-made set takes its place
 	ownFeatures: string[] | null;
+	// How the user signs what they send to someone
+	myName: string;
 	// The filters of the library stay as the user left them
 	filtersOpen: boolean;
 	// Parts of the statistics folded by the user
@@ -296,6 +298,7 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	templatePath: '',
 	hiddenFeatures: [],
 	ownFeatures: null,
+	myName: '',
 	filtersOpen: false,
 	foldedStats: [],
 	tabOrder: [],

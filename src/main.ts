@@ -74,6 +74,8 @@ import { HealthModal } from './ui/healthModal';
 import { InsertQuoteModal } from './ui/insertQuote';
 import { ImportModal } from './ui/importModal';
 import { PlatformsModal } from './ui/platformsModal';
+import { FriendsModal } from './ui/friendModals';
+import { Friends } from './friends';
 import { PasteListModal } from './ui/shareListModals';
 import { SeenAndNotedSettingTab } from './ui/settingsTab';
 import { RateModal } from './ui/rateModal';
@@ -91,6 +93,8 @@ export interface Progress {
 
 // A server at home does not answer from elsewhere, and Obsidian would wait for minutes
 const ANSWER_LIMIT = 30_000;
+// An evening
+const COMPANY_LASTS = 12 * 60 * 60 * 1000;
 async function withLimit<T>(answer: Promise<T>): Promise<T> {
 	let timer = 0;
 	const limit = new Promise<never>((_, reject) => { timer = window.setTimeout(() => reject(new Error('No answer')), ANSWER_LIMIT); });
@@ -112,6 +116,9 @@ export default class SeenAndNotedPlugin extends Plugin {
 	tmdb!: TmdbClient;
 	availability!: Availability;
 	lists!: Lists;
+	friends!: Friends;
+	// Who is there tonight: the paths of their notes, until Obsidian is closed
+	private readonly company = { paths: new Set<string>(), names: [] as string[], at: 0 };
 	readonly noted = new NotedTitles(this);
 	themes!: Themes;
 	episodePages!: EpisodePages;
@@ -151,6 +158,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.mergePath = `${folder}/merge.json`;
 		this.library = new Library(this.app, () => this.settings, `${folder}/undo.json`);
 		this.lists = new Lists(this.app, this.library, () => this.settings);
+		this.friends = new Friends(this.app, this);
 		this.episodePages = new EpisodePages(this.app, this.library, () => this.settings);
 		this.availability = new Availability(this, `${folder}/availability.json`);
 		this.posters = new Posters(this.app, this.library, () => this.settings);
@@ -237,6 +245,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.addCommand({ id: 'export', name: t('export'), callback: () => new ExportModal(this).open() });
 		this.addCommand({ id: 'calendar', name: t('calendar'), checkCallback: isCheck => this.ifShown('calendar', isCheck, () => new CalendarModal(this).open()) });
 		this.addCommand({ id: 'duel', name: t('features.games'), checkCallback: isCheck => this.ifShown(shownGames(this)[0] ?? 'duel', isCheck, () => openGames(this)) });
+		this.addCommand({ id: 'together', name: t('together'), checkCallback: isCheck => this.ifShown('together', isCheck, () => this.openFriends()) });
 		this.addCommand({ id: 'paste-list', name: t('pasteList'), checkCallback: isCheck => this.ifShown('shareLists', isCheck, () => new PasteListModal(this, path => void this.openList(path)).open()) });
 		this.addCommand({ id: 'add-many', name: t('addMany'), checkCallback: isCheck => this.ifShown('addMany', isCheck, () => this.openAddMany()) });
 		this.addCommand({
@@ -567,6 +576,31 @@ export default class SeenAndNotedPlugin extends Plugin {
 		return isOn;
 	}
 
+	isWith(path: string): boolean {
+		return this.company.paths.has(path);
+	}
+
+	watchWith(path: string, isThere: boolean): void {
+		if (isThere) this.company.paths.add(path);
+		else this.company.paths.delete(path);
+	}
+
+	// Told by the screen that reads their notes
+	setCompany(names: string[]): void {
+		Object.assign(this.company, { names, at: Date.now() });
+	}
+
+	// For a viewing of this evening, even noted after midnight
+	companyOn(date: string): string[] {
+		const { names, at } = this.company;
+		const isTonight = date === toLocalDate(new Date()) || date === toLocalDate(new Date(at));
+		return this.shows('together') && this.shows('company') && isTonight && Date.now() - at < COMPANY_LASTS ? names : [];
+	}
+
+	openFriends(onDone: () => void = () => undefined): void {
+		new FriendsModal(this, onDone).open();
+	}
+
 	choosePlatforms(onDone: () => void = () => undefined): void {
 		if (this.hasKey()) new PlatformsModal(this, onDone).open();
 	}
@@ -851,7 +885,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 			isFirst = WATCHED_STATUSES.includes(meaningOf(status)) && !WATCHED_STATUSES.includes(media.status) && toDates(current['watched']).length === 0;
 			const start = isMovie ? startOnStatus(current, status, today, isStartShown) : {};
 			if (!isFirst) return { Status: status, ...start };
-			return { Status: status, ...start, ...NO_PLAN, ...(watchedOn ? viewingProperties([{ date: watchedOn, rating: null, comment: '', place: this.plannedPlace(current) }], current) : { watched: [] }) };
+			return { Status: status, ...start, ...NO_PLAN, ...(watchedOn ? viewingProperties([{ date: watchedOn, rating: null, comment: '', place: this.plannedPlace(current), people: this.companyOn(watchedOn) }], current) : { watched: [] }) };
 		}, { seenOn: () => isFirst ? seenOn : null });
 	}
 
@@ -877,7 +911,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		return {
 			...plan,
 			...(start ? NO_START : {}),
-			...viewingProperties([...(this.shows('viewingNotes') ? keepRating(viewings, date, ratingOf(current)) : viewings), { date, ...start, rating: null, comment: '', place: plan ? this.plannedPlace(current) : '' }], current),
+			...viewingProperties([...(this.shows('viewingNotes') ? keepRating(viewings, date, ratingOf(current)) : viewings), { date, ...start, rating: null, comment: '', place: plan ? this.plannedPlace(current) : '', people: this.companyOn(date) }], current),
 			...(isMovie && (media.status === 'Watchlist' || start) ? { Status: keepOwn(toText(current['Status']), 'Watched') } : {}),
 			...rewatched(current, date, today),
 		};

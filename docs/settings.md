@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-[Features](#features) · [Order](#order) · [Your platforms](#your-platforms) · [Library](#library) · [Ratings](#ratings) · [Posters and banners](#posters-and-banners) · [Colors](#colors) · [Notes](#notes) · [Every day](#every-day)
+[Features](#features) · [Order](#order) · [Your platforms](#your-platforms) · [Library](#library) · [Ratings](#ratings) · [Posters and banners](#posters-and-banners) · [Colors](#colors) · [Notes](#notes) · [Watch together](#watch-together) · [Every day](#every-day)
 
 Everything below is in Settings → Seen & Noted, unless said otherwise.
 
@@ -94,6 +94,20 @@ On [DoesTheDogDie.com](https://www.doesthedogdie.com), visitors vote on more tha
 "Keep these warnings in my notes" is off until you turn it on. Opening a sheet then writes what the site says about your subjects in the note: `reported_warnings`, `disputed_warnings` for the mixed opinions and `unlikely_warnings` when most say no. `warnings_page` and `warnings_checked` give the page and the day. A subject without enough votes is left out. The numbers of votes are not written. After that the note is read. The site is asked again when you choose "Update" or change your subjects. It is also asked once a month for a title of this year or the last one. The warnings stay readable offline, on your other devices and without a key. A button removes them from all your notes and can be undone. The terms of DoesTheDogDie ask to keep their data 30 days at most, so read them before you turn this on.
 
 No vote does not mean there is nothing in it. Votes can be wrong too. What is sent is in [Network use](network.md).
+
+## Watch together
+
+"Watch together" is in "What to watch". It finds something for you and the people with you, from the lists you send to each other.
+
+1. Under "Send my list", see what they will get, then copy it into a message or make a file. Leave out what you have seen, your ratings and your tastes if you prefer. You can also take lines out.
+2. They do the same. "Add someone" reads their text or their file. A simple list of titles works too.
+3. In "What to watch", choose who is with you.
+
+- First come the titles you all want to watch, then the ones that could suit all of you. Titles one of you has seen are left out.
+- Each one shows what you should think of it and what they should. The least happy person counts more, so that nobody is bored.
+- When you note a viewing that evening, their names are filled in. You can change them.
+
+The list of each person is a note in the "Friends" folder, with `seen-and-noted: friend` in its properties. Nothing is sent by Seen & Noted and no server is involved. The list does not change by itself: ask for a new one from time to time, then choose "Update". If you share a synced folder, their note can be there and is read as it is.
 
 ## Your own statuses
 

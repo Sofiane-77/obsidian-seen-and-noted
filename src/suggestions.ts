@@ -135,6 +135,16 @@ export class Suggestions {
 		})).sort((a, b) => b.score - a.score).map(({ entry }) => entry);
 	}
 
+	// Titles known by their number only. Their details bring the rest.
+	async describeByNumber(titles: { type: MediaType; id: number }[], isCancelled: () => boolean): Promise<Idea[]> {
+		const found: Found[] = [];
+		const { done, failed } = await runPool(titles, 4, async ({ type, id }) => {
+			found.push({ title: toResult(await this.plugin.tmdb.details(type, id), type), similarTo: [] });
+		}, isCancelled);
+		if (done === 0 && failed[0]) throw failed[0].error;
+		return this.describe(found, isCancelled);
+	}
+
 	async describe(titles: Found[], isCancelled: () => boolean): Promise<Idea[]> {
 		const { library, tmdb, settings } = this.plugin;
 		const key = await this.genreKey();

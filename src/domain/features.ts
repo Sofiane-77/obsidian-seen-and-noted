@@ -5,7 +5,7 @@ import type { StatsBlock } from './order';
 export const FEATURE_GROUPS = {
 	tabs: ['tonight', 'upcoming', 'journal', 'lists', 'games', 'statistics'],
 	library: ['ratings', 'heart', 'rewatch', 'savedViews', 'grouping', 'animeFilter', 'listLayout', 'rememberLibrary', 'sortAdded', 'rateQueue', 'health', 'cardStatus', 'cardProgress', 'cardMotion'],
-	choosing: ['moment', 'dailyPicks', 'alike', 'refuse', 'plan', 'planPlace', 'monthView', 'follow', 'followIdeas', 'calendar'],
+	choosing: ['moment', 'dailyPicks', 'alike', 'together', 'refuse', 'plan', 'planPlace', 'monthView', 'follow', 'followIdeas', 'calendar'],
 	adding: ['quickAdd', 'addIdeas', 'byHand', 'addMany', 'noted', 'share'],
 	sheet: ['neighbours', 'backdrop', 'posterTint', 'ownPoster', 'latinTitles', 'tagline', 'otherRatings', 'titleFacts', 'ageRating', 'writers', 'networks', 'awards', 'sourceBook', 'whereToWatch', 'trailer', 'overview', 'viewingNotes', 'viewingStart', 'company', 'quotes', 'quoteSearch', 'episodeNotes', 'episodeDates', 'skipEpisodes', 'episodePages', 'episodeLinks', 'episodeOrders', 'restartShow', 'mentions', 'cast', 'selfRoles', 'saga', 'sagaNumber', 'releaseDates', 'boxOffice', 'similar'],
 	figures: ['goal', 'watchlistTime', 'memories', 'dayGrid', 'rankings', 'littleFacts', 'surprises', 'recap'],
@@ -34,7 +34,7 @@ export const statsFeature = (name: StatsBlock): Feature => isStatsPart(name) ? `
 
 export const FEATURES: readonly Feature[] = [...Object.values(FEATURE_GROUPS).flat(), ...STATS_PARTS.map(statsFeature)];
 // Makes no sense without the other one
-const NEEDS: Partial<Record<Feature, GroupFeature | GroupFeature[]>> = { rateQueue: 'ratings', rerate: 'ratings', meanings: 'ratings', 'stats.months': 'statistics', 'stats.ratings': ['statistics', 'ratings'], 'stats.companions': 'statistics', 'stats.places': 'statistics', duel: 'lists', link: 'guess', timeline: 'higher', shareLists: 'lists', sagaNumber: 'saga', monthView: 'journal', planPlace: 'plan', refuse: 'tonight', moment: 'tonight', dailyPicks: 'tonight', alike: 'tonight', insertQuote: 'quotes', quoteSearch: 'quotes', follow: 'upcoming', calendar: 'upcoming', followIdeas: 'follow', dayGrid: 'statistics', rankings: 'statistics', surprises: ['statistics', 'ratings'], watchlistTime: 'statistics', littleFacts: 'statistics' };
+const NEEDS: Partial<Record<Feature, GroupFeature | GroupFeature[]>> = { rateQueue: 'ratings', rerate: 'ratings', meanings: 'ratings', 'stats.months': 'statistics', 'stats.ratings': ['statistics', 'ratings'], 'stats.companions': 'statistics', 'stats.places': 'statistics', duel: 'lists', link: 'guess', timeline: 'higher', shareLists: 'lists', sagaNumber: 'saga', monthView: 'journal', planPlace: 'plan', refuse: 'tonight', moment: 'tonight', dailyPicks: 'tonight', alike: 'tonight', together: 'tonight', insertQuote: 'quotes', quoteSearch: 'quotes', follow: 'upcoming', calendar: 'upcoming', followIdeas: 'follow', dayGrid: 'statistics', rankings: 'statistics', surprises: ['statistics', 'ratings'], watchlistTime: 'statistics', littleFacts: 'statistics' };
 const ESSENTIAL: readonly Feature[] = ['viewingStart', 'animeFilter', 'ratings', 'tonight', 'moment', 'upcoming', 'statistics', 'rankings', 'backdrop', 'posterTint', 'cardMotion', 'cardStatus', 'cardProgress', 'rememberLibrary', 'neighbours', 'heart', 'byHand', 'noted', 'addIdeas', 'whereToWatch', 'trailer', 'overview', 'cast', 'quickAdd', 'deleteTitle', 'meanings', 'oneGenreName', 'onePlatformName', 'shortSagas', 'share', 'undoNotice',
 	...STATS_PARTS.filter(name => name !== 'studios' && name !== 'boxOfficeHits').map(statsFeature)];
 export const NOT_ESSENTIAL: readonly Feature[] = FEATURES.filter(feature => !ESSENTIAL.includes(feature));
@@ -43,7 +43,7 @@ export const NOT_ESSENTIAL: readonly Feature[] = FEATURES.filter(feature => !ESS
 export const INTERESTS = {
 	diary: ['journal', 'monthView', 'dayGrid', 'memories', 'recap', 'viewingNotes', 'company', 'rewatch', 'goal', 'quotes', 'quoteSearch', 'insertQuote', 'watchlistTime', 'littleFacts', 'surprises'],
 	shows: ['episodeNotes', 'episodeDates', 'skipEpisodes', 'episodePages', 'episodeLinks', 'episodeOrders', 'restartShow', 'follow', 'followIdeas', 'calendar', 'networks'],
-	choosing: ['dailyPicks', 'alike', 'refuse', 'plan', 'planPlace', 'similar', 'ageRating', 'releaseDates'],
+	choosing: ['dailyPicks', 'alike', 'together', 'refuse', 'plan', 'planPlace', 'similar', 'ageRating', 'releaseDates'],
 	lists: ['lists', 'shareLists', 'savedViews', 'grouping', 'listLayout', 'sortAdded', 'rateQueue', 'health', 'addMany', 'noteMenu', 'titleLinks', 'mentions'],
 	details: ['ownPoster', 'latinTitles', 'tagline', 'otherRatings', 'titleFacts', 'writers', 'awards', 'sourceBook', 'selfRoles', 'saga', 'sagaNumber', 'boxOffice', 'stats.studios', 'stats.boxOfficeHits'],
 	games: ['games', ...FEATURE_GROUPS.games],

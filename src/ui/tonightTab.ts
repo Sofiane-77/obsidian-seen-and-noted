@@ -14,6 +14,7 @@ import { hasTaste, type Idea } from '../suggestions';
 import { AlikeBar } from './alikeBar';
 import { iconButton, quickAddButton, renderPoster, renderWarned, renderWarningsCount, section } from './components';
 import { MomentLists } from './momentLists';
+import { findTogether, type SharedIdea, type TogetherIdeas } from '../together';
 import { RefreshModal } from './refreshModal';
 import { RefusedModal } from './refusedModal';
 import { openWheel } from './games/games';
@@ -25,6 +26,8 @@ const SHOWN = 12;
 const LONG_WAIT = 60;
 const DAY = 86_400_000;
 const AGES = [0, 6, 8, 10, 12, 14, 16];
+
+const isWantedByAll = (idea: Idea) => 'isWantedByAll' in idea && idea.isWantedByAll === true;
 
 export class TonightTab {
 	private source: Source;
@@ -42,6 +45,8 @@ export class TonightTab {
 	// Titles added meanwhile draw the screen again: that is no reason to ask TMDB again
 	private alikeFound: { key: string; ideas: Idea[] } | null = null;
 	private readonly platforms: HTMLElement;
+	// Who is there tonight
+	private readonly people: HTMLElement;
 	// On a phone the filters are behind a button. The ones in use stay in sight.
 	private readonly panel: HTMLElement | null = null;
 	private readonly chips: HTMLElement | null = null;
@@ -55,10 +60,11 @@ export class TonightTab {
 		this.toolbar = parent.createDiv({ cls: 'seen-and-noted-toolbar seen-and-noted-tonight-bar' });
 		const alike = createDiv({ cls: 'seen-and-noted-alike' });
 		this.platforms = createDiv({ cls: 'seen-and-noted-chips' });
+		this.people = parent.createDiv({ cls: 'seen-and-noted-chips' });
 		if (Platform.isPhone) {
 			this.panel = parent.createDiv({ cls: 'seen-and-noted-toolbar seen-and-noted-filters' });
 			this.chips = createDiv({ cls: 'seen-and-noted-chips seen-and-noted-filter-chips' });
-			parent.append(this.platforms, this.chips, alike);
+			parent.append(this.people, this.panel, this.platforms, this.chips, alike);
 		} else parent.append(alike, this.platforms);
 		this.alikeBar = new AlikeBar(plugin, alike, () => void this.renderIdeas());
 		this.list = parent.createDiv();
@@ -75,6 +81,7 @@ export class TonightTab {
 		if ((this.source === 'moment' || this.source === 'alike') && !this.plugin.shows(this.source)) this.source = this.usualSource();
 		if (this.source === 'rewatch' && this.rewatch().length === 0) this.source = this.usualSource();
 		this.renderToolbar();
+		void this.renderPeople();
 		void this.renderIdeas();
 	}
 
@@ -206,6 +213,28 @@ export class TonightTab {
 		chip.addEventListener('click', () => this.toggleHome());
 	}
 
+	private async renderPeople(): Promise<void> {
+		const { plugin, people } = this;
+		const isShown = plugin.shows('together') && this.source !== 'moment';
+		const friends = isShown ? await plugin.friends.all() : [];
+		const focused = people.contains(people.doc.activeElement) ? (people.doc.activeElement as HTMLElement).dataset['path'] : undefined;
+		people.empty();
+		// Nobody to choose from with an empty library
+		people.toggleClass('is-hidden', !isShown || (friends.length === 0 && plugin.library.all().length === 0));
+		if (friends.length > 0) people.createSpan({ cls: 'seen-and-noted-muted', text: t('watchWith') });
+		for (const { path, name } of friends) {
+			const isOn = plugin.isWith(path);
+			const chip = people.createEl('button', { cls: isOn ? 'is-active' : '', text: name, attr: { type: 'button', 'aria-pressed': String(isOn), 'data-path': path } });
+			chip.addEventListener('click', () => {
+				plugin.watchWith(path, !isOn);
+				this.refresh();
+			});
+			if (path === focused) chip.focus({ preventScroll: true });
+		}
+		const more = people.createEl('button', { cls: 'seen-and-noted-link', text: t(friends.length > 0 ? 'watchWithOthers' : 'together'), attr: { type: 'button' } });
+		more.addEventListener('click', () => plugin.openFriends(() => this.refresh()));
+	}
+
 	private togglePlatform(name: string): void {
 		this.plugin.togglePlatform(name);
 		this.refresh();
@@ -263,6 +292,7 @@ export class TonightTab {
 		this.moment.stop();
 		const mine = this.plugin.myPlatforms();
 		let ideas: Idea[];
+		let shared: TogetherIdeas | null = null;
 		let home: Map<string, string> | null = null;
 		let homeProblem = '';
 		const search = this.alikeBar.search;
@@ -305,6 +335,14 @@ export class TonightTab {
 				if (!this.plugin.suggestions.isReady()) this.list.setText(t('loading'));
 				ideas = await this.plugin.suggestions.get();
 			}
+			const friends = this.plugin.shows('together') ? (await this.plugin.friends.all()).filter(({ path }) => this.plugin.isWith(path)) : [];
+			if (request !== this.request) return;
+			this.plugin.setCompany(friends.map(({ name }) => name));
+			if (friends.length > 0) {
+				if (this.list.childElementCount === 0) this.list.setText(t('loading'));
+				shared = await findTogether(this.plugin, friends, ideas, this.source, () => request !== this.request);
+				ideas = shared.ideas;
+			}
 		} catch (error) {
 			if (request === this.request) this.list.setText(this.plugin.describeError(error));
 			return;
@@ -325,11 +363,14 @@ export class TonightTab {
 		const isWarned = (idea: Idea) => (warnings.get(idea)?.count ?? 0) > 0;
 		const warned = warningsTonight === 'hide' ? found.filter(isWarned).length : 0;
 		const all = warned > 0 && !this.showsWarned ? found.filter(idea => !isWarned(idea)) : found;
-		const picks = this.source === 'watchlist' && this.plugin.shows('dailyPicks') ? this.dailyPicks(all) : [];
-		const matching = [...picks, ...all.filter(idea => !picks.some(({ media }) => media === idea.media))].slice(0, SHOWN);
+		const picks = !shared && this.source === 'watchlist' && this.plugin.shows('dailyPicks') ? this.dailyPicks(all) : [];
+		const wanted = shared ? all.filter(isWantedByAll).slice(0, SHOWN) : [];
+		const matching = [...picks, ...wanted, ...all.filter(idea => !isWantedByAll(idea) && !picks.some(({ media }) => media === idea.media)).slice(0, SHOWN - picks.length)];
 
 		this.list.empty();
 		if (homeProblem) this.list.createEl('p', { cls: 'seen-and-noted-muted', text: homeProblem });
+		if (shared?.problem) this.list.createEl('p', { cls: 'seen-and-noted-muted', text: `${t('togetherOffline')} ${this.plugin.describeError(shared.problem)}` });
+		if (shared && shared.seenCount > 0) this.list.createEl('p', { cls: 'seen-and-noted-muted', text: t('togetherSeen', { count: shared.seenCount }) });
 		if (warned > 0) {
 			renderWarned(this.list, warned, this.showsWarned, () => {
 				this.showsWarned = !this.showsWarned;
@@ -366,9 +407,13 @@ export class TonightTab {
 			const tonight = section(this.list, t('picksTonight'), t('picksHelp')).createDiv({ cls: 'seen-and-noted-ideas is-tonight' });
 			for (const idea of picks) void this.addBackdrop(this.renderIdea(tonight, idea), idea);
 		}
-		const rest = matching.slice(picks.length);
+		if (wanted.length > 0) {
+			const grid = section(this.list, t('togetherWanted')).createDiv({ cls: 'seen-and-noted-ideas' });
+			wanted.forEach(idea => this.renderIdea(grid, idea));
+		}
+		const rest = matching.slice(picks.length + wanted.length);
 		if (rest.length > 0) {
-			const grid = (picks.length > 0 ? section(this.list, t('picksRest')) : this.list).createDiv({ cls: 'seen-and-noted-ideas' });
+			const grid = (picks.length > 0 ? section(this.list, t('picksRest')) : shared ? section(this.list, t('togetherLiked')) : this.list).createDiv({ cls: 'seen-and-noted-ideas' });
 			rest.forEach(idea => this.renderIdea(grid, idea));
 		}
 		if (matching.some(({ providers }) => providers.length > 0)) addJustWatch(this.list.createEl('p'));
@@ -429,6 +474,12 @@ export class TonightTab {
 		text.createDiv({ cls: 'seen-and-noted-card-title', text: idea.title });
 		text.createDiv({ cls: 'seen-and-noted-facts', text: [idea.year, idea.runtime ? formatDuration(idea.runtime) : ''].filter(Boolean).join(' · ') });
 		if (this.plugin.shows('ratings')) text.createDiv({ cls: 'seen-and-noted-score', text: `≈ ${formatRating(idea.score)}`, attr: { 'aria-label': t('predicted', { rating: ratingNumber(idea.score) }) } });
+		if ('friends' in idea) {
+			const { mine, friends } = idea as SharedIdea;
+			if (this.plugin.shows('ratings')) text.createDiv({ cls: 'seen-and-noted-facts', text: [`${t('togetherYou')} ${formatRating(mine)}`, ...friends.flatMap(({ name, score }) => score === null ? [] : `${name} ${formatRating(score)}`)].join(' · ') });
+			const fans = friends.filter(({ wants }) => wants).map(({ name }) => name);
+			if (fans.length > 0 && !isWantedByAll(idea)) text.createDiv({ cls: 'seen-and-noted-reason', text: t('togetherWants', { count: fans.length, names: fans.join(', ') }) });
+		}
 		if (idea.reasons.length > 0) text.createDiv({ cls: 'seen-and-noted-reason', text: idea.reasons.map(({ kind, name }) => t(kind === 'similar' && !this.plugin.shows('ratings') ? 'reason.seen' : `reason.${kind}`, { name })).join(', ') });
 		if (idea.media?.planned) text.createDiv({ cls: 'seen-and-noted-reason', text: t('plannedFor', { date: formatDate(idea.media.planned) }) });
 		if (idea.providers.length > 0) text.createDiv({ cls: 'seen-and-noted-facts', text: idea.providers.slice(0, 3).join(', ') });
