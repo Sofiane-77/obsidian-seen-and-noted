@@ -58,7 +58,7 @@ export class WarningSettingsModal extends ModuleModal {
 
 	// To tell which of their subjects go with each one. Without them the window works all the same.
 	private async readTopics(isAsked = false): Promise<void> {
-		if (!this.plugin.usesDogDie()) return;
+		if (!this.plugin.warningVotes.usesDogDie()) return;
 		const read = async () => { this.topics = await this.plugin.dogDie.topics(); };
 		if (isAsked ? !await this.plugin.run(read) : !await read().then(() => true, () => false)) return;
 		// Not under the fingers of someone who is typing
@@ -69,7 +69,7 @@ export class WarningSettingsModal extends ModuleModal {
 		this.save.run();
 		const { plugin } = this;
 		// Not used any more: nothing of theirs is kept
-		if (!plugin.usesDogDie()) void plugin.dogDie.forget();
+		if (!plugin.warningVotes.usesDogDie()) void plugin.dogDie.forget();
 		this.contentEl.empty();
 		this.onDone();
 	}
@@ -154,8 +154,8 @@ export class WarningSettingsModal extends ModuleModal {
 		key.descEl.createEl('a', { text: t('dogDieGetKey'), href: `${DOG_DIE}/profile` });
 		key.descEl.appendText(' · ');
 		key.descEl.createEl('a', { text: t('dogDieTerms'), href: `${DOG_DIE}/api/terms` });
-		const count = plugin.notesWithVotes().length;
-		if (plugin.showsDogDie() || count > 0) {
+		const count = plugin.warningVotes.notesWithVotes().length;
+		if (plugin.warningVotes.showsDogDie() || count > 0) {
 			new Setting(contentEl).setName(t('dogDieNotes')).setDesc(t('dogDieNotesHelp')).addToggle(toggle => toggle.setValue(settings.dogDieNotes).onChange(value => {
 				settings.dogDieNotes = value;
 				this.save();
@@ -165,12 +165,12 @@ export class WarningSettingsModal extends ModuleModal {
 				settings.dogDieNotes = false;
 				await plugin.run(async () => {
 					await plugin.saveSettings();
-					await plugin.removeVotes();
+					await plugin.warningVotes.removeVotes();
 				});
 				this.render();
 			}));
 		}
-		if (!plugin.usesDogDie()) return;
+		if (!plugin.warningVotes.usesDogDie()) return;
 		const drop = (id: number) => {
 			settings.dogDieTopics = settings.dogDieTopics.filter(topic => topic.id !== id);
 			this.saveSubjects();

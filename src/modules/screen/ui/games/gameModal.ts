@@ -215,7 +215,7 @@ export abstract class GameModal extends ModuleModal {
 
 	protected openSheet(media: Media): void {
 		this.close();
-		this.plugin.openSheet(pageOf(media));
+		this.plugin.navigator.openSheet(pageOf(media));
 	}
 
 	// What helps to say yes, without opening the sheet

@@ -36,8 +36,8 @@ export class SideView extends ItemView {
 			button.appendText(text);
 			button.addEventListener('click', onClick);
 		};
-		add('plus', t('addShort'), () => plugin.openAdd());
-		add('layout-grid', t('library'), () => void plugin.openLibrary());
+		add('plus', t('addShort'), () => plugin.navigator.openAdd());
+		add('layout-grid', t('library'), () => void plugin.navigator.openLibrary());
 		this.plans = contentEl.createDiv();
 		this.coming = contentEl.createDiv();
 		this.picks = contentEl.createDiv();
@@ -84,11 +84,11 @@ export class SideView extends ItemView {
 		const ideas = plugin.shows('dailyPicks') ? await libraryIdeas(plugin, plugin.library.all().filter(({ status }) => status === 'Watchlist')) : [];
 		if (request !== this.request) return;
 		const isLeftOut = plugin.settings.warningsTonight === 'hide';
-		const picks = dailyPicks(plugin, ideas.filter(({ media, providers }) => (mine.length === 0 || providers.some(name => mine.includes(name))) && !(isLeftOut && media && plugin.warningsOf(media, media).count > 0)));
+		const picks = dailyPicks(plugin, ideas.filter(({ media, providers }) => (mine.length === 0 || providers.some(name => mine.includes(name))) && !(isLeftOut && media && plugin.warningVotes.warningsOf(media, media).count > 0)));
 		parent.empty();
 		if (picks.length === 0) return;
 		const list = section(parent, t('picksTonight')).createDiv({ cls: 'seen-and-noted-waiting' });
 		for (const { media } of picks) if (media) renderRow(list, plugin, media, [media.runtime ? formatDuration(media.runtime) : '', media.providers.slice(0, 2).join(', ')].filter(Boolean).join(' · '));
-		parent.createEl('button', { cls: 'seen-and-noted-link', text: t('sidebarMore'), attr: { type: 'button' } }).addEventListener('click', () => void plugin.openTonight());
+		parent.createEl('button', { cls: 'seen-and-noted-link', text: t('sidebarMore'), attr: { type: 'button' } }).addEventListener('click', () => void plugin.navigator.openTonight());
 	}
 }

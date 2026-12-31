@@ -60,7 +60,7 @@ test('an answer of TMDB that comes after the stop changes no note', async () => 
 test('nor one of DoesTheDogDie', async () => {
 	const release = held();
 	const plugin = await startPlugin(vault, { ...ON, warnings: true, dogDieNotes: true, dogDieKey: 'a-key' });
-	const read = plugin.run(() => plugin.readVotes({ type: 'Movie', tmdbId: 949, imdbId: '', titles: ['Heat'], year: 1995 }, heat(plugin)));
+	const read = plugin.run(() => plugin.warningVotes.readVotes({ type: 'Movie', tmdbId: 949, imdbId: '', titles: ['Heat'], year: 1995 }, heat(plugin)));
 	await vi.advanceTimersByTimeAsync(0);
 	await turn(plugin, false);
 	await release();
@@ -111,7 +111,7 @@ test('a send in progress is noted before the next module reads the accounts, and
 	const { sent, account, trakt } = slowTrakt();
 	const first = await startPlugin(vault, { ...ON, autoSend: ['trakt'] });
 	first.trakt = trakt;
-	void first.sendTo('trakt', await first.sender.plan('trakt', progress) ?? []);
+	void first.accounts.sendTo('trakt', await first.sender.plan('trakt', progress) ?? []);
 	await vi.advanceTimersByTimeAsync(0);
 	// Another device turns it off then on again
 	const host = first.host as Awaited<ReturnType<typeof startHost>>;
@@ -135,7 +135,7 @@ test('nor when the whole plugin is updated in the middle of a send', async () =>
 	const { sent, account, trakt } = slowTrakt();
 	const first = await startPlugin(vault, { ...ON, autoSend: ['trakt'] });
 	first.trakt = trakt;
-	void first.sendTo('trakt', await first.sender.plan('trakt', progress) ?? []);
+	void first.accounts.sendTo('trakt', await first.sender.plan('trakt', progress) ?? []);
 	await vi.advanceTimersByTimeAsync(0);
 	stopPlugin(first);
 	const host = await startHost(vault);
@@ -181,7 +181,7 @@ test('nor does it start before what the plugin was completing by itself is writt
 	network.answer = async () => answer({ items: [] });
 	const works: ((plugin: SeenAndNoted) => void)[] = [
 		plugin => plugin.keepDetails(heat(plugin), { imdb: 8.3 }),
-		plugin => void plugin.readVotes({ type: 'Movie', tmdbId: 949, imdbId: '', titles: ['Heat'], year: 1995 }, heat(plugin), true),
+		plugin => void plugin.warningVotes.readVotes({ type: 'Movie', tmdbId: 949, imdbId: '', titles: ['Heat'], year: 1995 }, heat(plugin), true),
 	];
 	for (const work of works) {
 		vault.write(HEAT, NOTE.replace('---\nMy', 'warnings_page: 1\n---\nMy'));
@@ -217,7 +217,7 @@ test('a change of many notes cut by another device can still be undone', async (
 	for (let i = 1; i <= 12; i++) await vault.app.vault.create(`Films/Title ${i}.md`, NOTE.replace('Heat', `Title ${i}`).replace('949', String(i)));
 	const first = await startPlugin(vault, ON);
 	const waiting: (() => void)[] = [];
-	const done = first.bulk(first.library.all(), 1, async () => {
+	const done = first.bulkRunner.bulk(first.library.all(), 1, async () => {
 		await new Promise<void>(resolve => waiting.push(resolve));
 		return { Rating: 1 };
 	});

@@ -98,7 +98,7 @@ export class SelectionBar {
 			const isAll = items.length > 0 && items.every(({ isFavorite }) => isFavorite);
 			add('heart', 'heart', t('favorites'), t(isAll ? 'favoriteRemove' : 'favoriteAdd'), () => {
 				const changed = items.filter(({ isFavorite }) => isFavorite === isAll);
-				void plugin.changeMany(changed, count => t(isAll ? 'unlikedMany' : 'likedMany', { count }), media => plugin.setFavorite(media, !isAll));
+				void plugin.bulkRunner.changeMany(changed, count => t(isAll ? 'unlikedMany' : 'likedMany', { count }), media => plugin.setFavorite(media, !isAll));
 			});
 		}
 		if (plugin.shows('lists')) add('list', 'list-plus', t('listShort'), t('addToList'), () => new ManyToList(plugin, items).open());
@@ -119,7 +119,7 @@ export class SelectionBar {
 			menu.addItem(item => item.setTitle(statusLabel(status) || '—').setChecked(status === same).onClick(() => {
 				const statusFor = ({ type }: Media) => type === 'Series' && status === 'Watched' ? 'Complete' : status;
 				// Many at once is a catch-up: today is not the day they were seen
-				void plugin.changeMany(items.filter(media => media.statusText !== statusFor(media)), count => `${t('count', { count })} · ${statusLabel(status)}`, media => plugin.setStatus(media, statusFor(media), null));
+				void plugin.bulkRunner.changeMany(items.filter(media => media.statusText !== statusFor(media)), count => `${t('count', { count })} · ${statusLabel(status)}`, media => plugin.setStatus(media, statusFor(media), null));
 			}));
 		}
 		const { left, bottom } = button.getBoundingClientRect();
@@ -167,7 +167,7 @@ class ManyFields extends ModuleModal {
 		new Setting(contentEl).addButton(button => button.setButtonText(t('fieldApply')).setCta().setDisabled(items.length === 0).onClick(() => {
 			this.close();
 			const value = writeField(this.value);
-			void plugin.changeMany(items, count => `${t('count', { count })} · ${fieldLabel(field)}`, media => plugin.setField(media, field, value));
+			void plugin.bulkRunner.changeMany(items, count => `${t('count', { count })} · ${fieldLabel(field)}`, media => plugin.userFields.setField(media, field, value));
 		}));
 	}
 }
@@ -195,7 +195,7 @@ class ManyToList extends ModuleModal {
 			}
 			new Setting(contentEl).addButton(button => button.setButtonText(t('newList')).setCta().onClick(() => {
 				this.close();
-				new ListNameModal(plugin, null, path => void plugin.openList(path), items).open();
+				new ListNameModal(plugin, null, path => void plugin.navigator.openList(path), items).open();
 			}));
 		});
 	}
@@ -217,7 +217,7 @@ class DeleteMany extends ModuleModal {
 		contentEl.createEl('p', { text: t('deleteManyHelp') });
 		new Setting(contentEl).addButton(button => button.setButtonText(t('stopEditing')).onClick(() => this.close())).addButton(button => button.setButtonText(t('deleteTitle')).setClass('mod-warning').onClick(() => {
 			this.close();
-			void plugin.changeMany(items, count => t('deletedMany', { count }), media => plugin.deleteTitle(media));
+			void plugin.bulkRunner.changeMany(items, count => t('deletedMany', { count }), media => plugin.deleteTitle(media));
 		}));
 	}
 

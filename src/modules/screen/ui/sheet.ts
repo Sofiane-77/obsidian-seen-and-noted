@@ -391,7 +391,7 @@ export class SheetModal extends ModuleModal {
 		if (plugin.shows('trailer') && /^https:\/\//.test(media.trailer)) action('play', t('trailer'), t('trailer'), () => openTrailer(plugin, media.title, media.trailer));
 		action('file-text', t('openNote'), t('openNote'), () => {
 			this.close();
-			void plugin.openNote(media, true);
+			void plugin.navigator.openNote(media, true);
 		});
 		if (plugin.shows('lists')) action('list-plus', t('addToList'), t('toolList'), () => new ListPicker(plugin, current).open());
 		actions.append(icons);
@@ -638,7 +638,7 @@ export class SheetModal extends ModuleModal {
 		const averages = this.renderAverages(text, details.vote_average ?? null);
 		const media = parseMedia('', { ...properties, Type: type, Title: detailsTitle(details), 'TMDB ID': id });
 		// Before it is added: this is when it matters
-		if (media && plugin.usesDogDie()) new WarningPanel(plugin, text.createDiv(), wantedTitle(media), null);
+		if (media && plugin.warningVotes.usesDogDie()) new WarningPanel(plugin, text.createDiv(), wantedTitle(media), null);
 		void this.renderOtherRatings(averages, type, details);
 		this.renderDirectors(text.createDiv({ cls: 'seen-and-noted-facts seen-and-noted-crew' }), type, details);
 		this.renderStudios(text.createDiv({ cls: 'seen-and-noted-facts' }), studiosOf(details), '');
@@ -824,9 +824,9 @@ export class SheetModal extends ModuleModal {
 	// On the Jellyfin server of the user. The sheet does not wait for it and says nothing when it is out of reach.
 	private async renderHome(actions: HTMLElement, title: HomeTitle): Promise<void> {
 		const { plugin, visit } = this;
-		if (!plugin.usesJellyfin()) return;
+		if (!plugin.accounts.usesJellyfin()) return;
 		const place = actions.createSpan({ cls: 'seen-and-noted-home' });
-		const url = await plugin.jellyfinPage(title).catch(() => null);
+		const url = await plugin.accounts.jellyfinPage(title).catch(() => null);
 		if (url && visit === this.visit) place.createEl('button', { text: t('jellyfinOpen'), attr: { type: 'button' } }).addEventListener('click', () => window.open(url));
 	}
 
@@ -938,7 +938,7 @@ export class SheetModal extends ModuleModal {
 			if (!plugin.library.all().some(other => other.path !== path && other.companies.includes(name))) return parent.appendText(name);
 			parent.createEl('button', { cls: 'seen-and-noted-link', text: name, attr: { type: 'button', 'aria-label': t('studioOthers', { name }) } }).addEventListener('click', () => {
 				this.close();
-				void plugin.searchLibrary(`studio:"${name}"`);
+				void plugin.navigator.searchLibrary(`studio:"${name}"`);
 			});
 		});
 	}
@@ -1119,7 +1119,7 @@ export class SheetModal extends ModuleModal {
 		});
 		if (!isOpen) return;
 		const rows = box.createDiv({ cls: 'seen-and-noted-columns-2' });
-		for (const name of names) starInput(new Setting(rows).setClass('seen-and-noted-criterion').setName(name).controlEl, plugin, ratingOf(name), rating => void plugin.run(() => plugin.setCriterion(media, name, rating)), false, text => `${name} · ${text}`, `criterion-${name}`);
+		for (const name of names) starInput(new Setting(rows).setClass('seen-and-noted-criterion').setName(name).controlEl, plugin, ratingOf(name), rating => void plugin.run(() => plugin.userFields.setCriterion(media, name, rating)), false, text => `${name} · ${text}`, `criterion-${name}`);
 		const average = criteriaAverage(given);
 		if (average === null || plugin.settings.criteriaAverage !== 'suggest') return;
 		const line = box.createDiv({ cls: 'seen-and-noted-next' });
@@ -1340,7 +1340,7 @@ export class SheetModal extends ModuleModal {
 			similar.forEach(title => renderTile(strip, this.plugin, title, title.year, () => this.openTitle(title)));
 			if (this.plugin.shows('alike')) blocks.similar.createEl('button', { cls: 'seen-and-noted-link', text: t('alikeFromSheet'), attr: { type: 'button' } }).addEventListener('click', () => {
 				this.close();
-				void this.plugin.openAlike({ type, id: details.id, title: detailsTitle(details) });
+				void this.plugin.navigator.openAlike({ type, id: details.id, title: detailsTitle(details) });
 			});
 		}
 	}
@@ -1412,7 +1412,7 @@ export class SheetModal extends ModuleModal {
 		const paints: ((media: Media) => void)[] = [];
 		if (isBanner) {
 			const reset = line.createEl('button', { text: t(media.tmdbId === null ? 'bannerRemove' : 'bannerReset'), attr: { type: 'button' } });
-			reset.addEventListener('click', () => void plugin.run(() => plugin.setBanner(media, null)));
+			reset.addEventListener('click', () => void plugin.run(() => plugin.pictures.setBanner(media, null)));
 			paints.push(({ banner }) => reset.toggle(banner !== ''));
 			paints.push(this.renderPosition(element, media));
 		}
@@ -1439,7 +1439,7 @@ export class SheetModal extends ModuleModal {
 				const tile = list.createEl('button', { cls: 'seen-and-noted-tile', attr: { type: 'button', 'aria-label': `${label} ${i + 1}` } });
 				tile.toggleClass('is-wide', isBanner);
 				renderPoster(tile, pictureUrl(path, isBanner ? 'w300' : 'w185'), '');
-				tile.addEventListener('click', () => void plugin.run(() => isBanner ? plugin.setBanner(media, path === usual ? null : path) : plugin.setPoster(media, path)));
+				tile.addEventListener('click', () => void plugin.run(() => isBanner ? plugin.pictures.setBanner(media, path === usual ? null : path) : plugin.pictures.setPoster(media, path)));
 				return { tile, path };
 			});
 			paints.push(({ poster, banner }) => {
@@ -1463,13 +1463,13 @@ export class SheetModal extends ModuleModal {
 		const slider = line.createEl('input', { type: 'range', attr: { min: 0, max: 100, step: 5, 'aria-label': t('bannerPosition') } });
 		line.createSpan({ cls: 'seen-and-noted-muted', text: t('bannerBottom') });
 		slider.addEventListener('input', () => this.placeBanner(Number(slider.value)));
-		slider.addEventListener('change', () => void plugin.run(() => plugin.setBannerPosition(media, Number(slider.value))));
+		slider.addEventListener('change', () => void plugin.run(() => plugin.pictures.setBannerPosition(media, Number(slider.value))));
 		return ({ bannerPosition }) => { slider.value = String(bannerPosition ?? BANNER_POSITION); };
 	}
 
 	private async useOwnPicture(media: Media, kind: PictureKind, file: File): Promise<void> {
 		const data = await file.arrayBuffer();
-		await (kind === 'banner' ? this.plugin.setOwnBanner(media, data) : this.plugin.setOwnPoster(media, data));
+		await (kind === 'banner' ? this.plugin.pictures.setOwnBanner(media, data) : this.plugin.pictures.setOwnPoster(media, data));
 	}
 
 	private renderOwnPicture(line: HTMLElement, media: Media, kind: 'poster' | 'banner'): void {

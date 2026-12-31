@@ -119,6 +119,6 @@ export class TimeModal extends ModuleModal {
 		text.createDiv({ cls: 'seen-and-noted-card-title', text: title });
 		text.createDiv({ cls: 'seen-and-noted-facts', text: [detail, formatDuration(minutes)].filter(Boolean).join(' · ') });
 		text.createDiv({ cls: 'seen-and-noted-reason', text: t('timeEnd', { time: formatTime(new Date(Date.now() + minutes * 60_000)) }) });
-		card.addEventListener('click', () => this.plugin.openSheet({ kind: 'media', path }));
+		card.addEventListener('click', () => this.plugin.navigator.openSheet({ kind: 'media', path }));
 	}
 }

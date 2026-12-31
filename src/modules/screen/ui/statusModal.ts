@@ -65,14 +65,14 @@ export class StatusModal extends ModuleModal {
 		new Setting(contentEl).setHeading().setName(t('ownStatuses')).setDesc(t('ownStatusesHelp'));
 		for (const status of plugin.settings.ownStatuses) {
 			const { name, as, type } = status;
-			const count = plugin.countStatus(name);
+			const count = plugin.userFields.countStatus(name);
 			const setting = new Setting(contentEl).setClass('seen-and-noted-own-status').setName(name)
 				.setDesc([t('ownStatusCountsAs', { name: statusLabel(as) }), type && t(type === 'Movie' ? 'movies' : 'shows'), count > 0 && t('count', { count })].filter(Boolean).join(' · '))
 				.addExtraButton(button => button.setIcon('pencil').setTooltip(t('ownStatusEdit', { name })).onClick(() => edit(status)));
 			this.addSwitch(setting, name, name);
 		}
 		new Setting(contentEl).setClass('seen-and-noted-own-status-add').addButton(button => button.setButtonText(t('ownStatusAdd')).onClick(() => edit(null)));
-		const found = plugin.foundStatuses();
+		const found = plugin.userFields.foundStatuses();
 		if (found.size === 0) return;
 		new Setting(contentEl).setHeading().setName(t('foundStatuses')).setDesc(t('foundStatusesHelp'));
 		for (const [name, count] of found) {
@@ -114,7 +114,7 @@ class OwnStatusModal extends ModuleModal {
 		const { contentEl, plugin, before, status } = this;
 		contentEl.empty();
 		this.setTitle(before ? t('ownStatusEdit', { name: before.name }) : t('ownStatusAdd'));
-		const count = before ? plugin.countStatus(before.name) : 0;
+		const count = before ? plugin.userFields.countStatus(before.name) : 0;
 		let save: HTMLButtonElement | null = null;
 		const typed = () => status.name.trim();
 		const submit = () => {
@@ -172,7 +172,7 @@ class OwnStatusModal extends ModuleModal {
 
 	private async finish(after: OwnStatus | null, isReplaced = true): Promise<void> {
 		let isDone = false;
-		await this.plugin.run(async () => { isDone = await this.plugin.saveOwnStatus(this.before, after, isReplaced); });
+		await this.plugin.run(async () => { isDone = await this.plugin.userFields.saveOwnStatus(this.before, after, isReplaced); });
 		if (!isDone) return;
 		this.close();
 		this.onDone();

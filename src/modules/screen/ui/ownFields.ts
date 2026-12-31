@@ -29,7 +29,7 @@ export function renderOwnFields(parent: HTMLElement, plugin: ScreenModule, media
 			setting.setDesc(t('fieldOther')).controlEl.createSpan({ text: typeof raw === 'object' ? JSON.stringify(raw) : toText(raw) });
 			continue;
 		}
-		const save = (next: FieldValue) => void plugin.run(() => plugin.setField(media, field, writeField(next)));
+		const save = (next: FieldValue) => void plugin.run(() => plugin.userFields.setField(media, field, writeField(next)));
 		renderControl(setting, field, value, save);
 	}
 	if (!focus) return;

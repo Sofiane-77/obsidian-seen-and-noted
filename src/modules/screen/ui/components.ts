@@ -214,8 +214,8 @@ export function renderRow(parent: Node, plugin: ScreenModule, media: Media, date
 }
 
 export function openMedia(plugin: ScreenModule, media: Media, event: MouseEvent, around: string[] = []): void {
-	if ((event.ctrlKey || event.metaKey) !== (plugin.settings.clickOpens === 'note')) void plugin.openNote(media, true);
-	else plugin.openSheet({ kind: 'media', path: media.path }, around);
+	if ((event.ctrlKey || event.metaKey) !== (plugin.settings.clickOpens === 'note')) void plugin.navigator.openNote(media, true);
+	else plugin.navigator.openSheet({ kind: 'media', path: media.path }, around);
 }
 
 // Last viewing, progress of a show, or status
@@ -239,9 +239,9 @@ export function openMediaMenu(plugin: ScreenModule, media: Media, event: MouseEv
 	}
 	menu.addSeparator();
 	if (onSelect) menu.addItem(item => item.setTitle(t('selectOne')).setIcon('copy-check').onClick(onSelect));
-	if (plugin.settings.clickOpens === 'note') menu.addItem(item => item.setTitle(t('openSheet')).setIcon('clapperboard').onClick(() => plugin.openSheet({ kind: 'media', path: media.path })));
-	menu.addItem(item => item.setTitle(t('openNote')).setIcon('file-text').onClick(() => void plugin.openNote(media, true)));
-	if (plugin.shows('ratings') && media.status !== 'Watchlist') menu.addItem(item => item.setTitle(t('rate')).setIcon('star').onClick(() => plugin.openRating(media)));
+	if (plugin.settings.clickOpens === 'note') menu.addItem(item => item.setTitle(t('openSheet')).setIcon('clapperboard').onClick(() => plugin.navigator.openSheet({ kind: 'media', path: media.path })));
+	menu.addItem(item => item.setTitle(t('openNote')).setIcon('file-text').onClick(() => void plugin.navigator.openNote(media, true)));
+	if (plugin.shows('ratings') && media.status !== 'Watchlist') menu.addItem(item => item.setTitle(t('rate')).setIcon('star').onClick(() => plugin.navigator.openRating(media)));
 	if (plugin.shows('heart')) menu.addItem(item => item.setTitle(t(media.isFavorite ? 'favoriteRemove' : 'favoriteAdd')).setIcon('heart').onClick(() => void plugin.run(() => plugin.setFavorite(media, !media.isFavorite))));
 	if (plugin.shows('rewatch') && (media.isRewatch || isSeen(media))) menu.addItem(item => item.setTitle(t(media.isRewatch ? 'rewatchRemove' : 'rewatchAdd')).setIcon('repeat').onClick(() => void plugin.run(() => plugin.setRewatch(media, !media.isRewatch))));
 	if (plugin.shows('lists')) menu.addItem(item => item.setTitle(t('addToList')).setIcon('list-plus').onClick(() => new ListPicker(plugin, media).open()));

@@ -15,7 +15,7 @@ import { mediaKey, STOPPED_STATUSES, type Media, type Frontmatter, type MediaTyp
 import { viewingProperties } from '../domain/viewings';
 import type { CreatedNote, UndoEntry } from '../library';
 import type { ScreenModule } from '../module';
-import type { Progress } from '../module';
+import type { Progress } from './bulkRunner';
 import { runPool } from '../../../core/pool';
 import { TmdbError } from '../providers/tmdb';
 

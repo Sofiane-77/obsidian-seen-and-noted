@@ -277,7 +277,7 @@ export class ManyMoodsModal extends ModuleModal {
 				const moodsFor = (media: Media) => changedMoods(media, moods, chosen, this.how, keyOf);
 				const changed = items.filter(media => JSON.stringify(moodsFor(media)) !== JSON.stringify(media.moods));
 				if (changed.length === 0) return void new Notice(t('moodsManySame'));
-				void plugin.changeMany(changed, count => `${t('count', { count })} · ${t('change.moods')}`, media => plugin.setMoods(media, moodsFor(media)));
+				void plugin.bulkRunner.changeMany(changed, count => `${t('count', { count })} · ${t('change.moods')}`, media => plugin.setMoods(media, moodsFor(media)));
 			});
 			apply = button.buttonEl;
 		});

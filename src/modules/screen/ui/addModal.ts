@@ -60,7 +60,7 @@ export class AddModal extends ModuleModal {
 		if (!this.pick && this.plugin.shows('addMany')) {
 			const addMany = (text = '') => {
 				this.close();
-				this.plugin.openAddMany(text);
+				this.plugin.navigator.openAddMany(text);
 			};
 			this.contentEl.createEl('button', { cls: 'seen-and-noted-link seen-and-noted-add-many', text: t('addMany'), attr: { type: 'button' } }).addEventListener('click', () => addMany(input.value.trim()));
 			// A field of one line would glue the titles together
@@ -135,7 +135,7 @@ export class AddModal extends ModuleModal {
 			tile.createDiv({ cls: 'seen-and-noted-card-title', text: media.title, attr: { title: media.title } });
 			tile.addEventListener('click', () => {
 				this.close();
-				plugin.openSheet({ kind: 'media', path: media.path });
+				plugin.navigator.openSheet({ kind: 'media', path: media.path });
 			});
 		}
 	}
@@ -173,7 +173,7 @@ export class AddModal extends ModuleModal {
 		if (noted.length > 1 && plugin.shows('addMany')) {
 			parent.createEl('button', { cls: 'seen-and-noted-link', text: t('notedAll'), attr: { type: 'button' } }).addEventListener('click', () => {
 				this.close();
-				plugin.openAddMany(noted.map(({ item }) => item.type && item.id !== null ? `${named(item)} ${titleUrl(item.type, item.id)}`.trim() : named(item)).join('\n'));
+				plugin.navigator.openAddMany(noted.map(({ item }) => item.type && item.id !== null ? `${named(item)} ${titleUrl(item.type, item.id)}`.trim() : named(item)).join('\n'));
 			});
 		}
 	}
@@ -244,7 +244,7 @@ export class AddModal extends ModuleModal {
 			}
 			if (!existing) return this.renderUnlinkedForm(found);
 			this.close();
-			this.plugin.openSheet({ kind: 'media', path: existing.path });
+			this.plugin.navigator.openSheet({ kind: 'media', path: existing.path });
 		});
 	}
 
@@ -285,7 +285,7 @@ export class AddModal extends ModuleModal {
 		if (!existing && !this.pick) return this.renderForm(result);
 		this.close();
 		if (existing && !this.pick) this.settleNoted(result);
-		if (existing && !this.pick?.acceptsKnown) this.plugin.openSheet({ kind: 'media', path: existing.path });
+		if (existing && !this.pick?.acceptsKnown) this.plugin.navigator.openSheet({ kind: 'media', path: existing.path });
 		else this.pick?.onPick(result.id, result);
 	}
 

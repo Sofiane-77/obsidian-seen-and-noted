@@ -41,7 +41,7 @@ export class RerateModal extends ModuleModal {
 		contentEl.createEl('p', { cls: 'seen-and-noted-game-title', text: t('rerateQuestion') });
 		renderDuelSide(contentEl.createDiv({ cls: 'seen-and-noted-duel is-alone' }), plugin, media, () => {
 			this.close();
-			plugin.openSheet({ kind: 'media', path: media.path });
+			plugin.navigator.openSheet({ kind: 'media', path: media.path });
 		}, false);
 		const input = contentEl.createDiv({ cls: 'seen-and-noted-rerate' });
 		const actions = contentEl.createDiv();

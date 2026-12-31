@@ -130,7 +130,7 @@ export class History {
 				const isDone = await library.restore(entry) === true;
 				if (!isDone) return false;
 				await this.restoreAll(step.daily);
-				await plugin.settlePictures(entry);
+				await plugin.pictures.settlePictures(entry);
 				return true;
 			}
 			case 'added': {
@@ -146,7 +146,7 @@ export class History {
 				await plugin.takeBack(step.type, step.id);
 				return true;
 			}
-			case 'setting': return plugin.settingBack(step);
+			case 'setting': return plugin.userFields.settingBack(step);
 			case 'merge': {
 				const merge = await readMerge(plugin);
 				return merge?.at === step.at && await undoMerge(plugin, merge);

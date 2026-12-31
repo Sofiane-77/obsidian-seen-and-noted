@@ -14,7 +14,7 @@ export type Player = Exclude<Service, 'jellyfin'>;
 export function renderCodeLogin(parent: HTMLElement, plugin: ScreenModule, player: Player, onDone: () => void, message = ''): void {
 	const name = SERVICES[player];
 	parent.empty();
-	if (isAccount(player) && plugin.needsAppId(player)) return renderAppId(parent, plugin, player, onDone);
+	if (isAccount(player) && plugin.accounts.needsAppId(player)) return renderAppId(parent, plugin, player, onDone);
 	const place = parent.createDiv({ cls: 'seen-and-noted-pairing' });
 	const button = place.createEl('button', { cls: 'mod-cta', text: t('playerConnect', { name }), attr: { type: 'button' } });
 	const problem = place.createDiv({ cls: 'seen-and-noted-problem', text: message, attr: { role: 'alert' } });
@@ -27,7 +27,7 @@ export function renderCodeLogin(parent: HTMLElement, plugin: ScreenModule, playe
 		problem.empty();
 		void (async () => {
 			try {
-				const pairing = await plugin.pair(player);
+				const pairing = await plugin.accounts.pair(player);
 				if (!place.isConnected) return;
 				place.empty();
 				place.createEl('p', { text: t(pairing.paste ? 'playerPaste' : pairing.code ? 'playerCode' : 'playerLink', { name }) });

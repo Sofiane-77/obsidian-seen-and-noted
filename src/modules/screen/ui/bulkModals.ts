@@ -79,7 +79,7 @@ export class GuessDatesModal extends ModuleModal {
 			button.setCta().onClick(() => {
 				const dates = new Map(Array.from(selected).flatMap(group => group.items.map((media): [Media, string] => [media, group.date])));
 				this.close();
-				void this.plugin.bulk(Array.from(dates.keys()), 4, async media => ({ watched: [dates.get(media)] }))
+				void this.plugin.bulkRunner.bulk(Array.from(dates.keys()), 4, async media => ({ watched: [dates.get(media)] }))
 					.then(count => count !== null && new Notice(t('datesFilled', { count })));
 			});
 			updateButton();

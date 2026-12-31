@@ -109,7 +109,7 @@ export async function undoMerge(plugin: ScreenModule, log: MergeLog): Promise<bo
 // The kept note receives everything, the links follow and the other notes go to the trash. One change to undo.
 export async function applyMerge(plugin: ScreenModule, { kept, others, seasons }: MergePlan): Promise<void> {
 	const { app: { vault, fileManager }, library, lists } = plugin;
-	if (!await plugin.canBeUndone(plugin.mergeLog)) return;
+	if (!await plugin.bulkRunner.canBeUndone(plugin.mergeLog)) return;
 	// The notes can have changed while the window was open
 	const { texts, linked } = await planMerge(plugin, kept, others);
 	const target = fileOf(plugin, kept);

@@ -131,7 +131,7 @@ export class DuelModal extends ModuleModal {
 		if (!path) return;
 		new Setting(this.contentEl).setDesc(t('duelSaved')).addButton(button => button.setButtonText(t('duelSee')).onClick(() => {
 			this.close();
-			void this.plugin.openList(path);
+			void this.plugin.navigator.openList(path);
 		}));
 	}
 }

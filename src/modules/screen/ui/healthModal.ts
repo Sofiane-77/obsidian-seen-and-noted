@@ -136,7 +136,7 @@ export class HealthModal extends ModuleModal {
 			for (const group of duplicates) {
 				for (const media of group) {
 					const actions = this.renderRow(parent, media, noteFacts(media));
-					this.button(actions, t('openNote'), () => plugin.openNote(media, true));
+					this.button(actions, t('openNote'), () => plugin.navigator.openNote(media, true));
 					this.trashButton(actions, media);
 				}
 				this.button(parent.createDiv({ cls: 'seen-and-noted-actions seen-and-noted-health-merge' }), t('mergeThese', { count: group.length }), () => new MergeModal(plugin, group).open(), true);
@@ -153,7 +153,7 @@ export class HealthModal extends ModuleModal {
 		if (offline.length > 0) {
 			const parent = section(this.list, t('healthPosters'), String(offline.length));
 			parent.createEl('p', { cls: 'seen-and-noted-muted', text: t('healthPostersReason') });
-			this.button(parent.createDiv({ cls: 'seen-and-noted-actions' }), t('healthDownload'), () => plugin.downloadPosters(), true);
+			this.button(parent.createDiv({ cls: 'seen-and-noted-actions' }), t('healthDownload'), () => plugin.pictures.downloadPosters(), true);
 		}
 
 		if (!this.list.hasChildNodes()) {
@@ -193,7 +193,7 @@ export class HealthModal extends ModuleModal {
 		renderPoster(row, this.plugin.posters.source(media, 'w185'), '');
 		const text = row.createDiv({ cls: 'seen-and-noted-health-text' });
 		const title = text.createEl('button', { cls: 'seen-and-noted-link', text: `${media.title} (${media.year ?? '—'})`, attr: { type: 'button' } });
-		title.addEventListener('click', () => this.plugin.openSheet({ kind: 'media', path: media.path }));
+		title.addEventListener('click', () => this.plugin.navigator.openSheet({ kind: 'media', path: media.path }));
 		text.createDiv({ cls: 'seen-and-noted-facts', text: reason });
 		return text.createDiv({ cls: 'seen-and-noted-actions' });
 	}

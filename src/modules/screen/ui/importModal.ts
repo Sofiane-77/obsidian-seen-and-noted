@@ -734,7 +734,7 @@ export class ImportModal extends ModuleModal {
 		const { plugin } = this;
 		if (!plugin.settings.keepsImported || !plugin.shows('ownFields')) return;
 		// Obsidian reads the new notes a little later
-		window.setTimeout(() => void plugin.importedFields().then(found => {
+		window.setTimeout(() => void plugin.userFields.importedFields().then(found => {
 			if (!parent.isConnected || found.length === 0) return;
 			parent.createEl('p', { text: t('importFields', { names: found.slice(0, 4).map(({ name }) => name).join(', ') }) }).createEl('button', { cls: 'seen-and-noted-link', text: t('importFieldsChoose'), attr: { type: 'button' } }).addEventListener('click', () => new FieldsModal(plugin).open());
 		}).catch(() => {}), 1500);
@@ -765,7 +765,7 @@ export class ImportModal extends ModuleModal {
 				show.createEl('summary', { text: `${title} · ${names.length}` });
 				const list = show.createEl('ul');
 				names.forEach(({ season, name }) => list.createEl('li', { text: season === null ? name : `${t('season', { number: season })} · ${name}` }));
-				show.createEl('button', { text: t('openPageOf', { title }), attr: { type: 'button' } }).addEventListener('click', () => this.plugin.openSheet({ kind: 'media', path }));
+				show.createEl('button', { text: t('openPageOf', { title }), attr: { type: 'button' } }).addEventListener('click', () => this.plugin.navigator.openSheet({ kind: 'media', path }));
 			}
 		}
 		if (isDone) {
@@ -783,7 +783,7 @@ export class ImportModal extends ModuleModal {
 		if (!this.news) buttons.addButton(button => button.setButtonText(t('importMore')).onClick(() => this.renderStart()));
 		buttons.addButton(button => button.setButtonText(t('importSeeLibrary')).setCta().onClick(() => {
 			this.close();
-			void this.plugin.openLibrary();
+			void this.plugin.navigator.openLibrary();
 		}));
 	}
 

@@ -73,7 +73,7 @@ export class AlikeBar {
 		seeds.createSpan({ cls: 'seen-and-noted-muted', text: t('alikeLike') });
 		for (const seed of search.seeds) {
 			const remove = () => this.set({ ...search, seeds: search.seeds.filter(other => other !== seed) });
-			this.chip(seeds, seed.title, true, `seed-${seed.type}-${seed.id}`, () => plugin.openSheet({ kind: 'title', type: seed.type, id: seed.id }), t('alikeRemove', { title: seed.title }), remove);
+			this.chip(seeds, seed.title, true, `seed-${seed.type}-${seed.id}`, () => plugin.navigator.openSheet({ kind: 'title', type: seed.type, id: seed.id }), t('alikeRemove', { title: seed.title }), remove);
 		}
 		const add = seeds.createEl('button', { text: `+ ${t(search.seeds.length > 0 ? 'alikeAnother' : 'alikeChoose')}`, attr: { type: 'button', 'data-field': 'choose' } });
 		add.addEventListener('click', () => new AddModal(plugin, '', { type: null, acceptsKnown: true, onPick: (id, { type, title }) => this.set(withSeed(this.search, { type, id, title })) }).open());

@@ -118,7 +118,7 @@ export class LibraryView extends ItemView {
 	onPaneMenu(menu: Menu, source: string): void {
 		super.onPaneMenu(menu, source);
 		if (this.plugin.shows('history')) menu.addItem(item => { item.setSection('action').setTitle(t('history')).setIcon('history').onClick(() => new HistoryModal(this.plugin).open()); });
-		if (this.plugin.shows('sidebar')) menu.addItem(item => { item.setSection('action').setTitle(t('openSidebar')).setIcon('panel-right').onClick(() => void this.plugin.openSidebar()); });
+		if (this.plugin.shows('sidebar')) menu.addItem(item => { item.setSection('action').setTitle(t('openSidebar')).setIcon('panel-right').onClick(() => void this.plugin.navigator.openSidebar()); });
 		menu.addItem(item => { item.setSection('action').setTitle(t('help')).setIcon('help-circle').onClick(() => new HelpModal(this.plugin).open()); });
 	}
 

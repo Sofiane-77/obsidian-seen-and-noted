@@ -83,7 +83,7 @@ export class UpcomingTab {
 		// Also the way to stop following someone
 		const chips = parent.createDiv({ cls: 'seen-and-noted-chips' });
 		for (const { id, name } of [...plugin.settings.followed].sort((a, b) => a.name.localeCompare(b.name))) {
-			chips.createEl('button', { text: name, attr: { type: 'button' } }).addEventListener('click', () => plugin.openSheet({ kind: 'person', id }));
+			chips.createEl('button', { text: name, attr: { type: 'button' } }).addEventListener('click', () => plugin.navigator.openSheet({ kind: 'person', id }));
 		}
 		if (failed.length > 0) parent.createEl('p', { cls: 'seen-and-noted-muted', text: t('followFailed', { names: failed.map(({ name }) => name).join(', '), reason: error instanceof TmdbError && error.code === 'not-found' ? t('personGone') : plugin.describeError(error) }) });
 		else if (titles.length === 0) parent.createEl('p', { cls: 'seen-and-noted-muted', text: t('followedNothing') });
@@ -120,7 +120,7 @@ export class UpcomingTab {
 				text.createDiv({ cls: 'seen-and-noted-facts is-one-line', text: t('nextTitle', { title: next.title }), attr: { title: next.title } });
 				text.createDiv({ cls: 'seen-and-noted-facts', text: formatDate(next.date) });
 			}
-			button.addEventListener('click', () => plugin.openSheet({ kind: 'person', id }));
+			button.addEventListener('click', () => plugin.navigator.openSheet({ kind: 'person', id }));
 			row.createEl('button', { text: t('follow'), attr: { type: 'button', 'aria-label': `${t('follow')} ${name}` } }).addEventListener('click', () => {
 				plugin.settings.followed = toggleFollowed(plugin.settings.followed, { id, name });
 				void plugin.saveSettings();
@@ -156,7 +156,7 @@ export class UpcomingTab {
 			return names.length > 0 ? [t(`part.${part}`, { names: names.join(', ') })] : [];
 		});
 		text.createDiv({ cls: 'seen-and-noted-facts', text: [formatDate(date), ...parts].join(' · ') });
-		button.addEventListener('click', () => plugin.openSheet({ kind: 'title', type, id }));
+		button.addEventListener('click', () => plugin.navigator.openSheet({ kind: 'title', type, id }));
 		// Once added, the calendar has it
 		const add = iconButton(row, 'bookmark-plus', `${t('toWatchlist')} ${title}`, () => {
 			add.disabled = true;

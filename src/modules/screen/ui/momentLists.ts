@@ -36,7 +36,7 @@ export class MomentLists {
 			}
 		}
 		const answers = await Promise.allSettled(lists.map(async list => {
-			const [titles] = await Promise.all([momentTitles(plugin, list), plugin.usesDogDie() ? plugin.dogDie.load() : null]);
+			const [titles] = await Promise.all([momentTitles(plugin, list), plugin.warningVotes.usesDogDie() ? plugin.dogDie.load() : null]);
 			const block = this.blocks.get(list);
 			if (request === this.request && block) this.renderList(block, list, titles);
 		}));
@@ -77,7 +77,7 @@ export class MomentLists {
 		const { library } = plugin;
 		// Drawn again only when something changed: adding a title must not send the row back to its start
 		const { country, warningsTonight } = plugin.settings;
-		const warnings = new Map(warningsTonight === 'nothing' ? [] : titles.map(title => [title, plugin.warningsOf(library.find(title.type, title.id), { type: title.type, tmdbId: title.id })]));
+		const warnings = new Map(warningsTonight === 'nothing' ? [] : titles.map(title => [title, plugin.warningVotes.warningsOf(library.find(title.type, title.id), { type: title.type, tmdbId: title.id })]));
 		const countOf = (title: DatedResult) => warnings.get(title)?.count ?? 0;
 		const shown = JSON.stringify([country, warningsTonight, this.showsWarned, ...titles.map(title => {
 			const media = library.find(title.type, title.id);
@@ -108,7 +108,7 @@ export class MomentLists {
 		for (const title of kept) {
 			const name = `${title.type}-${title.id}`;
 			const holder = strip.createDiv({ cls: 'seen-and-noted-tile-holder', attr: { 'data-title': name } });
-			const tile = renderTile(holder, plugin, title, list === 'soon' && title.date ? formatDate(title.date) : title.year, () => plugin.openSheet({ kind: 'title', type: title.type, id: title.id }));
+			const tile = renderTile(holder, plugin, title, list === 'soon' && title.date ? formatDate(title.date) : title.year, () => plugin.navigator.openSheet({ kind: 'title', type: title.type, id: title.id }));
 			if (countOf(title) > 0) renderWarningsCount(tile, countOf(title), true);
 			if (!library.find(title.type, title.id)) {
 				const add = iconButton(holder, 'plus', t('addToWatchlist', { title: title.title }), () => {

@@ -143,7 +143,7 @@ export class EpisodeDaysModal extends ModuleModal {
 		const chosen = this.chosen();
 		const total = Array.from(chosen.values()).reduce((count, episodes) => count + episodes.length, 0);
 		this.close();
-		const count = await this.plugin.bulk(Array.from(chosen.keys()), 4, async media => current => addEpisodeDates(current, chosen.get(media) ?? []));
+		const count = await this.plugin.bulkRunner.bulk(Array.from(chosen.keys()), 4, async media => current => addEpisodeDates(current, chosen.get(media) ?? []));
 		if (count) new Notice(t('episodeDaysDone', { count: total }));
 	}
 }

@@ -2,7 +2,7 @@ import { surest, withoutSeason, isAnimeSource, type Found as Elsewhere } from '.
 import { namesakes, simplify, type ImportedTitle } from '../domain/imports';
 import { addMatch, placeEpisodes, type Match, type MatchResult } from './importer';
 import type { ScreenModule } from '../module';
-import type { Progress } from '../module';
+import type { Progress } from './bulkRunner';
 import { runPool } from '../../../core/pool';
 import type { SearchResult } from '../domain/searchResult';
 

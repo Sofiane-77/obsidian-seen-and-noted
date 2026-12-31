@@ -74,7 +74,7 @@ export class DailyReadModal extends ModuleModal {
 				row.addButton(button => button.setButtonText(t(isUnclear ? 'openNote' : 'dailyReadSearch')).onClick(() => {
 					if (isUnclear) return this.openNote(path);
 					this.close();
-					plugin.openAdd(name);
+					plugin.navigator.openAdd(name);
 				}));
 			}
 		}
@@ -152,7 +152,7 @@ export class DailyOffer {
 			if (keys.length === 0) return;
 			const line = this.element.createDiv({ cls: 'seen-and-noted-offer' });
 			line.createSpan({ text: t('dailyReadFound', { count: keys.length }) });
-			line.createEl('button', { cls: 'seen-and-noted-link', text: t('dailyReadLook'), attr: { type: 'button' } }).addEventListener('click', () => this.plugin.openDailyRead());
+			line.createEl('button', { cls: 'seen-and-noted-link', text: t('dailyReadLook'), attr: { type: 'button' } }).addEventListener('click', () => this.plugin.navigator.openDailyRead());
 			iconButton(line, 'x', t('dailyReadIgnoreAll'), () => void this.plugin.daily.ignore(keys));
 		});
 	}

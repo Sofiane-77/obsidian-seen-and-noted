@@ -146,7 +146,7 @@ export class BingoModal extends ModuleModal {
 			tile.createDiv({ cls: 'seen-and-noted-card-title', text: media.title });
 			tile.addEventListener('click', () => {
 				this.close();
-				plugin.openSheet({ kind: 'media', path: media.path });
+				plugin.navigator.openSheet({ kind: 'media', path: media.path });
 			});
 		}
 	}

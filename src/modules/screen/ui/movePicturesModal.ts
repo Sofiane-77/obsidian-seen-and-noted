@@ -34,7 +34,7 @@ export class MovePicturesModal extends ModuleModal {
 			.addButton(button => button.setButtonText(t('leavePictures')).onClick(() => this.close()))
 			.addButton(button => button.setButtonText(t('moveThem')).setCta().onClick(() => {
 				this.close();
-				void this.plugin.run(() => this.plugin.movePictures(this.moves));
+				void this.plugin.run(() => this.plugin.pictures.movePictures(this.moves));
 			}));
 	}
 

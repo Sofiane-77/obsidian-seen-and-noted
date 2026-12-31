@@ -123,14 +123,14 @@ export class ScreenSettings {
 		});
 		const isDaily = () => settings.dailyNote;
 		const { jellyfin } = settings;
-		const connected = plugin.connected();
+		const connected = plugin.accounts.connected();
 		const player = (name: Player) => {
 			const isConnected = plugin[name].isConnected();
 			return {
 				name: SERVICES[name], desc: isConnected ? `${t('playerConnected', { name: SERVICES[name] })}${isAccount(name) ? ` ${t(settings.autoSend.includes(name) ? 'autoSendOn' : 'autoSendOff')}` : ''}` : t(`${name}Description`), visible: () => plugin.shows(name),
 				render: isConnected ? (setting: Setting) => {
 					if (isAccount(name)) setting.addButton(input => input.setButtonText(t('send')).onClick(() => new SendModal(plugin, name, () => this.refresh()).open()));
-					button(t('jellyfinDisconnect'), () => void plugin.run(() => plugin.disconnect(name)).then(() => this.refresh()))(setting);
+					button(t('jellyfinDisconnect'), () => void plugin.run(() => plugin.accounts.disconnect(name)).then(() => this.refresh()))(setting);
 				} : button(t('jellyfinConnect'), () => new PlayerModal(plugin, name, () => this.refresh()).open()),
 			};
 		};
@@ -153,7 +153,7 @@ export class ScreenSettings {
 				{ name: t('apiKey'), desc: keyText(), aliases: ['TMDB'], render: key('apiKey', () => plugin.tmdb.checkKey()) },
 				{ name: t('language'), desc: t('languageDescription'), render: setting => { languageSelect(setting.controlEl, plugin); } },
 				{ name: t('country'), desc: t('countryDescription'), render: setting => { countrySelect(setting.controlEl, plugin); } },
-				{ name: t('myPlatforms'), desc: `${t('platformsSetting')} ${chosen}`.trim(), aliases: ['streaming', 'Netflix'], render: button(t('choosePlatforms'), () => plugin.choosePlatforms(() => this.refresh())) },
+				{ name: t('myPlatforms'), desc: `${t('platformsSetting')} ${chosen}`.trim(), aliases: ['streaming', 'Netflix'], render: button(t('choosePlatforms'), () => plugin.navigator.choosePlatforms(() => this.refresh())) },
 			] },
 			{ heading: t('settings.display'), pluginRowsAt: 1, items: [
 				// Each feature leads to the window where it is turned on and off
@@ -170,7 +170,7 @@ export class ScreenSettings {
 				render: toggle('platformAlerts'),
 			}, {
 				name: t('releaseAlerts'), desc: t('releaseAlertsDescription'),
-				render: toggle('releaseAlerts', () => { if (settings.releaseAlerts) void plugin.checkReleases(true); }),
+				render: toggle('releaseAlerts', () => { if (settings.releaseAlerts) void plugin.dailyChecks.checkReleases(true); }),
 			}, {
 				name: t('keepShows'), desc: t('keepShowsDescription'),
 				render: setting => {
@@ -230,7 +230,7 @@ export class ScreenSettings {
 				{ name: t('keepsImported'), desc: t('keepsImportedDescription'), render: toggle('keepsImported') },
 				{ name: t('showsImported'), desc: t('showsImportedDescription'), render: toggle('showsImported') },
 				{ name: t('posterFolder'), desc: t(greyed === 'posterFolder' ? 'sharedWithBanners' : 'posterFolderDescription'), render: pictureFolder('posterFolder', () => plugin.posters.folder()) },
-				{ name: t('offlinePosters'), desc: t('offlinePostersDescription'), render: download('offlinePosters', () => plugin.downloadPosters()) },
+				{ name: t('offlinePosters'), desc: t('offlinePostersDescription'), render: download('offlinePosters', () => plugin.pictures.downloadPosters()) },
 				{ name: t('sharedFolder'), desc: t('sharedFolderDescription'), visible: () => plugin.shows('backdrop'), render: setting => {
 					setting.addToggle(input => input.setValue(settings.isSharedFolder).onChange(value => {
 						const before = pictureFoldersOf(plugin);
@@ -241,7 +241,7 @@ export class ScreenSettings {
 					}));
 				} },
 				{ name: t('bannerFolder'), desc: t(greyed === 'bannerFolder' ? 'sharedWithPosters' : 'bannerFolderDescription'), visible: () => plugin.shows('backdrop'), render: pictureFolder('bannerFolder', () => plugin.posters.bannerFolder()) },
-				{ name: t('offlineBanners'), desc: t('offlineBannersDescription'), visible: () => plugin.shows('backdrop'), render: download('offlineBanners', () => plugin.downloadBanners()) },
+				{ name: t('offlineBanners'), desc: t('offlineBannersDescription'), visible: () => plugin.shows('backdrop'), render: download('offlineBanners', () => plugin.pictures.downloadBanners()) },
 			] },
 			{ heading: t('settings.daily'), page: t('settings.daily.help'), items: [
 				{ name: t('dailyNote'), desc: t('dailyNoteDescription'), render: toggle('dailyNote', () => this.refresh()) },
@@ -250,7 +250,7 @@ export class ScreenSettings {
 				{ name: t('dailyRead'), desc: t('dailyReadHelp'), render: toggle('dailyRead', () => this.refresh()) },
 				{ name: t('dailyReadDays'), visible: () => settings.dailyRead, render: setting => { setting.addDropdown(dropdown => daysDropdown(dropdown, plugin, () => {})); } },
 				{ name: t('dailyReadNotice'), desc: t('dailyReadNoticeHelp'), visible: () => settings.dailyRead, render: toggle('dailyReadNotice') },
-				{ name: t('dailyReadNow'), visible: () => settings.dailyRead, render: button(t('dailyReadLook'), () => plugin.openDailyRead()) },
+				{ name: t('dailyReadNow'), visible: () => settings.dailyRead, render: button(t('dailyReadLook'), () => plugin.navigator.openDailyRead()) },
 			] },
 			{ heading: t('settings.transfer'), page: t('settings.transfer.help'), items: [
 				{ name: t('importLibrary'), desc: t('importLibraryDescription'), render: button(t('chooseFiles'), () => new ImportModal(plugin).open()) },
@@ -265,18 +265,18 @@ export class ScreenSettings {
 				{
 					name: 'Jellyfin', desc: jellyfin && isConnected ? t('jellyfinConnected', { server: jellyfin.serverName, name: jellyfin.userName }) : t('jellyfinDescription'),
 					visible: () => plugin.shows('jellyfin'),
-					render: isConnected ? button(t('jellyfinDisconnect'), () => void plugin.run(() => plugin.disconnectJellyfin()).then(() => this.refresh())) : button(t('jellyfinConnect'), () => new JellyfinModal(plugin, () => this.refresh()).open()),
+					render: isConnected ? button(t('jellyfinDisconnect'), () => void plugin.run(() => plugin.accounts.disconnectJellyfin()).then(() => this.refresh())) : button(t('jellyfinConnect'), () => new JellyfinModal(plugin, () => this.refresh()).open()),
 				},
 				{
 					name: t('autoSync'), desc: `${t('autoSyncDescription')} ${connected.length > 0 ? t('autoSyncOn', { names: connected.map(name => SERVICES[name]).join(', ') }) : t('autoSyncNone')}`,
 					visible: () => SERVICE_NAMES.some(name => plugin.shows(name)),
 					render: setting => {
 						setting.addToggle(input => input.setValue(settings.autoSync).onChange(value => { settings.autoSync = value; void plugin.keepSettings(); }));
-						if (connected.length > 0) setting.addExtraButton(input => input.setIcon('refresh-cw').setTooltip(t('checkServices')).onClick(() => void plugin.checkServices(true)));
+						if (connected.length > 0) setting.addExtraButton(input => input.setIcon('refresh-cw').setTooltip(t('checkServices')).onClick(() => void plugin.dailyChecks.checkServices(true)));
 					},
 				},
 				{
-					name: t('openedMinutes'), desc: t('openedMinutesDescription'), visible: () => plugin.uses('stremio') || plugin.uses('nuvio'),
+					name: t('openedMinutes'), desc: t('openedMinutesDescription'), visible: () => plugin.accounts.uses('stremio') || plugin.accounts.uses('nuvio'),
 					render: setting => {
 						setting.addDropdown(dropdown => {
 							OPENED_MINUTES.forEach(value => { dropdown.addOption(String(value), value === 0 ? t('openedNone') : t('openedOption', { minutes: value })); });

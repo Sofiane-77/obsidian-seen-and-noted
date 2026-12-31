@@ -52,7 +52,7 @@ class PosterView extends BasesView {
 		const places = this.places = new NearbyPlaces(this.element);
 		if (this.config.get('addButton') !== false) {
 			const bar = this.element.createDiv({ cls: 'seen-and-noted-base-bar' });
-			bar.createEl('button', { text: t('add'), attr: { type: 'button' } }).addEventListener('click', () => this.plugin.openAdd());
+			bar.createEl('button', { text: t('add'), attr: { type: 'button' } }).addEventListener('click', () => this.plugin.navigator.openAdd());
 		}
 		for (const group of this.data.groupedData) {
 			if (group.hasKey()) this.element.createEl('h3', { text: String(group.key) });

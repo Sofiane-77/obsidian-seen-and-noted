@@ -93,7 +93,7 @@ export class HistoryModal extends ModuleModal {
 			row.toggleClass('is-undone', state === 'undone');
 			row.createSpan({ cls: 'seen-and-noted-muted seen-and-noted-history-time', text: formatTime(time) });
 			const media = path === undefined || this.about ? undefined : plugin.library.at(path);
-			if (media) row.createEl('button', { cls: 'seen-and-noted-history-label is-title', text: label, attr: { type: 'button' } }).addEventListener('click', () => plugin.openSheet({ kind: 'media', path: media.path }));
+			if (media) row.createEl('button', { cls: 'seen-and-noted-history-label is-title', text: label, attr: { type: 'button' } }).addEventListener('click', () => plugin.navigator.openSheet({ kind: 'media', path: media.path }));
 			else row.createSpan({ cls: 'seen-and-noted-history-label', text: label });
 			if (canUndo) {
 				const button = row.createEl('button', { cls: 'seen-and-noted-history-undo', text: t('undoButton'), attr: { type: 'button', 'aria-label': `${t('undoButton')} ${label}` } });

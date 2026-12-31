@@ -198,7 +198,7 @@ export class TonightTab {
 		library.all().forEach(({ providers }) => providers.forEach(name => counts.set(name, (counts.get(name) ?? 0) + 1)));
 		const mine = this.plugin.myPlatforms();
 		mine.forEach(name => counts.set(name, counts.get(name) ?? 0));
-		const hasHome = this.plugin.usesJellyfin();
+		const hasHome = this.plugin.accounts.usesJellyfin();
 		this.platforms.createSpan({ cls: 'seen-and-noted-muted', text: t('myPlatforms') });
 		for (const name of Array.from(counts.keys()).sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0)).slice(0, 12)) {
 			const isOn = mine.includes(name);
@@ -208,7 +208,7 @@ export class TonightTab {
 		}
 		// The ones no title of the library is on yet
 		const others = this.platforms.createEl('button', { cls: 'seen-and-noted-link', text: t(counts.size > 0 ? 'otherPlatforms' : 'choosePlatforms'), attr: { type: 'button' } });
-		others.addEventListener('click', () => this.plugin.choosePlatforms(() => this.refresh()));
+		others.addEventListener('click', () => this.plugin.navigator.choosePlatforms(() => this.refresh()));
 		this.renderFilters();
 		if (!hasHome) return;
 		const isOn = settings.jellyfinTonight;
@@ -236,7 +236,7 @@ export class TonightTab {
 			if (path === focused) chip.focus({ preventScroll: true });
 		}
 		const more = people.createEl('button', { cls: 'seen-and-noted-link', text: t('watchWithOthers'), attr: { type: 'button' } });
-		more.addEventListener('click', () => plugin.openFriends(() => this.refresh()));
+		more.addEventListener('click', () => plugin.navigator.openFriends(() => this.refresh()));
 	}
 
 	// “Something like…” has its own wishes and the lists of the moment do not say enough
@@ -292,7 +292,7 @@ export class TonightTab {
 		if (this.source !== 'alike' && this.maxRuntime > 0) active.push({ name: t('lessThan', { time: formatDuration(this.maxRuntime) }), remove: () => { this.maxRuntime = 0; this.refresh(); } });
 		if (this.maxAge !== null) active.push({ name: ageLabel(this.maxAge), remove: () => { this.maxAge = null; this.refresh(); } });
 		this.plugin.myPlatforms().forEach(name => active.push({ name, remove: () => this.togglePlatform(name) }));
-		if (this.plugin.usesJellyfin() && this.plugin.settings.jellyfinTonight) active.push({ name: 'Jellyfin', remove: () => this.toggleHome() });
+		if (this.plugin.accounts.usesJellyfin() && this.plugin.settings.jellyfinTonight) active.push({ name: 'Jellyfin', remove: () => this.toggleHome() });
 		chips.toggleClass('is-hidden', !hasFilters || isOpen || active.length === 0);
 		if (!filterButton) return;
 		filterButton.empty();
@@ -318,7 +318,7 @@ export class TonightTab {
 		if (plugin.shows('timeTonight')) menu.addItem(item => { item.setTitle(t('timeOpen')).setIcon('hourglass').onClick(() => void this.openTime()); });
 		// It turns with what is on the screen and needs two titles
 		if (plugin.shows('wheel')) menu.addItem(item => { item.setTitle(t('wheelWithThese')).setIcon('loader-pinwheel').setDisabled(this.shown.length < 2).onClick(() => openWheel(plugin, this.shown)); });
-		if (plugin.shows('together')) menu.addItem(item => { item.setTitle(t('together')).setIcon('users').onClick(() => plugin.openFriends(() => this.refresh())); });
+		if (plugin.shows('together')) menu.addItem(item => { item.setTitle(t('together')).setIcon('users').onClick(() => plugin.navigator.openFriends(() => this.refresh())); });
 		const { left, bottom } = button.getBoundingClientRect();
 		menu.showAtPosition({ x: left, y: bottom }, button.doc);
 	}
@@ -328,8 +328,8 @@ export class TonightTab {
 		const { plugin, maxAge } = this;
 		await plugin.run(async () => {
 			const mine = plugin.myPlatforms();
-			const home = plugin.usesJellyfin() && plugin.settings.jellyfinTonight ? await plugin.jellyfin.titles().catch(() => null) : null;
-			if (plugin.usesDogDie()) await plugin.dogDie.load();
+			const home = plugin.accounts.usesJellyfin() && plugin.settings.jellyfinTonight ? await plugin.jellyfin.titles().catch(() => null) : null;
+			if (plugin.warningVotes.usesDogDie()) await plugin.dogDie.load();
 			const films = await libraryIdeas(plugin, this.watchlist().filter(({ type }) => type === 'Movie'));
 			new TimeModal(plugin, films.filter(idea => (maxAge === null || isForAge(idea.media?.age, maxAge))
 				&& (mine.length === 0 || idea.providers.some(name => mine.includes(name)) || (home !== null && idea.media && itemOf(home, idea.media) !== undefined))
@@ -358,7 +358,7 @@ export class TonightTab {
 			this.list.createDiv({ cls: 'seen-and-noted-empty', text: t('alikeStart') });
 			return;
 		}
-		if (this.plugin.usesJellyfin() && this.plugin.settings.jellyfinTonight) {
+		if (this.plugin.accounts.usesJellyfin() && this.plugin.settings.jellyfinTonight) {
 			if (this.list.childElementCount === 0) this.list.setText(t('loading'));
 			try {
 				home = await this.plugin.jellyfin.titles();
@@ -418,7 +418,7 @@ export class TonightTab {
 		};
 		const found = (this.source === 'watchlist' ? ideas : ideas.filter(isNew)).filter(accepts).map(idea => isHome(idea) ? { ...idea, providers: ['Jellyfin', ...idea.providers] } : idea);
 		const { warningsTonight } = this.plugin.settings;
-		if (this.plugin.usesDogDie()) await this.plugin.dogDie.load();
+		if (this.plugin.warningVotes.usesDogDie()) await this.plugin.dogDie.load();
 		if (request !== this.request) return;
 		const warnings = new Map(warningsTonight === 'nothing' ? [] : found.map(idea => [idea, this.warningsOf(idea)]));
 		const isWarned = (idea: Idea) => (warnings.get(idea)?.count ?? 0) > 0;
@@ -489,7 +489,7 @@ export class TonightTab {
 	private warningsOf({ page, media }: Idea): { count: number; isFromSite: boolean } {
 		const known = media ?? (page.kind === 'title' ? this.plugin.library.find(page.type, page.id) : undefined);
 		const title = known ?? (page.kind === 'title' ? { type: page.type, tmdbId: page.id } : null);
-		return title ? this.plugin.warningsOf(known, title) : { count: 0, isFromSite: false };
+		return title ? this.plugin.warningVotes.warningsOf(known, title) : { count: 0, isFromSite: false };
 	}
 
 	// The scene behind the three of the evening. Offline, the poster is enough.
@@ -535,7 +535,7 @@ export class TonightTab {
 		if (idea.providers.length > 0) text.createDiv({ cls: 'seen-and-noted-facts', text: idea.providers.slice(0, 3).join(', ') });
 		const { count } = this.plugin.settings.warningsTonight === 'nothing' ? { count: 0 } : this.warningsOf(idea);
 		if (count > 0) renderWarningsCount(text, count);
-		card.addEventListener('click', () => this.plugin.openSheet(page));
+		card.addEventListener('click', () => this.plugin.navigator.openSheet(page));
 		if (page.kind !== 'title') return card;
 		if (this.plugin.library.find(page.type, page.id)) {
 			text.createDiv({ cls: 'seen-and-noted-facts', text: t('alikeWaiting') });

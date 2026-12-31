@@ -36,7 +36,7 @@ export class HelpModal extends ModuleModal {
 			button.createSpan({ cls: 'seen-and-noted-muted', text: t(`helpExample.${name}`, values) });
 			button.addEventListener('click', () => {
 				this.close();
-				void plugin.searchLibrary(query);
+				void plugin.navigator.searchLibrary(query);
 			});
 		}
 		link(contentEl, t('helpMore'), guideUrl('search'));

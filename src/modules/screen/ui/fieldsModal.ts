@@ -26,7 +26,7 @@ export class FieldsModal extends ModuleModal {
 		this.modalEl.addClass('seen-and-noted-modal');
 		this.setTitle(t('fields'));
 		this.render();
-		void this.plugin.importedFields().then(found => {
+		void this.plugin.userFields.importedFields().then(found => {
 			this.imported = found;
 			if (this.contentEl.isConnected && found.length > 0) this.render((this.contentEl.doc.activeElement as HTMLElement | null)?.dataset['focus'] ?? '');
 		}).catch(() => {});
@@ -54,7 +54,7 @@ export class FieldsModal extends ModuleModal {
 			const put = () => this.save(before ? fields.map(other => other === before ? next : other) : [...fields, next]);
 			if (!before || (before.name === next.name && renames.length === 0)) put();
 			else void plugin.run(async () => {
-				await plugin.changeField(before, next, renames);
+				await plugin.userFields.changeField(before, next, renames);
 				if (before.name !== next.name && settings.ownFields.some(({ name }) => name === next.name)) this.renamed.add(before.name);
 				this.render(next.name);
 			});
@@ -91,14 +91,14 @@ export class FieldsModal extends ModuleModal {
 		const { plugin } = this;
 		const { settings } = plugin;
 		const all = (this.imported ?? []).map(found => ({ found, ...fieldFor(found, settings.ownFields, known, settings.propertyNames) }))
-			.map(line => ({ ...line, count: plugin.fillable(line.field, line.found).length })).filter(({ count }) => count > 0);
+			.map(line => ({ ...line, count: plugin.userFields.fillable(line.field, line.found).length })).filter(({ count }) => count > 0);
 		if (all.length === 0) return;
 		new Setting(parent).setHeading().setName(t('fieldsImported')).setDesc(t('fieldsImportedHelp'));
 		for (const { found, field, isNew, count } of all.slice(0, this.isAllShown ? all.length : PROPOSED)) {
 			new Setting(parent).setClass('seen-and-noted-own-status').setName(found.name).setDesc([t(`fieldKind.${field.kind}`), t('count', { count }), found.from.join(', ')].join(' · '))
 				.addButton(button => button.setButtonText(t(isNew ? 'fieldShow' : 'fieldFill')).onClick(async () => {
 					button.setDisabled(true);
-					await plugin.run(() => plugin.fillField(field, found, isNew));
+					await plugin.run(() => plugin.userFields.fillField(field, found, isNew));
 					// Obsidian reads the notes again a little later
 					if (settings.ownFields.some(({ name }) => name === field.name)) this.imported = (this.imported ?? []).filter(other => other !== found);
 					this.render(field.name);

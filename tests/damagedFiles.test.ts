@@ -73,8 +73,8 @@ describe('a change of many notes whose way back cannot be kept', () => {
 	test('is not started and it is said each time', async () => {
 		const plugin = await start();
 		const before = vault.file(HEAT);
-		expect(await plugin.bulk([heat(plugin)], 1, async () => ({ Rating: 2 }))).toBeNull();
-		expect(await plugin.bulk([heat(plugin)], 1, async () => ({ Rating: 2 }))).toBeNull();
+		expect(await plugin.bulkRunner.bulk([heat(plugin)], 1, async () => ({ Rating: 2 }))).toBeNull();
+		expect(await plugin.bulkRunner.bulk([heat(plugin)], 1, async () => ({ Rating: 2 }))).toBeNull();
 		expect(vault.file(HEAT)).toBe(before);
 		expect(refusals()).toEqual([expect.stringContaining(path('undo')), expect.stringContaining(path('undo'))]);
 	});
@@ -88,7 +88,7 @@ describe('a change of many notes whose way back cannot be kept', () => {
 	test('is possible again once the file is gone', async () => {
 		const plugin = await start();
 		await vault.app.vault.adapter.remove(path('undo'));
-		expect(await plugin.bulk([heat(plugin)], 1, async () => ({ Rating: 2 }))).toBe(1);
+		expect(await plugin.bulkRunner.bulk([heat(plugin)], 1, async () => ({ Rating: 2 }))).toBe(1);
 	});
 });
 
@@ -99,7 +99,7 @@ test('notes changed while the way back could not be written, it is said', async 
 		if (to === path('undo')) throw new Error('Disk full');
 		await write(to, text);
 	});
-	expect(await plugin.bulk([heat(plugin)], 1, async () => ({ Rating: 2 }))).toBe(1);
+	expect(await plugin.bulkRunner.bulk([heat(plugin)], 1, async () => ({ Rating: 2 }))).toBe(1);
 	expect(notices.map(({ messageEl }) => messageEl.textContent)).toContainEqual(expect.stringContaining('could not be saved'));
 });
 

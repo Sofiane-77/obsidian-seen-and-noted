@@ -84,7 +84,7 @@ export class SendModal extends ModuleModal {
 		const button = contentEl.createDiv({ cls: 'modal-button-container' }).createEl('button', { cls: 'mod-cta', text: t('sendNow', { count: items.length }), attr: { type: 'button' } });
 		button.addEventListener('click', () => {
 			this.close();
-			void plugin.sendTo(service, items);
+			void plugin.accounts.sendTo(service, items);
 		});
 	}
 }

@@ -28,7 +28,7 @@ export function renderLogin(parent: HTMLElement, plugin: ScreenModule, onDone: (
 		problem.empty();
 		void (async () => {
 			try {
-				await plugin.connectJellyfin(address.value, name.value.trim(), password.value);
+				await plugin.accounts.connectJellyfin(address.value, name.value.trim(), password.value);
 				if (!form.isConnected) return;
 				onDone();
 			} catch (error) {

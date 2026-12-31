@@ -87,6 +87,14 @@ describe('who may import whom', () => {
 		expect(wrong(({ from, to }) => domainOf(from) !== '' && domainOf(to) !== domainOf(from) && partOf(to) !== 'core')).toEqual([]);
 	});
 
+	// The navigator opens the screens for them. The list of what is left can only get shorter.
+	test('a service does not load the interface', () => {
+		expect(wrong(({ from, to, isType }) => !isType && from.includes('/services/') && to.includes('/ui/'))).toEqual([
+			'modules/screen/services/changes.ts -> modules/screen/ui/stars.ts',
+			'modules/screen/services/dailyReader.ts -> modules/screen/ui/view.ts',
+		]);
+	});
+
 	test('every window of a module is closed with it', () => {
 		const free = files.filter(file => partOf(file).startsWith('modules/') && /extends (Modal|SuggestModal|FuzzySuggestModal)\b/.test(readFileSync(SRC + file, 'utf8')));
 		expect(free).toEqual([]);

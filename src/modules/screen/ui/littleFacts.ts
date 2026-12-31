@@ -18,7 +18,7 @@ export function renderWatchlistTime(parent: HTMLElement, plugin: ScreenModule, i
 	element.createDiv({ text: names });
 	element.createDiv({ cls: 'seen-and-noted-muted', text: [endText(time.endsOn, today), time.unknown > 0 ? t('unknownLength', { count: time.unknown }) : ''].filter(Boolean).join(' ') });
 	const see = element.createEl('button', { cls: 'seen-and-noted-link', text: t('see'), attr: { type: 'button', 'aria-label': t('watchlistTime') } });
-	see.addEventListener('click', () => void plugin.openTonight());
+	see.addEventListener('click', () => void plugin.navigator.openTonight());
 	see.toggle(plugin.shows('tonight'));
 }
 

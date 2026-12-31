@@ -5,14 +5,24 @@ import { newTitle, type ImportedTitle } from '../domain/imports';
 import { toLocalDate } from '../domain/dates';
 import { afterSending, joinKnown, knownOf, localTitle, remoteKey, settled, whatToSend, type Known, type LocalTitle, type Outgoing } from '../domain/remote';
 import type { ScreenModule } from '../module';
+import type { Library } from '../library';
+import type { SeenAndNotedSettings } from '../settings';
+import type { Accounts } from './accounts';
 import type { JsonFile } from './jsonFile';
-import type { Progress } from '../module';
+import type { Progress } from './bulkRunner';
 
 // What each account has, as far as we know. A file of the plugin, next to the one of the daily check.
 interface Memory { stamp: string; date: string; known: Record<string, Known> }
 export type State = Partial<Record<AccountId, Memory>>;
 
 export interface SendReport { sent: number; unknown: string[] }
+
+// All that sending to an account may touch. The client of each one is read when it is needed.
+export interface SenderNeeds extends Pick<ScreenModule, AccountId | 'seasonsOf' | 'stopped' | 'track'> {
+	library: Pick<Library, 'all' | 'find' | 'frontmatter'>;
+	accounts: Pick<Accounts, 'uses' | 'announceSending' | 'tellLost'>;
+	settings: Pick<SeenAndNotedSettings, 'autoSend' | 'sendParts'>;
+}
 
 const AFTER_A_CHANGE = 15_000;
 // More than this at once is an import or a big cleaning: the user looks at it first
@@ -23,7 +33,7 @@ export class Sender {
 	private timer = 0;
 	private isRunning = false;
 
-	constructor(private readonly plugin: ScreenModule, private readonly file: JsonFile<State>) {}
+	constructor(private readonly plugin: SenderNeeds, private readonly file: JsonFile<State>) {}
 
 	private async load(): Promise<State> {
 		if (this.state) return this.state;
@@ -125,7 +135,7 @@ export class Sender {
 	}
 
 	private wanted(): AccountId[] {
-		return ACCOUNT_IDS.filter(service => this.plugin.uses(service) && this.plugin.settings.autoSend.includes(service));
+		return ACCOUNT_IDS.filter(service => this.plugin.accounts.uses(service) && this.plugin.settings.autoSend.includes(service));
 	}
 
 	// A note has just changed. A moment later: a rating is often followed by a date.
@@ -157,10 +167,10 @@ export class Sender {
 					// Another device of the user may have sent it already
 					const checked = await this.plan(service, progress);
 					if (!checked || checked.length === 0) continue;
-					if (checked.length > ALONE) this.plugin.announceSending(service, checked.length);
+					if (checked.length > ALONE) this.plugin.accounts.announceSending(service, checked.length);
 					else await this.send(service, checked, progress);
 				} catch (error) {
-					this.plugin.tellLost(error);
+					this.plugin.accounts.tellLost(error);
 				}
 			}
 		} finally {

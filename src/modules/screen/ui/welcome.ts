@@ -193,7 +193,7 @@ export class Welcome {
 		const add = line.createEl('button', { cls: hasKey && !isOnlyOne ? 'mod-cta' : '', text: t('add'), attr: { type: 'button' } });
 		const load = line.createEl('button', { text: t('importLibrary'), attr: { type: 'button' } });
 		add.disabled = load.disabled = !hasKey;
-		add.addEventListener('click', () => plugin.openAdd());
+		add.addEventListener('click', () => plugin.navigator.openAdd());
 		load.addEventListener('click', () => new ImportModal(plugin).open());
 		parent.createEl('p', { cls: 'seen-and-noted-muted', text: !hasKey ? t('welcomeStartNoKey') : settings.apiKey ? t('welcomeStartHelp', { language: languageLabel(plugin.language()) }) : t('welcomeStartKeyless') });
 	}

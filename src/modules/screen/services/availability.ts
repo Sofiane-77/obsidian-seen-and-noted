@@ -3,6 +3,8 @@ import { toLocalDate } from '../domain/dates';
 import { mediaKey, type Media } from '../domain/media';
 import { platformNames } from '../domain/names';
 import type { ScreenModule } from '../module';
+import type { Library } from '../library';
+import type { SeenAndNotedSettings } from '../settings';
 import type { JsonFile } from './jsonFile';
 import { runPool } from '../../../core/pool';
 import { TmdbError } from '../providers/tmdb';
@@ -15,12 +17,17 @@ export interface State {
 }
 export interface Arrival { media: Media; platforms: string[]; since: string }
 
+export interface AvailabilityNeeds extends Pick<ScreenModule, 'myPlatforms' | 'tmdb'> {
+	library: Pick<Library, 'all'>;
+	settings: Pick<SeenAndNotedSettings, 'apiKey' | 'country' | 'platformAlerts' | 'platforms' | 'hiddenFeatures' | 'mergeChannels'>;
+}
+
 // Its memory is a file of the plugin: the notes are never changed
 export class Availability {
 	private state: State | null = null;
 	private running: Promise<Arrival[]> | null = null;
 
-	constructor(private readonly plugin: ScreenModule, private readonly file: JsonFile<Partial<State>>) {}
+	constructor(private readonly plugin: AvailabilityNeeds, private readonly file: JsonFile<Partial<State>>) {}
 
 	private readonly nameOf = (name: string) => platformNames([name], this.plugin.settings)[0] ?? name;
 

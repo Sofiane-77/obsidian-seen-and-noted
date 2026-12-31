@@ -106,7 +106,7 @@ export class LibraryTab {
 		this.counter = line.createSpan({ attr: { 'aria-live': 'polite' } });
 		this.customize = iconButton(line, CUSTOMIZE_ICON, t('cardInfo'), () => new CardModal(this.plugin).open());
 		this.unrated = line.createEl('button', { cls: 'seen-and-noted-link', attr: { type: 'button' } });
-		this.unrated.addEventListener('click', () => this.plugin.openRating());
+		this.unrated.addEventListener('click', () => this.plugin.navigator.openRating());
 		this.grid = parent.createDiv({ cls: 'seen-and-noted-grid' });
 		this.selection = new SelectionBar(plugin, selection, () => this.around, () => this.paintSelected());
 		// Before the title itself: while some are being chosen, a click is not a visit
@@ -317,7 +317,7 @@ export class LibraryTab {
 		const add = toolbar.createEl('button', { cls: 'mod-cta seen-and-noted-pick', attr: { type: 'button', 'aria-label': t('add') } });
 		setIcon(add.createSpan(), 'plus');
 		add.appendText(t('addShort'));
-		add.addEventListener('click', () => this.plugin.openAdd());
+		add.addEventListener('click', () => this.plugin.navigator.openAdd());
 
 		this.filterButton = createEl('button', { cls: 'seen-and-noted-pick', attr: { type: 'button' } });
 		this.filterPanel = createDiv({ cls: 'seen-and-noted-toolbar seen-and-noted-filters' });
@@ -377,7 +377,7 @@ export class LibraryTab {
 			this.renderGrid();
 		});
 		this.selectButton = button('copy-check', t('selectMany'), () => this.selection.isOn ? this.selection.stop() : this.selection.start());
-		this.healthButton = button('list-checks', t('health'), () => this.plugin.openHealth());
+		this.healthButton = button('list-checks', t('health'), () => this.plugin.navigator.openHealth());
 		if (Platform.isMobile) this.gather(toolbar);
 		if (Platform.isPhone) {
 			this.moreButton = this.filterPanel.createEl('button', { cls: 'seen-and-noted-link', attr: { type: 'button' } });
@@ -617,7 +617,7 @@ export class LibraryTab {
 			if (all.length === 0) {
 				const buttons = empty.createDiv({ cls: 'seen-and-noted-chips' });
 				buttons.createEl('button', { text: t('welcomeAgain') }).addEventListener('click', () => { this.plugin.settings.hidesWelcome = false; void this.plugin.saveSettings(); });
-				buttons.createEl('button', { text: t('openSettings') }).addEventListener('click', () => this.plugin.openSettings());
+				buttons.createEl('button', { text: t('openSettings') }).addEventListener('click', () => this.plugin.navigator.openSettings());
 			}
 			return;
 		}
@@ -670,7 +670,7 @@ export class LibraryTab {
 			element.addEventListener('click', onClick);
 		};
 		if (hidden > 0) button(t('showHidden', { count: hidden }), 'filter-x', () => { this.clear(); this.searchInput.focus({ preventScroll: true }); });
-		else if (words.length > 1 && this.plugin.shows('searchIdeas')) button(t('addThis', { title: words }), 'plus', () => this.plugin.openAdd(words));
+		else if (words.length > 1 && this.plugin.shows('searchIdeas')) button(t('addThis', { title: words }), 'plus', () => this.plugin.navigator.openAdd(words));
 	}
 
 	private clearGrid(): void {

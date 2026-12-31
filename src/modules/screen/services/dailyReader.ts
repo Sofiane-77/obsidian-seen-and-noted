@@ -91,7 +91,7 @@ export class DailyReader {
 		const notice = this.notice = new Notice(createFragment(fragment => {
 			const row = fragment.createDiv({ cls: 'seen-and-noted-notice' });
 			row.createSpan({ text: t('dailyReadFound', { count: found.length }) });
-			row.createEl('button', { text: t('dailyReadLook'), attr: { type: 'button' } }).addEventListener('click', () => this.plugin.openDailyRead());
+			row.createEl('button', { text: t('dailyReadLook'), attr: { type: 'button' } }).addEventListener('click', () => this.plugin.navigator.openDailyRead());
 		}), NOTICE);
 		notice.messageEl.addClass('seen-and-noted-message');
 	}

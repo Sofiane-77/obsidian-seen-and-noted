@@ -149,7 +149,7 @@ export class ListsTab {
 			text.createDiv({ cls: 'seen-and-noted-facts', text: entry.comment });
 		}
 		if (media) button.addEventListener('click', event => openMedia(plugin, media, event, list.entries.flatMap(({ media }) => media?.path ?? [])));
-		else if (number) button.addEventListener('click', () => plugin.openSheet({ kind: 'title', ...number }));
+		else if (number) button.addEventListener('click', () => plugin.navigator.openSheet({ kind: 'title', ...number }));
 		else button.disabled = true;
 
 		const arrows = row.createDiv({ cls: 'seen-and-noted-list-arrows' });

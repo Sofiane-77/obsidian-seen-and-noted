@@ -83,7 +83,7 @@ export class RateModal extends ModuleModal {
 		if (!this.only) contentEl.createEl('p', { cls: 'seen-and-noted-game-title', text: t('ratePlace', { place: this.place + 1, total: this.queue.length }) });
 		renderDuelSide(contentEl.createDiv({ cls: 'seen-and-noted-duel is-alone' }), plugin, media, () => {
 			this.close();
-			plugin.openSheet({ kind: 'media', path: media.path });
+			plugin.navigator.openSheet({ kind: 'media', path: media.path });
 		}, false);
 		const last = media.watched[media.watched.length - 1];
 		if (last && !media.isDateEstimated) contentEl.createDiv({ cls: 'seen-and-noted-game-line seen-and-noted-muted', text: t('seenOn', { date: formatDate(last) }) });

@@ -183,7 +183,7 @@ export class FeaturesModal extends ModuleModal {
 		const isOn = plugin.shows('ownFields') && settings.ownFields.some(isPriority);
 		new Setting(this.list).setClass('seen-and-noted-option').setClass('seen-and-noted-own-switch').setName(t('extra.priority')).setDesc(t('sheetExtra.priority.help')).addToggle(toggle => toggle.setValue(isOn).onChange(value => {
 			if (value) settings.hiddenFeatures = setFeature(settings.hiddenFeatures, 'ownFields', true);
-			void plugin.run(() => value ? plugin.addPriority() : plugin.removePriority()).then(() => { if (this.contentEl.isConnected) this.save(); });
+			void plugin.run(() => value ? plugin.userFields.addPriority() : plugin.userFields.removePriority()).then(() => { if (this.contentEl.isConnected) this.save(); });
 		}));
 		for (const name of SHEET_EXTRAS) {
 			if (name === 'shortcutsEverywhere' && !plugin.shows('sheetShortcuts')) continue;

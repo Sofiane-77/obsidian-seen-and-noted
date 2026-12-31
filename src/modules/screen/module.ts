@@ -1,42 +1,35 @@
-import { backgroundDetails, keptChanges, readKept, tmdbDetails, type KeptDetails } from './domain/keptDetails';
+import { backgroundDetails, keptChanges, tmdbDetails, type KeptDetails } from './domain/keptDetails';
 import { detailsFromNote, episodesBlock, readEpisodes, seasonsToRead, writeEpisodes, type KnownEpisodes } from './domain/noteShow';
-import { isStandIn, pictureUrl } from './domain/poster';
+import { isStandIn } from './domain/poster';
 import { base64ToArrayBuffer, Notice, parseFrontMatterAliases, type Plugin, requestUrl, TFile, type EventRef, type Menu, type RequestUrlParam } from 'obsidian';
 import { platformNames } from './domain/names';
 import { findBookNote } from './domain/bookNote';
-import { failedTitles } from './domain/failures';
 import { dayBefore, isValidDate, parseDate, toLocalDate } from './domain/dates';
 import { changeEpisodeDate, episodeDateProperties, newEpisodeDates, type WatchedEpisode } from './domain/episodeDates';
 import { countSeen, formatSeen, hasAired, joinEpisodes, parseSeen, readSeen, skippedProperty, showStatus, withEpisodes, type Episode, type SeenEpisodes } from './domain/episodes';
-import { isKnownStatus, isSameStatus, keepOwn, meaningOf, type OwnStatus, ratingOf, toDates, toText, useOwnStatuses, STOPPED_STATUSES, WATCHED_STATUSES, type Frontmatter, type Media, type MediaType } from './domain/media';
+import { keepOwn, meaningOf, ratingOf, toDates, toText, useOwnStatuses, STOPPED_STATUSES, WATCHED_STATUSES, type Frontmatter, type Media, type MediaType } from './domain/media';
 import { elsewhereProperties, showProgress, imdbIdOf, detailsTitle, handProperties, originCountries, newNoteProperties, refreshChanges, tmdbTitle, type ByHand, type TmdbDetails, type UserChoices } from './domain/properties';
 import { normalize } from './domain/search';
 import { TABS } from './domain/order';
-import type { PictureMove } from './ui/movePicturesModal';
 import { NotedTitles } from './services/noted';
 import { linesOf, onlyNew, parseRun, readRuns } from './domain/runs';
 import { restartProperties, rewatched } from './domain/restart';
-import { withSeed, NO_ALIKE, type AlikeSeed } from './domain/alike';
 import { titleOfLink } from './domain/titleLink';
 import { episodeKey, episodeNoteProperties, parseEpisodeNotes, seasonRating, type EpisodeNote } from './domain/episodeNotes';
 import { isStartOf, keepRating, parseViewings, viewingProperties, type Viewing } from './domain/viewings';
-import { defaultLanguage, formatDate, formatDuration, formatRating, inEveryLanguage, moodName, nameStatuses, statusLabel, t } from './i18n';
-import { criteriaAverage as averageOfCriteria, criteriaProperty, isSameCriterion, parseCriteria, withCriterionRenamed } from './domain/criteria';
-import { cleanFields, fieldKey, foundFields, fieldRenamed, fieldRenamedBack, withRenamedOptions, type OwnField } from './domain/fields';
-import { importedFields, importedValue, type ImportedField } from './domain/importedFields';
-import { readBlocks } from './domain/kept';
-import { useOwnWords, withWord, wordIn } from './domain/search';
+import { defaultLanguage, formatDate, formatDuration, formatRating, moodName, nameStatuses, statusLabel, t } from './i18n';
+import { cleanFields } from './domain/fields';
+import { useOwnWords } from './domain/search';
 import { allMoods, cleanMoods, isInMood, moodKey } from './domain/moods';
 import { PERSON_PARTS } from './domain/personPages';
 import { bareDetails, cleanSources, type Found } from './domain/elsewhere';
 import { ElsewhereClient } from './providers/elsewhere';
 import { PersonPages } from './services/personPages';
-import { isPriority, priorityField, priorityWord } from './domain/priority';
 import { cleanExtras, type SheetExtra } from './domain/sheetExtras';
 import { timesSeen, undatedOf, undatedProperty, undatedTimes } from './domain/timesSeen';
 import { History } from './services/history';
 import { OfflineSheets } from './services/offline';
-import { markOf, packEntry, type SettingStep } from './domain/history';
+import { markOf, packEntry } from './domain/history';
 import { HelpModal } from './ui/helpModal';
 import { cleanLanguage } from './domain/languages';
 import { HistoryModal } from './ui/historyModal';
@@ -44,9 +37,8 @@ import { Library, type CreatedNote, type UndoEntry } from './library';
 import { writeInDailyNote, type SeenTitle } from './services/dailyNote';
 import { DailyReader, type DailyFound } from './services/dailyReader';
 import { formatEpisodes, isViewingKnown, missingFrom } from './domain/dailyRead';
-import { DailyReadModal } from './ui/dailyReadModal';
 import { Changes } from './services/changes';
-import { Availability, type Arrival } from './services/availability';
+import { Availability } from './services/availability';
 import { EpisodePages } from './services/episodePages';
 import { Lists } from './services/lists';
 import { isObject } from './domain/imports';
@@ -77,28 +69,22 @@ import type { SettingGroup } from '../../core/settings/settingGroups';
 import { ScreenSettings } from './ui/settingGroups';
 import type { SettingsStore } from '../../core/settings/settingsStore';
 import { episodeCode } from './domain/schedule';
-import { newsSince, releaseNews } from './domain/releaseNews';
 import { fillGaps, replaceChanges } from './domain/health';
 import { noteFileName } from './domain/filename';
-import { givable, ratingMeaning, useScale } from './domain/rating';
+import { ratingMeaning, useScale } from './domain/rating';
 import type { SeenAndNotedSettings } from './settings';
 import { JellyfinClient, JellyfinError, type HttpSend } from './providers/jellyfin';
-import { CLIENT_IDS, type AccountId, type AccountStore } from './providers/account';
-import { AutoSync, isAccount, SERVICES, SERVICE_NAMES, type News, type Service } from './services/autoSync';
+import { AutoSync } from './services/autoSync';
 import { MAL_PROTOCOL, MalClient } from './providers/mal';
 import { Sender } from './services/sender';
 import { SimklClient } from './providers/simkl';
 import { TraktClient } from './providers/trakt';
-import type { Outgoing } from './domain/remote';
-import { SendModal } from './ui/sendModal';
-import { PlayerError, type Pairing } from './providers/pairing';
+import { PlayerError } from './providers/pairing';
 import { NuvioClient, readSession } from './providers/nuvio';
 import { StremioClient } from './providers/stremio';
-import { itemOf, pageUrl, type HomeTitle } from './domain/jellyfin';
 import { CinemetaClient } from './providers/cinemeta';
 import { isImdbId, OmdbClient, OmdbError } from './providers/omdb';
-import { DogDieClient, DogDieError, dogDieKey, type TitleVotes, wantedTitle, type WantedTitle } from './providers/dogDie';
-import { isNoteOld, readNotedVotes, type SubjectVotes, toldBySubject, VOTES_PROPERTIES, votesBySubject, writeVotes } from './domain/dogDie';
+import { DogDieClient, DogDieError } from './providers/dogDie';
 import { SensCritiqueClient, SensCritiqueError } from './providers/sensCritique';
 import { WikidataClient } from './providers/wikidata';
 import { WikiquoteClient, WikiquoteError } from './providers/wikiquote';
@@ -119,22 +105,22 @@ import { ExportModal } from './ui/exportModal';
 import { GuessDatesModal } from './ui/bulkModals';
 import { EpisodeDaysModal } from './ui/episodeDaysModal';
 import { RefreshModal } from './ui/refreshModal';
-import { HealthModal } from './ui/healthModal';
 import { InsertQuoteModal } from './ui/insertQuote';
 import { ImportModal } from './ui/importModal';
-import { PlatformsModal } from './ui/platformsModal';
-import { FriendsModal } from './ui/friendModals';
 import { Friends } from './services/friends';
 import { PasteListModal } from './ui/shareListModals';
-import { RateModal } from './ui/rateModal';
-import { SheetModal, type Page } from './ui/sheet';
-import { RecapModal } from './ui/recapModal';
-import type { Source } from './ui/tonightTab';
 import { TemplateModal } from './ui/templateModal';
 import { templateFor } from './domain/template';
 import { SideView, SIDE_VIEW } from './ui/sideView';
 import { LibraryView, VIEW_TYPE } from './ui/view';
 import { Widget, WidgetPicker } from './ui/widget';
+import { WarningVotes } from './services/warningVotes';
+import { BulkRunner, type Progress } from './services/bulkRunner';
+import { Accounts } from './services/accounts';
+import { Navigator } from './ui/navigator';
+import { DailyChecks } from './services/dailyChecks';
+import { Pictures } from './services/pictures';
+import { UserFields } from './services/userFields';
 
 interface EditOptions {
 	isQuiet?: boolean;
@@ -143,16 +129,8 @@ interface EditOptions {
 	onUndo?: (before: Frontmatter) => void;
 }
 
-export interface Progress {
-	update: (done: number, total: number) => void;
-	isCancelled: () => boolean;
-}
-
 // A server at home does not answer from elsewhere, and Obsidian would wait for minutes
 const ANSWER_LIMIT = 30_000;
-// The day of the last message about what came out
-const LAST_NEWS = 'seen-and-noted-news';
-const shortList = (names: string[]) => names.slice(0, 4).join(', ') + (names.length > 4 ? '…' : '');
 // An evening
 const COMPANY_LASTS = 12 * 60 * 60 * 1000;
 async function withLimit<T>(answer: Promise<T>): Promise<T> {
@@ -164,10 +142,6 @@ async function withLimit<T>(answer: Promise<T>): Promise<T> {
 		window.clearTimeout(timer);
 	}
 }
-
-const NO_VOTES = Object.fromEntries(VOTES_PROPERTIES.map(name => [name, undefined]));
-
-const isEmptyValue = (value: unknown) => value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
 
 // A file changed by hand must not break the screens
 function cleanLists(settings: SeenAndNotedSettings): void {
@@ -189,6 +163,13 @@ export class ScreenModule extends MediaModule {
 	private readonly keeping = new Set<number>();
 	// The bases that are open, with their posters
 	readonly posterViews = new Set<{ leave(): void }>();
+	readonly warningVotes = new WarningVotes(this);
+	readonly bulkRunner = new BulkRunner(this);
+	readonly accounts = new Accounts(this);
+	readonly navigator = new Navigator(this);
+	readonly dailyChecks = new DailyChecks(this);
+	readonly pictures = new Pictures(this);
+	readonly userFields = new UserFields(this);
 	library!: Library;
 	posters!: Posters;
 	tmdb!: TmdbClient;
@@ -225,10 +206,6 @@ export class ScreenModule extends MediaModule {
 	changes!: Changes;
 	history!: History;
 	offline!: OfflineSheets;
-	private isWorking = false;
-	// Said once until Obsidian is opened again
-	private readonly toldLost = new Set<string>();
-
 	constructor(host: Plugin, { settings, folder, themes }: ModuleContext & { settings: SettingsStore<SeenAndNotedSettings> }) {
 		super(host);
 		this.store = settings;
@@ -241,6 +218,10 @@ export class ScreenModule extends MediaModule {
 	}
 
 	// Installed today: nothing was saved yet when it started
+	get isDamaged(): boolean {
+		return this.store.isDamaged;
+	}
+
 	get isNew(): boolean {
 		return this.store.isNew;
 	}
@@ -320,8 +301,8 @@ export class ScreenModule extends MediaModule {
 			this.settings.nuvioToken = JSON.stringify(session);
 			await this.keepSettings();
 		});
-		this.trakt = new TraktClient(sendJson, this.accountStore('trakt'));
-		this.simkl = new SimklClient(sendJson, this.accountStore('simkl'), this.manifest.version);
+		this.trakt = new TraktClient(sendJson, this.accounts.accountStore('trakt'));
+		this.simkl = new SimklClient(sendJson, this.accounts.accountStore('simkl'), this.manifest.version);
 		const animeHelp = (site: AnimeSite): AnimeHelp => ({
 			list: () => this.animeList.load(site), seasons: id => this.seasonsOf(id),
 			seasonRating: ({ type, tmdbId }, season) => {
@@ -330,8 +311,8 @@ export class ScreenModule extends MediaModule {
 				return found && !found.isAverage ? Math.round(found.rating * 2) : null;
 			},
 		});
-		this.mal = new MalClient(sendJson, this.accountStore('mal'), animeHelp('mal_id'));
-		this.anilist = new AnilistClient(sendJson, this.accountStore('anilist'), animeHelp('anilist_id'));
+		this.mal = new MalClient(sendJson, this.accounts.accountStore('mal'), animeHelp('mal_id'));
+		this.anilist = new AnilistClient(sendJson, this.accounts.accountStore('anilist'), animeHelp('anilist_id'));
 		this.daily = new DailyReader(this);
 		this.register(() => this.daily.stop());
 		this.sender = new Sender(this, this.file('accounts'));
@@ -344,49 +325,49 @@ export class ScreenModule extends MediaModule {
 
 		this.obsidian.registerView(VIEW_TYPE, leaf => new LibraryView(leaf, this));
 		this.obsidian.registerView(SIDE_VIEW, leaf => new SideView(leaf, this));
-		this.obsidian.addRibbonIcon('clapperboard', t('open'), () => void this.openLibrary());
-		this.obsidian.addCommand({ id: 'open', name: t('open'), callback: () => void this.openLibrary() });
-		this.obsidian.addCommand({ id: 'open-sidebar', name: t('openSidebar'), checkCallback: isCheck => this.ifShown('sidebar', isCheck, () => void this.openSidebar()) });
-		this.obsidian.addCommand({ id: 'add', name: t('add'), callback: () => this.openAdd() });
+		this.obsidian.addRibbonIcon('clapperboard', t('open'), () => void this.navigator.openLibrary());
+		this.obsidian.addCommand({ id: 'open', name: t('open'), callback: () => void this.navigator.openLibrary() });
+		this.obsidian.addCommand({ id: 'open-sidebar', name: t('openSidebar'), checkCallback: isCheck => this.ifShown('sidebar', isCheck, () => void this.navigator.openSidebar()) });
+		this.obsidian.addCommand({ id: 'add', name: t('add'), callback: () => this.navigator.openAdd() });
 		this.obsidian.addCommand({ id: 'add-by-hand', name: t('byHand'), checkCallback: isCheck => this.ifShown('byHand', isCheck, () => new AddModal(this, '', null, false, true).open()) });
 		this.obsidian.addCommand({ id: 'read-daily-notes', name: t('dailyRead'), checkCallback: isCheck => {
-			if (this.settings.dailyRead && !isCheck) this.openDailyRead();
+			if (this.settings.dailyRead && !isCheck) this.navigator.openDailyRead();
 			return this.settings.dailyRead;
 		} });
 		this.obsidian.addCommand({ id: 'fill-dates', name: t('guessDates'), callback: () => new GuessDatesModal(this).open() });
 		this.obsidian.addCommand({ id: 'refresh', name: t('refresh'), callback: () => { if (this.hasKey()) new RefreshModal(this).open(); } });
-		this.obsidian.addCommand({ id: 'download-posters', name: t('downloadPosters'), callback: () => void this.downloadPosters() });
-		this.obsidian.addCommand({ id: 'download-banners', name: t('downloadBanners'), checkCallback: isCheck => this.ifShown('backdrop', isCheck, () => void this.downloadBanners()) });
-		this.obsidian.addCommand({ id: 'check-library', name: t('health'), checkCallback: isCheck => this.ifShown('health', isCheck, () => this.openHealth()) });
-		this.obsidian.addCommand({ id: 'year-in-review', name: t('recap'), checkCallback: isCheck => this.ifShown('recap', isCheck, () => this.openRecap()) });
+		this.obsidian.addCommand({ id: 'download-posters', name: t('downloadPosters'), callback: () => void this.pictures.downloadPosters() });
+		this.obsidian.addCommand({ id: 'download-banners', name: t('downloadBanners'), checkCallback: isCheck => this.ifShown('backdrop', isCheck, () => void this.pictures.downloadBanners()) });
+		this.obsidian.addCommand({ id: 'check-library', name: t('health'), checkCallback: isCheck => this.ifShown('health', isCheck, () => this.navigator.openHealth()) });
+		this.obsidian.addCommand({ id: 'year-in-review', name: t('recap'), checkCallback: isCheck => this.ifShown('recap', isCheck, () => this.navigator.openRecap()) });
 		this.obsidian.addCommand({ id: 'month-in-review', name: t('recapOfMonth'), checkCallback: isCheck => this.ifShown('recap', isCheck, () => {
 			// In the first days, the month to look back on is the one that has just ended
 			const day = new Date();
 			day.setDate(day.getDate() - 7);
-			this.openRecap(day.getFullYear(), day.getMonth());
+			this.navigator.openRecap(day.getFullYear(), day.getMonth());
 		}) });
 		this.obsidian.addCommand({ id: 'fill-episode-dates', name: t('episodeDays'), checkCallback: isCheck => this.ifShown('episodeDates', isCheck, () => new EpisodeDaysModal(this).open()) });
-		this.obsidian.addCommand({ id: 'check-platforms', name: t('checkPlatforms'), callback: () => void this.checkPlatforms(true) });
+		this.obsidian.addCommand({ id: 'check-platforms', name: t('checkPlatforms'), callback: () => void this.dailyChecks.checkPlatforms(true) });
 		this.obsidian.addCommand({
 			id: 'check-services', name: t('checkServices'),
 			checkCallback: isCheck => {
-				if (this.connected().length === 0) return false;
-				if (!isCheck) void this.checkServices(true);
+				if (this.accounts.connected().length === 0) return false;
+				if (!isCheck) void this.dailyChecks.checkServices(true);
 				return true;
 			},
 		});
 		this.obsidian.addCommand({ id: 'template', name: t('template'), callback: () => new TemplateModal(this).open() });
-		this.obsidian.addCommand({ id: 'journal', name: t('openJournal'), checkCallback: isCheck => this.ifShown('journal', isCheck, () => void this.openTab('journal')) });
+		this.obsidian.addCommand({ id: 'journal', name: t('openJournal'), checkCallback: isCheck => this.ifShown('journal', isCheck, () => void this.navigator.openTab('journal')) });
 		for (const tab of TABS) {
 			if (tab === 'journal') continue;
 			this.obsidian.addCommand({ id: `open-${tab}`, name: t('openTab', { name: t(tab) }), checkCallback: isCheck => {
 				if (tab !== 'library' && !this.shows(tab)) return false;
-				if (!isCheck) void this.openTab(tab);
+				if (!isCheck) void this.navigator.openTab(tab);
 				return true;
 			} });
 		}
 		this.updateViewCommands();
-		this.obsidian.addCommand({ id: 'rate-seen', name: t('rateSeen'), checkCallback: isCheck => this.ifShown('rateQueue', isCheck, () => this.openRating()) });
+		this.obsidian.addCommand({ id: 'rate-seen', name: t('rateSeen'), checkCallback: isCheck => this.ifShown('rateQueue', isCheck, () => this.navigator.openRating()) });
 		this.obsidian.addCommand({ id: 'undo', name: t('undo'), callback: () => void this.undo() });
 		this.obsidian.addCommand({ id: 'help', name: t('helpCommand'), callback: () => new HelpModal(this).open() });
 		this.obsidian.addCommand({ id: 'history', name: t('history'), checkCallback: isCheck => this.ifShown('history', isCheck, () => new HistoryModal(this).open()) });
@@ -395,9 +376,9 @@ export class ScreenModule extends MediaModule {
 		this.obsidian.addCommand({ id: 'export', name: t('export'), callback: () => new ExportModal(this).open() });
 		this.obsidian.addCommand({ id: 'calendar', name: t('calendar'), checkCallback: isCheck => this.ifShown('calendar', isCheck, () => new CalendarModal(this).open()) });
 		this.obsidian.addCommand({ id: 'duel', name: t('features.games'), checkCallback: isCheck => this.ifShown(shownGames(this)[0] ?? 'duel', isCheck, () => openGames(this)) });
-		this.obsidian.addCommand({ id: 'together', name: t('together'), checkCallback: isCheck => this.ifShown('together', isCheck, () => this.openFriends()) });
-		this.obsidian.addCommand({ id: 'paste-list', name: t('pasteList'), checkCallback: isCheck => this.ifShown('shareLists', isCheck, () => new PasteListModal(this, path => void this.openList(path)).open()) });
-		this.obsidian.addCommand({ id: 'add-many', name: t('addMany'), checkCallback: isCheck => this.ifShown('addMany', isCheck, () => this.openAddMany()) });
+		this.obsidian.addCommand({ id: 'together', name: t('together'), checkCallback: isCheck => this.ifShown('together', isCheck, () => this.navigator.openFriends()) });
+		this.obsidian.addCommand({ id: 'paste-list', name: t('pasteList'), checkCallback: isCheck => this.ifShown('shareLists', isCheck, () => new PasteListModal(this, path => void this.navigator.openList(path)).open()) });
+		this.obsidian.addCommand({ id: 'add-many', name: t('addMany'), checkCallback: isCheck => this.ifShown('addMany', isCheck, () => this.navigator.openAddMany()) });
 		this.obsidian.addCommand({
 			id: 'insert-episode', name: t('insertEpisode'),
 			editorCheckCallback: (isCheck, editor, { file }) => this.ifShown('episodePages', isCheck, () => new EpisodeLinkModal(this, editor, file?.path ?? '').open()),
@@ -405,16 +386,16 @@ export class ScreenModule extends MediaModule {
 		this.obsidian.addCommand({ id: 'insert-quote', name: t('insertQuote'), editorCheckCallback: (isCheck, editor, { file }) => this.ifShown('insertQuote', isCheck, () => new InsertQuoteModal(this, editor, file?.path ?? '').open()) });
 		this.obsidian.addCommand({ id: 'open-note-sheet', name: t('openSheetOfNote'), checkCallback: isCheck => {
 			const person = this.personOf(this.app.workspace.getActiveFile());
-			if (person === null) return this.withOpenNote(isCheck, media => this.openSheet({ kind: 'media', path: media.path }));
-			if (!isCheck) this.openSheet({ kind: 'person', id: person });
+			if (person === null) return this.withOpenNote(isCheck, media => this.navigator.openSheet({ kind: 'media', path: media.path }));
+			if (!isCheck) this.navigator.openSheet({ kind: 'person', id: person });
 			return true;
 		} });
 		this.obsidian.addCommand({ id: 'refresh-note', name: t('refreshNote'), checkCallback: isCheck => this.withOpenNote(isCheck, media => void this.run(() => this.refreshNote(media)), true) });
 		this.registerEvent(this.app.workspace.on('file-menu', (menu, file) => {
 			const media = this.shows('noteMenu') ? this.library.at(file.path) : undefined;
 			const person = this.shows('noteMenu') && file instanceof TFile ? this.personOf(file) : null;
-			if (person !== null) menu.addItem(item => item.setSection('open').setTitle(t('openSheetMenu')).setIcon('clapperboard').onClick(() => this.openSheet({ kind: 'person', id: person })));
-			if (media) menu.addItem(item => item.setSection('open').setTitle(t('openSheetMenu')).setIcon('clapperboard').onClick(() => this.openSheet({ kind: 'media', path: media.path })));
+			if (person !== null) menu.addItem(item => item.setSection('open').setTitle(t('openSheetMenu')).setIcon('clapperboard').onClick(() => this.navigator.openSheet({ kind: 'person', id: person })));
+			if (media) menu.addItem(item => item.setSection('open').setTitle(t('openSheetMenu')).setIcon('clapperboard').onClick(() => this.navigator.openSheet({ kind: 'media', path: media.path })));
 		}));
 		this.receiveTitles();
 		this.obsidian.addCommand({ id: 'create-base', name: t('createBase'), callback: () => void this.run(() => createBase(this)) });
@@ -444,10 +425,7 @@ export class ScreenModule extends MediaModule {
 			attempt(() => refreshBases(this.app));
 			this.library.invalidate();
 			if (this.shows('history')) void this.history.load();
-			// Once a day, after the start of Obsidian has calmed down
-			const start = window.setTimeout(() => void this.track(this.checkDaily()), 10_000);
-			this.register(() => window.clearTimeout(start));
-			this.registerInterval(window.setInterval(() => void this.track(this.checkDaily()), 60 * 60 * 1000));
+			this.dailyChecks.watch();
 			this.registerEvent(this.app.vault.on('create', file => onChange(file.path)));
 			this.app.vault.getMarkdownFiles().filter(file => this.lists.isList(file)).forEach(({ path }) => listPaths.add(path));
 			this.registerEvent(this.app.vault.on('delete', file => { onChange(file.path); onListChange(file.path, null); }));
@@ -460,15 +438,15 @@ export class ScreenModule extends MediaModule {
 		this.obsidian.registerObsidianProtocolHandler(this.manifest.id, ({ add, open }) => {
 			const title = titleOfLink(open);
 			// A link can be what starts Obsidian
-			if (title) this.app.workspace.onLayoutReady(() => { if (!this.stopped.aborted && (this.library.find(title.type, title.id) || this.hasCatalog())) this.openSheet({ kind: 'title', ...title }); });
-			else if (add) this.openAdd(add, true);
-			else void this.openLibrary();
+			if (title) this.app.workspace.onLayoutReady(() => { if (!this.stopped.aborted && (this.library.find(title.type, title.id) || this.hasCatalog())) this.navigator.openSheet({ kind: 'title', ...title }); });
+			else if (add) this.navigator.openAdd(add, true);
+			else void this.navigator.openLibrary();
 		});
 		// Used by the daily notes of Obsidian, but missing from its public types
 		const workspace = this.app.workspace as unknown as { on(name: 'receive-text-menu', callback: (menu: Menu, text: string) => void): EventRef };
 		this.registerEvent(workspace.on('receive-text-menu', (menu, text) => {
 			if (!this.shows('share')) return;
-			menu.addItem(item => item.setSection('options').setTitle(t('addShared')).setIcon('clapperboard').onClick(() => this.openAdd(text.trim(), true)));
+			menu.addItem(item => item.setSection('options').setTitle(t('addShared')).setIcon('clapperboard').onClick(() => this.navigator.openAdd(text.trim(), true)));
 		}));
 	}
 
@@ -497,7 +475,7 @@ export class ScreenModule extends MediaModule {
 	}
 
 	isBusy(): boolean {
-		return this.isWorking;
+		return this.bulkRunner.isBusy();
 	}
 
 	shows(feature: Feature): boolean {
@@ -531,228 +509,9 @@ export class ScreenModule extends MediaModule {
 		return this.store.moveKeys(isSecret);
 	}
 
-	async connectJellyfin(address: string, name: string, password: string): Promise<void> {
-		const { account, token } = await this.jellyfin.connect(address, name, password);
-		this.settings.jellyfin = account;
-		this.settings.jellyfinToken = token;
-		this.jellyfin.forget();
-		await this.autoSync.forget('jellyfin');
-		await this.saveSettings();
-	}
-
-	async disconnectJellyfin(): Promise<void> {
-		const goodbye = this.jellyfin.disconnect();
-		this.settings.jellyfin = null;
-		this.settings.jellyfinToken = '';
-		this.settings.jellyfinTonight = false;
-		await this.saveSettings();
-		await goodbye;
-	}
-
-	usesDogDie(): boolean {
-		return this.settings.warnings && this.settings.dogDieKey.trim() !== '';
-	}
-
-	// With the votes in the notes, they are still there without a key
-	showsDogDie(): boolean {
-		return this.usesDogDie() || (this.settings.warnings && this.settings.dogDieNotes);
-	}
-
-	private notedVotes(title: WantedTitle, media: Media | null): TitleVotes | null {
-		if (!media || !this.settings.warnings || !this.settings.dogDieNotes) return null;
-		const noted = readNotedVotes(this.library.frontmatter(media));
-		const page = this.settings.dogDiePages[dogDieKey(title)];
-		// Another page was chosen since
-		if (!noted || (page !== undefined && page !== noted.id)) return null;
-		// The numbers, as long as they are still here
-		const known = this.usesDogDie() ? this.dogDie.known(title) : null;
-		return known?.id === noted.id && known.checkedOn >= noted.checkedOn ? known : { ...noted, name: '', year: null, votes: [] };
-	}
-
-	subjectsOf({ told, votes }: TitleVotes): SubjectVotes[] {
-		const { warningSubjects, dogDieTopics } = this.settings;
-		return told ? toldBySubject({ told }, warningSubjects, dogDieTopics) : votesBySubject(votes, warningSubjects, dogDieTopics);
-	}
-
-	knownVotes(title: WantedTitle, media: Media | null): TitleVotes | null {
-		return this.notedVotes(title, media) ?? (this.usesDogDie() ? this.dogDie.known(title) : null);
-	}
-
-	// The note first, when the user keeps them there. Their site is asked once, then only for a recent title, other subjects or "Update".
-	async readVotes(title: WantedTitle, media: Media | null, isAgain = false): Promise<TitleVotes | null> {
-		const { settings } = this;
-		const noted = this.notedVotes(title, media);
-		if (noted && !isAgain && (!this.usesDogDie() || !isNoteOld(noted, title.year, settings.dogDieSubjectsOn, Date.now()))) return noted;
-		let votes: TitleVotes | null;
-		try {
-			votes = await this.dogDie.votes(title, isAgain);
-		} catch (error) {
-			if (noted && !isAgain) return noted;
-			throw error;
-		}
-		if (media && settings.warnings && settings.dogDieNotes) {
-			const isRefused = settings.dogDiePages[dogDieKey(title)] === 0;
-			this.dropIfStopped();
-			// Gone from their site: what was read stays
-			if (!votes && noted && !isRefused) return noted;
-			// The votes are shown even if the note cannot be written
-			await this.track(this.library.update(media, votes ? writeVotes(votes.id, votes.checkedOn, this.subjectsOf(votes)) : NO_VOTES, true)).catch(error => console.warn('Seen & Noted: votes not written', error));
-		}
-		return votes;
-	}
-
-	notesWithVotes(): Media[] {
-		return this.library.all().filter(media => VOTES_PROPERTIES.some(name => name in this.library.frontmatter(media)));
-	}
-
-	async removeVotes(): Promise<void> {
-		const entries: { entry: UndoEntry; file: TFile | null }[] = [];
-		for (const media of this.notesWithVotes()) {
-			const entry = await this.library.update(media, NO_VOTES);
-			if (entry) entries.push({ entry, file: this.library.file(media) });
-		}
-		if (entries.length === 0) return;
-		this.changes.record(t('dogDieNotesRemoved', { count: entries.length }), async () => {
-			let isDone = false;
-			for (const { entry, file } of entries) isDone = await this.library.restore({ ...entry, path: file?.path ?? entry.path }) === true || isDone;
-			return isDone;
-		}, { always: true, steps: entries.map(({ entry }) => ({ kind: 'note', entry: packEntry(entry) })) });
-	}
-
-	// The warnings of the user, then the votes already read: nothing is asked for a list
-	warningsOf(media: Media | undefined, title: Pick<WantedTitle, 'type' | 'tmdbId'>): { count: number; isFromSite: boolean } {
-		const own = media?.warnings ?? [];
-		const votes = this.knownVotes(media ? wantedTitle(media) : { ...title, imdbId: '', titles: [], year: null }, media ?? null);
-		const told = votes ? this.subjectsOf(votes).filter(({ verdict, subject }) => verdict === 'yes' && !own.includes(subject)) : [];
-		return { count: own.length + told.length, isFromSite: told.length > 0 };
-	}
-
-	usesJellyfin(): boolean {
-		return this.uses('jellyfin');
-	}
-
-	uses(service: Service): boolean {
-		return this.shows(service) && this[service].isConnected();
-	}
-
-	connected(): Service[] {
-		return SERVICE_NAMES.filter(service => this.uses(service));
-	}
-
-	// The access is kept as soon as the code is accepted
-	async pair(player: Exclude<Service, 'jellyfin'>): Promise<Pairing<true>> {
-		const keep = async () => {
-			await this.autoSync.forget(player);
-			await this.saveSettings();
-			return true as const;
-		};
-		if (isAccount(player)) {
-			const pairing = await this[player].pair();
-			return Object.assign(pairing, { check: this.kept(pairing, async session => {
-				this.settings[`${player}Token`] = JSON.stringify(session);
-				await this.sender.forget(player);
-				await keep();
-			}) });
-		}
-		if (player === 'stremio') {
-			const pairing = await this.stremio.pair();
-			return { ...pairing, check: async () => {
-				const token = await pairing.check();
-				if (!token) return null;
-				this.settings.stremioToken = token;
-				return keep();
-			} };
-		}
-		const pairing = await this.nuvio.pair();
-		return { ...pairing, check: async () => {
-			const accepted = await pairing.check();
-			if (!accepted) return null;
-			this.settings.nuvio = accepted.account;
-			this.settings.nuvioToken = JSON.stringify(accepted.session);
-			return keep();
-		} };
-	}
-
-	private kept<T>(pairing: Pairing<T>, keep: (accepted: T) => Promise<void>): () => Promise<true | null> {
-		const check = pairing.check.bind(pairing);
-		return async () => {
-			const accepted = await check();
-			if (!accepted) return null;
-			await keep(accepted);
-			return true;
-		};
-	}
-
-	private accountStore(service: AccountId): AccountStore {
-		return {
-			clientId: () => this.settings.accountIds[service]?.trim() || CLIENT_IDS[service],
-			token: () => this.settings[`${service}Token`],
-			keep: async token => {
-				this.settings[`${service}Token`] = token;
-				await this.keepSettings();
-			},
-		};
-	}
-
-	needsAppId(service: Service): boolean {
-		return isAccount(service) && !this.accountStore(service).clientId();
-	}
-
 	// How many episodes each season has on TMDB
 	async seasonsOf(id: number): Promise<{ season: number; episodes: number }[]> {
 		return ((await this.tmdb.details('Series', id)).seasons ?? []).map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 }));
-	}
-
-	async sendTo(service: AccountId, items: Outgoing[]): Promise<void> {
-		const report = await this.exclusive(progress => this.sender.send(service, items, progress));
-		if (!report) return;
-		const { sent, unknown } = report;
-		new Notice([t('sent', { count: sent, name: SERVICES[service] }), unknown.length > 0 ? t('sentUnknown', { count: unknown.length, titles: shortList(unknown) }) : ''].filter(Boolean).join('\n'), unknown.length > 0 ? 12_000 : undefined);
-	}
-
-	// Too much at once to leave without the user
-	announceSending(service: AccountId, count: number): void {
-		const notice = this.keep(new Notice(createFragment(fragment => {
-			fragment.createDiv({ text: t('sendWaiting', { count, name: SERVICES[service] }) });
-			fragment.createDiv({ cls: 'seen-and-noted-notice-actions' }).createEl('button', { text: t('see'), attr: { type: 'button' } }).addEventListener('click', () => {
-				notice.hide();
-				new SendModal(this, service).open();
-			});
-		}), 20_000));
-	}
-
-	// In the background, only what the user can do something about is said, once
-	tellLost(error: unknown): void {
-		if (!(error instanceof PlayerError) || !['expired', 'full'].includes(error.code)) return console.warn('Seen & Noted: not sent', error);
-		const text = this.describeError(error);
-		if (this.toldLost.has(text)) return;
-		this.toldLost.add(text);
-		new Notice(text, 10_000);
-	}
-
-	async disconnect(service: Service): Promise<void> {
-		if (service === 'jellyfin') return this.disconnectJellyfin();
-		if (isAccount(service)) {
-			await this[service].disconnect();
-			this.settings[`${service}Token`] = '';
-			this.settings.autoSend = this.settings.autoSend.filter(name => name !== service);
-			await this.saveSettings();
-			await this.sender.forget(service);
-			return this.autoSync.forget(service);
-		}
-		const goodbye = service === 'nuvio' ? this.nuvio.disconnect() : null;
-		if (service === 'nuvio') Object.assign(this.settings, { nuvio: null, nuvioToken: '' });
-		else this.settings.stremioToken = '';
-		await this.saveSettings();
-		await goodbye;
-	}
-
-	// Its page on the server of the user, when it is there
-	async jellyfinPage(title: HomeTitle): Promise<string | null> {
-		const { jellyfin } = this.settings;
-		if (!this.usesJellyfin() || !jellyfin) return null;
-		const id = itemOf(await this.jellyfin.titles(), title);
-		return id === undefined ? null : pageUrl(jellyfin, id);
 	}
 
 	async saveSettings(): Promise<void> {
@@ -807,25 +566,6 @@ export class ScreenModule extends MediaModule {
 		return this.shows('together') && this.shows('company') && isTonight && Date.now() - at < COMPANY_LASTS ? names : [];
 	}
 
-	openFriends(onDone: () => void = () => undefined): void {
-		new FriendsModal(this, onDone).open();
-	}
-
-	choosePlatforms(onDone: () => void = () => undefined): void {
-		if (this.hasKey()) new PlatformsModal(this, onDone).open();
-	}
-
-	async openLibrary(): Promise<void> {
-		const { workspace } = this.app;
-		const leaf = workspace.getLeavesOfType(VIEW_TYPE)[0] ?? workspace.getLeaf('tab');
-		await leaf.setViewState({ type: VIEW_TYPE, active: true });
-		await workspace.revealLeaf(leaf);
-	}
-
-	async openSidebar(): Promise<void> {
-		await this.app.workspace.ensureSideLeaf(SIDE_VIEW, 'right', { active: true, reveal: true });
-	}
-
 	// The lines already sent to other sites
 	sent!: JsonFile<SentLines>;
 	mergeLog!: JsonFile<MergeLog>;
@@ -848,15 +588,15 @@ export class ScreenModule extends MediaModule {
 		}), 30_000));
 	}
 
-	private hasCatalog(): boolean {
+	hasCatalog(): boolean {
 		return this.canSearch() || this.hasKey();
 	}
 
-	private hasKey(): boolean {
+	hasKey(): boolean {
 		if (this.settings.apiKey) return true;
 		new Notice(t('error.missing-key'));
-		if (this.needsWelcome()) void this.openLibrary();
-		else this.openSettings();
+		if (this.needsWelcome()) void this.navigator.openLibrary();
+		else this.navigator.openSettings();
 		return false;
 	}
 
@@ -872,23 +612,7 @@ export class ScreenModule extends MediaModule {
 
 	// Just turned on by the user, not at each start
 	onUserEnable(): void {
-		if (this.needsWelcome()) void this.openLibrary();
-	}
-
-	openAdd(query = '', isShared = false): void {
-		if (this.hasCatalog()) new AddModal(this, query, null, isShared).open();
-	}
-
-	openAddMany(text = ''): void {
-		if (this.hasCatalog()) new PasteListModal(this, path => void this.openList(path), 'add', text).open();
-	}
-
-	openRecap(year: number | null = null, month: number | null = null): void {
-		new RecapModal(this, year, month).open();
-	}
-
-	openRating(media: Media | null = null): void {
-		new RateModal(this, media).open();
+		if (this.needsWelcome()) void this.navigator.openLibrary();
 	}
 
 	// A command for each saved view, for a shortcut or the command palette
@@ -896,42 +620,8 @@ export class ScreenModule extends MediaModule {
 	private updateViewCommands(): void {
 		const names = this.shows('savedViews') ? this.settings.views.map(({ name }) => name) : [];
 		for (const name of this.viewCommands) if (!names.includes(name)) this.obsidian.removeCommand(`view-${name}`);
-		for (const name of names) if (!this.viewCommands.has(name)) this.obsidian.addCommand({ id: `view-${name}`, name: t('openView', { name }), callback: () => void this.openView(name) });
+		for (const name of names) if (!this.viewCommands.has(name)) this.obsidian.addCommand({ id: `view-${name}`, name: t('openView', { name }), callback: () => void this.navigator.openView(name) });
 		this.viewCommands = new Set(names);
-	}
-
-	private async openView(name: string): Promise<void> {
-		await this.openLibrary();
-		const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
-		if (view instanceof LibraryView) view.openSaved(name);
-	}
-
-	async openTab(name: typeof TABS[number]): Promise<void> {
-		await this.openLibrary();
-		const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
-		if (view instanceof LibraryView) view.openTab(name);
-	}
-
-	async openTonight(source: Source | null = null): Promise<void> {
-		await this.openLibrary();
-		const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
-		if (view instanceof LibraryView) view.openTonight(source);
-	}
-
-	openHealth(): void {
-		new HealthModal(this).open();
-	}
-
-	// Not in the public API, but every plugin with a "settings" button relies on it
-	openSettings(): void {
-		const { setting } = this.app as unknown as { setting?: { open(): void; openTabById(id: string): void } };
-		setting?.open();
-		setting?.openTabById(this.manifest.id);
-	}
-
-	async openNote(media: Media, inNewTab: boolean): Promise<void> {
-		const file = this.library.file(media);
-		if (file) await this.app.workspace.getLeaf(inNewTab ? 'tab' : false).openFile(file);
 	}
 
 	// A note of the user about a book. The film often has the same name: its note does not count.
@@ -1037,7 +727,7 @@ export class ScreenModule extends MediaModule {
 			await this.posters.download({ path: file.path, type, tmdbId: id, poster: toText(properties['Poster']) } as Media)
 				.catch(error => console.warn('Seen & Noted: poster not saved', error));
 		}
-		await this.keepBanner({ path: file.path, type, tmdbId: id, banner: '' } as Media);
+		await this.pictures.keepBanner({ path: file.path, type, tmdbId: id, banner: '' } as Media);
 		const title = toText(properties['Title']);
 		const daily: UndoEntry[] = [];
 		for (const date of choices.watched) daily.push(...await this.writeDaily({ path: file.path, type, tmdbId: id, title, properties }, date));
@@ -1079,13 +769,6 @@ export class ScreenModule extends MediaModule {
 			const lines = linesOf(current['earlier_runs']).filter(line => parseRun(line) === null || ++place !== index);
 			return { earlier_runs: lines.length > 0 ? lines : undefined };
 		});
-	}
-
-	// The titles to start from, in “What to watch”
-	async openAlike(seed: AlikeSeed): Promise<void> {
-		this.settings.alike = withSeed(NO_ALIKE, seed);
-		await this.keepSettings();
-		await this.openTonight('alike');
 	}
 
 	// The viewing is saved: a problem with the daily note must not look like a failure
@@ -1141,136 +824,8 @@ export class ScreenModule extends MediaModule {
 		await this.edit(media, t('change.warnings'), { content_warnings: warnings.length > 0 ? warnings : undefined });
 	}
 
-	// Null takes the rating of this criterion away
-	async setCriterion(media: Media, name: string, rating: number | null): Promise<void> {
-		const { criteria, criteriaAverage } = this.settings;
-		await this.edit(media, rating === null ? t('change.criterion', { name }) : `${name} · ${formatRating(rating)}`, current => {
-			const lines = criteriaProperty(current['rating_details'], name, rating, criteria);
-			const average = criteriaAverage === 'auto' ? averageOfCriteria(parseCriteria(lines)) : null;
-			return { rating_details: lines, ...(average === null ? {} : { Rating: givable(average) }) };
-		});
-	}
-
-	// A property of the user, under its own name
-	async setField(media: Media, field: OwnField, value: unknown): Promise<void> {
-		await this.edit(media, field.label || field.name, { [field.name]: value });
-	}
-
-	// Its property has another name now, or one of its choices: the notes follow
-	async changeField(before: OwnField, next: OwnField, renames: [string, string][] = []): Promise<void> {
-		const { name: from } = before;
-		const { name: to } = next;
-		const moved = (value: unknown) => withRenamedOptions(value, renames);
-		const titles = this.library.all().filter(({ own }) => !isEmptyValue(own?.[from]) && (from !== to || JSON.stringify(moved(own?.[from])) !== JSON.stringify(own?.[from])));
-		const what = [...(from === to ? [] : [[from, to]]), ...renames].map(([old, now]) => `${old} → ${now}`).join(' · ');
-		await this.changeWithSetting(titles, what, () => current => from === to ? { [from]: moved(current[from]) } : isEmptyValue(current[to]) ? { [to]: moved(current[from]), [from]: undefined } : {},
-			{ kind: 'setting', what: 'field', from, to, options: before.options, renames }, () => {
-				this.settings.ownFields = this.settings.ownFields.map(field => field.name !== from ? field : from === to ? next : fieldRenamed(before, next));
-				this.moveField(next, from, to, renames);
-			});
-	}
-
-	// The sort, the groups and the saved views that used it
-	private moveField(field: OwnField, from: string, to: string, renames: [string, string][]): void {
-		const { settings } = this;
-		const names = [field.name, field.label, from, to, ...field.was ?? []].filter(Boolean);
-		const key = <T extends string>(value: T) => value === fieldKey(from) ? fieldKey(to) : value;
-		const queried = (query: string) => {
-			for (const name of names) for (const [old, now] of renames) if (normalize(wordIn(query, name)) === normalize(old)) return withWord(query, name, now);
-			return query;
-		};
-		settings.sort = key(settings.sort);
-		settings.libraryGroup = key(settings.libraryGroup);
-		settings.views = settings.views.map(view => ({ ...view, sort: key(view.sort), group: key(view.group), query: queried(view.query) }));
-	}
-
-	async renameCriterion(from: string, to: string): Promise<void> {
-		const titles = this.library.all().filter(media => parseCriteria(this.library.frontmatter(media)['rating_details']).some(({ name }) => isSameCriterion(name, from)));
-		await this.changeWithSetting(titles, `${from} → ${to}`, () => current => ({ rating_details: withCriterionRenamed(current['rating_details'], from, to) }),
-			{ kind: 'setting', what: 'criterion', from, to }, () => { this.settings.criteria = this.settings.criteria.map(name => name === from ? to : name); });
-	}
-
-	// The notes and the setting that goes with them, undone together
-	private async changeWithSetting(titles: Media[], what: string, change: (media: Media) => (current: Frontmatter) => Frontmatter, step: SettingStep | null, apply: () => void): Promise<void> {
-		const label = titles.length > 0 ? `${t('count', { count: titles.length })} · ${what}` : what;
-		await this.changeMany(titles, () => label, media => this.edit(media, what, change(media)), async () => {
-			if (!step) return;
-			apply();
-			await this.saveSettings();
-			this.changes.record(what, () => this.settingBack(step), { steps: [step] });
-		});
-	}
-
-	// False: it was changed again since
-	async settingBack({ what, from, to, options, renames = [] }: SettingStep): Promise<boolean> {
-		const { settings } = this;
-		if (what === 'field') {
-			const field = settings.ownFields.find(({ name }) => name === to);
-			if (!field) return false;
-			const back = { ...(from === to ? field : fieldRenamedBack(field, from)), ...(options && { options }) };
-			settings.ownFields = settings.ownFields.flatMap(other => other !== field ? [other] : from ? [back] : []);
-			if (from) this.moveField(back, to, from, renames.map(([old, now]): [string, string] => [now, old]));
-		} else {
-			if (!settings.criteria.includes(to)) return false;
-			settings.criteria = settings.criteria.map(name => name === to ? from : name);
-		}
-		await this.saveSettings();
-		return true;
-	}
-
-	// The folded blocks of the imports, field by field. Only the notes that have a callout are read.
-	async importedFields(): Promise<ImportedField[]> {
-		const { vault, metadataCache } = this.app;
-		const files = this.library.all().flatMap(media => {
-			const file = this.library.file(media);
-			return file && metadataCache.getFileCache(file)?.sections?.some(({ type }) => type === 'callout') ? [file] : [];
-		});
-		const notes: { path: string; blocks: ReturnType<typeof readBlocks> }[] = [];
-		await runPool(files, 16, async file => { notes.push({ path: file.path, blocks: readBlocks(await vault.cachedRead(file)) }); });
-		const tags = inEveryLanguage('extra.tags').map(name => name.toLowerCase());
-		return importedFields(notes, name => tags.includes(name.toLowerCase()));
-	}
-
-	// The notes where this field has nothing yet
-	fillable(field: OwnField, { values }: ImportedField): Media[] {
-		const { name } = field;
-		return this.library.all().filter(({ path, own }) => { const text = values.get(path); return text !== undefined && isEmptyValue(own?.[name]) && !isEmptyValue(this.valueFor(field, text)); });
-	}
-
-	// What the user already wrote is never replaced. isNew: the sheet gets the field too
-	async fillField(field: OwnField, found: ImportedField, isNew: boolean): Promise<void> {
-		const { name, label } = field;
-		await this.library.asPartOfImport(() => this.changeWithSetting(this.fillable(field, found), label || name, ({ path }) => current => isEmptyValue(current[name]) ? { [name]: this.valueFor(field, found.values.get(path) ?? '') } : {},
-			isNew ? { kind: 'setting', what: 'field', from: '', to: name } : null, () => { this.settings.ownFields = [...this.settings.ownFields, field]; }));
-	}
-
 	hasExtra(name: SheetExtra): boolean {
 		return this.settings.sheetExtras.includes(name);
-	}
-
-	// The word of another plugin can be in another language
-	private valueFor(field: OwnField, text: string): ReturnType<typeof importedValue> {
-		return importedValue(field.kind, field.kind === 'choice' && isPriority(field) ? priorityWord(field.options, text) : text);
-	}
-
-	// Ready in one click. The notes that already have one keep it, with their words.
-	async addPriority(): Promise<void> {
-		const { ownFields, propertyNames, formerNames } = this.settings;
-		const levels = (['high', 'medium', 'low'] as const).map(level => t(`priority.${level}`));
-		const known = foundFields(this.library.all().map(media => this.library.frontmatter(media)), propertyNames, formerNames).find(isPriority);
-		const words = known ? known.options.filter(word => !levels.some(level => priorityWord(levels, word) === level)) : [];
-		const field = priorityField(t('extra.priority'), known && words.length > 0 ? known.options : levels, known?.name);
-		if (!ownFields.some(isPriority)) this.settings.ownFields = [field, ...ownFields];
-		await this.saveSettings();
-		const own = this.settings.ownFields.find(isPriority) ?? field;
-		const imported = (await this.importedFields()).find(isPriority);
-		if (imported && this.fillable(own, imported).length > 0) await this.fillField(own, imported, false);
-	}
-
-	// Off the sheet. The notes keep it.
-	async removePriority(): Promise<void> {
-		this.settings.ownFields = this.settings.ownFields.filter(field => !isPriority(field));
-		await this.saveSettings();
 	}
 
 	// Seen one more time, nobody knows when
@@ -1333,7 +888,7 @@ export class ScreenModule extends MediaModule {
 	// What was typed in the daily notes. All of it is undone at once. Returns what could not be found on TMDB.
 	async addFromDaily(items: DailyFound[]): Promise<void> {
 		const failed: { item: Media; error: unknown }[] = [];
-		await this.exclusive(({ update, isCancelled }) => this.changes.together(count => t('dailyReadAdded', { count }), async () => {
+		await this.bulkRunner.exclusive(({ update, isCancelled }) => this.changes.together(count => t('dailyReadAdded', { count }), async () => {
 			let done = 0;
 			// Oldest first: the rating of a title is the one of its last viewing
 			for (const item of [...items].sort((a, b) => a.date.localeCompare(b.date))) {
@@ -1341,7 +896,7 @@ export class ScreenModule extends MediaModule {
 				await this.addOneFromDaily(item).catch((error: unknown) => { failed.push({ item: item.media, error }); });
 				update(++done, items.length);
 			}
-			this.reportFailures(failed);
+			this.bulkRunner.reportFailures(failed);
 		}));
 	}
 
@@ -1380,10 +935,6 @@ export class ScreenModule extends MediaModule {
 			return { ...changes(current), ...(isNoted ? episodeNoteProperties(current, [{ ...only, ...own }]) : {}) };
 		});
 		if (known.length < episodes.length) throw new UserError(t('dailyReadNoEpisode', { code: formatEpisodes(episodes.filter(episode => !known.includes(episode))) }));
-	}
-
-	openDailyRead(): void {
-		new DailyReadModal(this).open();
 	}
 
 	async addViewing(media: Media, date: string, started = ''): Promise<void> {
@@ -1581,76 +1132,6 @@ export class ScreenModule extends MediaModule {
 		return seasons.reduce((total, season) => total + (season.episode_count ?? 0), 0) + episodes.filter(episode => hasAired(episode, today)).length;
 	}
 
-	setPoster(media: Media, path: string): Promise<void> {
-		return this.setPicture(media, 'poster', pictureUrl(path, 'original'));
-	}
-
-	async setOwnPoster(media: Media, data: ArrayBuffer): Promise<void> {
-		await this.setPicture(media, 'poster', `[[${await this.posters.saveOwn(media, data)}]]`);
-	}
-
-	// Without a path, the picture of TMDB comes back
-	setBanner(media: Media, path: string | null): Promise<void> {
-		return this.setPicture(media, 'banner', path ? pictureUrl(path, 'original') : '');
-	}
-
-	async setOwnBanner(media: Media, data: ArrayBuffer): Promise<void> {
-		await this.setPicture(media, 'banner', `[[${await this.posters.saveOwn(media, data, 'banner')}]]`);
-	}
-
-	async setBannerPosition(media: Media, position: number): Promise<void> {
-		await this.edit(media, t('change.bannerPosition'), { banner_position: position }, { isQuiet: true });
-	}
-
-	private async setPicture(media: Media, kind: 'poster' | 'banner', picture: string): Promise<void> {
-		const name = kind === 'poster' ? 'Poster' : 'banner';
-		// The position was chosen for the picture before
-		const changes = kind === 'poster' ? { Poster: picture } : { banner: picture || undefined, banner_position: undefined };
-		await this.edit(media, t(`change.${kind}`), changes, {
-			onUndo: before => { if (name in before) void this.settle(media, kind, toText(before[name])); },
-		});
-		await this.settle(media, kind, picture);
-	}
-
-	// The last picture chosen for each title: trying several quickly leaves only the copy of this one
-	private readonly pictures = new Map<string, string>();
-	private async settle(media: Media, kind: 'poster' | 'banner', picture: string): Promise<void> {
-		const key = `${kind}|${media.path}`;
-		this.pictures.set(key, picture);
-		if (kind === 'banner') await this.keepBanner({ ...media, banner: picture });
-		else if (this.settings.offlinePosters) await this.posters.download({ ...media, poster: picture }).catch(error => console.warn('Seen & Noted: poster not saved', error));
-		await this.posters.tidy({ ...media, [kind]: this.pictures.get(key) ?? picture }, kind).catch(error => console.warn('Seen & Noted: old pictures not removed', error));
-	}
-
-	// A picture that came back with the history
-	async settlePictures({ path, before }: UndoEntry): Promise<void> {
-		const known = this.library.properties().read(before);
-		const media = this.library.at(path);
-		if (!media) return;
-		if ('Poster' in known) await this.settle(media, 'poster', toText(known['Poster']));
-		if ('banner' in known) await this.settle(media, 'banner', toText(known['banner']));
-	}
-
-	// In the vault, when the user wants it. The change is saved: a missing picture must not look like a failure
-	private async keepBanner(media: Media): Promise<void> {
-		if (!this.settings.offlineBanners || !this.shows('backdrop') || media.tmdbId === null) return;
-		await this.downloadBanner(media).catch(error => console.warn('Seen & Noted: banner not saved', error));
-	}
-
-	private async downloadBanner(media: Media): Promise<boolean> {
-		if (!this.posters.isBannerMissing(media)) return false;
-		const path = media.banner || media.tmdbId === null ? '' : await this.tmdb.details(media.type, media.tmdbId).then(details => details.backdrop_path, (error: unknown) => {
-			// Gone from TMDB: its picture can still be there, at the address the note kept
-			const { banner } = readKept(this.library.frontmatter(media));
-			if (!banner || !(error instanceof TmdbError && error.code === 'not-found')) throw error;
-			return banner;
-		});
-		// TMDB has none for some titles
-		if (!media.banner && !path) return false;
-		await this.posters.downloadBanner(media, pictureUrl(path ?? '', 'original'));
-		return true;
-	}
-
 	// Says what happened, for the commands and the menus
 	async refreshNote(media: Media): Promise<void> {
 		const entry = await this.refreshOne(media);
@@ -1818,13 +1299,13 @@ export class ScreenModule extends MediaModule {
 	}
 
 	// Between an answer and the note it would change
-	private dropIfStopped(): void {
+	dropIfStopped(): void {
 		if (this.stopped.aborted) throw new StoppedError();
 	}
 
 	// How many notes changed. null: stopped.
 	private async eachNote(items: Media[], change: (media: Media) => Promise<unknown>): Promise<number | null> {
-		return this.exclusive(async progress => {
+		return this.bulkRunner.exclusive(async progress => {
 			let count = 0;
 			let done = 0;
 			const { failed } = await runPool(items, 4, async media => {
@@ -1834,7 +1315,7 @@ export class ScreenModule extends MediaModule {
 					progress.update(++done, items.length);
 				}
 			}, progress.isCancelled);
-			this.reportFailures(failed);
+			this.bulkRunner.reportFailures(failed);
 			return count;
 		});
 	}
@@ -1894,115 +1375,27 @@ export class ScreenModule extends MediaModule {
 		if (this.settings.offlinePosters && poster) {
 			await this.posters.download({ ...media, path: entry.path, tmdbId: id, poster }).catch(error => console.warn('Seen & Noted: poster not saved', error));
 		}
-		await this.keepBanner({ ...media, path: entry.path, tmdbId: id, banner: 'banner' in after ? toText(after['banner']) : media.banner });
+		await this.pictures.keepBanner({ ...media, path: entry.path, tmdbId: id, banner: 'banner' in after ? toText(after['banner']) : media.banner });
 		return title;
 	}
 
 	async convertNotes(): Promise<number | null> {
-		return this.bulkEntries(this.library.all(), 4, media => this.library.convert(media));
+		return this.bulkRunner.bulkEntries(this.library.all(), 4, media => this.library.convert(media));
 	}
 
 	// Notes made before Seen & Noted kept the country, or by another plugin
 	async fillCountries(items: Media[]): Promise<number | null> {
-		return this.bulk(items, 4, async media => {
+		return this.bulkRunner.bulk(items, 4, async media => {
 			const countries = originCountries(await this.tmdb.details(media.type, media.tmdbId ?? 0));
 			return countries ? { origin_country: countries } : {};
 		});
 	}
 
 	async fillAll(items: Media[]): Promise<number | null> {
-		return this.bulk(items, 4, async media => {
+		return this.bulkRunner.bulk(items, 4, async media => {
 			const details = await this.tmdb.noteDetails(media.type, media.tmdbId ?? 0);
 			return current => fillGaps(current, media, details, this.language(), this.settings.country);
 		});
-	}
-
-	// around: the titles on screen, by path, to go to the next one
-	openSheet(page: Page, around: string[] = []): void {
-		new SheetModal(this, page, this.shows('neighbours') ? around : []).open();
-	}
-
-	async searchLibrary(query: string): Promise<void> {
-		await this.openLibrary();
-		const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
-		if (view instanceof LibraryView) view.search(query);
-	}
-
-	private withStatus(status: string): Media[] {
-		return this.library.all().filter(({ statusText }) => isSameStatus(statusText, status));
-	}
-
-	// Words written by hand, or left by a status removed since
-	foundStatuses(): Map<string, number> {
-		const found = new Map<string, number>();
-		for (const { statusText } of this.library.all()) if (statusText && !isKnownStatus(statusText)) found.set(statusText, (found.get(statusText) ?? 0) + 1);
-		return found;
-	}
-
-	countStatus(status: string): number {
-		return this.withStatus(status).length;
-	}
-
-	// Null for one of them: added, or removed. False: nothing was done
-	async saveOwnStatus(before: OwnStatus | null, after: OwnStatus | null, isReplaced = true): Promise<boolean> {
-		const { settings } = this;
-		const isRenamed = before !== null && after !== null && before.name !== after.name;
-		if (before && (isRenamed || (!after && isReplaced))) {
-			const titles = this.withStatus(before.name);
-			// The notes first: they can be busy, and the status is needed until they are done
-			const count = titles.length === 0 ? 0 : await this.bulk(titles, 4, async ({ type }) => ({ Status: after?.name ?? meaningOf(before.name, type) }));
-			if (count === null) return false;
-			if (count > 0) new Notice(t('refreshed', { count }));
-		}
-		const { ownStatuses } = settings;
-		settings.ownStatuses = !before ? [...ownStatuses, ...(after ? [after] : [])] : ownStatuses.flatMap(status => status.name !== before.name ? status : after ?? []);
-		if (before) {
-			settings.hiddenStatuses = settings.hiddenStatuses.flatMap(name => name !== before.name ? name : after?.name ?? []);
-			if (after) settings.views = settings.views.map(view => view.status === before.name ? { ...view, status: after.name } : view);
-		}
-		await this.saveSettings();
-		this.library.invalidate();
-		return true;
-	}
-
-	// Changes many notes, with progress and undo. Returns the number of changed notes.
-	async bulk(items: Media[], size: number, changesFor: (media: Media) => Promise<Frontmatter | ((current: Frontmatter) => Frontmatter)>, onDone: (entries: UndoEntry[]) => void = () => {}): Promise<number | null> {
-		return this.bulkEntries(items, size, async media => this.library.update(media, await changesFor(media), true), onDone);
-	}
-
-	private async bulkEntries(items: Media[], size: number, change: (media: Media) => Promise<UndoEntry | null>, onDone: (entries: UndoEntry[]) => void = () => {}): Promise<number | null> {
-		return this.exclusive(async progress => {
-			if (!await this.canBeUndone(this.library.undoFile)) return null;
-			const entries: UndoEntry[] = [];
-			let done = 0;
-			const { failed } = await runPool(items, size, async media => {
-				try {
-					const entry = await change(media);
-					if (entry) entries.push(entry);
-				} finally {
-					progress.update(++done, items.length);
-				}
-			}, progress.isCancelled);
-			if (!await this.library.saveUndo(entries)) this.sayNoWayBack();
-			this.reportFailures(failed);
-			onDone(entries);
-			return entries.length;
-		});
-	}
-
-	// By hand, on the titles chosen in the library: one button takes it all back
-	async changeMany(items: Media[], label: (count: number) => string, change: (media: Media) => Promise<unknown>, after?: () => Promise<void>): Promise<void> {
-		await this.exclusive(({ update, isCancelled }) => this.changes.together(label, async () => {
-			const failed: { item: Media; error: unknown }[] = [];
-			let done = 0;
-			for (const item of items) {
-				if (isCancelled()) break;
-				await change(item).catch((error: unknown) => { failed.push({ item, error }); });
-				update(++done, items.length);
-			}
-			await after?.();
-			this.reportFailures(failed);
-		}));
 	}
 
 	refreshed(media: Media, details: TmdbDetails, skipped = this.settings.refreshSkipped): (current: Frontmatter) => Frontmatter {
@@ -2023,13 +1416,13 @@ export class ScreenModule extends MediaModule {
 	}
 
 	async refreshAll(items: Media[]): Promise<void> {
-		const count = await this.bulk(items, 4, async media => this.refreshedAndKept(media, await this.tmdb.noteDetails(media.type, media.tmdbId ?? 0)), entries => this.announceSeasons(entries));
+		const count = await this.bulkRunner.bulk(items, 4, async media => this.refreshedAndKept(media, await this.tmdb.noteDetails(media.type, media.tmdbId ?? 0)), entries => this.announceSeasons(entries));
 		if (count !== null) new Notice(t('refreshed', { count }));
 	}
 
 	// Everything an update would change, even what is usually skipped. Nothing is written. Null: stopped.
 	async previewRefresh(items: Media[]): Promise<RefreshPreview[] | null> {
-		return this.exclusive(async progress => {
+		return this.bulkRunner.exclusive(async progress => {
 			const previews: RefreshPreview[] = [];
 			let done = 0;
 			const { failed } = await runPool(items, 4, async media => {
@@ -2041,14 +1434,14 @@ export class ScreenModule extends MediaModule {
 				}
 			}, progress.isCancelled);
 			if (progress.isCancelled()) return null;
-			this.reportFailures(failed);
+			this.bulkRunner.reportFailures(failed);
 			return previews.sort((a, b) => a.media.title.localeCompare(b.media.title));
 		});
 	}
 
 	async applyRefresh(previews: RefreshPreview[]): Promise<void> {
 		const chosen = new Map(previews.map(preview => [preview.media, preview]));
-		const count = await this.bulk(Array.from(chosen.keys()), 4, async media => {
+		const count = await this.bulkRunner.bulk(Array.from(chosen.keys()), 4, async media => {
 			const preview = chosen.get(media);
 			return current => preview ? stillWanted(current, preview, this.settings.refreshSkipped) : {};
 		}, entries => this.announceSeasons(entries));
@@ -2059,7 +1452,7 @@ export class ScreenModule extends MediaModule {
 	async keepSheets(): Promise<void> {
 		const items = this.library.all().filter(({ status, tmdbId }) => tmdbId !== null && ['In Progress', 'Watchlist'].includes(status))
 			.sort((a, b) => a.status.localeCompare(b.status)).slice(0, this.settings.offlineSize);
-		await this.exclusive(async progress => {
+		await this.bulkRunner.exclusive(async progress => {
 			let count = 0;
 			const { failed } = await runPool(items, 4, async media => {
 				try {
@@ -2068,7 +1461,7 @@ export class ScreenModule extends MediaModule {
 					progress.update(++count, items.length);
 				}
 			}, progress.isCancelled);
-			this.reportFailures(failed);
+			this.bulkRunner.reportFailures(failed);
 			new Notice(t('offlineReady', { count: Math.max(0, count - failed.length) }));
 		});
 	}
@@ -2089,82 +1482,16 @@ export class ScreenModule extends MediaModule {
 		await this.countAired(details);
 	}
 
-	async downloadPosters(): Promise<void> {
-		const items = this.library.all().filter(media => this.posters.isMissing(media));
-		if (items.length === 0) {
-			new Notice(t('postersReady'));
-			return;
-		}
-		await this.exclusive(async progress => {
-			await this.library.ensureFolder(this.posters.folder());
-			let count = 0;
-			const { done, failed } = await runPool(items, 4, async media => {
-				try {
-					await this.posters.download(media);
-				} finally {
-					progress.update(++count, items.length);
-				}
-			}, progress.isCancelled);
-			this.reportFailures(failed);
-			new Notice(t('postersDownloaded', { count: done }));
-		});
-	}
-
-	async movePictures(moves: PictureMove[]): Promise<void> {
-		const files = moves.flatMap(({ files, from, to }) => files.map(file => ({ file, from, to })));
-		const moved: typeof files = [];
-		await this.exclusive(async progress => {
-			try {
-				for (const [i, item] of files.entries()) {
-					if (progress.isCancelled()) break;
-					if (await this.posters.move(item.file, item.to)) moved.push(item);
-					progress.update(i + 1, files.length);
-				}
-			} finally {
-				this.library.invalidate();
-				if (moved.length > 0) this.changes.record(t('picturesMoved', { count: moved.length }), async () => {
-					let count = 0;
-					for (const { file, from } of moved) if (await this.posters.move(file, from)) count++;
-					this.library.invalidate();
-					return count > 0;
-				}, { always: true, undone: t('moveUndone') });
-			}
-			if (!progress.isCancelled() && moved.length < files.length) new Notice(t('picturesStayed', { count: files.length - moved.length }));
-		});
-	}
-
-	async downloadBanners(): Promise<void> {
-		const items = this.library.all().filter(media => this.posters.isBannerMissing(media));
-		if (items.length === 0) {
-			new Notice(t('bannersReady'));
-			return;
-		}
-		await this.exclusive(async progress => {
-			await this.library.ensureFolder(this.posters.bannerFolder());
-			let count = 0;
-			let saved = 0;
-			const { failed } = await runPool(items, 4, async media => {
-				try {
-					if (await this.downloadBanner(media)) saved++;
-				} finally {
-					progress.update(++count, items.length);
-				}
-			}, progress.isCancelled);
-			this.reportFailures(failed);
-			new Notice(saved === 0 && failed.length === 0 ? t('bannersReady') : t('bannersDownloaded', { count: saved }));
-		});
-	}
-
 	// Null when it was stopped: half a list would look complete
 	async matchTitles(titles: ImportedTitle[], { skipsListed }: ImportOptions = {}): Promise<MatchResult | null> {
-		return this.exclusive(async progress => {
+		return this.bulkRunner.exclusive(async progress => {
 			const result = await this.matchAll(titles, progress);
 			return progress.isCancelled() ? null : skipsListed ? withoutListed(this, result) : result;
 		});
 	}
 
 	async importTitles(titles: ImportedTitle[], options: ImportOptions = {}): Promise<ImportReport | null> {
-		return this.exclusive(async progress => {
+		return this.bulkRunner.exclusive(async progress => {
 			const all = await this.matchAll(titles, progress);
 			const found = options.skipsListed ? withoutListed(this, all) : all;
 			if (!progress.isCancelled() && await options.takesOver?.(found)) return null;
@@ -2180,120 +1507,23 @@ export class ScreenModule extends MediaModule {
 	}
 
 	matchElsewhere(found: MatchResult): Promise<MatchResult | null> {
-		return this.exclusive(progress => matchElsewhere(this, found, progress));
+		return this.bulkRunner.exclusive(progress => matchElsewhere(this, found, progress));
 	}
 
 	async importMatches(found: MatchResult, options: ImportOptions = {}): Promise<ImportReport | null> {
-		return this.exclusive(progress => this.writeImport(found, options, progress));
+		return this.bulkRunner.exclusive(progress => this.writeImport(found, options, progress));
 	}
 
 	private async writeImport(found: MatchResult, options: ImportOptions, progress: Progress): Promise<ImportReport | null> {
-		if (!await this.canBeUndone(this.library.undoFile)) return null;
+		if (!await this.bulkRunner.canBeUndone(this.library.undoFile)) return null;
 		const entries: UndoEntry[] = [];
 		const created: CreatedNote[] = [];
 		try {
 			return await writeMatches(this, found, options, progress, entries, created);
 		} finally {
 			// Even when it stops halfway
-			if (!await this.library.saveUndo(entries, created, options.isMore)) this.sayNoWayBack();
+			if (!await this.library.saveUndo(entries, created, options.isMore)) this.bulkRunner.sayNoWayBack();
 		}
-	}
-
-	// In the background, a problem stays silent: the next hour tries again
-	private async checkDaily(): Promise<void> {
-		await this.checkPlatforms(false);
-		if (this.stopped.aborted) return;
-		await this.checkReleases(false);
-		if (this.stopped.aborted) return;
-		if (!this.isWorking && !this.store.isDamaged) await this.showKeeper.check(false).catch(error => console.warn('Seen & Noted: shows not updated', error));
-		if (this.settings.autoSync && this.canSearch() && !this.isWorking && !this.stopped.aborted) await this.checkServices(false);
-	}
-
-	// Only tells what is new: the user chooses what to add
-	async checkServices(isAsked: boolean): Promise<void> {
-		const result = isAsked
-			? await this.exclusive(progress => this.autoSync.check(true, progress))
-			: await this.autoSync.check(false, { update: () => {}, isCancelled: () => this.stopped.aborted }).catch(() => null);
-		if (!result || this.stopped.aborted) return;
-		const { news, errors } = result;
-		news.forEach(item => this.announceNews(item));
-		if (!isAsked) {
-			// Being away or offline is not worth a word, but an access taken back never comes back by itself
-			const lost = errors.filter(error => (error instanceof PlayerError || error instanceof JellyfinError) && error.code === 'expired').map(error => this.describeError(error));
-			lost.filter(text => !this.toldLost.has(text)).forEach(text => { this.toldLost.add(text); new Notice(text, 10_000); });
-			return;
-		}
-		errors.forEach(error => new Notice(this.describeError(error)));
-		if (news.length === 0 && errors.length === 0) new Notice(t('syncNothing', { names: this.connected().map(service => SERVICES[service]).join(', ') }));
-	}
-
-	private announceNews({ service, found, names, settle }: News): void {
-		const name = SERVICES[service];
-		const notice = this.keep(new Notice(createFragment(fragment => {
-			fragment.createEl('strong', { text: t('syncNews', { count: names.length, name }) });
-			fragment.createDiv({ text: names.slice(0, 4).join(', ') + (names.length > 4 ? '…' : '') });
-			fragment.createDiv({ cls: 'seen-and-noted-notice-actions' }).createEl('button', { text: t('see'), attr: { type: 'button' } })
-				.addEventListener('click', () => new ImportModal(this, { found, name }).open());
-		}), 30_000));
-		// Seen or closed by the user. One that went away by itself comes back the next day.
-		notice.messageEl.parentElement?.addEventListener('click', () => {
-			notice.hide();
-			void settle();
-		}, { once: true });
-	}
-
-	async checkPlatforms(isAsked: boolean): Promise<void> {
-		try {
-			if (isAsked && this.settings.platforms.length === 0) return this.choosePlatforms();
-			if (!isAsked && !await this.availability.isDue()) return;
-			const found = await this.availability.check(() => this.stopped.aborted);
-			if (this.stopped.aborted) return;
-			if (found.length > 0) {
-				this.announce(found);
-				this.library.invalidate();
-			} else if (isAsked) new Notice(t('noArrival'));
-		} catch (error) {
-			if (isAsked && !this.stopped.aborted) new Notice(this.describeError(error));
-		}
-	}
-
-	// Once a day on this device. Without a connection, it is asked again an hour later.
-	async checkReleases(isAsked: boolean): Promise<void> {
-		const today = toLocalDate(new Date());
-		const last: unknown = this.app.loadLocalStorage(LAST_NEWS);
-		if (!this.settings.releaseAlerts || !this.settings.apiKey || (!isAsked && last === today)) return;
-		try {
-			const since = newsSince(isAsked ? null : last, today);
-			const { releases: dates, waiting, failed, error } = await releases(this, () => this.stopped.aborted, since);
-			if (this.stopped.aborted || !this.settings.releaseAlerts) return;
-			const news = releaseNews(dates, waiting, since, today);
-			if (news.length === 0 && failed > 0) throw error;
-			this.app.saveLocalStorage(LAST_NEWS, today);
-			if (news.length > 0) this.tellNews(t('released', { titles: shortList(news.map(({ media, what }) => what ? `${media.title} ${what}` : media.title)) }), news.map(({ media }) => media), 0);
-			else if (isAsked) new Notice(t('noRelease'));
-		} catch (error) {
-			if (isAsked && !this.stopped.aborted) new Notice(this.describeError(error));
-		}
-	}
-
-	private announce(found: Arrival[]): void {
-		this.tellNews(t('arrived', { titles: shortList(found.map(({ media, platforms }) => `${media.title} (${platforms.join(', ')})`)) }), found.map(({ media }) => media), 20_000);
-	}
-
-	// One title leads to its sheet, several to the tab where they are. Time 0: until it is read
-	private tellNews(text: string, items: Media[], time: number): void {
-		const [only] = items;
-		const notice = this.keep(new Notice(createFragment(fragment => {
-			const row = fragment.createDiv({ cls: 'seen-and-noted-notice' });
-			row.createSpan({ text });
-			if (!only || (items.length > 1 && !this.shows('upcoming'))) return;
-			row.createEl('button', { text: t('see'), attr: { type: 'button' } }).addEventListener('click', () => {
-				notice.hide();
-				if (items.length === 1) this.openSheet({ kind: 'media', path: only.path });
-				else void this.openUpcoming();
-			});
-		}), time));
-		notice.messageEl.addClass('seen-and-noted-message');
 	}
 
 	// From another vault. What that file does not say stays as it is.
@@ -2312,18 +1542,6 @@ export class ScreenModule extends MediaModule {
 			await put(before);
 			return true;
 		}, { always: true, undone: t('settingsBack') });
-	}
-
-	async openUpcoming(): Promise<void> {
-		await this.openLibrary();
-		const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
-		if (view instanceof LibraryView) view.openTab('upcoming');
-	}
-
-	async openList(path: string): Promise<void> {
-		await this.openLibrary();
-		const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
-		if (view instanceof LibraryView) view.openList(path);
 	}
 
 	schedule(): Promise<Schedule> {
@@ -2352,60 +1570,8 @@ export class ScreenModule extends MediaModule {
 
 	// The last import or update of many notes
 	async undoBulk(): Promise<void> {
-		const count = await this.exclusive(({ update, isCancelled }) => this.library.undo(update, isCancelled));
+		const count = await this.bulkRunner.exclusive(({ update, isCancelled }) => this.library.undo(update, isCancelled));
 		if (count !== null) new Notice(count > 0 ? t('undone', { count }) : t('nothingToUndo'));
-	}
-
-	// A change of many notes is not started if its way back cannot be kept. Said each time it is asked.
-	async canBeUndone(file: JsonFile<unknown>): Promise<boolean> {
-		if (await file.canWrite()) return true;
-		new Notice(t('noWayBack', { path: file.path }), 20_000);
-		return false;
-	}
-
-	private sayNoWayBack(): void {
-		new Notice(t('undoNotSaved'), 20_000);
-	}
-
-	// Two bulk changes at once would mix up their undo
-	private exclusive<T>(task: (progress: Progress) => Promise<T>): Promise<T | null> {
-		return this.track(this.alone(task));
-	}
-
-	private async alone<T>(task: (progress: Progress) => Promise<T>): Promise<T | null> {
-		if (this.isWorking) {
-			new Notice(t('busy'));
-			return null;
-		}
-		this.isWorking = true;
-		const notice = this.keep(new Notice('…', 0));
-		let isStopped = false;
-		const text = createSpan();
-		const stop = createEl('button', { text: t('stop'), attr: { type: 'button' } });
-		stop.addEventListener('click', () => { isStopped = true; stop.disabled = true; });
-		try {
-			return await task({
-				update: (done, total) => {
-					text.setText(t('progress', { done, total }));
-					if (text.isConnected) return;
-					notice.messageEl.addClass('seen-and-noted-message');
-					notice.setMessage(createFragment(fragment => fragment.createDiv({ cls: 'seen-and-noted-notice' }).append(text, stop)));
-				},
-				isCancelled: () => isStopped || this.stopped.aborted,
-			});
-		} catch (error) {
-			if (!(error instanceof StoppedError)) new Notice(this.describeError(error));
-			return null;
-		} finally {
-			this.isWorking = false;
-			notice.hide();
-		}
-	}
-
-	private reportFailures(all: { item: Media; error: unknown }[]): void {
-		const failed = all.filter(({ error }) => !(error instanceof StoppedError));
-		if (failed.length === 0) return;
-		new Notice(t('failed', { count: failed.length, titles: failedTitles(failed.map(({ item, error }) => ({ title: item.title, reason: this.describeError(error) }))) }), 15000);
 	}
 
 	// Settings of the plugin this one replaces, when it is installed in the same vault

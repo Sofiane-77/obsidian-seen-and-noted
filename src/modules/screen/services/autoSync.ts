@@ -9,7 +9,7 @@ import { matchTitles, nameOf, noteOf, type MatchResult } from './importer';
 import { JellyfinError, type ReadingOptions } from '../providers/jellyfin';
 import type { ScreenModule } from '../module';
 import type { JsonFile } from './jsonFile';
-import type { Progress } from '../module';
+import type { Progress } from './bulkRunner';
 import { PlayerError } from '../providers/pairing';
 
 export const SERVICES = { stremio: 'Stremio', nuvio: 'Nuvio', jellyfin: 'Jellyfin', trakt: 'Trakt', simkl: 'Simkl', mal: 'MyAnimeList', anilist: 'AniList' } as const;
@@ -96,7 +96,7 @@ export class AutoSync {
 			if ((error instanceof PlayerError || error instanceof JellyfinError) && error.code === 'empty') return { titles: [], newest: 0 };
 			throw error;
 		});
-		if (!reading || !plugin.uses(service)) return null;
+		if (!reading || !plugin.accounts.uses(service)) return null;
 		const told = before?.known ?? {};
 		const titles = isAsked ? reading.titles : reading.titles.filter(title => told[keyOf(title)] !== hashOf(title));
 		const found = await matchTitles(plugin, titles, progress);
@@ -130,7 +130,7 @@ export class AutoSync {
 		if (this.running) return { news, errors };
 		this.running = true;
 		try {
-			for (const service of SERVICE_NAMES.filter(name => this.plugin.uses(name))) {
+			for (const service of SERVICE_NAMES.filter(name => this.plugin.accounts.uses(name))) {
 				if (progress.isCancelled()) break;
 				try {
 					const item = await this.look(service, progress, isAsked);

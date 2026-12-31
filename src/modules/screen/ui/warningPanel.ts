@@ -26,7 +26,7 @@ export class WarningPanel {
 		this.isOpen = plugin.settings.warningsOpen;
 		if (!plugin.settings.warnings) return;
 		parent.addClass('seen-and-noted-warnings');
-		if (plugin.showsDogDie()) void this.ask();
+		if (plugin.warningVotes.showsDogDie()) void this.ask();
 		else this.render();
 	}
 
@@ -37,7 +37,7 @@ export class WarningPanel {
 
 	private async ask(isAgain = false): Promise<void> {
 		// Only the notes are read: a title without votes there is not a problem to tell
-		if (!this.plugin.usesDogDie() && !this.plugin.knownVotes(this.title, this.media)) {
+		if (!this.plugin.warningVotes.usesDogDie() && !this.plugin.warningVotes.knownVotes(this.title, this.media)) {
 			this.answer = { kind: 'none' };
 			return this.render();
 		}
@@ -45,11 +45,11 @@ export class WarningPanel {
 		this.places.clear();
 		this.render();
 		try {
-			this.answer = { kind: 'votes', votes: await this.plugin.readVotes(this.title, this.media, isAgain) };
+			this.answer = { kind: 'votes', votes: await this.plugin.warningVotes.readVotes(this.title, this.media, isAgain) };
 		} catch (error) {
 			const message = this.plugin.describeError(error);
 			// What was read before is still there
-			const known = this.plugin.knownVotes(this.title, this.media);
+			const known = this.plugin.warningVotes.knownVotes(this.title, this.media);
 			if (known) new Notice(message);
 			this.answer = known ? { kind: 'votes', votes: known } : { kind: 'error', message };
 		}
@@ -69,7 +69,7 @@ export class WarningPanel {
 		parent.empty();
 		const own = media?.warnings ?? [];
 		const votes = answer.kind === 'votes' ? answer.votes : null;
-		const subjects = votes ? plugin.subjectsOf(votes) : [];
+		const subjects = votes ? plugin.warningVotes.subjectsOf(votes) : [];
 		const told = subjects.filter(({ verdict, subject }) => verdict === 'yes' && !own.includes(subject)).length + own.length;
 		const mixed = subjects.filter(({ verdict, subject }) => verdict === 'mixed' && !own.includes(subject)).length;
 
@@ -145,14 +145,14 @@ export class WarningPanel {
 		page.createEl('a', { text: votes.name ? `${votes.name}${votes.year ? ` (${votes.year})` : ''}` : t('dogDieItsPage'), href: `${DOG_DIE}/media/${votes.id}` });
 		page.appendText(` · ${t('dogDieChecked', { date: formatDate(toLocalDate(new Date(votes.checkedOn))) })}`);
 		const actions = foot.createDiv({ cls: 'seen-and-noted-warnings-actions' });
-		if (!this.plugin.usesDogDie()) return;
+		if (!this.plugin.warningVotes.usesDogDie()) return;
 		this.link(actions, t('dogDieAgain'), () => void this.ask(true), 'again');
 		this.link(actions, t('dogDieWrong'), () => this.choosePage(), 'page');
 	}
 
 	// A show can be watched without the episode where it happens
 	private renderPlaces(parent: HTMLElement, subject: string, topics: number[], id: number): void {
-		if (this.title.type !== 'Series' || topics.length === 0 || !this.plugin.usesDogDie()) return;
+		if (this.title.type !== 'Series' || topics.length === 0 || !this.plugin.warningVotes.usesDogDie()) return;
 		const name = `episodes ${subject}`;
 		const line = parent.createDiv({ cls: 'seen-and-noted-warnings-votes', attr: { role: 'status' } });
 		const places = this.places.get(subject);

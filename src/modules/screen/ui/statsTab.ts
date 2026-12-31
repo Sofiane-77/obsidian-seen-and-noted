@@ -46,7 +46,7 @@ export class StatsTab {
 			select.value = this.year === null ? '' : String(this.year);
 			select.addEventListener('change', () => { this.year = select.value ? Number(select.value) : null; this.day = ''; this.refresh(); });
 		}
-		if (plugin.shows('recap')) toolbar.createEl('button', { text: t('recap'), attr: { type: 'button' } }).addEventListener('click', () => plugin.openRecap(this.year));
+		if (plugin.shows('recap')) toolbar.createEl('button', { text: t('recap'), attr: { type: 'button' } }).addEventListener('click', () => plugin.navigator.openRecap(this.year));
 		if (stats.movies + stats.shows === 0) {
 			parent.createDiv({ cls: 'seen-and-noted-empty', text: t('noStats') });
 			return;
@@ -199,7 +199,7 @@ export class StatsTab {
 			row.createSpan({ cls: 'seen-and-noted-bar' }).style.setProperty('--size', String(rating / 5));
 			row.createSpan({ cls: 'seen-and-noted-ranking-value', text: String(count) });
 			row.createSpan({ cls: 'seen-and-noted-muted', text: formatRating(rating) });
-			row.addEventListener('click', () => void this.plugin.searchLibrary(`${searchName(name)}:>0`));
+			row.addEventListener('click', () => void this.plugin.navigator.searchLibrary(`${searchName(name)}:>0`));
 		}
 	}
 
@@ -213,7 +213,7 @@ export class StatsTab {
 			row.createSpan({ cls: 'seen-and-noted-bar' }).style.setProperty('--size', String(count / most));
 			row.createSpan({ cls: 'seen-and-noted-ranking-value', text: String(count) });
 			row.createSpan({ cls: 'seen-and-noted-muted', text: average === null ? '' : formatRating(average) });
-			row.addEventListener('click', () => void this.plugin.searchLibrary(query(name)));
+			row.addEventListener('click', () => void this.plugin.navigator.searchLibrary(query(name)));
 		}
 	}
 }
@@ -234,6 +234,6 @@ function columns(parent: HTMLElement, items: { label: string; name: string; coun
 		column.createDiv({ cls: 'seen-and-noted-column-value', text: count > 0 ? String(count) : '' });
 		column.createDiv({ cls: 'seen-and-noted-column-bar' }).style.setProperty('--size', String(count / most));
 		column.createDiv({ cls: 'seen-and-noted-column-label', text: label });
-		if (query && plugin) column.addEventListener('click', () => void plugin.searchLibrary(query(i)));
+		if (query && plugin) column.addEventListener('click', () => void plugin.navigator.searchLibrary(query(i)));
 	});
 }

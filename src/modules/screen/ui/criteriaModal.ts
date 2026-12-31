@@ -61,7 +61,7 @@ export class CriteriaModal extends ModuleModal {
 					button.extraSettingsEl.dataset['focus'] = name;
 				});
 				row.addExtraButton(button => button.setIcon('pencil').setTooltip(t('criterionRename', { name })).onClick(() => new CriterionModal(plugin, name, async next => {
-					await plugin.renameCriterion(name, next);
+					await plugin.userFields.renameCriterion(name, next);
 					this.render(next);
 				}).open()));
 				row.addExtraButton(button => button.setIcon('x').setTooltip(t('criterionRemove', { name })).onClick(() => save(settings.criteria.filter(other => other !== name), 'add')));
