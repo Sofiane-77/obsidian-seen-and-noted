@@ -1,7 +1,8 @@
 import { UserError } from './userError';
 import { placeParts } from './domain/anime';
 import type { UserChoices } from './domain/properties';
-import { newNoteProperties } from './domain/properties';
+import { elsewhereProperties, newNoteProperties, type TmdbDetails } from './domain/properties';
+import { bareDetails, readPage, type Found as Elsewhere } from './domain/elsewhere';
 import { missingQuote, quoteBlock } from './domain/importPreview';
 import { hasViewings, importChanges, markProperties, memoryProperties, mergeTitles, namedStatus, namesakes, plannedProperties, newTitle, pickMatch, pickReleased, clearest, simplify, withoutEpisodeDates, type Candidate, type EpisodeName, type ImportedTitle } from './domain/imports';
 import { keptOf, nameInBlock, putBlock, type Answer, type Kept } from './domain/kept';
@@ -34,6 +35,8 @@ export interface ImportReport {
 	failed: { title: string; error: unknown }[];
 	lostEpisodes: LostEpisodes[];
 	isStopped: boolean;
+	// The other sites were asked too
+	isSearched?: boolean;
 	// Where each title is, by its key
 	paths: Map<string, Pick<Media, 'path' | 'title'>>;
 }
@@ -61,7 +64,25 @@ export interface Match { type: MediaType; id: number; title: ImportedTitle; lost
 export interface Taken { title: string; year: string; isPicked?: boolean }
 interface Found { type: MediaType; id: number; taken?: Taken }
 // outside: titles that are not added, but have their place in a list
-export interface MatchResult { matches: Map<string, Match>; outside?: Map<string, Match>; notFound: ImportedTitle[]; failed: ImportReport['failed'] }
+export interface MatchResult { matches: Map<string, Match>; outside?: Map<string, Match>; notFound: ImportedTitle[]; failed: ImportReport['failed']; isSearched?: boolean }
+
+type Named = Pick<Match, 'type' | 'id' | 'title'>;
+// A title that TMDB does not have goes by its page
+export const keyOf = ({ type, id, title }: Named) => title.elsewhere?.page ?? mediaKey(type, id);
+export const noteOf = (plugin: SeenAndNotedPlugin, { type, id, title }: Named): Media | undefined => title.elsewhere ? plugin.unlinkedNote(title.elsewhere) : plugin.library.find(type, id);
+
+// The site no longer has it: what the search said. No answer at all is a failure, the title can be tried again.
+const detailsOf = async (plugin: SeenAndNotedPlugin, { type, id, title }: Named): Promise<TmdbDetails> =>
+	title.elsewhere ? await plugin.elsewhere.details(type, title.elsewhere.page) ?? bareDetails(title.elsewhere) : plugin.tmdb.details(type, id);
+
+// Added before from another site: the same title of a file goes in its note
+function unlinkedOf(plugin: SeenAndNotedPlugin, { type, title, original, year, imdbId }: ImportedTitle): Elsewhere | null {
+	const names = [title, original].filter(Boolean).map(simplify);
+	const [only, ...others] = plugin.library.all().filter(media => media.tmdbId === null && media.foundOn && (!type || media.type === type)
+		&& ((imdbId !== '' && media.imdbId === imdbId) || ([media.title, media.originalTitle].some(name => name && names.includes(simplify(name))) && (year === null || media.year === null || Math.abs(media.year - year) <= 1))));
+	const page = only && others.length === 0 ? readPage(only.foundOn) : null;
+	return only && page ? { source: page.source, type: only.type, title: only.title, year: String(only.year ?? ''), imdbId: only.imdbId, tvdbId: null, page: only.foundOn, poster: null, overview: '' } : null;
+}
 
 async function findAnime(plugin: SeenAndNotedPlugin, { type, title, imdbId }: ImportedTitle): Promise<{ type: MediaType; id: number } | null> {
 	// The list can give a film the number of its show
@@ -116,6 +137,7 @@ async function findShortSeries({ tmdb }: SeenAndNotedPlugin, name: string, year:
 }
 
 export async function findOnTmdb(plugin: SeenAndNotedPlugin, title: ImportedTitle): Promise<Found | null> {
+	if (title.elsewhere) return { type: title.elsewhere.type, id: 0 };
 	if (title.tmdbId !== null && title.type) return { type: title.type, id: title.tmdbId };
 	if (title.isAnime) return findAnime(plugin, title);
 	const known = title.imdbId ? plugin.library.all().find(({ imdbId, tmdbId }) => tmdbId !== null && imdbId === title.imdbId) : undefined;
@@ -199,12 +221,14 @@ async function createLists(plugin: SeenAndNotedPlugin, matches: Map<string, Matc
 }
 
 // The season of the file first, then the others: Netflix does not always cut a show like TMDB
-export async function findEpisodes(plugin: SeenAndNotedPlugin, id: number, names: EpisodeName[]): Promise<{ found: WatchedEpisode[]; lost: EpisodeName[]; notes: EpisodeNote[] }> {
-	const numbers = ((await plugin.tmdb.details('Series', id)).seasons ?? []).map(season => season.season_number).sort((a, b) => (a || Infinity) - (b || Infinity));
+// details: of a show that TMDB does not have
+export async function findEpisodes(plugin: SeenAndNotedPlugin, id: number, names: EpisodeName[], details: TmdbDetails | null = null): Promise<{ found: WatchedEpisode[]; lost: EpisodeName[]; notes: EpisodeNote[] }> {
+	const numbers = ((details ?? await plugin.tmdb.details('Series', id)).seasons ?? []).map(season => season.season_number).sort((a, b) => (a || Infinity) - (b || Infinity));
 	const found: WatchedEpisode[] = [];
 	const notes: EpisodeNote[] = [];
 	// The file is in the language of its site: English when it is not the one of the library
-	const languages = plugin.language().startsWith('en') ? [plugin.language()] : [plugin.language(), 'en-US'];
+	const languages = details || plugin.language().startsWith('en') ? [plugin.language()] : [plugin.language(), 'en-US'];
+	const seasonOf = (number: number, language: string) => details ? plugin.season(details, number) : plugin.tmdb.season(id, number, language);
 	const same = (episodes: Episode[], name: string): Episode[] => {
 		const keys = episodeKeys(name);
 		const [full] = keys;
@@ -221,7 +245,7 @@ export async function findEpisodes(plugin: SeenAndNotedPlugin, id: number, names
 		const left: EpisodeName[] = [];
 		for (const number of new Set(lost.map(({ season }) => season))) {
 			const wanted = lost.filter(({ season }) => season === number);
-			const episodes = number !== null && numbers.includes(number) ? await plugin.tmdb.season(id, number, language) : [];
+			const episodes = number !== null && numbers.includes(number) ? await seasonOf(number, language) : [];
 			left.push(...wanted.filter(wish => {
 				const [episode] = same(episodes, wish.name);
 				return episode ? keep(episode, wish) : true;
@@ -232,7 +256,7 @@ export async function findEpisodes(plugin: SeenAndNotedPlugin, id: number, names
 	}
 	for (const language of languages) {
 		const all: Episode[] = [];
-		for (const number of numbers) all.push(...await plugin.tmdb.season(id, number, language));
+		for (const number of numbers) all.push(...await seasonOf(number, language));
 		lost = lost.filter(wish => {
 			const episodes = same(all, wish.name);
 			// Two episodes with this name in two seasons: nobody can tell
@@ -271,10 +295,10 @@ function toEpisode(title: ImportedTitle): ImportedTitle {
 }
 
 // Also tells the review how many episodes are new
-async function placeEpisodes(plugin: SeenAndNotedPlugin, match: Match): Promise<void> {
-	const { type, id, title } = match;
+export async function placeEpisodes(plugin: SeenAndNotedPlugin, match: Match): Promise<void> {
+	const { type, title } = match;
 	if (type !== 'Series' || title.parts.length === 0) return;
-	const seasons = (await plugin.tmdb.details(type, id)).seasons ?? [];
+	const seasons = (await detailsOf(plugin, match)).seasons ?? [];
 	const { episodes, lost } = placeParts(title.parts, seasons.map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })));
 	const placed = mergeTitles({ ...title, parts: [] }, newTitle({ episodes }));
 	match.title = plugin.shows('episodeDates') ? placed : withoutEpisodeDates(placed);
@@ -296,8 +320,10 @@ export async function matchTitles(plugin: SeenAndNotedPlugin, lines: ImportedTit
 	const { failed } = await runPool(titles, 4, async title => {
 		try {
 			const match = await findOnTmdb(plugin, title);
+			const own = match ? null : unlinkedOf(plugin, title);
 			// Found under its whole name: it is not an episode
 			if (match) addMatch(result.matches, { type: match.type, id: match.id, title: { ...title, maybeEpisode: null }, ...(match.taken ? { taken: { ...match.taken, line: title } } : {}) });
+			else if (own) addMatch(result.matches, { type: own.type, id: 0, title: { ...title, maybeEpisode: null, elsewhere: own } });
 			else if (title.maybeEpisode || (title.type === 'Series' && title.episodeNames.length > 0)) {
 				const key = simplify(title.maybeEpisode?.show ?? title.title);
 				shows.set(key, [...(shows.get(key) ?? []), title]);
@@ -312,7 +338,9 @@ export async function matchTitles(plugin: SeenAndNotedPlugin, lines: ImportedTit
 		try {
 			const title = lines.map(toEpisode).reduce(mergeTitles);
 			const id = await findShow(plugin, title.title, title.episodeNames);
+			const own = id === null ? unlinkedOf(plugin, title) : null;
 			if (id !== null) addMatch(result.matches, { type: 'Series', id, title });
+			else if (own) addMatch(result.matches, { type: 'Series', id: 0, title: { ...title, elsewhere: own } });
 			// Once for the whole show. A single line keeps its words: it can be a film.
 			else result.notFound.push(...(lines.length > 1 && first.isNetflix ? [title] : lines));
 		} finally {
@@ -321,7 +349,7 @@ export async function matchTitles(plugin: SeenAndNotedPlugin, lines: ImportedTit
 	}, progress.isCancelled);
 	const places = await runPool(Array.from(result.matches.values()), 4, match => placeEpisodes(plugin, match), progress.isCancelled);
 	for (const { item, error } of places.failed) {
-		result.matches.delete(mediaKey(item.type, item.id));
+		result.matches.delete(keyOf(item));
 		failed.push({ item: item.title, error });
 	}
 	for (const { item, error } of [...failed, ...groups.failed.flatMap(({ item, error }) => item.map(title => ({ item: title, error })))]) {
@@ -333,7 +361,7 @@ export async function matchTitles(plugin: SeenAndNotedPlugin, lines: ImportedTit
 }
 
 export function withoutListed(plugin: SeenAndNotedPlugin, { matches, notFound, failed }: MatchResult): MatchResult {
-	const isKept = ({ type, id, title }: Match) => !title.isOnlyListed || plugin.library.find(type, id) !== undefined;
+	const isKept = (match: Match) => !match.title.isOnlyListed || noteOf(plugin, match) !== undefined;
 	const all = Array.from(matches);
 	return {
 		matches: new Map(all.filter(([, match]) => isKept(match))),
@@ -344,7 +372,7 @@ export function withoutListed(plugin: SeenAndNotedPlugin, { matches, notFound, f
 
 export function addMatch(matches: Map<string, Match>, { type, id, title: line, taken }: Match): void {
 	const title = type === 'Series' ? toEpisode(line) : line;
-	const key = mediaKey(type, id);
+	const key = keyOf({ type, id, title });
 	const known = matches.get(key);
 	const merged = known ? mergeTitles(known.title, title) : title;
 	// The type was not known before TMDB answered
@@ -354,11 +382,13 @@ export function addMatch(matches: Map<string, Match>, { type, id, title: line, t
 }
 
 // Chosen by the user for a line of the file. They can change their mind.
-export function pickFor(matches: Map<string, Match>, line: ImportedTitle, { type, id, title, year }: Taken & { type: MediaType; id: number }): string {
+export function pickFor(matches: Map<string, Match>, line: ImportedTitle, { type, id, title, year, elsewhere }: Taken & { type: MediaType; id: number; elsewhere?: Elsewhere }): string {
 	// "Dexter: New Blood" is a show, not an episode of Dexter
 	const maybeEpisode = type === 'Series' && simplify(title) !== simplify(line.title) ? line.maybeEpisode : null;
-	addMatch(matches, { type, id, title: { ...line, type, tmdbId: id, maybeEpisode }, taken: { title, year, line, isPicked: true } });
-	return mediaKey(type, id);
+	const { elsewhere: _, ...own } = line;
+	const picked: ImportedTitle = { ...own, type, maybeEpisode, ...(elsewhere ? { tmdbId: null, elsewhere } : { tmdbId: id }) };
+	addMatch(matches, { type, id, title: picked, taken: { title, year, line, isPicked: true } });
+	return keyOf({ type, id, title: picked });
 }
 
 export const keptHeading = ({ from }: Kept) => t('importedFrom', { name: from });
@@ -371,10 +401,11 @@ export function keptIn(plugin: SeenAndNotedPlugin, title: ImportedTitle, writesC
 	return keptOf(title, name => nameInBlock(text, title.from, inEveryLanguage(`extra.${name}`)), writesComments ? '' : missingQuote(text, title.comment.trim()));
 }
 
-export async function writeMatches(plugin: SeenAndNotedPlugin, { matches, outside = new Map<string, Match>(), notFound, failed }: MatchResult, options: ImportOptions, progress: Progress, entries: UndoEntry[], created: CreatedNote[]): Promise<ImportReport> {
+export async function writeMatches(plugin: SeenAndNotedPlugin, { matches, outside = new Map<string, Match>(), notFound, failed, isSearched = false }: MatchResult, options: ImportOptions, progress: Progress, entries: UndoEntry[], created: CreatedNote[]): Promise<ImportReport> {
 	const { library, tmdb, settings } = plugin;
-	const report: ImportReport = { created: 0, updated: 0, same: 0, notFound: [...notFound], failed: [...failed], lostEpisodes: [], isStopped: false, paths: new Map() };
+	const report: ImportReport = { created: 0, updated: 0, same: 0, notFound: [...notFound], failed: [...failed], lostEpisodes: [], isStopped: false, isSearched, paths: new Map() };
 	const { paths } = report;
+	const added: string[] = [];
 	let done = 0;
 	const write = await runPool(Array.from(matches.values()), 4, async match => {
 		try {
@@ -382,7 +413,9 @@ export async function writeMatches(plugin: SeenAndNotedPlugin, { matches, outsid
 			await placeEpisodes(plugin, match);
 			const { type, id } = match;
 			let { title } = match;
-			const existing = library.find(type, id);
+			const { elsewhere } = title;
+			const key = keyOf(match);
+			const existing = noteOf(plugin, match);
 			let episodes = type === 'Series' ? title.episodes : [];
 			let lost: EpisodeName[] = match.lost ?? [];
 			if (type === 'Series' && title.episodeNames.length > 0) {
@@ -392,44 +425,44 @@ export async function writeMatches(plugin: SeenAndNotedPlugin, { matches, outsid
 					const known = names.get(key);
 					names.set(key, { ...name, dates: joinDates(known?.dates, name.dates), rating: known?.rating ?? name.rating, comment: known?.comment || name.comment });
 				}
-				const named = await findEpisodes(plugin, id, Array.from(names.values()));
+				const named = await findEpisodes(plugin, id, Array.from(names.values()), elsewhere ? await detailsOf(plugin, match) : null);
 				lost = [...lost, ...named.lost];
 				episodes = [...episodes, ...named.found];
 				if (named.notes.length > 0) title = { ...title, episodeNotes: [...title.episodeNotes, ...named.notes] };
 			}
 			if (type === 'Series' && title.seenUpTo && episodes.length === 0) {
-				const seasons = (await tmdb.details(type, id)).seasons ?? [];
+				const seasons = (await detailsOf(plugin, match)).seasons ?? [];
 				episodes = episodesUpTo(seasons.map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })), title.seenUpTo);
 			}
 			// Seen until the end, without the detail
-			if (type === 'Series' && title.status === 'Complete' && episodes.length === 0) episodes = await plugin.airedEpisodes(await tmdb.details(type, id));
+			if (type === 'Series' && title.status === 'Complete' && episodes.length === 0) episodes = await plugin.airedEpisodes(await detailsOf(plugin, match));
 			// The episodes seen decide the status, unless the user stopped watching or made a break
 			const stopped: Frontmatter = STOPPED_STATUSES.includes(title.status) ? { Status: namedStatus(title, title.status) } : {};
 			const comment = options.writesComments ? title.comment.trim() : '';
 			if (existing) {
-				paths.set(mediaKey(type, id), existing);
-				const withEpisodes = episodes.length > 0 ? await plugin.episodeChanges(await tmdb.details(type, id), episodes, true) : () => ({});
+				paths.set(key, existing);
+				const withEpisodes = episodes.length > 0 ? await plugin.episodeChanges(await detailsOf(plugin, match), episodes, true) : () => ({});
 				const entry = await library.update(existing, current => {
 					const changes = importChanges(current, type, title);
 					const all = { ...changes, ...withEpisodes({ ...current, ...changes }) };
 					return changes['Status'] ? { ...all, ...stopped } : all;
 				}, true);
-				const added = comment ? await library.appendQuote(existing.path, comment) : '';
+				const quoted = comment ? await library.appendQuote(existing.path, comment) : '';
 				if (lost.length > 0) report.lostEpisodes.push({ path: existing.path, title: existing.title, names: lost });
 				const file = library.file(existing);
 				const kept = file && (settings.keepsImported || comment) ? keptIn(plugin, title, options.writesComments === true, await plugin.app.vault.read(file)) : null;
-				const block = kept && await library.writeKept(existing.path, kept, keptHeading(kept), { quoted: comment, answers: options.answers?.get(mediaKey(type, id)) });
-				if (!entry && !added && !block) {
+				const block = kept && await library.writeKept(existing.path, kept, keptHeading(kept), { quoted: comment, answers: options.answers?.get(key) });
+				if (!entry && !quoted && !block) {
 					report.same++;
 					return;
 				}
-				entries.push({ ...entry ?? { path: existing.path, before: {}, after: {} }, ...(added ? { added } : {}), ...(block ? { block } : {}) });
+				entries.push({ ...entry ?? { path: existing.path, before: {}, after: {} }, ...(quoted ? { added: quoted } : {}), ...(block ? { block } : {}) });
 				report.updated++;
 				return;
 			}
-			const details = await tmdb.noteDetails(type, id);
+			const details = elsewhere ? await detailsOf(plugin, match) : await tmdb.noteDetails(type, id);
 			const choices: UserChoices = { status: namedStatus(title, title.status || (title.isWatched ? 'Watched' : 'Watchlist')), rating: title.rating, watched: [] };
-			const properties: Frontmatter = newNoteProperties(type, details, choices, plugin.language(), settings.country);
+			const properties: Frontmatter = elsewhere ? elsewhereProperties(type, { ...details, imdb_id: details.imdb_id || elsewhere.imdbId }, elsewhere.page, choices, plugin.language(), settings.country) : newNoteProperties(type, details, choices, plugin.language(), settings.country);
 			if (hasViewings(type, title)) Object.assign(properties, viewingProperties(title.viewings, properties));
 			if (title.planned) Object.assign(properties, plannedProperties(title.planned));
 			Object.assign(properties, markProperties(properties, type, title));
@@ -437,10 +470,12 @@ export async function writeMatches(plugin: SeenAndNotedPlugin, { matches, outsid
 			if (type === 'Series') Object.assign(properties, episodeNoteProperties(properties, title.episodeNotes));
 			if (episodes.length > 0) Object.assign(properties, (await plugin.episodeChanges(details, episodes, true))(properties), stopped);
 			const kept = keptIn(plugin, title, options.writesComments === true);
-			const { file } = await library.create(type, id, properties, [comment ? quoteBlock(comment) : '', kept ? putBlock('', kept, keptHeading(kept))?.after ?? '' : ''].filter(Boolean).join('\n\n'));
+			const { file } = await library.create(type, elsewhere ? null : id, properties, [comment ? quoteBlock(comment) : '', kept ? putBlock('', kept, keptHeading(kept))?.after ?? '' : ''].filter(Boolean).join('\n\n'));
 			created.push({ path: file.path, mtime: file.stat.mtime });
+			// Chosen by the user: not a title to check
+			if (elsewhere) added.push(`title|${file.path}|${type}|null`);
 			const name = String(properties['Title']);
-			paths.set(mediaKey(type, id), { path: file.path, title: name });
+			paths.set(key, { path: file.path, title: name });
 			if (lost.length > 0) report.lostEpisodes.push({ path: file.path, title: name, names: lost });
 			report.created++;
 		} finally {
@@ -448,6 +483,10 @@ export async function writeMatches(plugin: SeenAndNotedPlugin, { matches, outsid
 		}
 	}, progress.isCancelled);
 
+	if (added.length > 0) {
+		settings.verified = [...settings.verified, ...added];
+		await plugin.keepSettings();
+	}
 	if (!progress.isCancelled()) await createLists(plugin, matches, outside, paths, created);
 
 	for (const { item, error } of write.failed) {

@@ -1,6 +1,6 @@
 import { readTvdbEpisodes, readTvdbOrders, type TvdbEpisode, type TvdbOrder } from './domain/tvdb';
 import { isObject } from './domain/imports';
-import { toText } from './domain/media';
+import { toText, type MediaType } from './domain/media';
 import type { HttpSend } from './jellyfin';
 import type { HttpResponse } from './tmdb';
 
@@ -18,7 +18,7 @@ export class TvdbError extends Error {
 	}
 }
 
-// Only with the key of the user, only for the order of the episodes. What it says stays in memory.
+// Only with the key of the user: the order of the episodes, and the titles that TMDB does not have.
 export class TvdbClient {
 	private readonly cache = new Map<string, { expires: number; answer: Promise<unknown> }>();
 	private token: { for: string; expires: number; value: Promise<string> } | null = null;
@@ -48,6 +48,15 @@ export class TvdbClient {
 			}
 			return all;
 		});
+	}
+
+	// For a title that TMDB does not have
+	search(title: string): Promise<unknown> {
+		return this.keeping(`search-${title}`, async () => (await this.read(`/search?${new URLSearchParams({ query: title, limit: '20' })}`)).json);
+	}
+
+	title(type: MediaType, id: number): Promise<unknown> {
+		return this.keeping(`${type}-${id}`, async () => (await this.read(`/${type === 'Movie' ? 'movies' : 'series'}/${id}/extended?short=true&meta=translations`)).json);
 	}
 
 	private keeping<T>(name: string, ask: () => Promise<T>): Promise<T> {

@@ -9,7 +9,7 @@ import { dayBefore, isValidDate, parseDate, toLocalDate } from './domain/dates';
 import { changeEpisodeDate, episodeDateProperties, newEpisodeDates, type WatchedEpisode } from './domain/episodeDates';
 import { countSeen, formatSeen, hasAired, joinEpisodes, parseSeen, readSeen, skippedProperty, showStatus, withEpisodes, type Episode, type SeenEpisodes } from './domain/episodes';
 import { isKnownStatus, isSameStatus, keepOwn, meaningOf, type OwnStatus, ratingOf, toDates, toText, useOwnStatuses, STOPPED_STATUSES, WATCHED_STATUSES, type Frontmatter, type Media, type MediaType } from './domain/media';
-import { imdbIdOf, detailsTitle, handProperties, originCountries, newNoteProperties, refreshChanges, tmdbTitle, type ByHand, type TmdbDetails, type UserChoices } from './domain/properties';
+import { elsewhereProperties, showProgress, imdbIdOf, detailsTitle, handProperties, originCountries, newNoteProperties, refreshChanges, tmdbTitle, type ByHand, type TmdbDetails, type UserChoices } from './domain/properties';
 import { normalize } from './domain/search';
 import { TABS } from './domain/order';
 import type { PictureMove } from './ui/movePicturesModal';
@@ -28,6 +28,8 @@ import { readBlocks } from './domain/kept';
 import { useOwnWords, withWord, wordIn } from './domain/search';
 import { allMoods, cleanMoods, isInMood, moodKey } from './domain/moods';
 import { PERSON_PARTS } from './domain/personPages';
+import { bareDetails, cleanSources, type Found } from './domain/elsewhere';
+import { ElsewhereClient } from './elsewhere';
 import { PersonPages } from './personPages';
 import { isPriority, priorityField, priorityWord } from './domain/priority';
 import { cleanExtras, type SheetExtra } from './domain/sheetExtras';
@@ -52,6 +54,7 @@ import { Posters } from './posters';
 import { followedNews, type FollowedNews } from './followed';
 import { releases, type Schedule } from './schedule';
 import { ShowKeeper } from './showKeeper';
+import { canBeElsewhere, matchElsewhere, ON_ITS_OWN, searchesElsewhere } from './elsewhereMatch';
 import { matchTitles, withoutListed, writeMatches, type ImportOptions, type ImportReport, type MatchResult } from './importer';
 import type { ImportedTitle } from './domain/imports';
 import { quoteBlock } from './domain/importPreview';
@@ -154,6 +157,7 @@ function cleanLists(settings: SeenAndNotedSettings): void {
 	settings.ownFields = cleanFields(settings.ownFields);
 	settings.sheetExtras = cleanExtras(settings.sheetExtras);
 	settings.criteria = Array.isArray(settings.criteria) ? settings.criteria.filter(name => typeof name === 'string' && name.trim() !== '') : [];
+	settings.elsewhereSources = cleanSources(settings.elsewhereSources);
 	settings.personParts = Array.isArray(settings.personParts) ? settings.personParts : [...PERSON_PARTS];
 }
 
@@ -164,12 +168,14 @@ export default class SeenAndNotedPlugin extends Plugin {
 	library!: Library;
 	posters!: Posters;
 	tmdb!: TmdbClient;
+	elsewhere!: ElsewhereClient;
 	availability!: Availability;
 	lists!: Lists;
 	friends!: Friends;
 	// Who is there tonight: the paths of their notes, until Obsidian is closed
 	private readonly company = { paths: new Set<string>(), names: [] as string[], at: 0 };
 	readonly noted = new NotedTitles(this);
+	private readonly askedAgain = new Map<string, Promise<SearchResult | null>>();
 	themes!: Themes;
 	episodePages!: EpisodePages;
 	personPages!: PersonPages;
@@ -265,6 +271,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.sensCritique = new SensCritiqueClient((url, body, headers) => send({ url, method: 'POST', contentType: 'application/json', body, headers }));
 		const sendJson: HttpSend = ({ body, contentType, ...request }) => withLimit(send({ ...request, ...(body ? { body, contentType: contentType ?? 'application/json' } : {}) }));
 		this.tvdb = new TvdbClient(sendJson, () => ({ key: this.settings.tvdbKey, pin: this.settings.tvdbPinKey }));
+		this.elsewhere = new ElsewhereClient(get, sendJson, this.animeList, this.tmdb, this.tvdb, () => ({ sources: this.settings.elsewhereSources, hasTmdbKey: this.settings.apiKey !== '', language: this.language() }));
 		this.jellyfin = new JellyfinClient(sendJson, () => {
 			const { jellyfin: account, jellyfinToken: token } = this.settings;
 			return account && token ? { account, token } : null;
@@ -980,6 +987,27 @@ export default class SeenAndNotedPlugin extends Plugin {
 		return this.saveNew(type, null, properties, choices);
 	}
 
+	// A title that TMDB does not have, with what another site says of it
+	async addElsewhere({ type, title, year, page, imdbId, poster, overview }: Found, choices: UserChoices): Promise<string> {
+		if (this.unlinkedNote({ type, title, year, page, imdbId })) throw new UserError(t('error.exists'));
+		// The site no longer answers: what the search said is enough for a note
+		const known = await this.elsewhere.details(type, page).catch(() => null);
+		const details = known ? { ...known, imdb_id: imdbIdOf(known) || imdbId } : bareDetails({ type, title, year, imdbId, poster, overview });
+		const result = await this.saveNew(type, null, elsewhereProperties(type, details, page, choices, this.language(), this.settings.country), choices);
+		const added = this.library.all().find(({ foundOn }) => foundOn === page);
+		if (added) void this.quickDetails(type, details).then(async found => {
+			this.keepDetails(added, found);
+			if (type === 'Series') await this.keepEpisodes(added, details);
+		}).catch(error => console.warn('Seen & Noted: details not kept', error));
+		return result;
+	}
+
+	// The note that is already about it
+	unlinkedNote({ type, title, year, page, imdbId }: Pick<Found, 'type' | 'title' | 'year' | 'page' | 'imdbId'>): Media | undefined {
+		return this.library.all().find(media => media.type === type && (media.foundOn === page || (imdbId !== '' && media.imdbId === imdbId)
+			|| (media.tmdbId === null && normalize(media.title) === normalize(title) && (media.year === null || !year || media.year === Number(year)))));
+	}
+
 	private async saveNew(type: MediaType, id: number | null, properties: Frontmatter, choices: UserChoices): Promise<string> {
 		if (choices.planned) properties['planned'] = choices.planned;
 		if (type === 'Movie') Object.assign(properties, startOnStatus(properties, choices.status, choices.started ?? toLocalDate(new Date()), this.shows('viewingStart')));
@@ -1668,10 +1696,49 @@ export default class SeenAndNotedPlugin extends Plugin {
 		return detailsFromNote(media, this.library.frontmatter(media), readEpisodes(await this.app.vault.cachedRead(file)));
 	}
 
+	// A show that TMDB does not have: from the site where it was found, else from its note
+	async unlinkedDetails(media: Media): Promise<TmdbDetails | null> {
+		const fresh = media.foundOn && this.shows('searchElsewhere') ? await this.elsewhere.details(media.type, media.foundOn).catch(() => null) : null;
+		if (!fresh || (media.type === 'Series' && (fresh.seasons ?? []).length === 0)) return this.showFromNote(media);
+		void this.keepProgress(media, fresh).catch(error => console.warn('Seen & Noted: episodes not kept', error));
+		return fresh;
+	}
+
+	// New episodes of a show that TMDB does not have
+	private async keepProgress(media: Media, details: TmdbDetails): Promise<void> {
+		if (media.type !== 'Series') return;
+		const current = this.library.frontmatter(media);
+		const changes = Object.fromEntries(Object.entries(showProgress(details)).filter(([name, value]) => toText(current[name]) !== toText(value)));
+		if (Object.keys(changes).length > 0) await this.complete(media, () => this.library.update(media, changes, true));
+		await this.keepEpisodes(media, details);
+	}
+
+	// Asked once until Obsidian is closed. Null: TMDB still does not have it.
+	nowOnTmdb(media: Media): Promise<SearchResult | null> {
+		const { type, title, year, imdbId, foundOn, path } = media;
+		if (!this.settings.apiKey || !this.shows('searchElsewhere') || (!foundOn && !imdbId)) return Promise.resolve(null);
+		const asked = this.askedAgain.get(path);
+		if (asked) return asked;
+		const answer = (async () => {
+			const details = !imdbId && foundOn ? await this.elsewhere.details(type, foundOn) : null;
+			const found = await this.elsewhere.onTmdb({ type, title, others: [media.originalTitle, ...media.aliases].filter(Boolean), page: foundOn, year: year === null ? '' : String(year), imdbId: imdbId || (details ? imdbIdOf(details) : ''), tvdbId: details?.external_ids?.tvdb_id ?? null }, null, true);
+			return found?.type === type && !this.library.find(type, found.id) ? found : null;
+		})();
+		this.askedAgain.set(path, answer);
+		// Offline: another time
+		answer.catch(() => this.askedAgain.delete(path));
+		return answer;
+	}
+
 	// From TMDB, else from the note. isGoneOnly: without a connection, the caller has something better.
 	async showDetails(media: Media, { isFull = false, isGoneOnly = false } = {}): Promise<TmdbDetails> {
+		if (media.tmdbId === null) {
+			const own = await this.unlinkedDetails(media);
+			if (!own) throw new UserError(t('widgetNoEpisodes', { title: media.title }));
+			return own;
+		}
 		try {
-			return await this.tmdb.details(media.type, media.tmdbId ?? 0, isFull, true);
+			return await this.tmdb.details(media.type, media.tmdbId, isFull, true);
 		} catch (error) {
 			const isMissing = error instanceof TmdbError && (!isGoneOnly || error.code === 'not-found');
 			const known = isMissing ? await this.showFromNote(media) : null;
@@ -1691,12 +1758,12 @@ export default class SeenAndNotedPlugin extends Plugin {
 	// The names and dates of the episodes, in the folded block of the note. Only the seasons that can have changed are read again.
 	async keepEpisodes(media: Pick<Media, 'path'>, details: TmdbDetails, isAll = false): Promise<[string, string] | null> {
 		const file = this.library.file(media);
-		if (!file || !this.keepsEpisodes() || details.note_episodes) return null;
+		if (!file || !this.keepsEpisodes() || (details.note_episodes && !details.found_on)) return null;
 		const recent = toLocalDate(new Date(Date.now() - 30 * 86_400_000));
 		const wanted = seasonsToRead(details.seasons, readEpisodes(await this.app.vault.cachedRead(file)), recent, isAll);
 		if (wanted.length === 0) return null;
 		const found: KnownEpisodes = new Map();
-		for (const season of wanted) found.set(season, await this.tmdb.season(details.id, season));
+		for (const season of wanted) found.set(season, await this.season(details, season));
 		// Turned off or removed in the meantime
 		if (!this.keepsEpisodes()) return null;
 		return this.complete(media, () => this.library.writeEpisodes(media.path, known => {
@@ -2060,18 +2127,29 @@ export default class SeenAndNotedPlugin extends Plugin {
 	// Null when it was stopped: half a list would look complete
 	async matchTitles(titles: ImportedTitle[], { skipsListed }: ImportOptions = {}): Promise<MatchResult | null> {
 		return this.exclusive(async progress => {
-			const result = await matchTitles(this, titles, progress);
+			const result = await this.matchAll(titles, progress);
 			return progress.isCancelled() ? null : skipsListed ? withoutListed(this, result) : result;
 		});
 	}
 
 	async importTitles(titles: ImportedTitle[], options: ImportOptions = {}): Promise<ImportReport | null> {
 		return this.exclusive(async progress => {
-			const all = await matchTitles(this, titles, progress);
+			const all = await this.matchAll(titles, progress);
 			const found = options.skipsListed ? withoutListed(this, all) : all;
 			if (!progress.isCancelled() && await options.takesOver?.(found)) return null;
 			return this.writeImport(found, options, progress);
 		});
+	}
+
+	// What TMDB does not find is looked for on the other sites, unless the file has too many of them
+	private async matchAll(titles: ImportedTitle[], progress: Progress): Promise<MatchResult> {
+		const all = await matchTitles(this, titles, progress);
+		const count = all.notFound.filter(canBeElsewhere).length;
+		return count > 0 && count <= ON_ITS_OWN && this.settings.elsewhereAuto && searchesElsewhere(this) && !progress.isCancelled() ? matchElsewhere(this, all, progress) : all;
+	}
+
+	matchElsewhere(found: MatchResult): Promise<MatchResult | null> {
+		return this.exclusive(progress => matchElsewhere(this, found, progress));
 	}
 
 	async importMatches(found: MatchResult, options: ImportOptions = {}): Promise<ImportReport | null> {

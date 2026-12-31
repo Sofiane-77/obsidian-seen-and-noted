@@ -1,3 +1,4 @@
+import { ELSEWHERE, type ElsewhereSource } from './domain/elsewhere';
 import type { OwnStatus } from './domain/media';
 import type { Grouping, SavedView } from './domain/libraryView';
 import type { Rounding } from './domain/exportRatings';
@@ -169,6 +170,10 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	// What the sheet only shows to who asks for it
 	sheetExtras: SheetExtra[];
 	// With the essentials kept in the note
+	// Where to look for what TMDB does not find, in this order
+	elsewhereSources: ElsewhereSource[];
+	// Without a click, when TMDB finds nothing
+	elsewhereAuto: boolean;
 	keepRoles: boolean;
 	keepEpisodes: boolean;
 	// The note of a person. Empty: a folder in the one of the library
@@ -355,6 +360,8 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	criteriaAverage: 'suggest',
 	ownFields: [],
 	sheetExtras: [],
+	elsewhereSources: [...ELSEWHERE],
+	elsewhereAuto: true,
 	keepRoles: false,
 	keepEpisodes: false,
 	personFolder: '',

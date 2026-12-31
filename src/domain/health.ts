@@ -85,6 +85,8 @@ export function replaceChanges(current: Frontmatter, media: Media, details: Tmdb
 		...(aliases.length > 0 || 'aliases' in current ? { aliases } : {}),
 		// The ones of the wrong title must not stay
 		...Object.fromEntries(['latin_title', 'Writer', 'imdb_id', 'age_rating', 'saga_number', 'network', ...Object.values(KEPT_PROPERTIES)].filter(name => name in current).map(name => [name, ''])),
+		// It came from another site
+		...('found_on' in current ? { found_on: undefined } : {}),
 		// An image of the user stays
 		...(isTmdbImage(media.banner) ? { banner: undefined, banner_position: undefined } : {}),
 		...tmdbProperties(media.type, details, language, country),

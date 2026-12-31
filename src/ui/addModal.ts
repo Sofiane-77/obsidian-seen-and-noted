@@ -1,6 +1,8 @@
+import { ELSEWHERE_NAMES, type Found } from '../domain/elsewhere';
 import { pictureUrl } from '../domain/poster';
 import { debounce, Modal } from 'obsidian';
 import { mediaKey, type MediaType } from '../domain/media';
+import { normalize } from '../domain/text';
 import { hasLink, parseShared } from '../domain/sharedLink';
 import { hasSeveralTitles, titleUrl, type SharedItem } from '../domain/shareList';
 import { t } from '../i18n';
@@ -19,10 +21,15 @@ export interface TitlePick {
 	// The titles of the library can be chosen too
 	acceptsKnown?: boolean;
 	onPick: (id: number, result: SearchResult) => void;
+	// A title that TMDB does not have can be chosen too
+	onElsewhere?: (found: Found) => void;
 }
 
 const RECENT = 12;
 const NOTED = 5;
+// Time to finish a word: the other sites are not asked at each letter
+const PAUSE = 600;
+const SHORTEST = 3;
 
 export class AddModal extends Modal {
 	// Answers can arrive out of order: only the last request counts
@@ -79,9 +86,8 @@ export class AddModal extends Modal {
 				this.isShared = false;
 				if (isDirect && only) return this.choose(only);
 				results.empty();
-				if (found.length === 0) results.setText(t('noTmdbResult'));
 				found.forEach(result => this.renderResult(results, result));
-				this.renderHandLink(results);
+				this.renderElsewhere(results, found);
 			} catch (error) {
 				if (request === this.request) {
 					results.setText(this.plugin.describeError(error));
@@ -176,6 +182,82 @@ export class AddModal extends Modal {
 		if (this.noted?.query === this.query) void this.plugin.noted.settle(this.noted.key, mediaKey(type, id));
 	}
 
+	// What TMDB does not find is looked for on other sites: on its own when it finds nothing, else on a click
+	private renderElsewhere(parent: HTMLElement, found: SearchResult[]): void {
+		const { plugin } = this;
+		const text = hasLink(this.query) ? parseShared(this.query) : { query: this.query, imdbId: '', tmdb: null };
+		const isPossible = plugin.shows('searchElsewhere') && plugin.elsewhere.sources().length > 0 && (text.query.length >= SHORTEST || text.imdbId !== '') && text.tmdb === null;
+		const isEmpty = found.length === 0;
+		const place = parent.createDiv({ cls: 'seen-and-noted-elsewhere', attr: { role: 'status' } });
+		const isAuto = isEmpty && plugin.settings.elsewhereAuto;
+		if (isEmpty && !(isPossible && isAuto)) place.setText(t('noTmdbResult'));
+		const search = async (pause = 0) => {
+			const { request } = this;
+			place.setText(t(isEmpty ? 'elsewhereSearching' : 'elsewhereSearchingMore'));
+			try {
+				if (pause > 0) await new Promise(resolve => window.setTimeout(resolve, pause));
+				if (request !== this.request) return;
+				const known = new Set(found.map(({ type, id }) => mediaKey(type, id)));
+				const { results, hasFailed } = await plugin.elsewhere.search(text.query, result => !known.has(mediaKey(result.type, result.id)) && (!this.pick?.type || result.type === this.pick.type), text.imdbId);
+				if (request !== this.request) return;
+				// A title without a number of TMDB cannot be the one of a note that is waiting for it
+				const shown = results.filter(({ result, found: other }) => result !== null || (other !== null && (!this.pick || (this.pick.onElsewhere && (!this.pick.type || other.type === this.pick.type)))));
+				place.empty();
+				if (shown.length === 0) return void place.createDiv({ cls: 'seen-and-noted-muted', text: t(hasFailed ? 'elsewhereFailed' : isEmpty ? 'elsewhereNothing' : 'elsewhereNoMore') });
+				const list = section(place, t('elsewhereResults'));
+				for (const { result, found: other } of shown) {
+					if (result) this.renderResult(list, result, other);
+					else if (other) this.renderUnlinked(list, other);
+				}
+				if (!isAuto) list.querySelector<HTMLElement>('button')?.focus();
+			} catch (error) {
+				if (request === this.request) place.setText(plugin.describeError(error));
+			}
+		};
+		if (isPossible && isAuto) void search(PAUSE);
+		else if (isPossible) {
+			const link = createEl('button', { cls: 'seen-and-noted-link seen-and-noted-by-hand', text: t(isEmpty ? 'elsewhereLinkNone' : 'elsewhereLink'), attr: { type: 'button' } });
+			place.after(link);
+			link.addEventListener('click', () => {
+				link.remove();
+				void search();
+			});
+		}
+		this.renderHandLink(parent);
+	}
+
+	// TMDB does not have it: its note is filled with what the other site says
+	private renderUnlinked(parent: HTMLElement, found: Found): void {
+		const existing = this.plugin.unlinkedNote(found);
+		const row = parent.createDiv({ cls: 'seen-and-noted-result-holder' }).createEl('button', { cls: 'seen-and-noted-result', attr: { type: 'button' } });
+		// The small one is enough here
+		renderPoster(row, found.poster?.replace('/original_untouched/', '/medium_portrait/') ?? null, '');
+		const text = row.createDiv({ cls: 'seen-and-noted-result-text' });
+		text.createDiv({ cls: 'seen-and-noted-card-title', text: found.title });
+		text.createDiv({ cls: 'seen-and-noted-facts', text: [found.year, typeLabel(found), t('elsewhereOnly', { name: ELSEWHERE_NAMES[found.source] }), existing ? t('inLibrary') : ''].filter(Boolean).join(' · ') });
+		text.createDiv({ cls: 'seen-and-noted-result-overview', text: found.overview });
+		row.addEventListener('click', () => {
+			if (this.pick) {
+				this.close();
+				return this.pick.onElsewhere?.(found);
+			}
+			if (!existing) return this.renderUnlinkedForm(found);
+			this.close();
+			this.plugin.openSheet({ kind: 'media', path: existing.path });
+		});
+	}
+
+	private renderUnlinkedForm(found: Found): void {
+		this.request++;
+		this.setTitle(found.year ? `${found.title} (${found.year})` : found.title);
+		this.contentEl.empty();
+		this.contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('elsewhereForm', { name: ELSEWHERE_NAMES[found.source] }) });
+		renderAddForm(this.contentEl.createDiv(), this.plugin, found.type, choices => this.plugin.addElsewhere(found, choices), () => this.renderSearch(), () => {
+			if (this.noted?.query === this.query) void this.plugin.noted.settle(this.noted.key, '');
+			this.close();
+		});
+	}
+
 	private renderHandLink(parent: HTMLElement): void {
 		if (this.pick || !this.plugin.shows('byHand')) return;
 		parent.createEl('button', { cls: 'seen-and-noted-link seen-and-noted-by-hand', text: t('byHandLink'), attr: { type: 'button' } }).addEventListener('click', () => this.renderHand());
@@ -206,20 +288,23 @@ export class AddModal extends Modal {
 		else this.pick?.onPick(result.id, result);
 	}
 
-	private renderResult(parent: HTMLElement, result: SearchResult): void {
+	// via: the site that gave the right name
+	private renderResult(parent: HTMLElement, result: SearchResult, via: Found | null = null): void {
 		const existing = this.plugin.library.find(result.type, result.id);
 		const holder = parent.createDiv({ cls: 'seen-and-noted-result-holder' });
 		const row = holder.createEl('button', { cls: 'seen-and-noted-result' });
 		renderPoster(row, result.posterPath && pictureUrl(result.posterPath, 'w185'), '');
 		const text = row.createDiv({ cls: 'seen-and-noted-result-text' });
 		text.createDiv({ cls: 'seen-and-noted-card-title', text: result.title });
-		const facts = text.createDiv({ cls: 'seen-and-noted-facts', text: [result.year, typeLabel(result), existing ? t('inLibrary') : ''].filter(Boolean).join(' · ') });
+		const name = via && ELSEWHERE_NAMES[via.source];
+		const origin = !via || !name ? '' : normalize(via.title) === normalize(result.title) ? t('elsewhereVia', { name }) : t('elsewhereViaAs', { name, title: via.title });
+		const facts = text.createDiv({ cls: 'seen-and-noted-facts', text: [result.year, typeLabel(result), origin, existing ? t('inLibrary') : ''].filter(Boolean).join(' · ') });
 		text.createDiv({ cls: 'seen-and-noted-result-overview', text: result.overview });
 		row.addEventListener('click', () => this.choose(result));
 		if (existing || this.pick || !this.plugin.shows('quickAdd')) return;
 		// The window stays open: several titles can be added in a row
 		const later = quickAddButton(holder, this.plugin, result, () => {
-			facts.setText([result.year, typeLabel(result), t('quickAdded')].filter(Boolean).join(' · '));
+			facts.setText([result.year, typeLabel(result), origin, t('quickAdded')].filter(Boolean).join(' · '));
 			this.settleNoted(result);
 			row.focus();
 			later.remove();

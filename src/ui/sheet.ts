@@ -1,8 +1,9 @@
 import { renderComments } from './comments';
 import { backgroundDetails, readKept, splitRole, tmdbDetails, type KeptDetails } from '../domain/keptDetails';
+import { ELSEWHERE_NAMES, readPage } from '../domain/elsewhere';
 import { isUnnumbered } from '../domain/keyless';
 import { pictureUrl, posterUrl } from '../domain/poster';
-import { addJustWatch } from './credits';
+import { addJustWatch, addTvdb } from './credits';
 import { Component, MarkdownRenderer, Menu, Modal, Notice, Platform, Scope, setIcon, Setting, type EventRef } from 'obsidian';
 import { FeaturesModal } from './featuresModal';
 import { dayBefore, toLocalDate } from '../domain/dates';
@@ -449,6 +450,8 @@ export class SheetModal extends Modal {
 		showBanner();
 		let episodes: EpisodesSection | null = null;
 		let state = this.stateOf(media);
+		// Without a list of its episodes, they are only counted
+		let isCounted = false;
 		this.onLibraryChange = () => {
 			const updated = plugin.library.all().find(({ path }) => path === current.path);
 			// Deleted or moved while open
@@ -472,11 +475,21 @@ export class SheetModal extends Modal {
 			warnings.update(updated);
 			this.renderOpinion(opinion, updated);
 			renderOwnFields(blocks.fields, plugin, updated);
-			if (updated.tmdbId === null) this.renderHandEpisodes(blocks.episodes, updated);
+			if (isCounted) this.renderHandEpisodes(blocks.episodes, updated);
 			episodes?.update(updated);
 		};
 
-		if (media.tmdbId === null) return this.renderHandEpisodes(blocks.episodes, media);
+		if (media.tmdbId === null) {
+			this.renderKeptCast(blocks.cast, media);
+			this.renderFoundOn(message, media, visit);
+			if (media.type !== 'Series') return;
+			return void plugin.unlinkedDetails(media).catch(() => null).then(details => {
+				if (visit !== this.visit) return;
+				isCounted = details === null;
+				if (details) episodes = new EpisodesSection(blocks.episodes, plugin, current, details, () => this.close(), null, this.opened, nextHolder);
+				else this.renderHandEpisodes(blocks.episodes, current);
+			});
+		}
 		message.createDiv({ cls: 'seen-and-noted-muted', text: t('loading') });
 		void plugin.tmdb.details(media.type, media.tmdbId, true).then(details => {
 			if (visit !== this.visit) return;
@@ -528,6 +541,9 @@ export class SheetModal extends Modal {
 				if (plugin.shows('backdrop')) add('wallpaper', t('changeBanner'), () => void this.pickPicture(media, picker, 'banner'));
 			}
 			add('search', t('findOnTmdb'), () => this.replaceBy(media));
+			const page = readPage(media.foundOn);
+			if (page && page.source !== 'cinemeta') add('external-link', t('elsewhereSee', { name: ELSEWHERE_NAMES[page.source] }), () => window.open(media.foundOn));
+			if (isImdbId(media.imdbId)) add('external-link', t('seeOnImdb'), () => window.open(`https://www.imdb.com/title/${media.imdbId}/`));
 		}
 		if (plugin.shows('ownFields')) add('text-cursor-input', t('fields'), () => new FieldsModal(plugin, () => this.show(this.page, this.place())).open());
 		if (plugin.shows('moods')) add('smile', t('moodsChange'), () => new TitleMoodsModal(plugin, media).open());
@@ -1332,8 +1348,7 @@ export class SheetModal extends Modal {
 		if (plugin.shows('comments') && plugin.trakt.hasComments()) renderComments(section(parent, t('comments')), plugin, type, id);
 	}
 
-	private renderOffline(cast: HTMLElement, message: HTMLElement, media: Media, error: unknown): void {
-		message.empty();
+	private renderKeptCast(cast: HTMLElement, media: Media): void {
 		const roles = readKept(this.plugin.library.frontmatter(media)).roles.map(splitRole);
 		if (this.plugin.shows('cast') && roles.length > 0) {
 			const list = section(cast, t('cast')).createEl('ul', { cls: 'seen-and-noted-roles' });
@@ -1344,6 +1359,30 @@ export class SheetModal extends Modal {
 				if (role) item.createSpan({ cls: 'seen-and-noted-muted', text: role });
 			}
 		} else if (this.plugin.shows('cast') && media.cast.length > 0) section(cast, t('cast')).createDiv({ cls: 'seen-and-noted-facts', text: media.cast.join(', ') });
+	}
+
+	// The site that knows a title that TMDB does not have, until TMDB has it too
+	private renderFoundOn(message: HTMLElement, media: Media, visit: number): void {
+		const { plugin } = this;
+		const page = readPage(media.foundOn);
+		if (page?.source === 'tvdb') addTvdb(message);
+		else if (page) message.createDiv({ cls: 'seen-and-noted-dogdie' }).createEl('a', { text: t('elsewhereFrom', { name: ELSEWHERE_NAMES[page.source] }), href: media.foundOn });
+		void plugin.nowOnTmdb(media).catch(() => null).then(found => {
+			if (!found || visit !== this.visit) return;
+			const line = createDiv({ cls: 'seen-and-noted-now' });
+			line.createDiv({ text: `${t('elsewhereNow')} ${t('elsewhereNowHelp')}` });
+			const button = line.createEl('button', { text: t('elsewhereNowLink'), attr: { type: 'button' } });
+			button.addEventListener('click', () => {
+				button.disabled = true;
+				void plugin.run(async () => { new Notice(t('replaced', { title: await plugin.replaceTitle(media, found.id) })); }).then(isDone => { button.disabled = isDone; });
+			});
+			this.contentEl.querySelector('[data-block]')?.before(line);
+		});
+	}
+
+	private renderOffline(cast: HTMLElement, message: HTMLElement, media: Media, error: unknown): void {
+		message.empty();
+		this.renderKeptCast(cast, media);
 		const reason = this.plugin.describeError(error);
 		// The connection is fine when TMDB says that it no longer has the title
 		const isGone = error instanceof TmdbError && error.code === 'not-found';

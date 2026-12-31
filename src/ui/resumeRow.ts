@@ -17,7 +17,7 @@ export function started(plugin: SeenAndNotedPlugin): Media[] {
 	const lastDay = ({ episodeDays, watched, started }: Media) => [episodeDays?.[episodeDays.length - 1]?.date ?? '', watched[watched.length - 1] ?? '', started ?? ''].sort().pop() ?? '';
 	const changedAt = (media: Media) => plugin.library.file(media)?.stat.mtime ?? 0;
 	return plugin.library.all()
-		.filter(({ status, type, tmdbId, episodesSeen, episodesTotal }) => status === 'In Progress' && (type === 'Movie' || (tmdbId !== null && !(episodesTotal && episodesSeen >= episodesTotal))))
+		.filter(({ status, type, tmdbId, foundOn, episodesSeen, episodesTotal }) => status === 'In Progress' && (type === 'Movie' || ((tmdbId !== null || foundOn !== '') && !(episodesTotal && episodesSeen >= episodesTotal))))
 		.sort((a, b) => lastDay(b).localeCompare(lastDay(a)) || changedAt(b) - changedAt(a)).slice(0, SHOWN);
 }
 

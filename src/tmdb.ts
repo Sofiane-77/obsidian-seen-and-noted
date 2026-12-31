@@ -325,6 +325,15 @@ export class TmdbClient {
 		return show ? { type: 'Series', id: show.id } : null;
 	}
 
+	// The same, with what a list of results shows
+	async findTitle(id: string, source: 'imdb_id' | 'tvdb_id'): Promise<SearchResult | null> {
+		const data = await this.fetch<{ movie_results?: RawTitle[]; tv_results?: RawTitle[] }>(`/find/${encodeURIComponent(id)}`, { external_source: source, language: this.options().language });
+		const [movie] = data.movie_results ?? [];
+		const [show] = data.tv_results ?? [];
+		if (movie) return toResult(movie, 'Movie');
+		return show ? toResult(show, 'Series') : null;
+	}
+
 	async findByTvdb(tvdbId: number): Promise<{ type: MediaType; id: number } | null> {
 		const data = await this.fetch<{ tv_results?: RawTitle[] }>(`/find/${tvdbId}`, { external_source: 'tvdb_id' });
 		const [show] = data.tv_results ?? [];

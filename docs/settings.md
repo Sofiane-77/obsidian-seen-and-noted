@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-[Features](#features) · [Order](#order) · [Your platforms](#your-platforms) · [Library](#library) · [Ratings](#ratings) · [My fields](#my-fields) · [Moods](#moods) · [Posters and banners](#posters-and-banners) · [Colors](#colors) · [Notes](#notes) · [Watch together](#watch-together) · [Beside your notes](#beside-your-notes) · [History and undo](#history-and-undo) · [Without a connection](#without-a-connection) · [Every day](#every-day) · [Another vault](#another-vault)
+[Features](#features) · [Search elsewhere](#search-elsewhere) · [Order](#order) · [Your platforms](#your-platforms) · [Library](#library) · [Ratings](#ratings) · [My fields](#my-fields) · [Moods](#moods) · [Posters and banners](#posters-and-banners) · [Colors](#colors) · [Notes](#notes) · [Watch together](#watch-together) · [Beside your notes](#beside-your-notes) · [History and undo](#history-and-undo) · [Without a connection](#without-a-connection) · [Every day](#every-day) · [Another vault](#another-vault)
 
 Everything below is in Settings → Seen & Noted, unless said otherwise.
 
@@ -26,6 +26,22 @@ In "On the sheet of a title", "Off at first" has the details not everyone wants.
 Nothing is removed from your notes and everything comes back when you turn it on again. A widget already in a note keeps working.
 
 "Customize" in the statistics and "Customize the sheet" in the "…" menu of a title open this window at the right place.
+
+## Search elsewhere
+
+When TMDB finds nothing, the plugin looks on other sites, one after the other. "Search elsewhere" under the results does the same when TMDB found the wrong titles.
+
+- **TMDB has it under another name**, after a typo for example: you get the usual title and the usual note. The result says which site helped.
+- **TMDB does not have it**: the result says "only on TVmaze" (or another site). The note is filled with what that site says and the episodes of a show can be ticked. When TMDB gets the title one day, its sheet offers to link the note. Your ratings, dates and texts stay.
+
+In "Features", "Search elsewhere" lets you choose the sites, their order and whether they are asked without a click. TheTVDB needs your own key. Kitsu and AniList only have anime, with one title for each season: when TMDB has the show, you get the whole show.
+
+"Add several titles" and the imports do the same with what TMDB did not find:
+
+- In "Add several titles", the line says which site helped. Check it, then add or change it.
+- An import only takes the exact name, with the right year when the file gives it. The review says which title was taken. When TMDB has several titles with this name, you choose.
+- Click a title without a match to choose it yourself, even when only another site has it. Its ratings, dates and comment follow.
+- With more than 40 titles left, nothing is asked on its own: click "Search for them elsewhere".
 
 ## Order
 

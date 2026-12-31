@@ -72,10 +72,11 @@ export function detailsFromNote({ tmdbId, title, episodesTotal, runtime }: Pick<
 	const seasons = written.length > 0 ? written : Array.from(known, ([season, episodes]) => ({ season, episodes: episodes.length })).sort((a, b) => specialsLast(a.season, b.season));
 	// One season only: its number of episodes is the one of the show
 	if (seasons.length === 0 && toText(note['total_seasons']) === '1' && episodesTotal) seasons.push({ season: 1, episodes: episodesTotal });
-	if (seasons.length === 0 || tmdbId === null) return null;
+	if (seasons.length === 0) return null;
 	const firstDay = toText(note['First Air Date']) || '1900-01-01';
 	return {
-		id: tmdbId, name: title,
+		// 0: a title that TMDB does not have
+		id: tmdbId ?? 0, name: title,
 		seasons: seasons.map(({ season, episodes }) => ({ season_number: season, episode_count: episodes, air_date: firstDay })),
 		number_of_episodes: seasons.reduce((total, { season, episodes }) => season > 0 ? total + episodes : total, 0),
 		in_production: toText(note['in_production']) !== 'No',

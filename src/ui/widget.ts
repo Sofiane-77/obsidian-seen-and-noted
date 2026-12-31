@@ -117,7 +117,7 @@ export class Widget extends MarkdownRenderChild {
 
 	private renderEpisodes(media: Media | undefined): void {
 		const { containerEl, options, plugin, sourcePath } = this;
-		if (!media || media.type !== 'Series' || media.tmdbId === null) {
+		if (!media || media.type !== 'Series' || (media.tmdbId === null && !media.foundOn)) {
 			const title = media?.title ?? options.title;
 			containerEl.createEl('p', { cls: 'seen-and-noted-muted', text: media ? t('widgetNoEpisodes', { title }) : title ? t('widgetNoTitle', { title }) : t('widgetWhichShow') });
 			return;
@@ -227,7 +227,7 @@ class ShowPicker extends FuzzySuggestModal<Media> {
 	}
 
 	getItems(): Media[] {
-		return this.plugin.library.all().filter(({ type, tmdbId }) => type === 'Series' && tmdbId !== null).sort((a, b) => a.title.localeCompare(b.title));
+		return this.plugin.library.all().filter(({ type, tmdbId, foundOn }) => type === 'Series' && (tmdbId !== null || foundOn !== '')).sort((a, b) => a.title.localeCompare(b.title));
 	}
 
 	getItemText({ title, year }: Media): string {

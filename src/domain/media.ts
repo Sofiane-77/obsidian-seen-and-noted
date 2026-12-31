@@ -53,6 +53,8 @@ export interface Media {
 	tmdbId: number | null;
 	// tt0113277. Often empty in older notes.
 	imdbId: string;
+	// The page of a title that TMDB does not have, on the site that knows it
+	foundOn: string;
 	title: string;
 	originalTitle: string;
 	// Japanese, Korean… written in our alphabet. Often empty.
@@ -203,6 +205,7 @@ export function parseMedia(path: string, frontmatter: Frontmatter | undefined): 
 		type,
 		tmdbId,
 		imdbId: /\btt\d{5,}\b/.exec(toText(frontmatter['imdb_id']))?.[0] ?? '',
+		foundOn: toText(frontmatter['found_on']),
 		title: toText(frontmatter['Title']) || fileName.replace(/\.md$/, ''),
 		originalTitle: toText(frontmatter['original_title']),
 		latinTitle: toText(frontmatter['latin_title']),

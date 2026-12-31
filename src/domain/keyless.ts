@@ -84,8 +84,8 @@ export function toRaw(listed: Listed, fact: Pick<Fact, 'id' | 'label' | 'links'>
 
 export const posterOf = (imdbId: string) => `https://images.metahub.space/poster/medium/${imdbId}/img`;
 
-interface Video { season: number; number: number; name: string; date: string; overview: string }
-function videosOf(meta: Record<string, unknown>): Video[] {
+export interface Video { season: number; number: number; name: string; date: string; overview: string }
+export function videosOf(meta: Record<string, unknown>): Video[] {
 	const videos = list(meta['videos']).filter(isObject).map(video => ({
 		season: Number(video['season']), number: Number(video['episode'] ?? video['number']), name: toText(video['name']) || toText(video['title']),
 		date: airDay(video['firstAired'] ?? video['released']), overview: toText(video['overview']) || toText(video['description']),

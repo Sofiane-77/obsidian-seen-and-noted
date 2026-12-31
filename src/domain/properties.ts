@@ -2,6 +2,7 @@ import { isStandIn, pictureUrl } from './poster';
 import { ageRating, type RawAges } from './ageRating';
 import type { RawOrder } from './episodeOrder';
 import { latinTitle } from './latinTitle';
+import type { ElsewhereSource } from './elsewhere';
 import type { Episode } from './episodes';
 import { seasonsText } from './noteShow';
 import { DEFAULT_TAG, keepOwn, meaningOf, toList, toText, type Frontmatter, type Media, type MediaType } from './media';
@@ -65,6 +66,8 @@ export interface TmdbDetails extends RawAges {
 	saga_number?: number;
 	// Not from TMDB: what the note knows, when TMDB does not answer
 	note_episodes?: Map<number, Episode[]>;
+	// Not from TMDB: the site that knows a title that TMDB does not have
+	found_on?: ElsewhereSource;
 	production_companies?: Named[];
 	networks?: Named[];
 	created_by?: (Named & { id: number })[];
@@ -193,6 +196,26 @@ export function newNoteProperties(type: MediaType, details: TmdbDetails, choices
 		...tmdbProperties(type, details, language, country),
 		...(type === 'Series' ? { episodes_seen: 0 } : {}),
 	};
+}
+
+const isNothing = (value: unknown) => isEmpty(value) || value === 0 || value === '0 minutes';
+const ALWAYS = ['Rating', 'watched', 'Poster'];
+
+// From another site: no number of TMDB, its page there instead. What that site does not say is not written.
+export function elsewhereProperties(type: MediaType, details: TmdbDetails, page: string, choices: UserChoices, language: string, country: string): Frontmatter {
+	const { 'TMDB ID': _, episodes_seen: __, ...properties } = newNoteProperties(type, details, choices, language, country);
+	const isDone = ['Watched', 'Complete'].includes(meaningOf(choices.status));
+	return {
+		...Object.fromEntries(Object.entries(properties).filter(([name, value]) => ALWAYS.includes(name) || !isNothing(value))),
+		found_on: page,
+		...(type === 'Series' ? { episodes_seen: isDone ? details.number_of_episodes ?? 0 : 0 } : {}),
+	};
+}
+
+// What moves while a show goes on
+export function showProgress(details: TmdbDetails): Frontmatter {
+	const seasons = seasonsText(details.seasons);
+	return seasons ? { season_episodes: seasons, total_episodes: details.number_of_episodes ?? 0, total_seasons: details.number_of_seasons ?? 0, last_episode_date: details.last_air_date ?? '', in_production: details.in_production ? 'Yes' : 'No' } : {};
 }
 
 // What the user typed about a title that TMDB does not know

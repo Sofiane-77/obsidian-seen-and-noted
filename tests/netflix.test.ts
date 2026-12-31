@@ -74,6 +74,7 @@ describe('on TMDB', () => {
 	const plugin = {
 		shows: () => true,
 		language: () => 'fr-FR',
+		library: { all: () => [] },
 		tmdb: {
 			candidates: async (name: string, _: number | null, type: string) => (type === 'Movie' ? films : shows).filter(({ title }) => title === name).map(asCandidate),
 			details: async (_: string, id: number) => ({ id, seasons: shows.find(show => show.id === id)?.seasons.map((_, i) => ({ season_number: i + 1 })) }),

@@ -45,11 +45,12 @@ export async function releases(plugin: SeenAndNotedPlugin, isCancelled: () => bo
 	const isEnded = (media: Media) => media.status === 'Complete' && library.frontmatter(media)['in_production'] === 'No';
 	const schedule: Schedule = { waiting: [], releases: [], failed: 0, error: null };
 
-	const addShow = async (media: Media, id: number) => {
-		const details = await tmdb.details('Series', id);
+	const addShow = async (media: Media, id: number | null) => {
+		// Another site knows the ones that TMDB does not have
+		const details = id === null ? await plugin.showDetails(media) : await tmdb.details('Series', id);
 		if (isEnded(media)) {
 			if (details.in_production === false && !details.next_episode_to_air) return;
-			back.push(id);
+			if (id !== null) back.push(id);
 		}
 		const seen = seenIn(plugin, media, usualSeasons(details));
 
@@ -60,7 +61,7 @@ export async function releases(plugin: SeenAndNotedPlugin, isCancelled: () => bo
 			if (waiting) schedule.waiting.push(waiting);
 		}
 		if (details.next_episode_to_air) {
-			const episodes = await tmdb.season(id, details.next_episode_to_air.season_number);
+			const episodes = await plugin.season(details, details.next_episode_to_air.season_number);
 			schedule.releases.push(...groupReleases(media, episodes.filter(({ season, number }) => !done.get(season)?.has(number)), since));
 		}
 	};
@@ -69,10 +70,10 @@ export async function releases(plugin: SeenAndNotedPlugin, isCancelled: () => bo
 		if (date && date >= since) schedule.releases.push({ date, media, episodes: [] });
 	};
 
-	const items = library.all().filter(media => media.tmdbId !== null && (media.type === 'Series'
-		? media.status !== 'Incomplete' && (isDue || !isEnded(media) || settings.ended.back.includes(media.tmdbId))
+	const items = library.all().filter(media => (media.tmdbId !== null || (media.foundOn !== '' && media.type === 'Series')) && (media.type === 'Series'
+		? media.status !== 'Incomplete' && (isDue || !isEnded(media) || (media.tmdbId !== null && settings.ended.back.includes(media.tmdbId)))
 		: media.status === 'Watchlist' && (media.releaseDate === null || media.releaseDate >= shiftYear(today))));
-	const { failed } = await runPool(items, 4, media => media.type === 'Series' ? addShow(media, media.tmdbId ?? 0) : addFilm(media, media.tmdbId ?? 0), isCancelled);
+	const { failed } = await runPool(items, 4, media => media.type === 'Series' ? addShow(media, media.tmdbId) : addFilm(media, media.tmdbId ?? 0), isCancelled);
 	// Removed from TMDB: it would fail every day
 	const problems = failed.filter(({ error }) => !(error instanceof TmdbError && error.code === 'not-found'));
 	if (isDue && problems.length === 0 && !isCancelled()) {

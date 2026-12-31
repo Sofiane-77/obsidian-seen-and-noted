@@ -1,5 +1,5 @@
 import { Modal, Platform, setIcon, Setting, type ButtonComponent } from 'obsidian';
-import { mediaKey, type MediaType } from '../domain/media';
+import { mediaKey } from '../domain/media';
 import { EXTRAS, readImport, withMarkedDate, type ImportedTitle, type ImportOptions, type TextFile } from '../domain/imports';
 import { OWN_EXPORT, WITH_TOOL, type Site } from '../domain/sites';
 import { readJellyfin, type JellyfinLibrary } from '../domain/jellyfin';
@@ -7,6 +7,8 @@ import type { Thumb, ThumbValues } from '../domain/netflix';
 import { failedTitles } from '../domain/failures';
 import { setInterest } from '../domain/features';
 import { formatNumber, formatRating, t } from '../i18n';
+import type { Found } from '../domain/elsewhere';
+import { canBeElsewhere, searchesElsewhere } from '../elsewhereMatch';
 import { nameOf, pickFor, type ImportReport, type Match, type MatchResult } from '../importer';
 import type { SearchResult } from '../tmdb';
 import { readPluginFile, type PluginSource } from '../domain/pluginImports';
@@ -63,6 +65,18 @@ type Unsure = 'seen' | 'watchlist';
 const NO_CHOICE: { usesMarkedDate: boolean; writesComments: boolean; addsListed: boolean | null } = { usesMarkedDate: false, writesComments: false, addsListed: null };
 const STEPS = ['source', 'found', 'titles', 'done'] as const;
 type Step = typeof STEPS[number];
+// Chosen on TMDB, or on another site when TMDB does not have it
+type Picked = Pick<SearchResult, 'type' | 'id' | 'title' | 'year'> & { elsewhere?: Found };
+const bothWays = (onPick: (result: Picked) => void) => ({
+	onPick: (_: number, result: SearchResult) => onPick(result),
+	onElsewhere: (elsewhere: Found) => onPick({ type: elsewhere.type, id: 0, title: elsewhere.title, year: elsewhere.year, elsewhere }),
+});
+
+const joined = (first: ImportReport, more: ImportReport): ImportReport => ({
+	...first, created: first.created + more.created, updated: first.updated + more.updated, same: first.same + more.same,
+	failed: [...first.failed, ...more.failed], lostEpisodes: [...first.lostEpisodes, ...more.lostEpisodes],
+});
+
 const titleOf = (title: ImportedTitle) => title.year ? `${nameOf(title)} (${title.year})` : nameOf(title);
 // Chosen in the menu for a table that comes from no site
 const TABLE = 'table';
@@ -662,14 +676,18 @@ export class ImportModal extends Modal {
 		this.renderUnsure(found.notFound, title => result => {
 			found.notFound = found.notFound.filter(other => other !== title);
 			this.renderReview(found, writesComments, known, onBack, choices, pickFor(found.matches, title, result));
+		}, found.isSearched === true, async () => {
+			const more = await this.plugin.matchElsewhere(found);
+			if (more && this.contentEl.isConnected) this.renderReview({ ...found, ...more }, writesComments, known, onBack, choices);
+			return more !== null;
 		});
 		const onReplace = (key: string, { line }: NonNullable<Match['taken']>) => new AddModal(this.plugin, titleOf(line), {
-			type: null, acceptsKnown: true, onPick: (id, result) => {
-				if (mediaKey(result.type, id) === key) return;
+			type: null, acceptsKnown: true, ...bothWays(result => {
+				if ((result.elsewhere?.page ?? mediaKey(result.type, result.id)) === key) return;
 				found.matches.delete(key);
 				choices.refused.delete(key);
 				this.renderReview(found, writesComments, known, onBack, choices, pickFor(found.matches, line, result));
-			},
+			}),
 		}).open();
 		renderReview(contentEl, this.plugin, found, writesComments, known, choices, { onReplace, focusOn }, value => { count = value; show(); });
 		help.toggleClass('is-hidden', !contentEl.querySelector('.seen-and-noted-review'));
@@ -691,15 +709,23 @@ export class ImportModal extends Modal {
 	}
 
 	// What the file knows of the title goes with the one that is chosen
-	private renderUnsure(titles: ImportedTitle[], onPick: (title: ImportedTitle) => (result: SearchResult) => void): void {
+	private renderUnsure(titles: ImportedTitle[], onPick: (title: ImportedTitle) => (result: Picked) => void, isSearched: boolean, onSearch: () => Promise<boolean>): void {
 		if (titles.length === 0) return;
 		this.contentEl.createEl('p', { text: t('importNotFound', { count: titles.length }) });
 		const list = this.contentEl.createDiv({ cls: 'seen-and-noted-chips seen-and-noted-not-found' });
 		for (const title of titles) {
 			const name = titleOf(title);
 			list.createEl('button', { text: name, attr: { type: 'button' } })
-				.addEventListener('click', () => new AddModal(this.plugin, name, { type: null, acceptsKnown: true, onPick: (_, result) => onPick(title)(result) }).open());
+				.addEventListener('click', () => new AddModal(this.plugin, name, { type: null, acceptsKnown: true, ...bothWays(onPick(title)) }).open());
 		}
+		const count = titles.filter(canBeElsewhere).length;
+		if (count === 0 || !searchesElsewhere(this.plugin)) return;
+		if (isSearched) return void this.contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('importElsewhereDone') });
+		const button = this.contentEl.createEl('p').createEl('button', { cls: 'seen-and-noted-link', text: t('importElsewhere', { count }), attr: { type: 'button' } });
+		button.addEventListener('click', () => {
+			button.disabled = true;
+			void onSearch().then(isDone => { if (!isDone) button.disabled = false; });
+		});
 	}
 
 	// The fields that went in the folded blocks can be on the sheet too
@@ -723,7 +749,14 @@ export class ImportModal extends Modal {
 		if (same > 0) result.createDiv({ cls: 'seen-and-noted-muted', text: t('reviewSame', { count: same }) });
 		if (isStopped) contentEl.createEl('p', { text: t('importStopped') });
 		this.renderFailed(failed);
-		this.renderUnsure(notFound, title => ({ type, id }) => void this.addPicked(report, title, type, id, writesComments));
+		this.renderUnsure(notFound, title => result => void this.addPicked(report, title, result, writesComments), report.isSearched === true, async () => {
+			const more = await this.plugin.matchElsewhere({ matches: new Map(), notFound, failed: [], isSearched: false });
+			if (!more) return false;
+			const written = more.matches.size > 0 ? await this.plugin.importMatches({ ...more, notFound: [] }, { writesComments, isMore: isDone }) : null;
+			if (more.matches.size > 0 && !written) return false;
+			this.finish({ ...(written ? joined(report, written) : report), notFound: [...more.notFound, ...(written?.notFound ?? [])], isSearched: more.isSearched }, writesComments);
+			return true;
+		});
 		if (lostEpisodes.length > 0) {
 			contentEl.createEl('p', { text: t('importLostEpisodes', { count: lostEpisodes.reduce((sum, { names }) => sum + names.length, 0) }) });
 			for (const { path, title, names } of lostEpisodes) {
@@ -769,12 +802,11 @@ export class ImportModal extends Modal {
 		}
 	}
 
-	private async addPicked(report: ImportReport, title: ImportedTitle, type: MediaType, id: number, writesComments: boolean): Promise<void> {
-		const more = await this.plugin.importTitles([{ ...title, type, tmdbId: id }], { writesComments, isMore: report.created + report.updated > 0 });
+	private async addPicked(report: ImportReport, title: ImportedTitle, { type, id, elsewhere }: Picked, writesComments: boolean): Promise<void> {
+		const more = await this.plugin.importTitles([{ ...title, type, maybeEpisode: elsewhere ? null : title.maybeEpisode, ...(elsewhere ? { elsewhere } : { tmdbId: id }) }], { writesComments, isMore: report.created + report.updated > 0 });
 		if (!more) return;
 		this.finish({
-			...report, created: report.created + more.created, updated: report.updated + more.updated, same: report.same + more.same,
-			notFound: [...report.notFound.filter(other => other !== title), ...more.notFound], failed: [...report.failed, ...more.failed], lostEpisodes: [...report.lostEpisodes, ...more.lostEpisodes],
+			...joined(report, more), notFound: [...report.notFound.filter(other => other !== title), ...more.notFound],
 		}, writesComments);
 	}
 }

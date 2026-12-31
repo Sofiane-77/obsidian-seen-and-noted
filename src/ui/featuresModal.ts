@@ -1,3 +1,4 @@
+import { ELSEWHERE, ELSEWHERE_NAMES, type ElsewhereSource } from '../domain/elsewhere';
 import { TemplateModal } from './templateModal';
 import { Modal, normalizePath, Notice, Platform, Setting } from 'obsidian';
 import { canShowStats, FEATURE_GROUPS, hasFeature, missingFor, NOT_ESSENTIAL, presetOf, setFeature, statsFeature, type Feature, type FeatureGroup, type Preset } from '../domain/features';
@@ -213,6 +214,36 @@ export class FeaturesModal extends Modal {
 	}
 
 	// What can be adjusted in a feature, right under its switch
+	private renderElsewhere(): void {
+		const { plugin, list } = this;
+		const { settings } = plugin;
+		const row = (name: string, help: string) => new Setting(list).setClass('seen-and-noted-option').setName(name).setDesc(help);
+		row(t('elsewhereAuto'), t('elsewhereAutoHelp')).addToggle(toggle => toggle.setValue(settings.elsewhereAuto).onChange(value => { settings.elsewhereAuto = value; this.keep(); }));
+		row(t('elsewhereSources'), t('elsewhereSourcesHelp'));
+		const on = settings.elsewhereSources;
+		const change = (sources: ElsewhereSource[], focus: string) => {
+			settings.elsewhereSources = sources;
+			this.save();
+			this.contentEl.querySelector<HTMLElement>(`[data-elsewhere="${focus}"]`)?.focus();
+		};
+		for (const source of [...on, ...ELSEWHERE.filter(name => !on.includes(name))]) {
+			const name = ELSEWHERE_NAMES[source];
+			const line = row(name, [t(`elsewhereSource.${source}`), source === 'tvdb' && !plugin.tvdb.hasKey() ? t('elsewhereNoKey') : ''].filter(Boolean).join(' '));
+			const place = on.indexOf(source);
+			if (place >= 0 && on.length > 1) for (const step of [-1, 1] as const) line.addExtraButton(button => {
+				button.setIcon(step < 0 ? 'arrow-up' : 'arrow-down').setTooltip(t(step < 0 ? 'moveUp' : 'moveDown', { title: name })).setDisabled(on[place + step] === undefined)
+					.onClick(() => change(move(on, source, step, () => true), `${source}${step}`));
+				button.extraSettingsEl.dataset['elsewhere'] = `${source}${step}`;
+				button.extraSettingsEl.tabIndex = 0;
+			});
+			line.addToggle(toggle => {
+				toggle.setValue(place >= 0).onChange(value => change(value ? [...on, source] : on.filter(other => other !== source), source));
+				toggle.toggleEl.dataset['elsewhere'] = source;
+				toggle.toggleEl.setAttribute('aria-label', name);
+			});
+		}
+	}
+
 	private renderOptions(feature: Feature): void {
 		const { settings } = this.plugin;
 		const customize = (onClick: () => void) => new Setting(this.list).setClass('seen-and-noted-option').addButton(button => button.setButtonText(t('customize')).onClick(onClick));
@@ -235,6 +266,7 @@ export class FeaturesModal extends Modal {
 			line.settingEl.toggle(settings.keepEpisodes);
 			all(new Setting(this.list).setClass('seen-and-noted-option').setDesc(t('keepEpisodesRemoveHelp')), 'keepEpisodesRemove', () => this.plugin.removeEpisodes());
 		}
+		else if (feature === 'searchElsewhere') this.renderElsewhere();
 		else if (feature === 'personPages') {
 			for (const part of PERSON_PARTS) new Setting(this.list).setClass('seen-and-noted-option').setName(t(`personPart.${part}`)).addToggle(toggle => toggle
 				.setValue(settings.personParts.includes(part)).onChange(value => { settings.personParts = PERSON_PARTS.filter(other => other === part ? value : settings.personParts.includes(other)); this.keep(); }));

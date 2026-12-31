@@ -2,7 +2,8 @@ import { Setting, type DropdownComponent } from 'obsidian';
 import { previewImport, type Preview } from '../domain/importPreview';
 import { conflictsOf, joinValues, putBlock, usualAnswer, type Answer, type Conflict } from '../domain/kept';
 import { formatDate, formatRating, statusLabel, t } from '../i18n';
-import { keptIn, nameOf, type Match, type MatchResult } from '../importer';
+import { ELSEWHERE_NAMES } from '../domain/elsewhere';
+import { keptIn, nameOf, noteOf, type Match, type MatchResult } from '../importer';
 import { piecesOf } from '../domain/textDiff';
 import type SeenAndNotedPlugin from '../main';
 import { runPool } from '../pool';
@@ -32,8 +33,8 @@ function describe({ status, rating, dates, starts, episodes, episodeDates, hasMo
 // The notes where a comment would go, by path. Only read when something goes in their text.
 export async function readNotes(plugin: SeenAndNotedPlugin, { matches }: MatchResult): Promise<Map<string, string>> {
 	const texts = new Map<string, string>();
-	await runPool(Array.from(matches.values()).filter(({ title }) => title.comment || title.text || title.extras.length > 0), 8, async ({ type, id }) => {
-		const known = plugin.library.find(type, id);
+	await runPool(Array.from(matches.values()).filter(({ title }) => title.comment || title.text || title.extras.length > 0), 8, async match => {
+		const known = noteOf(plugin, match);
 		const file = known && plugin.library.file(known);
 		if (file) texts.set(file.path, await plugin.app.vault.cachedRead(file));
 	});
@@ -64,7 +65,7 @@ export interface Question { key: string; heading: string; from: string; conflict
 // What the user and the original both changed, title after title
 export function findQuestions(plugin: SeenAndNotedPlugin, { matches }: MatchResult, writesComments: boolean, texts: Known['texts']): Question[] {
 	return Array.from(matches).flatMap(([key, match]) => {
-		const known = plugin.library.find(match.type, match.id);
+		const known = noteOf(plugin, match);
 		const { from, year } = match.title;
 		return known ? conflictsIn(plugin, match, writesComments, texts.get(known.path)).map(conflict => ({ key, from, conflict, heading: `${year ? `${known.title} (${year})` : known.title} · ${conflict.name || t('conflictText')}` })) : [];
 	}).sort((a, b) => a.heading.localeCompare(b.heading));
@@ -136,7 +137,7 @@ export function renderQuestions(parent: HTMLElement, questions: Question[], answ
 
 export function renderReview(parent: HTMLElement, plugin: SeenAndNotedPlugin, { matches }: MatchResult, writesComments: boolean, { texts, newLists }: Known, { refused }: Choices, { onReplace, focusOn }: Replace, onChange: (count: number) => void): void {
 	const lines = Array.from(matches, ([key, match]): Line => {
-		const known = plugin.library.find(match.type, match.id);
+		const known = noteOf(plugin, match);
 		const text = known && texts.get(known.path);
 		const conflicts = known ? conflictsIn(plugin, match, writesComments, text) : [];
 		const kept = keptIn(plugin, match.title, writesComments, text);
@@ -175,14 +176,14 @@ export function renderReview(parent: HTMLElement, plugin: SeenAndNotedPlugin, { 
 		let shown = 0;
 		const more = createEl('button', { attr: { type: 'button' } });
 		const showMore = () => {
-			for (const { key, match: { title, taken }, name, preview, conflicts } of group.slice(shown, shown + PAGE)) {
+			for (const { key, match: { title, title: { elsewhere }, taken }, name, preview, conflicts } of group.slice(shown, shown + PAGE)) {
 				const row = list.createEl('label', { cls: 'seen-and-noted-review-row' });
 				const box = row.createEl('input', { type: 'checkbox' });
 				box.checked = !refused.has(key);
 				box.addEventListener('change', () => { choose(key, box.checked); refresh(); });
 				boxes.set(key, box);
 				row.createSpan({ text: title.year ? `${name} (${title.year})` : name });
-				row.createSpan({ cls: 'seen-and-noted-muted', text: describe(preview, conflicts.length > 0) });
+				row.createSpan({ cls: 'seen-and-noted-muted', text: [describe(preview, conflicts.length > 0), elsewhere ? t('elsewhereOnly', { name: ELSEWHERE_NAMES[elsewhere.source] }) : ''].filter(Boolean).join(' · ') });
 				if (!taken) continue;
 				const line = row.createSpan({ cls: 'seen-and-noted-review-taken' });
 				// The same name and year as in the file: saying it again would explain nothing

@@ -1,3 +1,4 @@
+import type { Found } from './elsewhere';
 import type { MediaType } from './media';
 import { parseShared } from './sharedLink';
 
@@ -6,6 +7,8 @@ import { parseShared } from './sharedLink';
 //
 // 1. Heat (1995) – https://www.themoviedb.org/movie/949 – the best heist
 export interface SharedItem {
+	// Only another site has it
+	elsewhere?: Found;
 	title: string;
 	year: string;
 	// Without them, the title has to be found on TMDB

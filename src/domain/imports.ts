@@ -5,6 +5,7 @@ import { parseDate, toLocalDate } from './dates';
 import { keepOwn, meaningOf, ownStatus, toNumber, toText, type Frontmatter, type MediaType } from './media';
 import { episodeKey, episodeNoteProperties, parseEpisodeNotes, type EpisodeNote } from './episodeNotes';
 import { joinDates, type WatchedEpisode } from './episodeDates';
+import type { Found } from './elsewhere';
 import { normalize } from './search';
 import { isCritickerXml, isMovieLensLog, isPrime, readCritickerXml, readJson, readMovieLensLog, readPrime, repairFilmtipset } from './formats';
 import { isNetflix, isNetflixRatings, joinNetflixRatings, netflixProfiles, readNetflix, readNetflixRatings, type Thumb, type ThumbValues } from './netflix';
@@ -86,6 +87,8 @@ export interface ImportedTitle {
 	isFromPlayer: boolean;
 	// Named in Japanese with our letters, which TMDB only knows as another title
 	isAnime: boolean;
+	// TMDB does not have it: the page of the other site that does
+	elsewhere?: Found;
 }
 
 export type Json = Record<string, unknown>;
@@ -171,6 +174,7 @@ export function mergeTitles(a: ImportedTitle, b: ImportedTitle): ImportedTitle {
 		episodeNotes: Array.from(notes.values()),
 		status: (a.status === 'Watchlist' ? b.status : '') || a.status || b.status,
 		...ownStatusOf(a, b),
+		...(a.elsewhere ?? b.elsewhere ? { elsewhere: a.elsewhere ?? b.elsewhere } : {}),
 		...(a.warnings || b.warnings ? { warnings: joinWarnings(a.warnings ?? [], b.warnings ?? []) } : {}),
 		lists: [...a.lists, ...b.lists.filter(({ name }) => !a.lists.some(list => list.name === name))],
 		isFavorite: a.isFavorite || b.isFavorite,

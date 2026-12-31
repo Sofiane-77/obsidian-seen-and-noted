@@ -74,7 +74,8 @@ describe('a show without TMDB', () => {
 		expect(detailsFromNote(show, {}, new Map([[1, [episode(1, 1, 'A')]]]))?.number_of_episodes).toBe(1);
 		expect(detailsFromNote(show, { total_seasons: 1 }, new Map())?.number_of_episodes).toBe(37);
 		expect(detailsFromNote(show, { total_seasons: 3 }, new Map())).toBeNull();
-		expect(detailsFromNote({ ...show, tmdbId: null }, { season_episodes: 'S1 (3)' }, new Map())).toBeNull();
+		// A title that TMDB does not have
+		expect(detailsFromNote({ ...show, tmdbId: null }, { season_episodes: 'S1 (3)' }, new Map())).toMatchObject({ id: 0, number_of_episodes: 3 });
 	});
 });
 

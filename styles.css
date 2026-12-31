@@ -1669,3 +1669,6 @@ button.seen-and-noted-squares-name:hover > span:first-child { color: var(--text-
 .seen-and-noted-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: var(--size-4-2) var(--size-4-4); margin: 0; padding: 0; list-style: none; font-size: var(--font-ui-small); }
 .seen-and-noted-roles > li { margin: 0; }
 .seen-and-noted-roles > li > span { display: block; overflow-wrap: anywhere; }
+.seen-and-noted-elsewhere { color: var(--text-muted); }
+.seen-and-noted-elsewhere > .seen-and-noted-section { color: var(--text-normal); }
+.seen-and-noted-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--size-4-2) var(--size-4-3); margin-block: var(--size-4-3); padding: var(--size-4-2) var(--size-4-3); border-radius: var(--radius-m); background: var(--background-secondary); }

@@ -40,7 +40,7 @@ const idIn = (value: unknown): number | null => {
 };
 
 // The list of https://github.com/Fribb/anime-lists, without what is not needed
-export type AnimeSite = 'mal_id' | 'anilist_id';
+export type AnimeSite = 'mal_id' | 'anilist_id' | 'kitsu_id';
 export function readAnimeList(data: unknown, site: AnimeSite = 'mal_id'): AnimeList {
 	const list: AnimeList = new Map();
 	for (const item of toObjects(data)) {

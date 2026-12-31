@@ -122,7 +122,8 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 
 - Add movies and shows from TMDB, in your language, with rating, status and viewing dates.
 - Write `Heat (1995) #to-watch` in any note and the add window suggests it. You choose the tag and your notes are only read.
-- Add by hand what TMDB does not know, like a short film. You can link it to TMDB later.
+- A typo or a title that TMDB does not have? The search goes on by itself on Cinemeta, TVmaze, Kitsu then AniList (TheTVDB too with your key). The imports and "Add several titles" do the same. You choose [where and in which order](docs/settings.md#search-elsewhere).
+- Add by hand what nobody knows, like a short film. You can link it to TMDB later.
 - Add several titles at once: paste one title per line, check what was found and add them, with or without making a list.
 - Share a TMDB or IMDb link from your phone to Obsidian or paste it in the search, to add a title. An IMDb number (`tt0113277`) works too.
 - Start from what is popular this week, in theaters or out soon. One click adds a title to your watchlist.
@@ -287,13 +288,15 @@ Your library stays in your vault. There is no telemetry, no advertising and no s
 | --- | --- | --- | --- |
 | TMDB | titles, posters, cast, dates, platforms | when you use the plugin. Once a day too, if you chose your platforms or turned on "Keep shows up to date" | `api.themoviedb.org`, `image.tmdb.org` for the pictures |
 | Wikidata | awards and the book behind a movie. Without a TMDB key, titles too | when a sheet opens, can be turned off. Without a key, when you search or add | `query.wikidata.org` |
-| TheTVDB | other orders for the episodes | when you open the sheet of a show, only if you add your own key | `api4.thetvdb.com` |
-| Cinemeta or OMDb | IMDb rating, other ratings with an OMDb key. Without a TMDB key, titles and episodes from Cinemeta | when a sheet opens or a title is added or updated, can be turned off. Without a key, when you search or add | `v3-cinemeta.strem.io`, `images.metahub.space` for the pictures or `www.omdbapi.com` |
+| TVmaze | titles that TMDB does not find, with their episodes | when TMDB finds nothing or you click "Search elsewhere", then when a show found there is displayed. Can be turned off | `api.tvmaze.com`, `static.tvmaze.com` for the pictures |
+| Kitsu, AniList | anime that TMDB does not find | when the sites above find nothing either, then when an anime found there is displayed. Can be turned off | `kitsu.app`, `media.kitsu.app` for the pictures, `graphql.anilist.co`, `s4.anilist.co` for the pictures |
+| TheTVDB | other orders for the episodes, titles that TMDB does not find | when you open the sheet of a show or TMDB finds nothing, only if you add your own key | `api4.thetvdb.com` |
+| Cinemeta or OMDb | IMDb rating, other ratings with an OMDb key. Titles that TMDB does not find and, without a TMDB key, all titles and episodes from Cinemeta | when a sheet opens or a title is added or updated or when TMDB finds nothing, can be turned off. Without a key, when you search or add | `v3-cinemeta.strem.io`, `images.metahub.space` for the pictures or `www.omdbapi.com` |
 | DoesTheDogDie | votes about content warnings | only if you turn them on and add your key: when a sheet opens and in their settings | `www.doesthedogdie.com` |
 | Wikiquote | quotes | when you click "Find quotes" | `en.wikiquote.org` and the other languages |
 | YouTube | trailers | when you click a trailer | `www.youtube-nocookie.com` |
 | SensCritique | your public collection | when you import it | `apollo.senscritique.com` |
-| GitHub | a public list that links MyAnimeList and AniList to TMDB, nothing about you is sent | when you import an anime list or connect one of them | `raw.githubusercontent.com` |
+| GitHub | a public list that links MyAnimeList, AniList and Kitsu to TMDB, nothing about you is sent | when you import an anime list, connect one of them or find an anime on Kitsu or AniList | `raw.githubusercontent.com` |
 | Trakt | your history, ratings and watchlist, both ways. Comments too | only if you connect it. Comments: when you click | `api.trakt.tv`, `auth.trakt.tv` |
 | Simkl, MyAnimeList, AniList | your lists, both ways | only if you connect them | `api.simkl.com`, `api.myanimelist.net`, `myanimelist.net` and `graphql.anilist.co` |
 | Stremio, Nuvio, your Jellyfin server | what you watched | only if you connect them | `link.stremio.com`, `api.strem.io`, `v3-cinemeta.strem.io`, `api.nuvio.tv` or the address of your server |
@@ -323,6 +326,6 @@ Found a bug or missing something? [Open an issue](https://github.com/Sofiane-77/
 
 ## Credits
 
-This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming platforms come from JustWatch, awards from [Wikidata](https://www.wikidata.org/) and quotes from [Wikiquote](https://www.wikiquote.org/). Votes on content warnings are powered by [DoesTheDogDie.com](https://www.doesthedogdie.com). The link between MyAnimeList, AniList and TMDB comes from [anime-lists](https://github.com/Fribb/anime-lists) (ODbL). Seen & Noted is not affiliated with any of the sites named here.
+This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming platforms come from JustWatch, awards from [Wikidata](https://www.wikidata.org/) and quotes from [Wikiquote](https://www.wikiquote.org/). Some shows that TMDB does not have come from [TVmaze](https://www.tvmaze.com) ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/)). Votes on content warnings are powered by [DoesTheDogDie.com](https://www.doesthedogdie.com). Some anime come from [Kitsu](https://kitsu.app) and [AniList](https://anilist.co). The link between these sites, MyAnimeList and TMDB comes from [anime-lists](https://github.com/Fribb/anime-lists) (ODbL). Seen & Noted is not affiliated with any of the sites named here.
 
 The code is under the [MIT License](LICENSE). The TMDB logo belongs to TMDB: it is only here to credit them and is not covered by this license.

@@ -5,7 +5,7 @@ import type { ImportedTitle } from './domain/imports';
 import { previewImport } from './domain/importPreview';
 import { readJellyfin } from './domain/jellyfin';
 import { readPlayer } from './domain/player';
-import { matchTitles, nameOf, type MatchResult } from './importer';
+import { matchTitles, nameOf, noteOf, type MatchResult } from './importer';
 import { JellyfinError, type ReadingOptions } from './jellyfin';
 import type SeenAndNotedPlugin from './main';
 import type { Progress } from './main';
@@ -107,8 +107,9 @@ export class AutoSync {
 		const [failed] = found.failed;
 		if (failed) throw failed.error;
 		if (progress.isCancelled()) return null;
-		for (const [key, { type, id, title }] of found.matches) {
-			const known = plugin.library.find(type, id);
+		for (const [key, match] of found.matches) {
+			const { type, title } = match;
+			const known = noteOf(plugin, match);
 			if (previewImport(known ? plugin.library.frontmatter(known) : null, type, title, false).kind === 'same') found.matches.delete(key);
 		}
 		const settle = async () => {
@@ -122,7 +123,7 @@ export class AutoSync {
 			return null;
 		}
 		await this.save(service, { date: today, since: before?.since ?? 0, choices: before?.choices ?? '', known: told });
-		const names = Array.from(found.matches.values(), ({ type, id, title }) => plugin.library.find(type, id)?.title ?? nameOf(title));
+		const names = Array.from(found.matches.values(), match => noteOf(plugin, match)?.title ?? nameOf(match.title));
 		return { service, found, names, settle };
 	}
 

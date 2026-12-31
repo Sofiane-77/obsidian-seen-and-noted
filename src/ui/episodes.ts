@@ -110,6 +110,11 @@ export class EpisodesSection {
 		return readSeen(this.plugin.library.frontmatter(this.media), this.seasons.map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })));
 	}
 
+	// The pages of episodes carry the number of TMDB
+	private get isOnTmdb(): boolean {
+		return this.details.id > 0;
+	}
+
 	private async load(season: number): Promise<Episode[]> {
 		const known = this.loaded.get(season);
 		if (known) return known;
@@ -199,7 +204,7 @@ export class EpisodesSection {
 		this.notes = this.plugin.shows('episodeNotes') && !this.light ? parseEpisodeNotes(this.plugin.library.frontmatter(this.media)['episode_notes']) : new Map<string, EpisodeNote>();
 		if (!this.plugin.shows('ratings')) this.notes = new Map(Array.from(this.notes, ([key, note]) => [key, { ...note, rating: null }]));
 		this.dates = currentDates(this.plugin.library.frontmatter(this.media));
-		this.pages = this.plugin.shows('episodePages') || this.plugin.shows('seasonPages') ? this.plugin.episodePages.all(this.details.id) : new Map<string, unknown>();
+		this.pages = (this.plugin.shows('episodePages') || this.plugin.shows('seasonPages')) && this.isOnTmdb ? this.plugin.episodePages.all(this.details.id) : new Map<string, unknown>();
 		// A field being typed in survives the update caused by the previous one
 		const active = this.element.contains(activeDocument.activeElement) ? activeDocument.activeElement as HTMLElement : null;
 		const field = active?.dataset['field'];
@@ -445,7 +450,7 @@ export class EpisodesSection {
 				if (!this.editing.delete(key)) this.editing.add(key);
 				void this.start();
 			}); });
-			if (season !== null && !this.light && this.plugin.shows('seasonPages')) menu.addItem(item => { item.setIcon('file-text').setTitle(t(this.hasSeasonPage(season) ? 'openSeasonNote' : 'createSeasonNote')).onClick(() => this.openSeasonPage(season, episodes)); });
+			if (season !== null && !this.light && this.isOnTmdb && this.plugin.shows('seasonPages')) menu.addItem(item => { item.setIcon('file-text').setTitle(t(this.hasSeasonPage(season) ? 'openSeasonNote' : 'createSeasonNote')).onClick(() => this.openSeasonPage(season, episodes)); });
 			const { left, bottom } = button.getBoundingClientRect();
 			menu.showAtPosition({ x: left, y: bottom }, button.doc);
 		});
@@ -520,7 +525,7 @@ export class EpisodesSection {
 				this.renderEditor(body, season, null, true);
 			}
 		}
-		if (season !== null && !this.light && this.plugin.shows('seasonPages')) {
+		if (season !== null && !this.light && this.isOnTmdb && this.plugin.shows('seasonPages')) {
 			const place = body.querySelector<HTMLElement>('.seen-and-noted-season-actions') ?? body.createDiv({ cls: 'seen-and-noted-season-actions' });
 			const hasPage = this.hasSeasonPage(season);
 			iconButton(place, hasPage ? 'file-text' : 'file-plus', t(hasPage ? 'openSeasonNote' : 'createSeasonNote'), () => this.openSeasonPage(season, episodes)).toggleClass('has-page', hasPage);
@@ -605,7 +610,7 @@ export class EpisodesSection {
 	private renderLinks(row: HTMLElement, episode: Episode): void {
 		const { plugin, media } = this;
 		const code = episodeKey(episode);
-		if (plugin.shows('episodePages')) {
+		if (plugin.shows('episodePages') && this.isOnTmdb) {
 			const hasPage = this.pages.has(pageKey({ show: this.details.id, ...episode }));
 			const button = iconButton(row, hasPage ? 'file-text' : 'file-plus', t(hasPage ? 'openEpisode' : 'createEpisode', { code }), () => void plugin.run(async () => {
 				await plugin.episodePages.open(media, episode);
@@ -613,7 +618,7 @@ export class EpisodesSection {
 			}));
 			button.toggleClass('has-page', hasPage);
 		}
-		if (plugin.shows('episodeLinks')) iconButton(row, 'external-link', t('episodeOnTmdb', { code }), () => window.open(tmdbEpisodeUrl(this.details.id, episode)));
+		if (plugin.shows('episodeLinks') && this.isOnTmdb) iconButton(row, 'external-link', t('episodeOnTmdb', { code }), () => window.open(tmdbEpisodeUrl(this.details.id, episode)));
 	}
 
 	private async markUntil(until: Episode): Promise<void> {

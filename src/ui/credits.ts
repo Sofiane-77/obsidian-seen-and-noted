@@ -10,9 +10,12 @@ const SOURCES = [
 	['Wikidata', 'https://www.wikidata.org', 'creditsAwards'],
 	['Wikiquote', 'https://www.wikiquote.org', 'creditsQuotes'],
 	['Cinemeta', 'https://v3-cinemeta.strem.io', 'creditsImdb'],
+	['TVmaze', 'https://www.tvmaze.com', 'creditsMaze'],
 	['OMDb', 'https://www.omdbapi.com', 'creditsRatings'],
 	['TheTVDB', 'https://thetvdb.com', 'creditsOrders'],
 	['DoesTheDogDie', 'https://www.doesthedogdie.com', 'creditsWarnings'],
+	['Kitsu', 'https://kitsu.app', 'creditsMissingAnime'],
+	['AniList', 'https://anilist.co', 'creditsMissingAnime'],
 	['anime-lists', 'https://github.com/Fribb/anime-lists', 'creditsAnime'],
 ] as const;
 
