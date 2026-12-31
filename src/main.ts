@@ -106,6 +106,7 @@ import { SheetModal, type Page } from './ui/sheet';
 import { RecapModal } from './ui/recapModal';
 import type { Source } from './ui/tonightTab';
 import { TemplateModal } from './ui/templateModal';
+import { templateFor } from './domain/template';
 import { SideView, SIDE_VIEW } from './ui/sideView';
 import { LibraryView, VIEW_TYPE } from './ui/view';
 import { Widget, WidgetPicker } from './ui/widget';
@@ -906,8 +907,8 @@ export default class SeenAndNotedPlugin extends Plugin {
 
 	// It costs a request: not when nobody reads it. A template or a file name can use it without the property.
 	private wantsSagaNumbers(): boolean {
-		const { hiddenProperties, templatePath, fileName } = this.settings;
-		return !hiddenProperties.includes('saga_number') || templatePath !== '' || /saga/i.test(fileName);
+		const { hiddenProperties, fileName } = this.settings;
+		return !hiddenProperties.includes('saga_number') || templateFor(this.settings, 'Movie') !== '' || /saga/i.test(fileName);
 	}
 
 	describeError(error: unknown): string {

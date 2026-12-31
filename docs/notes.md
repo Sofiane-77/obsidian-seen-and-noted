@@ -100,6 +100,7 @@ Settings → "Note template" changes what new notes look like, with a preview:
 - the properties: leave some out, give them your own names and change their order
 - genres and people as text, lists or links
 - the content, copied from a note of your vault: `## My review`, `{{overview}}`, your own properties…
+- "Other content for shows", if movies and shows should not start with the same note. The example for shows has the list of episodes in it. If you turn it on and leave a field empty, those notes start without a text.
 
 Older notes keep working with their names. A button can convert them and it can be undone.
 

@@ -744,6 +744,7 @@ button.seen-and-noted-look-card { display: flex; flex-direction: column; gap: 2p
 	.seen-and-noted-template .modal-content > .setting-item.seen-and-noted-field { flex-direction: column; align-items: stretch; gap: var(--size-4-2); }
 	.seen-and-noted-opinion .seen-and-noted-add-quote .setting-item-control { width: 100%; }
 	.seen-and-noted-template .modal-content > .setting-item .setting-item-control { justify-content: flex-start; width: 100%; }
+	.seen-and-noted-template .modal-content > .setting-item.mod-toggle > .setting-item-control { flex: none; width: auto; }
 	.seen-and-noted-template .modal-content > .setting-item .setting-item-control input { flex: 1 1 160px; }
 }
 .seen-and-noted-columns + .seen-and-noted-muted { margin-top: var(--size-4-2); }

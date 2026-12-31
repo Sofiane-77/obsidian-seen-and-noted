@@ -216,6 +216,9 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	fileName: string;
 	tags: string;
 	templatePath: string;
+	// Shows can have their own content. Off: the same as movies
+	hasShowTemplate: boolean;
+	showTemplatePath: string;
 	// Features the user turned off
 	hiddenFeatures: string[];
 	// The same, chosen one by one: kept when a ready-made set takes its place
@@ -366,6 +369,8 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	fileName: '',
 	tags: '',
 	templatePath: '',
+	hasShowTemplate: false,
+	showTemplatePath: '',
 	hiddenFeatures: [],
 	ownFeatures: null,
 	myName: '',

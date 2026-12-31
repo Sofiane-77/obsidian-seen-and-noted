@@ -17,7 +17,7 @@ import { packEntry, unpackEntry } from './domain/history';
 import { endStop } from './domain/stopped';
 import { withEstimate } from './domain/watchDates';
 import { PropertyMap, renameKeys, sortKeys } from './domain/propertyMap';
-import { DEFAULT_TAGS, fillFileName, fillTags, fillText, mergeTemplate, noteVariables, quoteVariables, safeProperties, splitTemplate } from './domain/template';
+import { DEFAULT_TAGS, fillFileName, fillTags, fillText, mergeTemplate, noteVariables, quoteVariables, safeProperties, splitTemplate, isTemplate, templateFor } from './domain/template';
 import { defaultLanguage, t } from './i18n';
 import type { SeenAndNotedSettings } from './settings';
 
@@ -81,7 +81,7 @@ export class Library extends Events {
 
 	contains(path: string): boolean {
 		const folder = normalizePath(this.settings().folder || '/');
-		return path.endsWith('.md') && path !== this.settings().templatePath && (folder === '/' || path.startsWith(`${folder}/`));
+		return path.endsWith('.md') && !isTemplate(this.settings(), path) && (folder === '/' || path.startsWith(`${folder}/`));
 	}
 
 	all(): Media[] {
@@ -180,7 +180,8 @@ export class Library extends Events {
 
 	// A new note, not written yet. A template that cannot be used never prevents adding a title.
 	async compose(type: MediaType, tmdbId: number | null, properties: Frontmatter): Promise<{ name: string; content: string; problem: string }> {
-		const { tags, templatePath, listFormat } = this.settings();
+		const { tags, listFormat } = this.settings();
+		const templatePath = templateFor(this.settings(), type);
 		const safe: Frontmatter = { ...safeProperties(properties), added: toLocalDate(new Date()) };
 		const variables = noteVariables(safe, type, tmdbId, toLocalDate(new Date()), listFormat);
 		let result = this.properties().write({}, { ...safe, tags: fillTags(tags || DEFAULT_TAGS, variables) });

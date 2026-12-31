@@ -1,3 +1,4 @@
+import { isTemplate } from './domain/template';
 import { isInLibrary, isNotedTag, notedKey, notedTags, readNoted } from './domain/noted';
 import { mediaKey } from './domain/media';
 import type { SharedItem } from './domain/shareList';
@@ -16,7 +17,7 @@ export class NotedTitles {
 		const { app, library, settings } = this.plugin;
 		if (!this.plugin.shows('noted')) return [];
 		const tags = notedTags(settings.notedTag);
-		const files = app.vault.getMarkdownFiles().filter(({ path }) => path !== settings.templatePath).sort((a, b) => b.stat.mtime - a.stat.mtime);
+		const files = app.vault.getMarkdownFiles().filter(({ path }) => !isTemplate(settings, path)).sort((a, b) => b.stat.mtime - a.stat.mtime);
 		const items = library.all();
 		const known = new Set(items.flatMap(({ type, tmdbId }) => tmdbId === null ? [] : mediaKey(type, tmdbId)));
 		const found = new Map<string, NotedTitle>();

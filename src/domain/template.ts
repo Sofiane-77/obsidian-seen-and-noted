@@ -13,6 +13,13 @@ const FRENCH: Record<string, string> = {
 	plateformes: 'platforms', langue: 'language', pays: 'country', moyenne: 'average', saisons: 'seasons', episodes: 'episodes', lien: 'tmdb_url', numero_saga: 'saga_number', chaine: 'network',
 };
 
+export interface TemplateChoice { templatePath: string; hasShowTemplate: boolean; showTemplatePath: string }
+
+export const templateFor = ({ templatePath, hasShowTemplate, showTemplatePath }: TemplateChoice, type: MediaType): string => type === 'Series' && hasShowTemplate ? showTemplatePath : templatePath;
+
+// A template is never a title, even one put aside for now
+export const isTemplate = ({ templatePath, showTemplatePath }: TemplateChoice, path: string): boolean => path !== '' && (path === templatePath || path === showTemplatePath);
+
 export type Variables = Record<string, unknown>;
 
 // TMDB can be edited by anyone: its texts must not run as code of Templater or Dataview

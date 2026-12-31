@@ -1,5 +1,6 @@
 import { AbstractInputSuggest, Modal, normalizePath, Notice, Setting, TFile, type App } from 'obsidian';
 import { newNoteProperties, type TmdbDetails } from '../domain/properties';
+import type { MediaType } from '../domain/media';
 import { inOrder } from '../domain/order';
 import { checkName, LIST_FORMATS, PROPERTIES, USUAL_ORDER, type ListFormat } from '../domain/propertyMap';
 import { DEFAULT_FILE_NAME, DEFAULT_TAGS, VARIABLES } from '../domain/template';
@@ -9,11 +10,18 @@ import type SeenAndNotedPlugin from '../main';
 import { buttonLine, section } from './components';
 import { renderPropertyOrder } from './propertyOrder';
 
-const EXAMPLE: TmdbDetails = {
+const MOVIE: TmdbDetails = {
 	id: 949, title: 'Heat', original_title: 'Heat', original_language: 'en', origin_country: ['US'], release_date: '1995-12-15', runtime: 170, vote_average: 7.9, popularity: 60,
 	poster_path: '/heat.jpg', release_dates: { results: [{ iso_3166_1: 'FR', release_dates: [{ certification: '12', type: 3 }] }] }, genres: [{ name: 'Crime' }, { name: 'Action' }], budget: 60000000, revenue: 187436818,
 	credits: { cast: [{ id: 1, name: 'Al Pacino' }, { id: 2, name: 'Robert De Niro' }], crew: [{ id: 3, name: 'Michael Mann', job: 'Director' }] },
 	production_companies: [{ name: 'Warner Bros. Pictures' }],
+};
+
+const SHOW: TmdbDetails = {
+	id: 1396, name: 'Breaking Bad', original_name: 'Breaking Bad', original_language: 'en', origin_country: ['US'], first_air_date: '2008-01-20', last_air_date: '2013-09-29', vote_average: 8.9, popularity: 200,
+	poster_path: '/breaking-bad.jpg', genres: [{ name: 'Drama' }, { name: 'Crime' }], number_of_seasons: 5, number_of_episodes: 62, status: 'Ended',
+	credits: { cast: [{ id: 1, name: 'Bryan Cranston' }, { id: 2, name: 'Aaron Paul' }], crew: [] },
+	production_companies: [{ name: 'Sony Pictures Television' }],
 };
 
 class NoteSuggest extends AbstractInputSuggest<TFile> {
@@ -42,6 +50,7 @@ export class TemplateModal extends Modal {
 	private preview!: HTMLElement;
 	private rendering = 0;
 	private isOrdering = false;
+	private shown: MediaType = 'Movie';
 
 	constructor(private readonly plugin: SeenAndNotedPlugin) {
 		super(plugin.app);
@@ -79,13 +88,20 @@ export class TemplateModal extends Modal {
 			dropdown.setValue(settings.listFormat).onChange(value => { settings.listFormat = value as ListFormat; void this.save(); });
 		});
 
-		const setPath = (path: string) => { settings.templatePath = path ? normalizePath(path) : ''; void this.save(); };
-		const file = new Setting(contentEl).setClass('seen-and-noted-field').setName(t('templateFile')).setDesc(t('templateFileDescription'))
-			.addText(text => {
-				text.setPlaceholder(t('noTemplate')).setValue(settings.templatePath).onChange(value => setPath(value.trim()));
-				new NoteSuggest(this.app, text.inputEl, setPath);
+		this.renderFile(contentEl, 'Movie', t(settings.hasShowTemplate ? 'templateMovies' : 'templateFile'), t('templateFileDescription'));
+		new Setting(contentEl).setClass('mod-toggle').setName(t('showTemplate')).setDesc(t('showTemplateHelp')).addToggle(toggle => {
+			toggle.toggleEl.dataset['field'] = 'show-template';
+			toggle.setValue(settings.hasShowTemplate).onChange(value => {
+				settings.hasShowTemplate = value;
+				// Nothing changes until another one is chosen
+				if (value) settings.showTemplatePath ||= settings.templatePath;
+				this.shown = value ? 'Series' : 'Movie';
+				void this.save();
+				this.render();
+				this.contentEl.querySelector<HTMLElement>('[data-field="show-template"]')?.focus();
 			});
-		if (!settings.templatePath) file.addButton(button => button.setButtonText(t('createTemplate')).onClick(() => void plugin.run(() => this.createExample())));
+		});
+		if (settings.hasShowTemplate) this.renderFile(contentEl, 'Series', t('templateShows'));
 		const help = contentEl.createEl('details', { cls: 'seen-and-noted-variables' });
 		help.createEl('summary', { text: t('variables') });
 		help.createEl('p', { cls: 'seen-and-noted-muted', text: VARIABLES.map(name => `{{${name}}}`).join('  ') });
@@ -100,7 +116,12 @@ export class TemplateModal extends Modal {
 
 		this.renderOrder(names);
 
-		this.preview = section(contentEl, t('preview')).createEl('pre', { cls: 'seen-and-noted-preview' });
+		const preview = section(contentEl, t('preview'));
+		new Setting(preview).setClass('seen-and-noted-field').setName(t('previewOf')).addDropdown(dropdown => {
+			dropdown.addOption('Movie', t('movie')).addOption('Series', t('show')).setValue(this.shown).onChange(value => { this.shown = value as MediaType; void this.showPreview(); });
+			dropdown.selectEl.dataset['field'] = 'preview-type';
+		});
+		this.preview = preview.createEl('pre', { cls: 'seen-and-noted-preview' });
 		const existing = section(contentEl, t('existingNotes'));
 		existing.createEl('p', { cls: 'seen-and-noted-muted', text: t('existingNotesDescription') });
 		let isSure = false;
@@ -119,6 +140,29 @@ export class TemplateModal extends Modal {
 		}));
 		this.modalEl.scrollTop = scroll;
 		void this.showPreview();
+	}
+
+	private renderFile(parent: HTMLElement, type: MediaType, name: string, description = ''): void {
+		const { settings } = this.plugin;
+		const field = type === 'Movie' ? 'templatePath' : 'showTemplatePath';
+		const setPath = (path: string) => {
+			settings[field] = path ? normalizePath(path) : '';
+			if (settings.hasShowTemplate) this.show(type);
+			void this.save();
+		};
+		const row = new Setting(parent).setClass('seen-and-noted-field').setName(name).setDesc(description).addText(text => {
+			text.setPlaceholder(t('noTemplate')).setValue(settings[field]).onChange(value => setPath(value.trim()));
+			text.inputEl.dataset['field'] = field;
+			new NoteSuggest(this.app, text.inputEl, setPath);
+		});
+		const isFree = !settings[field] || (type === 'Series' && settings.showTemplatePath === settings.templatePath);
+		if (isFree) row.addButton(button => button.setButtonText(t('createTemplate')).onClick(() => void this.plugin.run(() => this.createExample(type))));
+	}
+
+	private show(type: MediaType): void {
+		this.shown = type;
+		const select = this.contentEl.querySelector<HTMLSelectElement>('[data-field="preview-type"]');
+		if (select) select.value = type;
 	}
 
 	// Closed until it is wanted: most people never need it
@@ -173,10 +217,12 @@ export class TemplateModal extends Modal {
 		this.render();
 	}
 
-	private async createExample(): Promise<void> {
-		const path = `${t('templateName')}.md`;
-		if (!this.app.vault.getAbstractFileByPath(path)) await this.app.vault.create(path, t('templateExample'));
-		this.plugin.settings.templatePath = path;
+	private async createExample(type: MediaType): Promise<void> {
+		const isMovie = type === 'Movie';
+		const path = `${t(isMovie ? 'templateName' : 'showTemplateName')}.md`;
+		if (!this.app.vault.getAbstractFileByPath(path)) await this.app.vault.create(path, t(isMovie ? 'templateExample' : 'showTemplateExample'));
+		this.plugin.settings[isMovie ? 'templatePath' : 'showTemplatePath'] = path;
+		this.shown = type;
 		await this.plugin.saveSettings();
 		new Notice(t('templateCreated', { path }));
 		this.render();
@@ -185,8 +231,9 @@ export class TemplateModal extends Modal {
 	private async showPreview(): Promise<void> {
 		const rendering = ++this.rendering;
 		const { plugin } = this;
-		const properties = newNoteProperties('Movie', { ...EXAMPLE, overview: t('exampleOverview') }, { status: 'Watched', rating: 4.5, watched: ['2026-12-20'] }, plugin.language(), plugin.settings.country);
-		const { name, content, problem } = await plugin.library.compose('Movie', EXAMPLE.id, properties);
+		const example = this.shown === 'Movie' ? MOVIE : SHOW;
+		const properties = newNoteProperties(this.shown, { ...example, overview: t(this.shown === 'Movie' ? 'exampleOverview' : 'exampleShowOverview') }, { status: 'Watched', rating: 4.5, watched: ['2026-12-20'] }, plugin.language(), plugin.settings.country);
+		const { name, content, problem } = await plugin.library.compose(this.shown, example.id, properties);
 		if (rendering !== this.rendering) return;
 		this.preview.setText(`${problem ? `⚠ ${problem}\n\n` : ''}${name}.md\n\n${content}`);
 	}
