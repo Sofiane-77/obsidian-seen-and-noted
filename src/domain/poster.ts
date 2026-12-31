@@ -2,6 +2,12 @@ import { mediaKey, type Media } from './media';
 
 const TMDB_IMAGE = /^https:\/\/image\.tmdb\.org\/t\/p\/[^/]+\/([\w-]+)\.(jpg|jpeg|png|webp|svg)$/i;
 
+// Shown while there is no TMDB key: the picture of TMDB takes its place as soon as there is one
+export const isStandIn = (picture: string) => picture.startsWith('https://images.metahub.space/');
+
+// A picture of TMDB is known by its name only, another one by its whole address
+export const pictureUrl = (path: string, size: string) => path.startsWith('https://') ? posterUrl(path, 'w500') : `https://image.tmdb.org/t/p/${size}${path}`;
+
 export function posterUrl(poster: string, size: 'w185' | 'w342' | 'w500' | 'w780' | 'w1280' | 'original'): string {
 	const match = TMDB_IMAGE.exec(poster);
 	return match ? `https://image.tmdb.org/t/p/${size}/${match[1]}.${match[2]}` : poster;

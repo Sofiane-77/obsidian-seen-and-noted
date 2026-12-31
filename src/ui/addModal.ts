@@ -1,3 +1,4 @@
+import { pictureUrl } from '../domain/poster';
 import { debounce, Modal } from 'obsidian';
 import { mediaKey, type MediaType } from '../domain/media';
 import { hasLink, parseShared } from '../domain/sharedLink';
@@ -209,7 +210,7 @@ export class AddModal extends Modal {
 		const existing = this.plugin.library.find(result.type, result.id);
 		const holder = parent.createDiv({ cls: 'seen-and-noted-result-holder' });
 		const row = holder.createEl('button', { cls: 'seen-and-noted-result' });
-		renderPoster(row, result.posterPath && `https://image.tmdb.org/t/p/w185${result.posterPath}`, '');
+		renderPoster(row, result.posterPath && pictureUrl(result.posterPath, 'w185'), '');
 		const text = row.createDiv({ cls: 'seen-and-noted-result-text' });
 		text.createDiv({ cls: 'seen-and-noted-card-title', text: result.title });
 		const facts = text.createDiv({ cls: 'seen-and-noted-facts', text: [result.year, typeLabel(result), existing ? t('inLibrary') : ''].filter(Boolean).join(' · ') });

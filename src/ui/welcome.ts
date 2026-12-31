@@ -47,15 +47,16 @@ export class Welcome {
 		this.offer.empty();
 		if (!isShown) return this.renderOffer(offered);
 		const hasKey = settings.apiKey !== '';
+		const isReady = plugin.canSearch();
 		parent.createEl('h2', { text: t(isEmpty ? 'welcome' : 'welcomeKeyMissing') });
 		parent.createEl('p', { cls: 'seen-and-noted-muted', text: isEmpty ? t('welcomeHelp', { folder: settings.folder }) : t('welcomeKeyMissingHelp') });
 		const steps = parent.createEl('ol');
 		// Titles of another plugin are already there: once the key is given, this page is gone
 		if (!isEmpty && plugin.isNew) this.renderPresets(this.addStep(steps, t('welcomeFeatures'), false));
-		this.renderKey(this.addStep(steps, t('welcomeKey'), hasKey), hasKey);
+		this.renderKey(this.addStep(steps, t(isReady && !hasKey ? 'welcomeKeyOptional' : 'welcomeKey'), hasKey), hasKey);
 		if (isEmpty) {
 			this.renderPresets(this.addStep(steps, t('welcomeFeatures'), false));
-			this.renderStart(this.addStep(steps, t('welcomeStart'), false), hasKey);
+			this.renderStart(this.addStep(steps, t('welcomeStart'), false), isReady);
 		}
 		parent.createEl('button', { cls: 'seen-and-noted-link', text: t('welcomeHide'), attr: { type: 'button' } }).addEventListener('click', () => {
 			settings.hidesWelcome = true;
@@ -116,7 +117,7 @@ export class Welcome {
 				void plugin.saveSettings();
 			});
 		}
-		parent.createEl('p', { text: t('welcomeKeyHelp') });
+		parent.createEl('p', { text: t(plugin.canSearch() ? 'welcomeKeyOptionalHelp' : 'welcomeKeyHelp') });
 		parent.createEl('a', { text: t('welcomeKeyLink'), href: KEY_PAGE });
 		const form = parent.createEl('form', { cls: 'seen-and-noted-account' });
 		const input = form.createEl('input', { type: 'password', attr: { placeholder: t('apiKey'), 'aria-label': t('apiKey'), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' } });
@@ -133,6 +134,7 @@ export class Welcome {
 			void plugin.tmdb.checkKey().then(async () => {
 				this.isChangingKey = false;
 				await plugin.saveSettings();
+				plugin.offerCompletion();
 			}).catch((error: unknown) => {
 				// A key that does not work is not kept
 				if (settings.apiKey === typed) settings.apiKey = before;
@@ -172,6 +174,7 @@ export class Welcome {
 
 	private renderStart(parent: HTMLElement, hasKey: boolean): void {
 		const { plugin } = this;
+		const { settings } = plugin;
 		const { sources } = this;
 		// With one plugin found, its titles are the obvious way to start
 		const isOnlyOne = sources.length === 1;
@@ -189,6 +192,6 @@ export class Welcome {
 		add.disabled = load.disabled = !hasKey;
 		add.addEventListener('click', () => plugin.openAdd());
 		load.addEventListener('click', () => new ImportModal(plugin).open());
-		parent.createEl('p', { cls: 'seen-and-noted-muted', text: hasKey ? t('welcomeStartHelp', { language: languageLabel(plugin.language()) }) : t('welcomeStartNoKey') });
+		parent.createEl('p', { cls: 'seen-and-noted-muted', text: !hasKey ? t('welcomeStartNoKey') : settings.apiKey ? t('welcomeStartHelp', { language: languageLabel(plugin.language()) }) : t('welcomeStartKeyless') });
 	}
 }

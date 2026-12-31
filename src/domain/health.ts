@@ -1,3 +1,4 @@
+import { KEPT_PROPERTIES } from './keptDetails';
 import { simplify, type Candidate } from './imports';
 import { mediaKey, toList, toText, type Frontmatter, type Media } from './media';
 import { tmdbProperties, detailsTitle, type TmdbDetails } from './properties';
@@ -83,7 +84,7 @@ export function replaceChanges(current: Frontmatter, media: Media, details: Tmdb
 		'TMDB ID': details.id,
 		...(aliases.length > 0 || 'aliases' in current ? { aliases } : {}),
 		// The ones of the wrong title must not stay
-		...Object.fromEntries(['latin_title', 'Writer', 'imdb_id', 'age_rating', 'saga_number', 'network'].filter(name => name in current).map(name => [name, ''])),
+		...Object.fromEntries(['latin_title', 'Writer', 'imdb_id', 'age_rating', 'saga_number', 'network', ...Object.values(KEPT_PROPERTIES)].filter(name => name in current).map(name => [name, ''])),
 		// An image of the user stays
 		...(isTmdbImage(media.banner) ? { banner: undefined, banner_position: undefined } : {}),
 		...tmdbProperties(media.type, details, language, country),

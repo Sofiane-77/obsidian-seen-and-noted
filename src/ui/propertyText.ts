@@ -12,7 +12,7 @@ const LONGEST = 240;
 const ENGLISH: Record<string, string> = {
 	original_title: 'Original title', latin_title: 'Title in Latin letters', Rating: 'My rating', rating_details: 'Rating by criterion', favorite: 'Favorite', rewatch: 'To rewatch', watched: 'Watched on',
 	watch_notes: 'Opinions by viewing', started: 'Started on', stopped_at: 'Stopped at', added: 'Added on', planned: 'Planned for', planned_at: 'Planned where', quotes: 'Quotes', moods: 'Moods', content_warnings: 'Content warnings', reported_warnings: 'Reported warnings', disputed_warnings: 'Disputed warnings', unlikely_warnings: 'Unlikely warnings', warnings_page: 'Page of the warnings', warnings_checked: 'Warnings checked on', 'TMDB ID': 'TMDB number', imdb_id: 'IMDb number',
-	banner: 'Banner', banner_position: 'Banner position', overview: 'Overview', release_date: 'Release date', age_rating: 'Age rating', 'Avg vote': 'TMDB rating',
+	banner: 'Banner', banner_position: 'Banner position', overview: 'Overview', release_date: 'Release date', age_rating: 'Age rating', 'Avg vote': 'TMDB rating', imdb_rating: 'IMDb rating', rotten_tomatoes: 'Rotten Tomatoes (%)', metacritic: 'Metacritic', tagline: 'Tagline', awards: 'Awards', based_on: 'Based on',
 	original_language: 'Original language', origin_country: 'Country', trailer: 'Trailer', belongs_to_collection: 'Saga', saga_number: 'Number in the saga',
 	production_company: 'Studios', network: 'Original network', 'Available On': 'Available on', budget: 'Budget', revenue: 'Revenue', 'First Air Date': 'First aired',
 	total_seasons: 'Seasons', total_episodes: 'Episodes', episodes_seen: 'Episodes watched', seen_episodes: 'Which episodes', skipped_episodes: 'Skipped episodes',
@@ -24,7 +24,7 @@ const LINES = ['rating_details', 'watch_notes', 'episode_notes', 'episode_dates'
 const RATED = ['rating_details', 'watch_notes', 'episode_notes', 'earlier_runs'];
 // 2016 is a year, not 2,016
 const NOT_COUNTS = ['TMDB ID', 'release_date', 'First Air Date'];
-const FREE = ['overview', 'quotes', 'Title', 'original_title', 'aliases'];
+const FREE = ['overview', 'tagline', 'quotes', 'Title', 'original_title', 'aliases'];
 
 export function propertyLabel(name: string): string {
 	if (name === 'aliases') return t('otherTitles');

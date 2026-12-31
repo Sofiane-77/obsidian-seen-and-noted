@@ -1,3 +1,5 @@
+import { backgroundDetails, keptChanges, type KeptDetails } from './domain/keptDetails';
+import { isStandIn, pictureUrl } from './domain/poster';
 import { base64ToArrayBuffer, Notice, parseFrontMatterAliases, Plugin, requestUrl, requireApiVersion, TFile, type EventRef, type Menu, type RequestUrlParam } from 'obsidian';
 import { platformNames } from './domain/names';
 import { findBookNote } from './domain/bookNote';
@@ -6,7 +8,7 @@ import { isValidDate, parseDate, toLocalDate } from './domain/dates';
 import { changeEpisodeDate, episodeDateProperties, newEpisodeDates, type WatchedEpisode } from './domain/episodeDates';
 import { countSeen, formatSeen, hasAired, joinEpisodes, parseSeen, readSeen, skippedProperty, showStatus, withEpisodes, type Episode, type SeenEpisodes } from './domain/episodes';
 import { isKnownStatus, isSameStatus, keepOwn, meaningOf, type OwnStatus, ratingOf, toDates, toText, useOwnStatuses, STOPPED_STATUSES, WATCHED_STATUSES, type Frontmatter, type Media, type MediaType } from './domain/media';
-import { detailsTitle, handProperties, originCountries, newNoteProperties, refreshChanges, tmdbTitle, type ByHand, type TmdbDetails, type UserChoices } from './domain/properties';
+import { imdbIdOf, detailsTitle, handProperties, originCountries, newNoteProperties, refreshChanges, tmdbTitle, type ByHand, type TmdbDetails, type UserChoices } from './domain/properties';
 import { normalize } from './domain/search';
 import { TABS } from './domain/order';
 import type { PictureMove } from './ui/movePicturesModal';
@@ -67,7 +69,7 @@ import { NuvioClient, readSession } from './nuvio';
 import { StremioClient } from './stremio';
 import { itemOf, pageUrl, type HomeTitle } from './domain/jellyfin';
 import { CinemetaClient } from './cinemeta';
-import { OmdbClient, OmdbError } from './omdb';
+import { isImdbId, OmdbClient, OmdbError } from './omdb';
 import { DogDieClient, DogDieError, dogDieKey, type TitleVotes, wantedTitle, type WantedTitle } from './dogDie';
 import { isNoteOld, readNotedVotes, type SubjectVotes, toldBySubject, VOTES_PROPERTIES, votesBySubject, writeVotes } from './domain/dogDie';
 import { SensCritiqueClient, SensCritiqueError } from './sensCritique';
@@ -202,7 +204,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 			const response = await requestUrl({ url, headers, throw: false });
 			// The body of an error is not always JSON
 			return { status: response.status, headers: response.headers, json: response.status < 300 ? response.json as unknown : null };
-		}, () => ({ apiKey: this.settings.apiKey, language: this.language(), latinTitles: this.shows('latinTitles'), sagaNumbers: this.wantsSagaNumbers(), country: this.settings.country }), undefined, this.offline);
+		}, () => ({ apiKey: this.settings.apiKey, language: this.language(), latinTitles: this.shows('latinTitles'), sagaNumbers: this.wantsSagaNumbers(), country: this.settings.country, isKeyless: this.shows('keyless'), imdbIdOf: (type, id) => this.library.find(type, id)?.imdbId ?? '' }), undefined, this.offline);
 
 		const send = async (request: RequestUrlParam): Promise<HttpResponse> => {
 			const response = await requestUrl({ ...request, throw: false });
@@ -264,7 +266,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.addCommand({ id: 'add', name: t('add'), callback: () => this.openAdd() });
 		this.addCommand({ id: 'add-by-hand', name: t('byHand'), checkCallback: isCheck => this.ifShown('byHand', isCheck, () => new AddModal(this, '', null, false, true).open()) });
 		this.addCommand({ id: 'fill-dates', name: t('guessDates'), callback: () => new GuessDatesModal(this).open() });
-		this.addCommand({ id: 'refresh', name: t('refresh'), callback: () => new RefreshModal(this).open() });
+		this.addCommand({ id: 'refresh', name: t('refresh'), callback: () => { if (this.hasKey()) new RefreshModal(this).open(); } });
 		this.addCommand({ id: 'download-posters', name: t('downloadPosters'), callback: () => void this.downloadPosters() });
 		this.addCommand({ id: 'download-banners', name: t('downloadBanners'), checkCallback: isCheck => this.ifShown('backdrop', isCheck, () => void this.downloadBanners()) });
 		this.addCommand({ id: 'check-library', name: t('health'), checkCallback: isCheck => this.ifShown('health', isCheck, () => this.openHealth()) });
@@ -357,7 +359,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.registerObsidianProtocolHandler(this.manifest.id, ({ add, open }) => {
 			const title = titleOfLink(open);
 			// A link can be what starts Obsidian
-			if (title) this.app.workspace.onLayoutReady(() => { if (this.library.find(title.type, title.id) || this.hasKey()) this.openSheet({ kind: 'title', ...title }); });
+			if (title) this.app.workspace.onLayoutReady(() => { if (this.library.find(title.type, title.id) || this.hasCatalog()) this.openSheet({ kind: 'title', ...title }); });
 			else if (add) this.openAdd(add, true);
 			else void this.openLibrary();
 		});
@@ -688,6 +690,28 @@ export default class SeenAndNotedPlugin extends Plugin {
 	sentPath = '';
 	mergePath = '';
 
+	// Titles can be looked for, with or without a key
+	canSearch(): boolean {
+		return this.settings.apiKey !== '' || this.shows('keyless');
+	}
+
+	// The titles added before there was a key: TMDB has their picture and the rest in the language of the user
+	offerCompletion(): void {
+		const waiting = this.library.all().filter(({ poster, tmdbId }) => tmdbId !== null && isStandIn(poster));
+		if (waiting.length === 0) return;
+		const notice = new Notice(createFragment(fragment => {
+			fragment.append(t('keylessComplete', { count: waiting.length }));
+			fragment.createDiv({ cls: 'seen-and-noted-notice-actions' }).createEl('button', { text: t('keylessCompleteYes'), attr: { type: 'button' } }).addEventListener('click', () => {
+				notice.hide();
+				void this.refreshAll(waiting);
+			});
+		}), 30_000);
+	}
+
+	private hasCatalog(): boolean {
+		return this.canSearch() || this.hasKey();
+	}
+
 	private hasKey(): boolean {
 		if (this.settings.apiKey) return true;
 		new Notice(t('error.missing-key'));
@@ -703,7 +727,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	}
 
 	needsWelcome(): boolean {
-		return !this.settings.hidesWelcome && (!this.settings.apiKey || this.library.all().length === 0);
+		return !this.settings.hidesWelcome && (!this.canSearch() || this.library.all().length === 0);
 	}
 
 	// Just turned on by the user, not at each start
@@ -712,11 +736,11 @@ export default class SeenAndNotedPlugin extends Plugin {
 	}
 
 	openAdd(query = '', isShared = false): void {
-		if (this.hasKey()) new AddModal(this, query, null, isShared).open();
+		if (this.hasCatalog()) new AddModal(this, query, null, isShared).open();
 	}
 
 	openAddMany(text = ''): void {
-		if (this.hasKey()) new PasteListModal(this, path => void this.openList(path), 'add', text).open();
+		if (this.hasCatalog()) new PasteListModal(this, path => void this.openList(path), 'add', text).open();
 	}
 
 	openRecap(year: number | null = null): void {
@@ -816,6 +840,8 @@ export default class SeenAndNotedPlugin extends Plugin {
 		const details = await this.tmdb.noteDetails(type, id);
 		const properties = newNoteProperties(type, details, choices, this.language(), this.settings.country);
 		const title = await this.saveNew(type, id, properties, choices);
+		const added = this.library.find(type, id);
+		if (added) void this.gatherDetails(added, details);
 		if (this.settings.refused.length > 0) await this.takeBack(type, id);
 		return title;
 	}
@@ -1161,7 +1187,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	}
 
 	pickTitle(onPick: (id: number, title: SearchResult) => void): void {
-		if (this.hasKey()) new AddModal(this, '', { type: null, acceptsKnown: true, onPick }).open();
+		if (this.hasCatalog()) new AddModal(this, '', { type: null, acceptsKnown: true, onPick }).open();
 	}
 
 	async editViewing(media: Media, date: string, changes: Partial<Omit<Viewing, 'date'>>): Promise<void> {
@@ -1283,7 +1309,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	}
 
 	setPoster(media: Media, path: string): Promise<void> {
-		return this.setPicture(media, 'poster', `https://image.tmdb.org/t/p/original${path}`);
+		return this.setPicture(media, 'poster', pictureUrl(path, 'original'));
 	}
 
 	async setOwnPoster(media: Media, data: ArrayBuffer): Promise<void> {
@@ -1292,7 +1318,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 
 	// Without a path, the picture of TMDB comes back
 	setBanner(media: Media, path: string | null): Promise<void> {
-		return this.setPicture(media, 'banner', path ? `https://image.tmdb.org/t/p/original${path}` : '');
+		return this.setPicture(media, 'banner', path ? pictureUrl(path, 'original') : '');
 	}
 
 	async setOwnBanner(media: Media, data: ArrayBuffer): Promise<void> {
@@ -1343,7 +1369,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		const path = media.banner || media.tmdbId === null ? '' : (await this.tmdb.details(media.type, media.tmdbId)).backdrop_path;
 		// TMDB has none for some titles
 		if (!media.banner && !path) return false;
-		await this.posters.downloadBanner(media, `https://image.tmdb.org/t/p/original${path}`);
+		await this.posters.downloadBanner(media, pictureUrl(path ?? '', 'original'));
 		return true;
 	}
 
@@ -1354,10 +1380,47 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.announceSeasons(entry ? [entry] : []);
 	}
 
+	private readonly toKeep = new Map<string, Partial<KeptDetails>>();
+
+	// What a sheet has just read elsewhere, when the note does not say it yet. The answers come one by one: written together, a moment later.
+	keepDetails(media: Pick<Media, 'path'>, found: Partial<KeptDetails>): void {
+		if (!this.shows('keepDetails')) return;
+		if (!this.toKeep.has(media.path)) window.setTimeout(() => {
+			const all = this.toKeep.get(media.path) ?? {};
+			this.toKeep.delete(media.path);
+			// Deleted or renamed in the meantime
+			if (!this.library.at(media.path)) return;
+			this.library.update(media, note => keptChanges(note, all), true).catch(error => console.warn('Seen & Noted: details not kept', error));
+		}, 2500);
+		this.toKeep.set(media.path, { ...this.toKeep.get(media.path), ...found });
+	}
+
+	// For a title that was just added, without its sheet
+	private async gatherDetails(media: Pick<Media, 'path' | 'type'>, details: TmdbDetails): Promise<void> {
+		if (!this.shows('keepDetails')) return;
+		const [ratings, background] = await Promise.all([this.quickDetails(media.type, details), this.shows('awards') || this.shows('sourceBook') ? this.wikidata.background(media.type, details.id) : null]);
+		this.keepDetails(media, { ...ratings, ...(background ? backgroundDetails(background) : {}) });
+	}
+
+	// Cinemeta only: OMDb counts its answers
+	private async quickDetails(type: MediaType, details: TmdbDetails): Promise<Partial<KeptDetails>> {
+		if (!this.shows('keepDetails')) return {};
+		const imdbId = imdbIdOf(details);
+		return { tagline: details.tagline ?? '', imdb: this.shows('otherRatings') && isImdbId(imdbId) ? await this.cinemeta.imdbRating(type, imdbId) : null };
+	}
+
+	private async refreshedAndKept(media: Media, details: TmdbDetails): Promise<(current: Frontmatter) => Frontmatter> {
+		const found = await this.quickDetails(media.type, details);
+		const refresh = this.refreshed(media, details);
+		return current => ({ ...refresh(current), ...withoutSkipped(keptChanges(current, found, true), this.settings.refreshSkipped) });
+	}
+
 	private async refreshOne(media: Media): Promise<UndoEntry | null> {
 		if (media.tmdbId === null) return null;
+		// What comes without a key says less than a note that already exists
+		if (!this.settings.apiKey) throw new UserError(t('error.missing-key'));
 		const details = await this.tmdb.noteDetails(media.type, media.tmdbId);
-		const entry = await this.library.update(media, this.refreshed(media, details), true);
+		const entry = await this.library.update(media, await this.refreshedAndKept(media, details), true);
 		if (entry) await this.library.saveUndo([entry]);
 		return entry;
 	}
@@ -1515,7 +1578,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	}
 
 	async refreshAll(items: Media[]): Promise<void> {
-		const count = await this.bulk(items, 4, async media => this.refreshed(media, await this.tmdb.noteDetails(media.type, media.tmdbId ?? 0)), entries => this.announceSeasons(entries));
+		const count = await this.bulk(items, 4, async media => this.refreshedAndKept(media, await this.tmdb.noteDetails(media.type, media.tmdbId ?? 0)), entries => this.announceSeasons(entries));
 		if (count !== null) new Notice(t('refreshed', { count }));
 	}
 
@@ -1684,7 +1747,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		await this.checkPlatforms(false);
 		await this.checkReleases(false);
 		if (!this.isBusy && !this.isDamaged) await this.showKeeper.check(false).catch(error => console.warn('Seen & Noted: shows not updated', error));
-		if (this.settings.autoSync && this.settings.apiKey && !this.isBusy) await this.checkServices(false);
+		if (this.settings.autoSync && this.canSearch() && !this.isBusy) await this.checkServices(false);
 	}
 
 	// Only tells what is new: the user chooses what to add

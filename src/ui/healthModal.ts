@@ -1,3 +1,4 @@
+import { pictureUrl } from '../domain/poster';
 import { Modal, Notice, setIcon, type EventRef } from 'obsidian';
 import { toLocalDate } from '../domain/dates';
 import { findDuplicates, findGaps, findSuspicion, seenTooEarly, type Gap, type Suspicion } from '../domain/health';
@@ -169,7 +170,7 @@ export class HealthModal extends Modal {
 		if (better) {
 			const choice = createDiv({ cls: 'seen-and-noted-health-better' });
 			setIcon(choice.createSpan(), 'arrow-right');
-			renderPoster(choice, better.posterPath ? `https://image.tmdb.org/t/p/w185${better.posterPath}` : null, '');
+			renderPoster(choice, better.posterPath ? pictureUrl(better.posterPath, 'w185') : null, '');
 			const about = choice.createDiv();
 			about.createDiv({ cls: 'seen-and-noted-card-title', text: `${better.title} (${better.year || '—'})` });
 			about.createDiv({ cls: 'seen-and-noted-facts', text: t('votes', { votes: better.votes }) });

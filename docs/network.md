@@ -2,13 +2,15 @@
 
 [Back to the README](../README.md)
 
-The plugin contacts TMDB (`api.themoviedb.org` and `image.tmdb.org`), with your own free API key. Once you have chosen your platforms, it checks your watchlist there once a day; this can be turned off. If you turn on "Keep shows up to date", it also asks for the shows that have not ended, once a day. If you turn on "Tell me what came out", it asks once a day for the dates of your shows and of the movies of your watchlist. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming platforms come from JustWatch.
+The plugin contacts TMDB (`api.themoviedb.org` and `image.tmdb.org`), with your own free API key. Without a key, `api.themoviedb.org` is never contacted. Once you have chosen your platforms, it checks your watchlist there once a day; this can be turned off. If you turn on "Keep shows up to date", it also asks for the shows that have not ended, once a day. If you turn on "Tell me what came out", it asks once a day for the dates of your shows and of the movies of your watchlist. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming platforms come from JustWatch.
+
+Without a TMDB key, what you type in the search goes to `v3-cinemeta.strem.io`, the public catalogue of Stremio. The IMDb numbers of the results go to `query.wikidata.org`, for their TMDB number and their name in your language. Posters come from `images.metahub.space`. Turn off "Search without a key" in the features and nothing is asked without a key.
 
 What TMDB says about the sheets you open is kept on your device (IndexedDB) to read them without a connection, for six months at most and never with your key. Nothing more is asked for this, except when you choose "Before a trip". Turn off "Sheets without a connection" in the features to stop it.
 
 Links to `www.themoviedb.org`, `www.imdb.com` and other sites open in your browser, only when you click them. The plugin itself asks them for nothing.
 
-If you add an [OMDb](https://www.omdbapi.com/apikey.aspx) key, the IMDb identifier of a title is sent to `www.omdbapi.com` when you open its sheet, to show the ratings of other sites. Without this key, OMDb is never contacted: the IMDb identifier is sent to `v3-cinemeta.strem.io` instead, the public catalogue of Stremio, for the IMDb rating alone. It is not an official source of IMDb and may stop working. Turn off “IMDb, Rotten Tomatoes, Metacritic” in the features and neither is contacted. Its content is under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) and it is not affiliated with IMDb.
+If you add an [OMDb](https://www.omdbapi.com/apikey.aspx) key, the IMDb identifier of a title is sent to `www.omdbapi.com` when you open its sheet, to show the ratings of other sites. Without this key, OMDb is never contacted: the IMDb identifier is sent to `v3-cinemeta.strem.io` instead, the public catalogue of Stremio, for the IMDb rating alone. Cinemeta is also asked when you add or update a title, to keep this rating in the note. It is not an official source of IMDb and may stop working. Turn off “IMDb, Rotten Tomatoes, Metacritic” in the features and neither is contacted. Its content is under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) and it is not affiliated with IMDb.
 
 “Something like…” sends TMDB the numbers of the titles you start from and your filters (genre, decade, length, rating), only when you use it.
 
@@ -18,7 +20,7 @@ If you turn on the content warnings and add a [DoesTheDogDie](https://www.doesth
 
 A trailer opened in Obsidian is played by YouTube (`www.youtube-nocookie.com`). Nothing is asked to YouTube before you click. You can choose to open trailers in your browser instead.
 
-When a sheet opens, the TMDB number of the title is sent to `query.wikidata.org`, for its awards and the book it comes from. Turn off “Awards” and “The book behind it” in the features and this request is never made. [Wikidata](https://www.wikidata.org/) is in the public domain.
+When a sheet opens or a title is added, its TMDB number is sent to `query.wikidata.org`, for its awards and the book it comes from. Turn off “Awards” and “The book behind it” in the features and this request is never made. [Wikidata](https://www.wikidata.org/) is in the public domain.
 
 “Find quotes”, on the sheet of a title, sends its TMDB number to `query.wikidata.org`, then asks the Wikiquote of the language on screen for its page, for example `fr.wikiquote.org` or `it.wikiquote.org`. Another language is only asked when you choose it or when the first one has nothing. Nothing is sent before you click. The quotes come from [Wikiquote](https://www.wikiquote.org/), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 

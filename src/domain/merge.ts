@@ -4,7 +4,7 @@ import { mergeEpisodeDates } from './episodeDates';
 import { episodeNoteProperties, parseEpisodeNotes } from './episodeNotes';
 import { countSeen, formatSeen, joinEpisodes, parseSeen, readSeen, withEpisodes, type SeenEpisodes } from './episodes';
 import { isYes, keepOwn, meaningOf, ownStatus, ratingOf, readQuotes, toList, toNumber, toTags, toText, WATCHED_STATUSES, type Frontmatter } from './media';
-import { isTmdbImage } from './poster';
+import { isStandIn, isTmdbImage } from './poster';
 import { PROPERTIES } from './propertyMap';
 import { linesOf } from './runs';
 import { parseDate } from './dates';
@@ -27,7 +27,7 @@ const RULED = new Set([
 
 const isEmpty = (value: unknown) => value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-const isOwnPicture = (value: unknown) => toText(value) !== '' && !isTmdbImage(toText(value));
+const isOwnPicture = (value: unknown) => toText(value) !== '' && !isTmdbImage(toText(value)) && !isStandIn(toText(value));
 
 function union<T>(a: readonly T[], b: readonly T[], key: (item: T) => string = item => JSON.stringify(item)): T[] {
 	const known = new Set(a.map(key));

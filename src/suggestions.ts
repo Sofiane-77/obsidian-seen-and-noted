@@ -1,3 +1,4 @@
+import { pictureUrl } from './domain/poster';
 import { toList, parseMedia, WATCHED_STATUSES, type Media, type MediaType } from './domain/media';
 import { platformNames, withShownNames } from './domain/names';
 import { tmdbProperties } from './domain/properties';
@@ -160,7 +161,7 @@ export class Suggestions {
 				page: { kind: 'title', type: title.type, id: title.id },
 				title: title.title,
 				year: title.year,
-				poster: title.posterPath && `https://image.tmdb.org/t/p/w185${title.posterPath}`,
+				poster: title.posterPath && pictureUrl(title.posterPath, 'w185'),
 				runtime: details.runtime || details.episode_run_time?.[0] || details.last_episode_to_air?.runtime || null,
 				providers: platformNames(toList(properties['Available On']), settings),
 				...rate({

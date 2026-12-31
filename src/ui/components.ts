@@ -1,3 +1,4 @@
+import { pictureUrl } from '../domain/poster';
 import { Menu, Notice, setIcon, Setting } from 'obsidian';
 import { isSeen } from '../domain/stats';
 import { COUNTRIES } from '../domain/countries';
@@ -94,7 +95,7 @@ export function renderBadge(parent: HTMLElement, plugin: SeenAndNotedPlugin, med
 export function renderTile(parent: HTMLElement, plugin: SeenAndNotedPlugin, title: SearchResult, subtitle: string, onClick: () => void): HTMLElement {
 	const media = plugin.library.find(title.type, title.id);
 	const tile = parent.createEl('button', { cls: 'seen-and-noted-tile', attr: { type: 'button' } });
-	const source = media ? plugin.posters.source(media, 'w185') : title.posterPath && `https://image.tmdb.org/t/p/w185${title.posterPath}`;
+	const source = media ? plugin.posters.source(media, 'w185') : title.posterPath && pictureUrl(title.posterPath, 'w185');
 	renderBadge(renderPoster(tile, source, title.title), plugin, media);
 	tile.createDiv({ cls: 'seen-and-noted-card-title', text: title.title, attr: { title: title.title } });
 	if (subtitle) tile.createDiv({ cls: 'seen-and-noted-card-line', text: subtitle, attr: { title: subtitle } });

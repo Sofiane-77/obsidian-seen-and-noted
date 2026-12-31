@@ -1,3 +1,4 @@
+import { isStandIn, pictureUrl } from './poster';
 import { ageRating, type RawAges } from './ageRating';
 import type { RawOrder } from './episodeOrder';
 import { latinTitle } from './latinTitle';
@@ -126,7 +127,7 @@ export function tmdbProperties(type: MediaType, details: TmdbDetails, language: 
 		original_title: details.original_title ?? details.original_name ?? '',
 		// Most titles do not need it: no empty property
 		...(latin ? { latin_title: latin } : {}),
-		Poster: details.poster_path ? `https://image.tmdb.org/t/p/original${details.poster_path}` : '',
+		Poster: details.poster_path ? pictureUrl(details.poster_path, 'original') : '',
 		Genre: names(details.genres),
 		...(isMovie ? { Duration: `${details.runtime ?? 0} minutes` } : { 'First Air Date': details.first_air_date ?? '' }),
 		'Avg vote': details.vote_average ?? 0,
@@ -231,7 +232,7 @@ export function refreshChanges(current: Frontmatter, type: MediaType, details: T
 	const changes: Frontmatter = {};
 	for (const [name, value] of Object.entries(tmdbProperties(type, details, options.language, options.country))) {
 		// The poster can be a personal choice. An empty list of providers is real information.
-		if (name === 'Poster' && !isEmpty(current[name])) continue;
+		if (name === 'Poster' && !isEmpty(current[name]) && (!isStandIn(toText(current[name])) || isEmpty(value))) continue;
 		if (name !== 'Available On' && (isEmpty(value) || (value === 0 && name !== 'age_rating') || value === '0 minutes') && !isEmpty(current[name])) continue;
 		const isSame = Array.isArray(current[name]) ? toList(current[name]).join('\n') === toList(value).join('\n') : toText(current[name]) === toText(value);
 		if (!isSame) changes[name] = value;

@@ -1,3 +1,4 @@
+import { pictureUrl } from '../domain/poster';
 import { plansOf } from '../domain/plan';
 import { toggleFollowed, type NextTitle } from '../domain/follow';
 import { formatDate, t } from '../i18n';
@@ -111,7 +112,7 @@ export class UpcomingTab {
 		for (const { id, name, photoPath, count, next } of left) {
 			const row = list.createDiv({ cls: 'seen-and-noted-release' });
 			const button = row.createEl('button', { cls: 'seen-and-noted-result', attr: { type: 'button' } });
-			renderPoster(button, photoPath && `https://image.tmdb.org/t/p/w185${photoPath}`, '');
+			renderPoster(button, photoPath && pictureUrl(photoPath, 'w185'), '');
 			const text = button.createDiv({ cls: 'seen-and-noted-result-text' });
 			text.createDiv({ cls: 'seen-and-noted-card-title', text: name });
 			text.createDiv({ cls: 'seen-and-noted-facts', text: t('titlesSeen', { count }) });
@@ -147,7 +148,7 @@ export class UpcomingTab {
 		const { plugin } = this;
 		const row = parent.createDiv({ cls: 'seen-and-noted-release' });
 		const button = row.createEl('button', { cls: 'seen-and-noted-result', attr: { type: 'button' } });
-		renderPoster(button, posterPath && `https://image.tmdb.org/t/p/w185${posterPath}`, '');
+		renderPoster(button, posterPath && pictureUrl(posterPath, 'w185'), '');
 		const text = button.createDiv({ cls: 'seen-and-noted-result-text' });
 		text.createDiv({ cls: 'seen-and-noted-card-title', text: title });
 		const parts = (['director', 'creator', 'writer', 'cast'] as const).flatMap(part => {

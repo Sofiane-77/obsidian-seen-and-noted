@@ -149,6 +149,8 @@ moods:
 
 Your own properties stay as they are. "My fields" can show them on the sheet: see [Make it yours](settings.md#my-fields).
 
+`imdb_rating`, `rotten_tomatoes`, `metacritic`, `tagline`, `awards` and `based_on` keep [the essentials of other services](settings.md#what-the-notes-keep). They are missing when nothing is known or when your note already has them under another name.
+
 `added` is the day you added the title. New notes have it, so "Date added" stays right when your vault is copied to another device. Without it, the date of the file counts.
 
 Ratings are kept out of 5, whatever your scale: 8.7 out of 10 is written `4.35`.

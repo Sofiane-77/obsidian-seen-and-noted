@@ -1,3 +1,6 @@
+import { backgroundDetails, readKept, type KeptDetails } from '../domain/keptDetails';
+import { isUnnumbered } from '../domain/keyless';
+import { pictureUrl } from '../domain/poster';
 import { addJustWatch } from './credits';
 import { Component, MarkdownRenderer, Menu, Modal, Notice, Platform, Scope, setIcon, Setting, type EventRef } from 'obsidian';
 import { FeaturesModal } from './featuresModal';
@@ -18,7 +21,7 @@ import { inOrder, PHONE_SHEET_BLOCKS, SHEET_BLOCKS, type SheetBlock } from '../d
 import { hasOwnRating, parseViewings, type Viewing } from '../domain/viewings';
 import { ageLabel, countryLabel, formatDate, formatDates, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, formatRating, ratingText, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
-import { isImdbId, OmdbError } from '../omdb';
+import { isImdbId, OmdbError, type OtherRatings } from '../omdb';
 import { TmdbError, toResult, type SearchResult } from '../tmdb';
 import { renderAddForm } from './addForm';
 import { copyTitleLink, CUSTOMIZE_ICON, iconButton, renderPoster, renderTile, section, typeLabel } from './components';
@@ -49,7 +52,6 @@ export type Page =
 	| { kind: 'title'; type: MediaType; id: number }
 	| { kind: 'person'; id: number };
 
-const IMAGE = 'https://image.tmdb.org/t/p';
 const MENTIONS = 5;
 // A little under the top, where faces are
 const BANNER_POSITION = 20;
@@ -334,7 +336,8 @@ export class SheetModal extends Modal {
 		], (kind, file) => void plugin.run(() => this.useOwnPicture(plugin.library.at(media.path) ?? media, kind, file)));
 		const original = text.createDiv();
 		this.renderOriginalTitle(original, media.title, media.originalTitle, media.latinTitle);
-		const tagline = text.createDiv({ cls: 'seen-and-noted-tagline' });
+		const saved = readKept(plugin.library.frontmatter(media));
+		const tagline = text.createDiv({ cls: 'seen-and-noted-tagline', text: plugin.shows('tagline') ? saved.tagline : '' });
 		this.imdbId = media.imdbId;
 		const facts = text.createDiv();
 		const showFacts = (age: string) => {
@@ -344,6 +347,7 @@ export class SheetModal extends Modal {
 			]);
 		};
 		const averages = this.renderAverages(text, media.average);
+		this.paintRatings(averages, saved, media.imdbId);
 		const warnings = new WarningPanel(plugin, text.createDiv(), wantedTitle(media), media);
 		showFacts(media.age === null ? '' : ageLabel(media.age));
 		const directors = text.createDiv({ cls: 'seen-and-noted-facts', text: media.directors.join(', ') });
@@ -459,7 +463,7 @@ export class SheetModal extends Modal {
 		message.createDiv({ cls: 'seen-and-noted-muted', text: t('loading') });
 		void plugin.tmdb.details(media.type, media.tmdbId, true).then(details => {
 			if (visit !== this.visit) return;
-			usualBanner = details.backdrop_path ? `${IMAGE}/w1280${details.backdrop_path}` : null;
+			usualBanner = details.backdrop_path ? pictureUrl(details.backdrop_path, 'w1280') : null;
 			showBanner();
 			this.imdbId = imdbIdOf(details) || this.imdbId;
 			// Notes made before this property, until they are updated
@@ -468,13 +472,14 @@ export class SheetModal extends Modal {
 				this.renderOriginalTitle(original, media.title, media.originalTitle, latinTitle(details));
 			}
 			if (details.tagline && plugin.shows('tagline')) tagline.setText(details.tagline);
+			if (details.tagline) plugin.keepDetails(media, { tagline: details.tagline });
 			const age = this.ageText(details);
 			// The one of the note is the choice of the user, when it says something else
 			if (age && (media.age === null || age.age === media.age)) showFacts(age.text);
 			this.renderDirectors(directors, media.type, details);
 			// The ones of the note first: they can be a choice of the user
 			if (media.networks.length === 0 && media.type === 'Series') this.renderNetworks(network, networksOf(details));
-			void this.renderOtherRatings(averages, media.type, details);
+			void this.renderOtherRatings(averages, media.type, details, media);
 			message.empty();
 			this.tellOld(message, details);
 			if (media.type === 'Series') void plugin.keepSeasons(current, details).catch(() => { /* The sheet is there */ });
@@ -576,9 +581,9 @@ export class SheetModal extends Modal {
 		loading.remove();
 
 		const properties = tmdbProperties(type, details, plugin.language(), plugin.settings.country);
-		const { text, setBackdrop } = this.renderHeader(detailsTitle(details), details.poster_path ? `${IMAGE}/w500${details.poster_path}` : null);
-		setBackdrop(details.backdrop_path ? `${IMAGE}/w1280${details.backdrop_path}` : null);
-		const small = details.poster_path ? `${IMAGE}/w185${details.poster_path}` : null;
+		const { text, setBackdrop } = this.renderHeader(detailsTitle(details), details.poster_path ? pictureUrl(details.poster_path, 'w500') : null);
+		setBackdrop(details.backdrop_path ? pictureUrl(details.backdrop_path, 'w1280') : null);
+		const small = details.poster_path ? pictureUrl(details.poster_path, 'w185') : null;
 		void this.loadTint(small, () => plugin.posters.remoteBitmap(small ?? ''));
 		this.renderOriginalTitle(text, detailsTitle(details), toText(properties['original_title']), toText(properties['latin_title']));
 		if (details.tagline && plugin.shows('tagline')) text.createDiv({ cls: 'seen-and-noted-tagline', text: details.tagline });
@@ -649,7 +654,7 @@ export class SheetModal extends Modal {
 		const about = parent.createDiv({ cls: 'seen-and-noted-about' });
 		const network = about.createDiv({ cls: 'seen-and-noted-facts' });
 		if (type === 'Series') this.renderNetworks(network, networks);
-		void this.renderBackground(about.createDiv(), type, id, media.title);
+		void this.renderBackground(about.createDiv(), type, id, media);
 		renderTitleFact(about, this.plugin, media);
 		return network;
 	}
@@ -775,7 +780,19 @@ export class SheetModal extends Modal {
 	}
 
 	// Only with a key of OMDb. The rest of the sheet does not wait for it.
-	private async renderOtherRatings(parent: HTMLElement, type: MediaType, details: TmdbDetails): Promise<void> {
+	private paintRatings(parent: HTMLElement, { imdb, rottenTomatoes, metacritic }: OtherRatings, imdbId: string): void {
+		if (!this.plugin.shows('otherRatings')) return;
+		parent.querySelectorAll('[data-other]').forEach(element => element.remove());
+		const other = { attr: { 'data-other': '' } };
+		if (imdb !== null) {
+			if (isImdbId(imdbId)) parent.createEl('a', { ...other, text: `IMDb ${formatNumber(imdb)}`, href: `https://www.imdb.com/title/${imdbId}/` });
+			else parent.createSpan({ ...other, text: `IMDb ${formatNumber(imdb)}` });
+		}
+		if (rottenTomatoes !== null) parent.createSpan({ ...other, text: `Rotten Tomatoes ${formatPercent(rottenTomatoes)}` });
+		if (metacritic !== null) parent.createSpan({ ...other, text: `Metacritic ${metacritic}` });
+	}
+
+	private async renderOtherRatings(parent: HTMLElement, type: MediaType, details: TmdbDetails, media: Media | null = null): Promise<void> {
 		const { plugin, visit } = this;
 		const imdbId = imdbIdOf(details);
 		if (!plugin.shows('otherRatings') || !isImdbId(imdbId)) return;
@@ -783,21 +800,39 @@ export class SheetModal extends Modal {
 			const { imdb, rottenTomatoes, metacritic } = plugin.settings.omdbKey.trim() ? await plugin.omdb.ratings(imdbId)
 				: { imdb: await plugin.cinemeta.imdbRating(type, imdbId), rottenTomatoes: null, metacritic: null };
 			if (visit !== this.visit) return;
-			if (imdb !== null) parent.createEl('a', { text: `IMDb ${formatNumber(imdb)}`, href: `https://www.imdb.com/title/${imdbId}/` });
-			if (rottenTomatoes !== null) parent.createSpan({ text: `Rotten Tomatoes ${formatPercent(rottenTomatoes)}` });
-			if (metacritic !== null) parent.createSpan({ text: `Metacritic ${metacritic}` });
+			// No answer for one of them: the one of the note stays
+			const saved = media ? readKept(plugin.library.frontmatter(media)) : null;
+			this.paintRatings(parent, { imdb: imdb ?? saved?.imdb ?? null, rottenTomatoes: rottenTomatoes ?? saved?.rottenTomatoes ?? null, metacritic: metacritic ?? saved?.metacritic ?? null }, imdbId);
+			if (media) plugin.keepDetails(media, { imdb, rottenTomatoes, metacritic });
 		} catch (error) {
 			// The user can do something about these two. The others are not worth a message.
 			if (visit === this.visit && error instanceof OmdbError && (error.code === 'invalid-key' || error.code === 'limit')) parent.createDiv({ cls: 'seen-and-noted-facts', text: plugin.describeError(error) });
 		}
 	}
 
+	// The ones of the note, until Wikidata answers or when it does not
+	private paintBackground(parent: HTMLElement, { awards, basedOn }: KeptDetails): void {
+		const { plugin } = this;
+		if (plugin.shows('sourceBook')) for (const book of basedOn) parent.createDiv({ cls: 'seen-and-noted-facts', text: `${t('basedOn')} ${book}` });
+		if (!plugin.shows('awards') || awards.length === 0) return;
+		const line = parent.createDiv({ cls: 'seen-and-noted-facts seen-and-noted-awards' });
+		setIcon(line.createSpan(), 'trophy');
+		line.createDiv({ text: awards.slice(0, plugin.settings.awardsShown).join(' · ') });
+	}
+
 	// The awards and the book, from Wikidata. The sheet does not wait for them.
-	private async renderBackground(parent: HTMLElement, type: MediaType, id: number | null, title: string): Promise<void> {
+	private async renderBackground(parent: HTMLElement, type: MediaType, id: number | null, media: Media): Promise<void> {
 		const { plugin, visit } = this;
+		const { title, path } = media;
+		// Empty: this title is not in the library
+		const saved = path ? readKept(plugin.library.frontmatter(media)) : null;
+		if (saved) this.paintBackground(parent, saved);
 		if (id === null || (!plugin.shows('awards') && !plugin.shows('sourceBook'))) return;
 		const background = await plugin.wikidata.background(type, id);
 		if (!background || visit !== this.visit) return;
+		// It can miss what it said another day
+		if (background.awards.length + background.books.length > 0) parent.empty();
+		if (path) plugin.keepDetails(media, backgroundDetails(background));
 		for (const { title: name, authors } of plugin.shows('sourceBook') ? background.books.slice(0, 2) : []) {
 			const line = parent.createDiv({ cls: 'seen-and-noted-facts', text: `${t('basedOn')} ` });
 			const label = t('bookTitle', { title: name });
@@ -831,7 +866,8 @@ export class SheetModal extends Modal {
 			const element = parent.createDiv({ text: `${label} ` });
 			members.forEach(({ id, name }, i) => {
 				if (i > 0) element.appendText(', ');
-				element.createEl('button', { cls: 'seen-and-noted-link', text: name, attr: { type: 'button' } }).addEventListener('click', () => this.go({ kind: 'person', id }));
+				if (isUnnumbered(id)) element.appendText(name);
+				else element.createEl('button', { cls: 'seen-and-noted-link', text: name, attr: { type: 'button' } }).addEventListener('click', () => this.go({ kind: 'person', id }));
 			});
 		};
 		// One line is enough when the same people did both
@@ -1173,12 +1209,15 @@ export class SheetModal extends Modal {
 	private renderOnline(blocks: Record<SheetBlock, HTMLElement>, type: MediaType, details: TmdbDetails, visit: number): void {
 		this.renderReleases(blocks.facts, type, details);
 		const cast = details.credits?.cast ?? [];
-		if (cast.length > 0 && this.plugin.shows('cast')) {
+		// Without a key there is neither a photo nor a page: their names are enough
+		if (cast.length > 0 && cast.every(({ id }) => isUnnumbered(id))) {
+			if (this.plugin.shows('cast')) section(blocks.cast, t('cast')).createDiv({ cls: 'seen-and-noted-facts', text: cast.map(({ name }) => name).join(', ') });
+		} else if (cast.length > 0 && this.plugin.shows('cast')) {
 			const strip = section(blocks.cast, t('cast')).createDiv({ cls: 'seen-and-noted-strip' });
 			const { opened } = this;
 			const add = (member: typeof cast[number]) => {
 				const person = strip.createEl('button', { cls: 'seen-and-noted-tile seen-and-noted-person', attr: { type: 'button' } });
-				renderPoster(person, member.profile_path ? `${IMAGE}/w185${member.profile_path}` : null, member.name);
+				renderPoster(person, member.profile_path ? pictureUrl(member.profile_path, 'w185') : null, member.name);
 				person.createDiv({ cls: 'seen-and-noted-card-title', text: member.name, attr: { title: member.name } });
 				if (member.character) person.createDiv({ cls: 'seen-and-noted-card-line', text: member.character, attr: { title: member.character } });
 				person.addEventListener('click', () => this.go({ kind: 'person', id: member.id }));
@@ -1274,7 +1313,7 @@ export class SheetModal extends Modal {
 			const tiles = pictures.map((path, i) => {
 				const tile = list.createEl('button', { cls: 'seen-and-noted-tile', attr: { type: 'button', 'aria-label': `${label} ${i + 1}` } });
 				tile.toggleClass('is-wide', isBanner);
-				renderPoster(tile, `${IMAGE}/${isBanner ? 'w300' : 'w185'}${path}`, '');
+				renderPoster(tile, pictureUrl(path, isBanner ? 'w300' : 'w185'), '');
 				tile.addEventListener('click', () => void plugin.run(() => isBanner ? plugin.setBanner(media, path === usual ? null : path) : plugin.setPoster(media, path)));
 				return { tile, path };
 			});
@@ -1339,7 +1378,7 @@ export class SheetModal extends Modal {
 			const person = await plugin.tmdb.person(id);
 			if (visit !== this.visit) return;
 			loading.remove();
-			renderPoster(header.createDiv({ cls: 'seen-and-noted-header-poster' }), person.photoPath && `${IMAGE}/w342${person.photoPath}`, person.name);
+			renderPoster(header.createDiv({ cls: 'seen-and-noted-header-poster' }), person.photoPath && pictureUrl(person.photoPath, 'w342'), person.name);
 			const text = header.createDiv({ cls: 'seen-and-noted-header-text' });
 			text.createEl('h2', { cls: 'seen-and-noted-person-name', text: person.name });
 			this.renderFacts(text, [person.born && t('born', { date: formatDate(person.born) }), person.died && t('died', { date: formatDate(person.died) })]);

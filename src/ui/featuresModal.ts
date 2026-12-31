@@ -1,3 +1,4 @@
+import { TemplateModal } from './templateModal';
 import { Modal, normalizePath, Notice, Platform, Setting } from 'obsidian';
 import { canShowStats, FEATURE_GROUPS, hasFeature, missingFor, NOT_ESSENTIAL, presetOf, setFeature, statsFeature, type Feature, type FeatureGroup, type Preset } from '../domain/features';
 import { HISTORY_SIZES } from '../domain/history';
@@ -195,6 +196,7 @@ export class FeaturesModal extends Modal {
 		if (feature === 'moods') customize(() => new MoodsModal(this.plugin).open());
 		else if (feature === 'ownFields') customize(() => new FieldsModal(this.plugin, () => this.save()).open());
 		else if (feature === 'ratings') customize(() => new CriteriaModal(this.plugin, () => { this.hasChanged = true; }).open()).setName(t('criteria')).setDesc(t('criteriaSetting'));
+		else if (feature === 'keepDetails') customize(() => new TemplateModal(this.plugin).open()).setDesc(t('keepDetailsOption'));
 		else if (feature === 'personPages') {
 			for (const part of PERSON_PARTS) new Setting(this.list).setClass('seen-and-noted-option').setName(t(`personPart.${part}`)).addToggle(toggle => toggle
 				.setValue(settings.personParts.includes(part)).onChange(value => { settings.personParts = PERSON_PARTS.filter(other => other === part ? value : settings.personParts.includes(other)); this.keep(); }));

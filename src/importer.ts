@@ -1,3 +1,4 @@
+import { UserError } from './userError';
 import { placeParts } from './domain/anime';
 import type { UserChoices } from './domain/properties';
 import { newNoteProperties } from './domain/properties';
@@ -283,7 +284,11 @@ async function placeEpisodes(plugin: SeenAndNotedPlugin, match: Match): Promise<
 const isMissing = (error: unknown) => error instanceof TmdbError && error.code === 'not-found';
 
 // Nothing is written here. Two lines can be the same film.
+// The free catalogues used without a key are not made for a whole library
+const WITHOUT_KEY = 150;
+
 export async function matchTitles(plugin: SeenAndNotedPlugin, lines: ImportedTitle[], progress: Progress): Promise<MatchResult> {
+	if (lines.length > WITHOUT_KEY && !plugin.settings.apiKey) throw new UserError(t('keylessTooMany', { count: lines.length, max: WITHOUT_KEY }));
 	const titles = plugin.shows('episodeDates') ? lines : lines.map(withoutEpisodeDates);
 	const result: MatchResult = { matches: new Map(), notFound: [], failed: [] };
 	const shows = new Map<string, ImportedTitle[]>();

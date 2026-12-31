@@ -1,3 +1,4 @@
+import { pictureUrl } from '../domain/poster';
 import { addDogDie, addJustWatch } from './credits';
 import { Menu, Platform, setIcon } from 'obsidian';
 import { findAlike } from '../alike';
@@ -457,7 +458,7 @@ export class TonightTab {
 				this.renderMoods();
 				void this.renderIdeas();
 			});
-			if (lacksAges) empty.createEl('button', { text: t('refresh'), attr: { type: 'button' } }).addEventListener('click', () => new RefreshModal(this.plugin).open());
+			if (lacksAges && this.plugin.settings.apiKey) empty.createEl('button', { text: t('refresh'), attr: { type: 'button' } }).addEventListener('click', () => new RefreshModal(this.plugin).open());
 			if (this.source === 'watchlist' && ideas.length === 0) {
 				empty.createEl('button', { text: t('seeNewIdeas'), attr: { type: 'button' } }).addEventListener('click', () => this.show('discover'));
 			}
@@ -496,7 +497,7 @@ export class TonightTab {
 		let banner = this.plugin.posters.banner(media, 'w780');
 		if (!banner && media.tmdbId !== null) {
 			const details = await this.plugin.tmdb.details(media.type, media.tmdbId, false, true).catch(() => null);
-			if (details?.backdrop_path) banner = `https://image.tmdb.org/t/p/w780${details.backdrop_path}`;
+			if (details?.backdrop_path) banner = pictureUrl(details.backdrop_path, 'w780');
 			if (!card.isConnected) return;
 		}
 		if (!banner) return;

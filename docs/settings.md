@@ -78,6 +78,15 @@ A mood is worked out from the genres and the length, so there is nothing to fill
 
 The button beside "Episodes" on the sheet of a show goes from the list to small squares and back. The whole show is in sight and a click ticks an episode. A right click shows it without ticking it. The name of a season has a menu to tick or rate it. "Features" says which view opens first and whether the squares have numbers.
 
+## What the notes keep
+
+Some of what a sheet shows comes from other services. The essentials are also written in the note, in a few short lines: the IMDb, Rotten Tomatoes and Metacritic ratings, the tagline, three awards and the book it comes from. If a service stops one day, the sheet still shows them.
+
+- They are written when you open, add or update a title, never for the whole library at once unless you update it.
+- A rating is only written again when it has really moved.
+- If your note already has one of them under another name, like `imdbRating` or `Metascore` from another plugin, the sheet uses it and nothing is written twice.
+- "Essentials kept in the note", in "Features", turns this off. The note template lets you rename each line or leave it out.
+
 ## Posters and banners
 
 In the "…" menu of a title, "Change poster" and "Change banner" let you pick another image from TMDB or use your own. For a banner, "Part to show" moves the image up or down.

@@ -156,6 +156,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 			}).addButton(input => input.setButtonText(t('checkKey')).onClick(() => void plugin.run(async () => {
 				await check();
 				new Notice(t('keyWorks'));
+				if (name === 'apiKey') plugin.offerCompletion();
 			})));
 		};
 		const isDaily = () => settings.dailyNote;
@@ -184,7 +185,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				},
 			}] },
 			{ heading: t('settings.titles'), items: [
-				{ name: t('apiKey'), desc: `${t('apiKeyDescription')} ${t(settings.secretKeys ? 'keyInDevice' : 'keyInVault')}`, aliases: ['TMDB'], render: key('apiKey', () => plugin.tmdb.checkKey()) },
+				{ name: t('apiKey'), desc: `${t(plugin.shows('keyless') && !settings.apiKey ? 'apiKeyOptional' : 'apiKeyDescription')} ${t(settings.secretKeys ? 'keyInDevice' : 'keyInVault')}`, aliases: ['TMDB'], render: key('apiKey', () => plugin.tmdb.checkKey()) },
 				{ name: t('language'), desc: t('languageDescription', { language: defaultLanguage() }), render: text('language', defaultLanguage()) },
 				{ name: t('country'), desc: t('countryDescription'), render: setting => { countrySelect(setting.controlEl, plugin); } },
 				{ name: t('myPlatforms'), desc: `${t('platformsSetting')} ${chosen}`.trim(), aliases: ['streaming', 'Netflix'], render: button(t('choosePlatforms'), () => plugin.choosePlatforms(() => this.refresh())) },

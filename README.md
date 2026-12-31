@@ -103,7 +103,7 @@ The rating scale, the order of the tabs, of the sheet and of the statistics, the
 ## Get started
 
 1. **Install it.** Open [Seen & Noted in the Obsidian directory](https://community.obsidian.md/plugins/seen-and-noted), click "Add to Obsidian", then install it and turn it on. To install it by hand, see below.
-2. **Get a free TMDB key** in the [settings of your TMDB account](https://www.themoviedb.org/settings/api) and paste it in the page that opens. The same page asks what you like: start with the essentials, add a diary, lists or games or take everything.
+2. **Get a free TMDB key** in the [settings of your TMDB account](https://www.themoviedb.org/settings/api) and paste it in the page that opens. You can also start without one: searching and adding work, with fewer details. The same page asks what you like: start with the essentials, add a diary, lists or games or take everything.
 3. **Add a first movie** or [import your history](docs/import.md).
 
 Libraries made with [Movie and TV show tracker](https://github.com/Shreshth-mehra/Obsidian-TV-Tracker) open as they are: the property names are the same. That first page can copy your key and folders.
@@ -262,7 +262,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 
 **What happens to my notes if I stop using it?** They stay as they are: Markdown files with readable properties. Only the [widgets](docs/notes.md#widgets) you put in your notes show as code.
 
-**Do I need an account?** Only a free one on TMDB, for the key. The other services are optional.
+**Do I need an account?** No. A free TMDB key gives you everything: cast with photos, platforms, suggestions and more. Without it, titles and episodes come from Wikidata and Cinemeta and you can complete them once you have a key. The other services are optional.
 
 **Can I keep my current tracker next to it?** Yes. An import only reads the notes of the other plugin and never changes them. With [Movie and TV show tracker](https://github.com/Shreshth-mehra/Obsidian-TV-Tracker), you don't even need to import: both plugins can use the same notes, so a rating you change in one also changes in the other.
 
@@ -281,8 +281,8 @@ Your library stays in your vault. There is no telemetry, no advertising and no s
 | Service | What for | When | Address |
 | --- | --- | --- | --- |
 | TMDB | titles, posters, cast, dates, platforms | when you use the plugin. Once a day too, if you chose your platforms or turned on "Keep shows up to date" | `api.themoviedb.org`, `image.tmdb.org` for the pictures |
-| Wikidata | awards and the book behind a movie | when a sheet opens, can be turned off | `query.wikidata.org` |
-| Cinemeta or OMDb | IMDb rating, other ratings with an OMDb key | when a sheet opens, can be turned off | `v3-cinemeta.strem.io` or `www.omdbapi.com` |
+| Wikidata | awards and the book behind a movie. Without a TMDB key, titles too | when a sheet opens, can be turned off. Without a key, when you search or add | `query.wikidata.org` |
+| Cinemeta or OMDb | IMDb rating, other ratings with an OMDb key. Without a TMDB key, titles and episodes from Cinemeta | when a sheet opens or a title is added or updated, can be turned off. Without a key, when you search or add | `v3-cinemeta.strem.io`, `images.metahub.space` for the pictures or `www.omdbapi.com` |
 | DoesTheDogDie | votes about content warnings | only if you turn them on and add your key: when a sheet opens and in their settings | `www.doesthedogdie.com` |
 | Wikiquote | quotes | when you click "Find quotes" | `en.wikiquote.org` and the other languages |
 | YouTube | trailers | when you click a trailer | `www.youtube-nocookie.com` |

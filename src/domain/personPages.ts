@@ -1,3 +1,4 @@
+import { pictureUrl } from './poster';
 import type { Person } from '../tmdb';
 import { toNumber, type Frontmatter } from './media';
 
@@ -19,7 +20,7 @@ export function personProperties({ id, name, photoPath, born, died }: Person, pa
 	return {
 		'seen-and-noted': 'person', name, person_id: id,
 		...(born ? { born } : {}), ...(died ? { died } : {}),
-		...(photoPath && parts.includes('photo') ? { photo: `https://image.tmdb.org/t/p/w500${photoPath}` } : {}),
+		...(photoPath && parts.includes('photo') ? { photo: pictureUrl(photoPath, 'w500') } : {}),
 		url: tmdbPersonUrl(id),
 	};
 }

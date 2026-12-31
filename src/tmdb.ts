@@ -10,6 +10,7 @@ import type { Candidate } from './domain/imports';
 import { smallDetails } from './domain/offline';
 import { releaseDateIn } from './domain/schedule';
 import { normalize } from './domain/search';
+import { KeylessSource } from './keyless';
 
 const BASE_URL = 'https://api.themoviedb.org/3';
 const CACHE_DURATION = 60 * 60 * 1000;
@@ -112,10 +113,11 @@ export class TmdbClient {
 	// What comes from an earlier day, and when it was read
 	private readonly old = new WeakMap<object, number>();
 	private offlineUntil = 0;
+	private readonly keyless = new KeylessSource((url, headers) => this.request(url, headers), (type, id) => this.options().imdbIdOf?.(type, id) ?? '');
 
 	constructor(
 		private readonly get: HttpGet,
-		private readonly options: () => { apiKey: string; language: string; latinTitles?: boolean; sagaNumbers?: boolean; country?: string },
+		private readonly options: () => { apiKey: string; language: string; latinTitles?: boolean; sagaNumbers?: boolean; country?: string; isKeyless?: boolean; imdbIdOf?: (type: MediaType, id: number) => string },
 		private readonly sleep = wait,
 		private readonly keeper: Keeper | null = null,
 	) {}
@@ -420,12 +422,19 @@ export class TmdbClient {
 
 	private async fetch<T>(path: string, params: Record<string, string>, useCache = true): Promise<T> {
 		const apiKey = this.options().apiKey.trim();
-		if (!apiKey) throw new TmdbError('missing-key');
-
 		const query = new URLSearchParams(params);
-		const cacheKey = `${path}?${query}`;
+		const cacheKey = `${apiKey ? '' : 'keyless '}${path}?${query}`;
+		if (!apiKey && !this.options().isKeyless) throw new TmdbError('missing-key');
 		const cached = this.cache.get(cacheKey);
 		if (useCache && cached && cached.expires > Date.now()) return cached.data as T;
+
+		if (!apiKey) {
+			const answer = await this.keyless.answer(path, params);
+			if (answer === undefined) throw new TmdbError('missing-key');
+			if (answer === null) throw new TmdbError('not-found', 404);
+			this.keep(cacheKey, answer);
+			return answer as T;
+		}
 
 		// v4 tokens are JWTs and go in a header, v3 keys go in the URL
 		const headers: Record<string, string> = { Accept: 'application/json' };
@@ -436,11 +445,15 @@ export class TmdbClient {
 		}
 
 		const data = await this.request(`${BASE_URL}${path}?${query}`, headers);
-		this.cache.delete(cacheKey);
-		this.cache.set(cacheKey, { expires: Date.now() + CACHE_DURATION, data });
+		this.keep(cacheKey, data);
+		return data as T;
+	}
+
+	private keep(key: string, data: unknown): void {
+		this.cache.delete(key);
+		this.cache.set(key, { expires: Date.now() + CACHE_DURATION, data });
 		const oldest = this.cache.keys().next().value;
 		if (this.cache.size > CACHE_SIZE && oldest !== undefined) this.cache.delete(oldest);
-		return data as T;
 	}
 
 	// Errors never carry the URL, it may contain the key

@@ -62,11 +62,12 @@ export function readAnimeList(data: unknown): AnimeList {
 const STATUSES: Record<string, Status> = {
 	'1': 'watching', watching: 'watching', '2': 'completed', completed: 'completed', '3': 'paused', 'on-hold': 'paused', '4': 'dropped', dropped: 'dropped', '6': 'planned', 'plan to watch': 'planned',
 };
+export type AnimeStatus = Status;
 type Status = 'watching' | 'completed' | 'paused' | 'dropped' | 'planned';
 // Not on TMDB
 const LEFT_OUT = /^(music|cm|pv)$/i;
 
-interface Entry { id: number; title: string; kind: string; total: number; seen: number; start: string | null; end: string | null; rating: number | null; status: Status; comment: string; extras: Extra[] }
+export interface Entry { id: number; title: string; kind: string; total: number; seen: number; start: string | null; end: string | null; rating: number | null; status: Status; comment: string; extras: Extra[] }
 
 const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&#39;': "'", '&#039;': "'" };
 
@@ -157,7 +158,9 @@ function toShow(tv: number | null, titles: Placed[], ratesShow: boolean): { titl
 }
 
 // averaged: how many shows get the average of several titles
-export function readMal(text: string, list: AnimeList, ratesShow = true): { titles: ImportedTitle[]; averaged: number } {
+export const readMal = (text: string, list: AnimeList, ratesShow = true) => animeTitles(readEntries(text), list, ratesShow);
+
+export function animeTitles(entries: Entry[], list: AnimeList, ratesShow = true): { titles: ImportedTitle[]; averaged: number } {
 	const titles: ImportedTitle[] = [];
 	const shows = new Map<number, Placed[]>();
 	let averaged = 0;
@@ -167,7 +170,7 @@ export function readMal(text: string, list: AnimeList, ratesShow = true): { titl
 		titles.push(show.title);
 		if (show.isAveraged) averaged++;
 	};
-	for (const entry of readEntries(text)) {
+	for (const entry of entries) {
 		const ids = list.get(entry.id);
 		if (ids?.movie || /^movie$/i.test(entry.kind)) titles.push(toFilm(entry, ids));
 		else if (ids?.tv) shows.set(ids.tv, [...(shows.get(ids.tv) ?? []), { entry, season: ids.season, offset: ids.offset, isGuess: false }]);
