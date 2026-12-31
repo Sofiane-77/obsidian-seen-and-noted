@@ -1,5 +1,6 @@
 // Stands in for the "obsidian" package, which only holds types. vitest.config.ts sends the imports here.
 // Lifecycle and front matter do what Obsidian does. What only draws does nothing.
+import moment from 'moment';
 import { parse, stringify } from 'yaml';
 import { FakeElement } from './elements';
 
@@ -188,6 +189,7 @@ export const Platform = { isMobile: false, isPhone: false, isTablet: false, isDe
 export const setIcon = () => undefined;
 export const debounce = <T>(action: T): T => action;
 
+export { moment };
 export const getLanguage = () => 'en';
 export const requireApiVersion = () => true;
 export const requestUrl = async (): Promise<never> => { throw new Error('No network in the tests'); };

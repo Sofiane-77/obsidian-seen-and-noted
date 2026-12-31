@@ -2,13 +2,22 @@ import type { App } from 'obsidian';
 import { Events, getFrontMatterInfo, parseYaml, stringifyYaml, TFile, TFolder } from './obsidian';
 
 type Properties = Record<string, unknown>;
-interface Cache { frontmatter?: Properties }
+interface Place { line: number; col: number }
+interface Cache { frontmatter?: Properties; links?: { link: string; position: { start: Place; end: Place } }[] }
 
 const parentOf = (path: string) => path.split('/').slice(0, -1).join('/');
 
 function propertiesOf(content: string): Properties | undefined {
 	const { exists, frontmatter } = getFrontMatterInfo(content);
 	return exists ? parseYaml(frontmatter) as Properties | null ?? {} : undefined;
+}
+
+// The ones of the text. Obsidian also leaves out the ones in code.
+function linksOf(content: string): Pick<Cache, 'links'> {
+	const { contentStart } = getFrontMatterInfo(content);
+	const lines = (content.slice(0, contentStart).replace(/[^\n]/g, '') + content.slice(contentStart)).split('\n');
+	const links = lines.flatMap((text, line) => Array.from(text.matchAll(/\[\[([^\]|]+)[^\]]*\]\]/g), ({ 0: all, 1: link = '', index }) => ({ link, position: { start: { line, col: index }, end: { line, col: index + all.length } } })));
+	return links.length > 0 ? { links } : {};
 }
 
 // A vault in memory, with what the plugin uses of the app. A renamed note keeps the same file, like in Obsidian,
@@ -124,7 +133,7 @@ export class FakeVault {
 		const content = this.notes.get(file);
 		if (content === undefined) return;
 		const frontmatter = propertiesOf(content);
-		this.caches.set(file, frontmatter ? { frontmatter } : {});
+		this.caches.set(file, { ...(frontmatter ? { frontmatter } : {}), ...linksOf(content) });
 		this.cacheEvents.trigger('changed', file, content, this.caches.get(file));
 	}
 

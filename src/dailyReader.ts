@@ -8,6 +8,7 @@ import { parsePage } from './domain/episodePages';
 import { normalize } from './domain/search';
 import { t } from './i18n';
 import type SeenAndNotedPlugin from './main';
+import { VIEW_TYPE } from './ui/view';
 
 export interface DailyFound extends Omit<DailyTitle, 'index' | 'isSeen' | 'isDayBefore'> {
 	key: string;
@@ -76,7 +77,7 @@ export class DailyReader {
 		if (paths.length === 0) return;
 		paths.forEach(path => this.touched.delete(path));
 		// The library shows them itself
-		if (!settings.dailyReadNotice || leaf?.view.getViewType() === 'seen-and-noted') return;
+		if (!settings.dailyReadNotice || leaf?.view.getViewType() === VIEW_TYPE) return;
 		window.clearTimeout(this.leaving);
 		this.leaving = window.setTimeout(() => void this.tell(paths).catch(() => {}), 500);
 	}
