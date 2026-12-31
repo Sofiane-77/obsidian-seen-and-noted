@@ -10,7 +10,7 @@ import { formatNumber, formatRating, t } from '../i18n';
 import type { Found } from '../domain/elsewhere';
 import { canBeElsewhere, searchesElsewhere } from '../services/elsewhereMatch';
 import { nameOf, pickFor, type ImportReport, type Match, type MatchResult } from '../services/importer';
-import type { SearchResult } from '../providers/tmdb';
+import type { SearchResult } from '../domain/searchResult';
 import { readPluginFile, type PluginSource } from '../domain/pluginImports';
 import { JellyfinError } from '../providers/jellyfin';
 import type SeenAndNotedPlugin from '../../../main';

@@ -1,5 +1,5 @@
 import { isWriting } from './properties';
-import type { Person } from '../providers/tmdb';
+import type { Person } from './person';
 import type { Media, MediaType } from './media';
 
 // A person whose next titles are in "Coming up"

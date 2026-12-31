@@ -4,7 +4,7 @@ import { addMatch, placeEpisodes, type Match, type MatchResult } from './importe
 import type SeenAndNotedPlugin from '../../../main';
 import type { Progress } from '../../../main';
 import { runPool } from '../../../core/pool';
-import type { SearchResult } from '../providers/tmdb';
+import type { SearchResult } from '../domain/searchResult';
 
 // More than that, only when the user asks: these sites are free and not made for a whole library
 export const ON_ITS_OWN = 40;

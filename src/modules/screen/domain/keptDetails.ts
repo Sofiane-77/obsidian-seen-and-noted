@@ -2,8 +2,14 @@ import { toText, type Frontmatter } from './media';
 import { pictureUrl } from './poster';
 import type { TmdbDetails } from './properties';
 import { seasonsText } from './noteShow';
-import type { Background } from '../providers/wikidata';
 import { normalize } from './text';
+
+export interface SourceBook { title: string; authors: string[] }
+export interface Background {
+	// The best known first. Wikidata can miss some: never show their number as a total.
+	awards: string[];
+	books: SourceBook[];
+}
 
 // What a sheet asks to other services, in a few short lines of the note: it is still there the day one of them stops.
 export interface KeptDetails {

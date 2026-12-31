@@ -1,5 +1,5 @@
 import { pictureUrl } from './poster';
-import type { Person } from '../providers/tmdb';
+import type { Person } from './person';
 import { toNumber, type Frontmatter } from './media';
 
 // The note of a person, made only when it is asked for. It can be renamed and moved: its number says who it is about.

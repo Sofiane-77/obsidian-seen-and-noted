@@ -12,7 +12,7 @@ import { findOnTmdb, type ImportReport } from '../services/importer';
 import type { TitleList } from '../services/lists';
 import type SeenAndNotedPlugin from '../../../main';
 import { runPool } from '../../../core/pool';
-import type { SearchResult } from '../providers/tmdb';
+import type { SearchResult } from '../domain/searchResult';
 import { AddModal } from './addModal';
 import { iconButton, typeLabel } from './components';
 

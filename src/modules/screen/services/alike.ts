@@ -3,7 +3,8 @@ import type { MediaType } from '../domain/media';
 import type SeenAndNotedPlugin from '../../../main';
 import { runPool } from '../../../core/pool';
 import type { Found, Idea } from './suggestions';
-import { TmdbError, type SearchResult } from '../providers/tmdb';
+import type { SearchResult } from '../domain/searchResult';
+import { TmdbError } from '../providers/tmdb';
 
 const PAGES = 2;
 // Looked at in detail, a few at a time, until there are enough of them

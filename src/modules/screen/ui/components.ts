@@ -9,7 +9,7 @@ import { menuStatuses, WATCHED_STATUSES, type Media, type MediaType } from '../d
 import { countryLabel, defaultLanguage, languageLabel, formatDate, formatDuration, formatNumber, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../../../main';
 import { LIST_INFO, type CardInfo, type ListInfo } from '../settings';
-import type { SearchResult } from '../providers/tmdb';
+import type { SearchResult } from '../domain/searchResult';
 import { ListPicker } from './listModals';
 import { PlanModal } from './planModal';
 import { renderStars } from './stars';

@@ -4,7 +4,7 @@ import { parsePerson, personBody, personProperties } from '../domain/personPages
 import { t } from '../i18n';
 import type { Library } from '../library';
 import type { SeenAndNotedSettings } from '../settings';
-import type { Person } from '../providers/tmdb';
+import type { Person } from '../domain/person';
 
 export class PersonPages {
 	// Obsidian reads a new note a little later: two quick clicks must not make two notes

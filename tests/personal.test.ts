@@ -6,7 +6,7 @@ import { allMoods, cleanMoods, hasMood, isInMood, matchesMoods, newMoodId, USUAL
 import { parsePerson, personBody, personProperties } from '../src/modules/screen/domain/personPages';
 import { parseSearch } from '../src/modules/screen/domain/search';
 import { parseWidget } from '../src/modules/screen/domain/widget';
-import type { Person } from '../src/modules/screen/providers/tmdb';
+import type { Person } from '../src/modules/screen/domain/person';
 import { media } from './helpers';
 
 const usual = (id: string): Mood => {

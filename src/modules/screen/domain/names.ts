@@ -1,4 +1,3 @@
-import type { SeenAndNotedSettings } from '../settings';
 import { hasFeature } from './features';
 import { withOneGenreName } from './genres';
 import type { Media } from './media';
@@ -25,7 +24,8 @@ export function sagaName(name: string): string {
 	return short || name;
 }
 
-type NameSettings = Pick<SeenAndNotedSettings, 'hiddenFeatures' | 'mergeChannels'>;
+// The settings it reads
+interface NameSettings { hiddenFeatures: readonly string[]; mergeChannels: boolean }
 
 export function platformNames(names: readonly string[], { hiddenFeatures, mergeChannels }: NameSettings): string[] {
 	return hasFeature(hiddenFeatures, 'onePlatformName') ? Array.from(new Set(names.map(name => platformName(name, mergeChannels)))) : [...names];

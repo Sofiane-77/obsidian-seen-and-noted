@@ -1,3 +1,4 @@
+import type { Background, SourceBook } from '../domain/keptDetails';
 import type { MediaType } from '../domain/media';
 import type { HttpGet, HttpResponse } from './tmdb';
 
@@ -6,13 +7,6 @@ const CACHE_DURATION = 24 * 60 * 60 * 1000;
 const CACHE_SIZE = 200;
 // When Wikidata asks to slow down
 const PAUSE = 10 * 60 * 1000;
-
-export interface SourceBook { title: string; authors: string[] }
-export interface Background {
-	// The best known first. Wikidata can miss some: never show their number as a total.
-	awards: string[];
-	books: SourceBook[];
-}
 
 // The property of Wikidata that holds the number of TMDB
 export const tmdbProperty = (type: MediaType) => type === 'Movie' ? 'P4947' : 'P4983';

@@ -7,6 +7,8 @@ import { parseDate } from '../domain/dates';
 import { isWriting } from '../domain/properties';
 import type { RawTitle, TmdbDetails } from '../domain/properties';
 import type { Candidate } from '../domain/imports';
+import type { Person } from '../domain/person';
+import type { SearchResult } from '../domain/searchResult';
 import { smallDetails } from '../domain/offline';
 import { releaseDateIn } from '../domain/schedule';
 import { normalize } from '../domain/search';
@@ -37,31 +39,9 @@ export interface HttpResponse {
 }
 export type HttpGet = (url: string, headers: Record<string, string>) => Promise<HttpResponse>;
 
-export interface SearchResult {
-	id: number;
-	type: MediaType;
-	title: string;
-	year: string;
-	posterPath: string | null;
-	overview: string;
-	genreIds: number[];
-	average: number | null;
-	votes: number;
-}
-
 // Popular films and shows of the week, films in cinemas and films about to be there
 export type MomentList = 'films' | 'shows' | 'cinema' | 'soon';
 export type DatedResult = SearchResult & { date: string | null };
-
-export interface Person {
-	id: number;
-	name: string;
-	photoPath: string | null;
-	born: string | null;
-	died: string | null;
-	biography: string;
-	credits: (SearchResult & { role: string; isCast: boolean; isSelf: boolean; date: string | null })[];
-}
 
 interface RawPerson {
 	name?: string;

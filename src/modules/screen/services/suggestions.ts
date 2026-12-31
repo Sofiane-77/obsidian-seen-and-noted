@@ -7,7 +7,8 @@ import { normalize } from '../domain/search';
 import { rate, tasteOf, type Reason } from '../domain/taste';
 import type SeenAndNotedPlugin from '../../../main';
 import { runPool } from '../../../core/pool';
-import { TmdbError, toResult, type SearchResult } from '../providers/tmdb';
+import type { SearchResult } from '../domain/searchResult';
+import { TmdbError, toResult } from '../providers/tmdb';
 import type { Page } from '../ui/sheet';
 
 export interface Idea {

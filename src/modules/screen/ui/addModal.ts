@@ -9,7 +9,7 @@ import { t } from '../i18n';
 import type SeenAndNotedPlugin from '../../../main';
 import { momentTitles } from '../services/moment';
 import type { NotedTitle } from '../services/noted';
-import type { SearchResult } from '../providers/tmdb';
+import type { SearchResult } from '../domain/searchResult';
 import { renderAddForm } from './addForm';
 import { iconButton, quickAddButton, renderPoster, renderTile, section, typeLabel } from './components';
 import { renderHandForm } from './handForm';

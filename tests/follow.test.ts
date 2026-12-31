@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { byDate, nextTitles, toggleFollowed } from '../src/modules/screen/domain/follow';
 import { hasFeature } from '../src/modules/screen/domain/features';
-import { TmdbClient, type Person } from '../src/modules/screen/providers/tmdb';
+import type { Person } from '../src/modules/screen/domain/person';
+import { TmdbClient } from '../src/modules/screen/providers/tmdb';
 
 const credit = (id: number, date: string | null, changes: Partial<Person['credits'][number]> = {}): Person['credits'][number] => ({
 	id, type: 'Movie', title: `Film ${id}`, year: '', posterPath: null, overview: '', genreIds: [], average: null, votes: 0, role: 'Hero', isCast: true, isSelf: false, date, ...changes,
