@@ -1,4 +1,4 @@
-import { Modal, type EventRef } from 'obsidian';
+import { Modal, Platform, setIcon, type EventRef } from 'obsidian';
 import type { Look } from '../domain/pictures';
 import { computeRecap, countEstimated, countUndated, RECAP_PARTS, type Recap } from '../domain/recap';
 import { viewingYears } from '../domain/stats';
@@ -14,6 +14,7 @@ export class RecapModal extends Modal {
 	private event: EventRef | null = null;
 	private drawing = 0;
 	private hasAskedCountries = false;
+	private isPanelOpen = false;
 	private readonly posters = new Map<string, ImageBitmap | null>();
 
 	constructor(private readonly plugin: SeenAndNotedPlugin, private year: number | null = null) {
@@ -69,15 +70,33 @@ export class RecapModal extends Modal {
 		select.addEventListener('change', () => { this.year = Number(select.value); this.render(); });
 
 		const recap = computeRecap(items, year, media => plugin.library.viewings(media));
-		const looks = contentEl.createDiv();
-		const blocks = contentEl.createDiv({ cls: 'seen-and-noted-recap-blocks' });
+		// The picture first: its settings come when they are asked for
+		const panel = contentEl.createDiv();
+		const looks = panel.createDiv();
+		const blocks = panel.createDiv({ cls: 'seen-and-noted-recap-blocks' });
 		const canvas = contentEl.createEl('canvas', { cls: 'seen-and-noted-recap' });
 		const buttons = ([['recapCopy', () => copyPicture(canvas)], ['recapSave', () => savePicture(this.app, canvas, t('recapFile', { year }))]] as const).map(([label, action], i) => {
 			const button = toolbar.createEl('button', { cls: i === 0 ? 'mod-cta' : '', text: t(label), attr: { type: 'button' } });
+			// Two short lines of buttons on a phone, then the picture
+			if (Platform.isPhone && label === 'recapSave') {
+				button.setText(t('ownStatusSave'));
+				button.setAttribute('aria-label', t(label));
+			}
 			button.disabled = true;
 			button.addEventListener('click', () => void plugin.run(action));
 			return button;
 		});
+		const customize = createEl('button', { cls: 'seen-and-noted-pick', attr: { type: 'button' } });
+		setIcon(customize.createSpan(), 'sliders-horizontal');
+		customize.appendText(t('customize'));
+		if (Platform.isPhone) select.after(customize);
+		else toolbar.append(customize);
+		const showPanel = () => {
+			panel.toggleClass('is-hidden', !this.isPanelOpen);
+			customize.setAttribute('aria-expanded', String(this.isPanelOpen));
+		};
+		customize.addEventListener('click', () => { this.isPanelOpen = !this.isPanelOpen; showPanel(); });
+		showPanel();
 		const palette = plugin.themes.palette(contentEl.ownerDocument);
 		// A wall needs more posters than the others: they are loaded once
 		const load = async (look: Look<'recap'>) => {

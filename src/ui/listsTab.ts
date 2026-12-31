@@ -9,6 +9,8 @@ import { CopyListModal, PasteListModal } from './shareListModals';
 import { renderStars } from './stars';
 
 const FAN = 4;
+// Lists most people make: the name is all that is needed to start
+const STARTERS = [['starter.top', true], ['starter.two', false], ['starter.family', false], ['starter.best', false]] as const;
 
 export class ListsTab {
 	private path: string | null = null;
@@ -58,7 +60,17 @@ export class ListsTab {
 			.addEventListener('click', () => new ListNameModal(this.plugin, null, path => this.show(path)).open());
 		if (this.plugin.shows('shareLists')) toolbar.createEl('button', { text: t('pasteList'), attr: { type: 'button' } }).addEventListener('click', () => new PasteListModal(this.plugin, path => this.show(path)).open());
 		if (lists.length === 0) {
-			this.parent.createDiv({ cls: 'seen-and-noted-empty', text: t('noList') });
+			const empty = this.parent.createDiv({ cls: 'seen-and-noted-empty', text: t('noList') });
+			const starters = empty.createDiv({ cls: 'seen-and-noted-chips' });
+			for (const [key, isRanked] of STARTERS) {
+				const button = starters.createEl('button', { cls: 'seen-and-noted-pick', attr: { type: 'button' } });
+				setIcon(button.createSpan(), 'plus');
+				button.appendText(t(key));
+				button.addEventListener('click', () => void this.plugin.run(async () => {
+					starters.querySelectorAll('button').forEach(other => { other.disabled = true; });
+					this.show(await this.plugin.lists.create(t(key), isRanked));
+				}));
+			}
 			return;
 		}
 		const grid = this.parent.createDiv({ cls: 'seen-and-noted-lists' });

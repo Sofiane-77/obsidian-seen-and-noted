@@ -31,7 +31,7 @@ At the end of their group in "Features", arrows change the order of the tabs, of
 
 - **Continue watching.** The next episode of the shows in progress is at the top, with a button to mark it as seen. Movies you started are there too. The row leaves room for the results when you search or filter.
 - **Several titles at once.** The select button lets you choose titles. "Select" in the menu of a poster (right click or long press) does it too. With Shift, a click takes all the ones in between. Change their status, add them to your favorites or to a list or remove them. One "Undo" puts everything back. Titles marked as watched together get no viewing date: that is a catch-up, not an evening.
-- **Filters.** By type, status, genre, platform, release year or decade, length, rating and the person you watched with.
+- **Filters.** By type, status, genre, platform, release year or decade, length, rating and the person you watched with. On a phone, the last ones are under "More filters".
 - **Saved views.** Search, filter and sort as you like, then choose "Save this view" in the filters and give it a name. One click brings it all back. Saving under the same name replaces the view.
 - **Anime.** Once your library has some, the filters offer "Anime" next to movies and shows: Japanese animation, movies included. It is worked out from the genre and the language, nothing is added to your notes.
 - **Groups.** In the filters: by release year, decade, year of viewing, rating, saga or status.

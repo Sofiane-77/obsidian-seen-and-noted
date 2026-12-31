@@ -71,6 +71,9 @@ export class LibraryTab {
 	private healthButton!: HTMLElement;
 	private filterButton!: HTMLElement;
 	private filterPanel!: HTMLElement;
+	// On a phone, the filters used less often wait behind a button
+	private moreButton: HTMLButtonElement | null = null;
+	private isMoreShown = false;
 	private chips!: HTMLElement;
 	private heartButton!: HTMLElement;
 	private rewatchButton!: HTMLElement;
@@ -359,7 +362,11 @@ export class LibraryTab {
 		});
 		this.selectButton = button('copy-check', t('selectMany'), () => this.selection.isOn ? this.selection.stop() : this.selection.start());
 		this.healthButton = button('list-checks', t('health'), () => this.plugin.openHealth());
-		if (Platform.isPhone) this.gather(toolbar);
+		if (Platform.isMobile) this.gather(toolbar);
+		if (Platform.isPhone) {
+			this.moreButton = this.filterPanel.createEl('button', { cls: 'seen-and-noted-link', attr: { type: 'button' } });
+			this.moreButton.addEventListener('click', () => { this.isMoreShown = !this.isMoreShown; this.renderFilters(); });
+		}
 		this.chips = this.parent.createDiv({ cls: 'seen-and-noted-chips seen-and-noted-filter-chips' });
 		this.parent.append(this.filterPanel);
 		this.clearButton = createEl('button', { cls: 'seen-and-noted-link', text: t('clearFilters'), attr: { type: 'button' } });
@@ -369,7 +376,7 @@ export class LibraryTab {
 		});
 	}
 
-	// On a phone the search, the sorting and the filters stay in sight, the rest is one touch away
+	// On a phone and a tablet the search, the sorting and the filters stay in sight, the rest is one touch away
 	private gather(toolbar: HTMLElement): void {
 		const buttons = [this.directionButton, this.layoutButton, this.selectButton, this.healthButton];
 		const icons = () => [this.plugin.settings.descending ? 'arrow-up-narrow-wide' : 'arrow-down-wide-narrow', this.plugin.settings.libraryLayout === 'list' ? 'layout-grid' : 'list', 'copy-check', 'list-checks'];
@@ -438,8 +445,21 @@ export class LibraryTab {
 			}
 		}
 		// After the choices, wherever they are
+		this.foldFilters();
 		(filtersOpen ? this.filterPanel : chips).append(this.clearButton);
 		this.clearButton.toggleClass('is-hidden', active.length < 2);
+	}
+
+	// The ones in use are never hidden
+	private foldFilters(): void {
+		const { moreButton } = this;
+		if (!moreButton) return;
+		const rest: [HTMLElement, boolean][] = [...MORE_FILTERS.map(name => [this.filters[name], this[name] !== ''] as [HTMLElement, boolean]), [this.heartButton, this.onlyFavorites], [this.rewatchButton, this.onlyRewatch], [this.groupSelect, this.grouping() !== '']];
+		rest.forEach(([element, isUsed]) => element.toggleClass('is-hidden', !isUsed && !this.isMoreShown));
+		// Turned off with their feature, they are not worth a button
+		moreButton.toggle(rest.some(([element, isUsed]) => !isUsed && element.style.display !== 'none'));
+		moreButton.setText(t(this.isMoreShown ? 'fewerFilters' : 'moreFilters'));
+		moreButton.setAttribute('aria-expanded', String(this.isMoreShown));
 	}
 
 	refresh(): void {
@@ -469,7 +489,7 @@ export class LibraryTab {
 			select.createEl('option', { value: '', text: t(ALL_NAMES[name]) });
 			options.forEach(value => select.createEl('option', { value, text: filterLabel(name, value) }));
 			select.value = this[name];
-			select.toggleClass('is-hidden', options.length === 0);
+			select.toggle(options.length > 0);
 		};
 		fill('status', inOrder(unique(items.map(media => media.statusText))));
 		fill('genre', unique(items.flatMap(media => media.genres)));

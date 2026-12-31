@@ -51,6 +51,7 @@ export class CalendarModal extends Modal {
 			REMINDERS.forEach(reminder => { dropdown.addOption(reminder, t(`calendarReminder.${reminder}`)); });
 			dropdown.setValue(calendar.reminder).onChange(value => { calendar.reminder = value as Reminder; update(); });
 		});
+		const reason = contentEl.createEl('p', { cls: 'seen-and-noted-muted seen-and-noted-calendar-none' });
 		let start: HTMLButtonElement | null = null;
 		new Setting(contentEl).addButton(button => {
 			start = button.setButtonText(t('calendarCreate')).setCta().onClick(() => void plugin.run(async () => {
@@ -58,11 +59,18 @@ export class CalendarModal extends Modal {
 				this.renderDone(await this.write(writeCalendar(chosen, calendar.reminder, t('calendarName'), new Date())), chosen.length);
 			})).buttonEl;
 		});
+		// A button that does nothing says why
+		const show = () => {
+			const isEmpty = chosenReleases(releases, calendar).length === 0;
+			if (start) start.disabled = isEmpty;
+			reason.toggle(isEmpty);
+			reason.setText(t(releases.length === 0 ? 'calendarNothing' : 'calendarNoneChosen'));
+		};
 		const update = () => {
-			if (start) start.disabled = chosenReleases(releases, calendar).length === 0;
+			show();
 			void plugin.keepSettings();
 		};
-		if (start) (start as HTMLButtonElement).disabled = chosenReleases(releases, calendar).length === 0;
+		show();
 	}
 
 	// Always the same file: it only holds what was written here

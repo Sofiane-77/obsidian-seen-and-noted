@@ -43,8 +43,8 @@ export class TonightTab {
 	// Who is there tonight
 	private readonly people: HTMLElement;
 	// On a phone the filters are behind a button. The ones in use stay in sight.
-	private readonly panel: HTMLElement | null = null;
-	private readonly chips: HTMLElement | null = null;
+	private readonly panel: HTMLElement;
+	private readonly chips: HTMLElement;
 	private filterButton: HTMLButtonElement | null = null;
 	private isPanelOpen = false;
 	private readonly list: HTMLElement;
@@ -56,11 +56,10 @@ export class TonightTab {
 		const alike = createDiv({ cls: 'seen-and-noted-alike' });
 		this.platforms = createDiv({ cls: 'seen-and-noted-chips' });
 		this.people = parent.createDiv({ cls: 'seen-and-noted-chips' });
-		if (Platform.isPhone) {
-			this.panel = parent.createDiv({ cls: 'seen-and-noted-toolbar seen-and-noted-filters' });
-			this.chips = createDiv({ cls: 'seen-and-noted-chips seen-and-noted-filter-chips' });
-			parent.append(this.people, this.panel, this.platforms, this.chips, alike);
-		} else parent.append(alike, this.platforms);
+		// The titles stay in sight: the choices come when they are asked for
+		this.panel = parent.createDiv({ cls: 'seen-and-noted-toolbar seen-and-noted-filters' });
+		this.chips = createDiv({ cls: 'seen-and-noted-chips seen-and-noted-filter-chips' });
+		parent.append(this.people, this.panel, this.platforms, this.chips, alike);
 		this.alikeBar = new AlikeBar(plugin, alike, () => void this.renderIdeas());
 		this.list = parent.createDiv();
 		this.moment = new MomentLists(plugin, this.list);
@@ -120,7 +119,7 @@ export class TonightTab {
 		}
 		tabs.toggleClass('is-four', tabs.childElementCount === 4);
 		this.platforms.empty();
-		this.panel?.empty();
+		this.panel.empty();
 		this.filterButton = null;
 		this.renderFilters();
 		this.pickButton = null;
@@ -141,7 +140,7 @@ export class TonightTab {
 			return;
 		}
 		// "Something like…" has its own, among the other wishes
-		const filters = this.panel ?? this.toolbar;
+		const filters = this.panel;
 		if (this.source !== 'alike') {
 			const select = filters.createEl('select', { cls: 'dropdown', attr: { 'aria-label': t('sort.runtime') } });
 			[0, 90, 120, 150].forEach(minutes => select.createEl('option', { value: String(minutes), text: minutes === 0 ? t('anyLength') : t('lessThan', { time: formatDuration(minutes) }) }));
@@ -159,13 +158,11 @@ export class TonightTab {
 
 		// Two ways to let chance decide, together and apart from the filters
 		const actions = this.toolbar.createDiv({ cls: 'seen-and-noted-tonight-actions' });
-		if (this.panel) {
-			this.filterButton = actions.createEl('button', { cls: 'seen-and-noted-pick', attr: { type: 'button' } });
-			this.filterButton.addEventListener('click', () => {
-				this.isPanelOpen = !this.isPanelOpen;
-				this.renderFilters();
-			});
-		}
+		this.filterButton = actions.createEl('button', { cls: 'seen-and-noted-pick', attr: { type: 'button' } });
+		this.filterButton.addEventListener('click', () => {
+			this.isPanelOpen = !this.isPanelOpen;
+			this.renderFilters();
+		});
 		const pick = actions.createEl('button', { cls: 'mod-cta seen-and-noted-pick', attr: { type: 'button' } });
 		setIcon(pick.createSpan(), 'dices');
 		pick.appendText(t('pickForMe'));
@@ -247,7 +244,6 @@ export class TonightTab {
 
 	private renderFilters(): void {
 		const { panel, chips, filterButton, isPanelOpen: isOpen } = this;
-		if (!panel || !chips) return;
 		chips.empty();
 		const hasFilters = filterButton !== null && (panel.hasChildNodes() || this.platforms.hasChildNodes());
 		filterButton?.toggle(hasFilters);

@@ -78,6 +78,8 @@ export class SheetModal extends Modal {
 	private releaseQuote: () => void = () => {};
 	// The field for a quote was asked for
 	private isQuoteShown = false;
+	// The same for the date of a new viewing
+	private isDateShown = false;
 	private onLibraryChange: () => void = () => {};
 	// The window to choose a poster or a banner stays open: it follows the note
 	private paintPictures: (media: Media) => void = () => {};
@@ -234,6 +236,7 @@ export class SheetModal extends Modal {
 		this.releaseQuote();
 		this.editedQuotes.clear();
 		this.isQuoteShown = false;
+		this.isDateShown = false;
 		this.setTint(null);
 		this.onLibraryChange = () => {};
 		this.paintPictures = () => {};
@@ -316,12 +319,12 @@ export class SheetModal extends Modal {
 		const showFacts = (age: string) => {
 			facts.empty();
 			this.renderPills(facts, [
-				media.year, media.runtime ? formatDuration(media.runtime) : null, plugin.shows('ageRating') ? age : null, ...media.genres, media.average ? `TMDB ${formatNumber(media.average)}` : null,
+				media.year, media.runtime ? formatDuration(media.runtime) : null, plugin.shows('ageRating') ? age : null, ...media.genres,
 			]);
 		};
+		const averages = this.renderAverages(text, media.average);
 		const warnings = new WarningPanel(plugin, text.createDiv(), wantedTitle(media), media);
 		showFacts(media.age === null ? '' : ageLabel(media.age));
-		const otherRatings = text.createDiv({ cls: 'seen-and-noted-facts' });
 		const directors = text.createDiv({ cls: 'seen-and-noted-facts', text: media.directors.join(', ') });
 		if (media.providers.length > 0 && plugin.shows('whereToWatch')) addJustWatch(text.createDiv({ cls: 'seen-and-noted-facts', text: `${t('whereToWatch')} ${media.providers.join(', ')}` }));
 
@@ -329,17 +332,27 @@ export class SheetModal extends Modal {
 		let showHeart = (_media: Media) => {};
 		let showRewatch = (_media: Media) => {};
 		void this.renderHome(actions, media);
-		if (plugin.shows('trailer') && /^https:\/\//.test(media.trailer)) {
-			actions.createEl('button', { text: t('trailer'), attr: { type: 'button' } }).addEventListener('click', () => openTrailer(plugin, media.title, media.trailer));
-		}
-		actions.createEl('button', { text: t('openNote'), attr: { type: 'button' } }).addEventListener('click', () => {
+		// On a phone, one row of icons with a word under each: there is no tooltip there
+		const { isPhone } = Platform;
+		const icons = createDiv({ cls: 'seen-and-noted-action-icons' });
+		const tool = (icon: string, label: string, name: string, onClick: () => void) => {
+			const button = iconButton(icons, icon, label, onClick);
+			if (isPhone) button.createSpan({ cls: 'seen-and-noted-tool-name', text: name });
+			return button;
+		};
+		const action = (icon: string, label: string, name: string, onClick: () => void) => {
+			if (isPhone) tool(icon, label, name, onClick);
+			else actions.createEl('button', { text: label, attr: { type: 'button' } }).addEventListener('click', onClick);
+		};
+		if (plugin.shows('trailer') && /^https:\/\//.test(media.trailer)) action('play', t('trailer'), t('trailer'), () => openTrailer(plugin, media.title, media.trailer));
+		action('file-text', t('openNote'), t('openNote'), () => {
 			this.close();
 			void plugin.openNote(media, true);
 		});
-		if (plugin.shows('lists')) actions.createEl('button', { text: t('addToList'), attr: { type: 'button' } }).addEventListener('click', () => new ListPicker(plugin, current).open());
-		const icons = actions.createDiv({ cls: 'seen-and-noted-action-icons' });
+		if (plugin.shows('lists')) action('list-plus', t('addToList'), t('toolList'), () => new ListPicker(plugin, current).open());
+		actions.append(icons);
 		if (plugin.shows('heart')) {
-			const heart = iconButton(icons, 'heart', '', () => void plugin.run(() => plugin.setFavorite(current, !current.isFavorite)));
+			const heart = tool('heart', '', t('favorite'), () => void plugin.run(() => plugin.setFavorite(current, !current.isFavorite)));
 			heart.addClass('seen-and-noted-heart');
 			showHeart = ({ isFavorite }) => {
 				heart.toggleClass('is-active', isFavorite);
@@ -349,7 +362,7 @@ export class SheetModal extends Modal {
 			showHeart(media);
 		}
 		if (plugin.shows('rewatch')) {
-			const button = iconButton(icons, 'repeat', '', () => void plugin.run(() => plugin.setRewatch(current, !current.isRewatch)));
+			const button = tool('repeat', '', t('toRewatch'), () => void plugin.run(() => plugin.setRewatch(current, !current.isRewatch)));
 			button.addClass('seen-and-noted-rewatch');
 			showRewatch = updated => {
 				// What was never seen is in the watchlist
@@ -361,20 +374,19 @@ export class SheetModal extends Modal {
 			showRewatch(media);
 		}
 		{
-			const more = iconButton(icons, 'more-horizontal', t('moreActions'), () => {
+			const more = tool('more-horizontal', t('moreActions'), t('toolMore'), () => {
 				const { left, bottom } = more.getBoundingClientRect();
 				this.moreActions(current, picker).showAtPosition({ x: left, y: bottom }, more.doc);
 			});
 			more.addClass('seen-and-noted-more-actions');
 		}
 
+		if (isPhone) this.contentEl.append(actions);
 		const picker = this.contentEl.createDiv();
 		const blocks = this.renderBlocks();
 		const { opinion } = blocks;
-		// A small screen shows the status and the stars before what is used less often
 		let nextHolder: HTMLElement | null = null;
-		if (Platform.isPhone && !opinion.previousElementSibling?.hasAttribute('data-block')) {
-			opinion.after(actions);
+		if (isPhone && !opinion.previousElementSibling?.hasAttribute('data-block')) {
 			nextHolder = createDiv({ cls: 'seen-and-noted-next-holder' });
 			opinion.before(nextHolder);
 		}
@@ -439,7 +451,7 @@ export class SheetModal extends Modal {
 			this.renderDirectors(directors, media.type, details);
 			// The ones of the note first: they can be a choice of the user
 			if (media.networks.length === 0 && media.type === 'Series') this.renderNetworks(network, networksOf(details));
-			void this.renderOtherRatings(otherRatings, media.type, details);
+			void this.renderOtherRatings(averages, media.type, details);
 			message.empty();
 			if (media.type === 'Series') episodes = new EpisodesSection(blocks.episodes, plugin, current, details, () => this.close(), null, this.opened, nextHolder);
 			this.renderOnline(blocks, media.type, details, visit);
@@ -544,12 +556,13 @@ export class SheetModal extends Modal {
 		if (details.tagline && plugin.shows('tagline')) text.createDiv({ cls: 'seen-and-noted-tagline', text: details.tagline });
 		this.renderPills(text, [
 			(details.release_date || details.first_air_date || '').slice(0, 4), details.runtime ? formatDuration(details.runtime) : null,
-			plugin.shows('ageRating') ? this.ageText(details)?.text ?? null : null, ...toList(properties['Genre']), details.vote_average ? `TMDB ${formatNumber(details.vote_average)}` : null,
+			plugin.shows('ageRating') ? this.ageText(details)?.text ?? null : null, ...toList(properties['Genre']),
 		]);
+		const averages = this.renderAverages(text, details.vote_average ?? null);
 		const media = parseMedia('', { ...properties, Type: type, Title: detailsTitle(details), 'TMDB ID': id });
 		// Before it is added: this is when it matters
 		if (media && plugin.usesDogDie()) new WarningPanel(plugin, text.createDiv(), wantedTitle(media), null);
-		void this.renderOtherRatings(text.createDiv({ cls: 'seen-and-noted-facts' }), type, details);
+		void this.renderOtherRatings(averages, type, details);
 		this.renderDirectors(text.createDiv({ cls: 'seen-and-noted-facts' }), type, details);
 		if (properties['Available On'] && plugin.shows('whereToWatch')) addJustWatch(text.createDiv({ cls: 'seen-and-noted-facts', text: `${t('whereToWatch')} ${platformNames(toList(properties['Available On']), plugin.settings).join(', ')}` }));
 
@@ -700,6 +713,13 @@ export class SheetModal extends Modal {
 		for (const fact of facts) if (fact) line.createSpan({ text: String(fact) });
 	}
 
+	// What the others think, together and in the same style
+	private renderAverages(parent: HTMLElement, tmdb: number | null): HTMLElement {
+		const line = parent.createDiv({ cls: 'seen-and-noted-pills seen-and-noted-averages' });
+		if (tmdb) line.createSpan({ text: `TMDB ${formatNumber(tmdb)}` });
+		return line;
+	}
+
 	// Another country speaks when the one of the user says nothing: then its own mark is shown too
 	private ageText(details: TmdbDetails): { age: number; text: string } | null {
 		const { country } = this.plugin.settings;
@@ -730,10 +750,9 @@ export class SheetModal extends Modal {
 			if (imdb !== null) parent.createEl('a', { text: `IMDb ${formatNumber(imdb)}`, href: `https://www.imdb.com/title/${imdbId}/` });
 			if (rottenTomatoes !== null) parent.createSpan({ text: `Rotten Tomatoes ${formatPercent(rottenTomatoes)}` });
 			if (metacritic !== null) parent.createSpan({ text: `Metacritic ${metacritic}` });
-			parent.addClass('seen-and-noted-other-ratings');
 		} catch (error) {
 			// The user can do something about these two. The others are not worth a message.
-			if (visit === this.visit && error instanceof OmdbError && (error.code === 'invalid-key' || error.code === 'limit')) parent.setText(plugin.describeError(error));
+			if (visit === this.visit && error instanceof OmdbError && (error.code === 'invalid-key' || error.code === 'limit')) parent.createDiv({ cls: 'seen-and-noted-facts', text: plugin.describeError(error) });
 		}
 	}
 
@@ -813,8 +832,22 @@ export class SheetModal extends Modal {
 		if (media.type === 'Movie' && plugin.shows('viewingStart') && (media.started || media.status === 'In Progress')) this.renderMovieStart(element, media, today);
 		const estimate = media.isDateEstimated ? media.watched[0] : undefined;
 		const add = new Setting(element).setClass('seen-and-noted-add-viewing').setName(t('viewings')).setDesc(viewings.length > 0 ? '' : estimate ? t('estimatedViewing', { date: formatDate(estimate) }) : t('noViewing'));
-		const input = add.controlEl.createEl('input', { type: 'date', value: today, attr: { max: today, 'aria-label': t('viewingDate'), 'data-field': 'date' } });
-		add.addExtraButton(button => button.setIcon('plus').setTooltip(t('addDate')).onClick(() => void plugin.run(() => plugin.addViewing(media, input.value))));
+		const showDate = (isShown: boolean) => {
+			this.isDateShown = isShown;
+			this.renderOpinion(parent, plugin.library.at(media.path) ?? media);
+			parent.querySelector<HTMLElement>(`[data-field="${isShown ? 'date' : 'new-date'}"]`)?.focus();
+		};
+		// The date of today, always there, would look like the one of a viewing
+		if (this.isDateShown) {
+			const input = add.controlEl.createEl('input', { type: 'date', value: today, attr: { max: today, 'aria-label': t('viewingDate'), 'data-field': 'date' } });
+			const save = () => void plugin.run(() => plugin.addViewing(media, input.value)).then(isAdded => { if (isAdded && input.isConnected) showDate(false); });
+			input.addEventListener('keydown', event => { if (event.key === 'Enter') save(); });
+			add.addButton(button => button.setButtonText(t('save')).setCta().onClick(save));
+			add.addExtraButton(button => button.setIcon('x').setTooltip(t('stopEditing')).onClick(() => showDate(false)));
+		} else add.addButton(button => {
+			button.setButtonText(t('addViewing')).onClick(() => showDate(true));
+			button.buttonEl.dataset['field'] = 'new-date';
+		});
 
 		if (estimate) add.addExtraButton(button => button.setIcon('check').setTooltip(t('keepDate', { date: formatDate(estimate) })).onClick(() => void plugin.run(() => plugin.addViewing(media, estimate))));
 

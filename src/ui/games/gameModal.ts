@@ -195,7 +195,7 @@ export abstract class GameModal extends Modal {
 		});
 		useSource(source);
 		this.renderOptions(contentEl);
-		new Setting(contentEl).addButton(button => {
+		new Setting(contentEl).setClass('seen-and-noted-start').addButton(button => {
 			start = button.setButtonText(t('start')).setCta().onClick(() => {
 				if (!source) return;
 				const played: GameChoice = { source: source.name, ...(wantedCount === undefined ? {} : { count: wantedCount }), ...(this.hasConditions ? { conditions } : {}) };

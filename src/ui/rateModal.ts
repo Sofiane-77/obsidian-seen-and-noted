@@ -8,21 +8,21 @@ import { buttonLine } from './components';
 import { renderDuelSide } from './duelModal';
 import { starInput } from './stars';
 
-// The titles seen without a rating, one after the other
+// The titles seen without a rating, one after the other, or only the one that was chosen
 export class RateModal extends Modal {
 	private queue: Media[] = [];
 	private place = 0;
 	private readonly ratings = new Map<string, number>();
 	private isSaving = false;
 
-	constructor(private readonly plugin: SeenAndNotedPlugin) {
+	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly only: Media | null = null) {
 		super(plugin.app);
 	}
 
 	onOpen(): void {
 		this.modalEl.addClass('seen-and-noted-modal');
-		this.setTitle(t('rateSeen'));
-		this.queue = toRate(this.plugin.library.all());
+		this.setTitle(t(this.only ? 'rate' : 'rateSeen'));
+		this.queue = this.only ? [this.only] : toRate(this.plugin.library.all());
 		// Shift takes half a star off: 4 and Shift make 3.5
 		// Out of 10, each key is a whole rating and 0 is 10
 		// A number with decimals is typed
@@ -61,14 +61,15 @@ export class RateModal extends Modal {
 		this.render();
 	}
 
-	private rate(rating: number): void {
+	private rate(rating: number | null): void {
 		const media = this.queue[this.place];
 		if (!media || this.isSaving) return;
 		this.isSaving = true;
-		void this.plugin.run(() => this.plugin.setRating(media, rating, true)).then(isDone => {
+		void this.plugin.run(() => this.plugin.setRating(media, rating, !this.only)).then(isDone => {
 			this.isSaving = false;
 			if (!isDone) return this.render();
-			this.ratings.set(media.path, rating);
+			if (this.only) return this.close();
+			if (rating !== null) this.ratings.set(media.path, rating);
 			this.go(1);
 		});
 	}
@@ -78,15 +79,15 @@ export class RateModal extends Modal {
 		const media = this.queue[this.place];
 		contentEl.empty();
 		if (!media) return this.renderEnd();
-		contentEl.createEl('p', { cls: 'seen-and-noted-game-title', text: t('ratePlace', { place: this.place + 1, total: this.queue.length }) });
+		if (!this.only) contentEl.createEl('p', { cls: 'seen-and-noted-game-title', text: t('ratePlace', { place: this.place + 1, total: this.queue.length }) });
 		renderDuelSide(contentEl.createDiv({ cls: 'seen-and-noted-duel is-alone' }), plugin, media, () => {
 			this.close();
 			plugin.openSheet({ kind: 'media', path: media.path });
 		}, false);
 		const last = media.watched[media.watched.length - 1];
 		if (last && !media.isDateEstimated) contentEl.createDiv({ cls: 'seen-and-noted-game-line seen-and-noted-muted', text: t('seenOn', { date: formatDate(last) }) });
-		starInput(contentEl.createDiv({ cls: 'seen-and-noted-rerate' }), plugin, this.ratings.get(media.path) ?? null, rating => { if (rating !== null) this.rate(rating); }, true);
-		buttonLine(contentEl)
+		starInput(contentEl.createDiv({ cls: 'seen-and-noted-rerate' }), plugin, this.ratings.get(media.path) ?? this.only?.rating ?? null, rating => { if (rating !== null || this.only) this.rate(rating); }, true);
+		if (!this.only) buttonLine(contentEl)
 			.addButton(button => button.setButtonText(t('back')).setDisabled(this.place === 0).onClick(() => this.go(-1)))
 			.addButton(button => button.setButtonText(t('duelSkip')).onClick(() => this.go(1)));
 		if (!Platform.isMobile) contentEl.createDiv({ cls: 'seen-and-noted-game-line seen-and-noted-muted', text: t(ratingScale() === 'decimal' ? 'rateKeysDecimal' : outOf() === 10 ? 'rateKeysTen' : 'rateKeys') });

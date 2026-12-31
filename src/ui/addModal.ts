@@ -223,6 +223,8 @@ export class AddModal extends Modal {
 			row.focus();
 			later.remove();
 		});
+		later.addClass('has-name');
+		later.createSpan({ text: t('quickAddShort') });
 		row.addEventListener('keydown', event => {
 			if (event.key !== 'Enter' || !event.shiftKey) return;
 			event.preventDefault();

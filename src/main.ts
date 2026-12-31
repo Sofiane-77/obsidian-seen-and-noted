@@ -662,8 +662,8 @@ export default class SeenAndNotedPlugin extends Plugin {
 		new RecapModal(this, year).open();
 	}
 
-	openRating(): void {
-		new RateModal(this).open();
+	openRating(media: Media | null = null): void {
+		new RateModal(this, media).open();
 	}
 
 	async openJournal(): Promise<void> {

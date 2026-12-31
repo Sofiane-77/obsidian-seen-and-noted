@@ -1,4 +1,4 @@
-import { Setting } from 'obsidian';
+import { Platform, Setting } from 'obsidian';
 import { dayBefore, toLocalDate } from '../domain/dates';
 import { meaningOf, shownStatuses, toList, WATCHED_STATUSES, type MediaType } from '../domain/media';
 import type { UserChoices } from '../domain/properties';
@@ -10,6 +10,7 @@ import { companyInputs } from './nameSuggest';
 import { starInput } from './stars';
 
 export function renderAddForm(parent: HTMLElement, plugin: SeenAndNotedPlugin, type: MediaType, onSave: (choices: UserChoices) => Promise<unknown>, onBack: () => void, onAdded: () => void): void {
+	parent.addClass('seen-and-noted-add-form');
 	const today = toLocalDate(new Date());
 	const statuses = shownStatuses(plugin.settings.hiddenStatuses, undefined, type);
 	const usual = type === 'Movie' ? 'Watched' : 'In Progress';
@@ -34,6 +35,13 @@ export function renderAddForm(parent: HTMLElement, plugin: SeenAndNotedPlugin, t
 	const commentSetting = new Setting(parent).setName(t('comment')).setClass('seen-and-noted-add-comment');
 	const comment = commentSetting.controlEl.createEl('textarea', { attr: { rows: '2', placeholder: t('commentIdea'), 'aria-label': t('comment') } });
 	commentSetting.settingEl.toggle(plugin.shows('viewingNotes'));
+	// A phone shows what everyone fills in. The rest is one touch away, unless something is already written there.
+	const more = Platform.isPhone ? parent.createEl('details', { cls: 'seen-and-noted-more-fields' }) : null;
+	if (more) {
+		more.createEl('summary', { text: t('moreDetails') });
+		more.append(startSetting.settingEl, companySetting.settingEl, commentSetting.settingEl);
+		more.open = plugin.shows('company') && company.people.value !== '';
+	}
 	const toggle = () => {
 		const isSeen = WATCHED_STATUSES.includes(meaningOf(status));
 		commentSetting.setDesc(isSeen && date.value ? '' : t('commentInText'));
@@ -44,6 +52,11 @@ export function renderAddForm(parent: HTMLElement, plugin: SeenAndNotedPlugin, t
 		started.max = isBegun ? today : dayBefore(date.value || today);
 		if (!isStartTyped) started.value = isBegun ? today : '';
 		companySetting.settingEl.toggle(isSeen && plugin.shows('company'));
+		if (!more) return;
+		// The only date of a movie that is not finished
+		if (isBegun) more.before(startSetting.settingEl);
+		else more.querySelector('summary')?.after(startSetting.settingEl);
+		more.toggle((isStartShown && !isBegun) || (isSeen && plugin.shows('company')) || plugin.shows('viewingNotes'));
 	};
 	date.addEventListener('input', toggle);
 	toggle();

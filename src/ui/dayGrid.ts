@@ -22,8 +22,19 @@ export function renderDayGrid(parent: HTMLElement, plugin: SeenAndNotedPlugin, i
 	const scroller = holder.createDiv({ cls: 'seen-and-noted-days-scroll' });
 	scroller.style.setProperty('--weeks', String(weeks.length));
 	const line = scroller.createDiv({ cls: 'seen-and-noted-days-months', attr: { 'aria-hidden': 'true' } });
-	months.filter(({ week }, i) => (months[i + 1]?.week ?? weeks.length) - week >= MONTH_WEEKS)
-		.forEach(({ month, week }) => line.createSpan({ text: monthName(month, 'short').replace('.', '') }).style.setProperty('--week', String(week + 1)));
+	const labels = months.flatMap(({ month, week }, i) => {
+		const end = months[i + 1]?.week ?? weeks.length;
+		if (end - week < MONTH_WEEKS) return [];
+		const place = line.createDiv();
+		place.setCssProps({ '--week': String(week + 1), '--end': String(end + 1) });
+		return [place.createSpan({ text: monthName(month, 'short').replace('.', '') })];
+	});
+	// The name of a month follows it to the edge, then goes rather than being cut
+	const trim = () => {
+		const { left } = scroller.getBoundingClientRect();
+		labels.forEach(label => label.toggleClass('is-cut', label.getBoundingClientRect().left < left - 1));
+	};
+	scroller.addEventListener('scroll', trim, { passive: true });
 
 	const grid = scroller.createDiv({ cls: 'seen-and-noted-days', attr: { role: 'group', 'aria-label': t('dayGrid') } });
 	const detail = element.createDiv();
@@ -81,6 +92,7 @@ export function renderDayGrid(parent: HTMLElement, plugin: SeenAndNotedPlugin, i
 	const target = buttons.find(({ day }) => day.date === chosen)?.button ?? buttons[buttons.length - 1]?.button;
 	window.requestAnimationFrame(() => {
 		if (target) scroller.scrollLeft = target.offsetLeft - scroller.clientWidth + target.offsetWidth * 4;
+		trim();
 	});
 }
 
