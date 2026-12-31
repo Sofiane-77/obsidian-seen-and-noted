@@ -1617,3 +1617,6 @@ button.seen-and-noted-squares-name:hover > span:first-child { color: var(--text-
 .is-phone .seen-and-noted-chips.seen-and-noted-moods { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .is-phone .seen-and-noted-chips.seen-and-noted-moods > * { flex: none; }
 .is-phone .seen-and-noted-criteria .seen-and-noted-criterion .setting-item-control > .seen-and-noted-star-input.is-five.is-five { flex-wrap: nowrap; width: auto; }
+.seen-and-noted-field-filters { display: flex; flex-wrap: wrap; gap: var(--size-4-2); }
+.seen-and-noted-field-filters.is-hidden { display: none; }
+.is-mobile .seen-and-noted-window .seen-and-noted-chips button { min-height: 36px; }

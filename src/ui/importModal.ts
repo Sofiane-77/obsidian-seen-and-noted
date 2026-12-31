@@ -19,6 +19,7 @@ import { isMalXml } from '../domain/anime';
 import { gunzip, readZip } from '../zip';
 import { UserError } from '../userError';
 import { AddModal } from './addModal';
+import { FieldsModal } from './fieldsModal';
 import { buttonLine } from './components';
 import { findNewLists, findQuestions, readNotes, renderQuestions, renderReview, type Choices, type Known, type Question } from './importReview';
 import { renderLogin } from './jellyfinLogin';
@@ -677,6 +678,17 @@ export class ImportModal extends Modal {
 		}
 	}
 
+	// The fields that went in the folded blocks can be on the sheet too
+	private offerFields(parent: HTMLElement): void {
+		const { plugin } = this;
+		if (!plugin.settings.keepsImported || !plugin.shows('ownFields')) return;
+		// Obsidian reads the new notes a little later
+		window.setTimeout(() => void plugin.importedFields().then(found => {
+			if (!parent.isConnected || found.length === 0) return;
+			parent.createEl('p', { text: t('importFields', { names: found.slice(0, 4).map(({ name }) => name).join(', ') }) }).createEl('button', { cls: 'seen-and-noted-link', text: t('importFieldsChoose'), attr: { type: 'button' } }).addEventListener('click', () => new FieldsModal(plugin).open());
+		}).catch(() => {}), 1500);
+	}
+
 	private renderReport(report: ImportReport, writesComments: boolean): void {
 		const { created, updated, same, notFound, failed, lostEpisodes, isStopped } = report;
 		const contentEl = this.show('done');
@@ -698,12 +710,16 @@ export class ImportModal extends Modal {
 				show.createEl('button', { text: t('openPageOf', { title }), attr: { type: 'button' } }).addEventListener('click', () => this.plugin.openSheet({ kind: 'media', path }));
 			}
 		}
-		if (isDone) void this.renderHidden(contentEl.createDiv());
+		if (isDone) {
+			void this.renderHidden(contentEl.createDiv());
+			this.offerFields(contentEl.createDiv());
+		}
 		const buttons = buttonLine(contentEl);
 		if (isDone) {
 			buttons.addButton(button => button.setButtonText(t('importUndo')).onClick(() => {
 				this.close();
-				void this.plugin.undo();
+				// Not the fields put on the sheet since
+				void this.plugin.undoBulk();
 			}));
 		}
 		if (!this.news) buttons.addButton(button => button.setButtonText(t('importMore')).onClick(() => this.renderStart()));

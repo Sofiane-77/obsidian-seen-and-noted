@@ -31,6 +31,12 @@ export function criteriaProperty(value: unknown, name: string, rating: number | 
 	return lines.length > 0 ? lines : undefined;
 }
 
+// The rating already given under the new name stays
+export function withCriterionRenamed(value: unknown, from: string, to: string): unknown[] {
+	const isKnown = !isSameCriterion(from, to) && parseCriteria(value).some(({ name }) => isSameCriterion(name, to));
+	return linesOf(value).map(line => { const one = parseLine(line); return one && !isKnown && isSameCriterion(one.name, from) ? `${to} · ${one.rating}/5` : line; });
+}
+
 export function criteriaAverage(all: readonly Criterion[]): number | null {
 	return all.length === 0 ? null : all.reduce((total, { rating }) => total + rating, 0) / all.length;
 }

@@ -1,9 +1,13 @@
 import { Menu, Modal, setIcon, Setting } from 'obsidian';
 import { menuStatuses, type Media } from '../domain/media';
 import { statusLabel, t } from '../i18n';
+import { writeField, type FieldValue, type OwnField } from '../domain/fields';
+import { fieldLabel } from './fieldsModal';
+import { renderControl } from './ownFields';
 import type SeenAndNotedPlugin from '../main';
 import { iconButton } from './components';
 import { ListNameModal } from './listModals';
+import { ManyMoodsModal } from './moodModals';
 
 // Several titles of the library, to change them together
 export class SelectionBar {
@@ -97,6 +101,8 @@ export class SelectionBar {
 			});
 		}
 		if (plugin.shows('lists')) add('list', 'list-plus', t('listShort'), t('addToList'), () => new ManyToList(plugin, items).open());
+		if (plugin.shows('ownFields') && plugin.settings.ownFields.length > 0) add('fields', 'text-cursor-input', t('fields'), t('fieldsMany'), () => new ManyFields(plugin, items).open());
+		if (plugin.shows('moods')) add('moods', 'smile', t('moodShort'), t('moodsMany'), () => new ManyMoodsModal(plugin, items).open());
 		if (plugin.shows('deleteTitle')) add('delete', 'trash-2', t('deleteTitle'), t('deleteTitle'), () => new DeleteMany(plugin, items).open());
 		if (focused) parent.querySelector<HTMLElement>(`[data-action="${focused}"]`)?.focus({ preventScroll: true });
 	}
@@ -117,6 +123,51 @@ export class SelectionBar {
 		}
 		const { left, bottom } = button.getBoundingClientRect();
 		menu.showAtPosition({ x: left, y: bottom }, button.doc);
+	}
+}
+
+class ManyFields extends Modal {
+	private field: OwnField;
+	private value: FieldValue;
+
+	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly items: Media[]) {
+		super(plugin.app);
+		this.field = plugin.settings.ownFields[0] ?? { name: '', label: '', kind: 'text', options: [], type: '' };
+		this.value = this.empty();
+	}
+
+	private empty = (): FieldValue => this.field.kind === 'yes' ? true : this.field.kind === 'list' ? [] : null;
+
+	onOpen(): void {
+		this.modalEl.addClass('seen-and-noted-window');
+		this.setTitle(t('fieldsMany'));
+		this.render();
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+	}
+
+	private render(): void {
+		const { contentEl, plugin, field } = this;
+		const { ownFields } = plugin.settings;
+		const items = this.items.filter(({ type }) => field.type === '' || field.type === type);
+		contentEl.empty();
+		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: `${t('selected', { count: items.length })} · ${t('fieldsManyHelp')}` });
+		new Setting(contentEl).setName(t('fieldOne')).addDropdown(dropdown => {
+			ownFields.forEach(one => { dropdown.addOption(one.name, fieldLabel(one)); });
+			dropdown.setValue(field.name).onChange(name => {
+				this.field = ownFields.find(one => one.name === name) ?? field;
+				this.value = this.empty();
+				this.render();
+			});
+		});
+		renderControl(new Setting(contentEl).setName(t('fieldValue')), field, this.value, value => { this.value = value; });
+		new Setting(contentEl).addButton(button => button.setButtonText(t('fieldApply')).setCta().setDisabled(items.length === 0).onClick(() => {
+			this.close();
+			const value = writeField(this.value);
+			void plugin.changeMany(items, count => `${t('count', { count })} · ${fieldLabel(field)}`, media => plugin.setField(media, field, value));
+		}));
 	}
 }
 

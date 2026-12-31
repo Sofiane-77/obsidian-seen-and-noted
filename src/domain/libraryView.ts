@@ -1,3 +1,4 @@
+import { compareGroups, groupValue, isFieldKey, type FieldKey, type OwnField } from './fields';
 import { isAnime } from './genres';
 import type { Media, MediaType } from './media';
 import { closestRating, inScale } from './rating';
@@ -14,7 +15,7 @@ export const RUNTIMES = ['<30', '<60', '<90', '<120', '<150', '>120', '>150'] as
 export const RATINGS = ['5', '4', '3', '<3', 'none'] as const;
 
 export const GROUPINGS = ['', 'release', 'decade', 'watched', 'rating', 'saga', 'status'] as const;
-export type Grouping = typeof GROUPINGS[number];
+export type Grouping = typeof GROUPINGS[number] | FieldKey;
 
 export interface SavedView extends LibraryFilters { name: string; sort: Sort; descending: boolean; group: Grouping }
 
@@ -33,7 +34,8 @@ export function readFilters(value: unknown): LibraryFilters {
 export function readView(value: SavedView): SavedView {
 	return {
 		...readFilters(value), name: String(value.name), descending: value.descending === true,
-		sort: SORTS.find(sort => sort === value.sort) ?? 'watched', group: GROUPINGS.find(group => group === value.group) ?? '',
+		sort: isFieldKey(value.sort) ? value.sort : SORTS.find(sort => sort === value.sort) ?? 'watched',
+		group: isFieldKey(value.group) ? value.group : GROUPINGS.find(group => group === value.group) ?? '',
 	};
 }
 
@@ -57,7 +59,7 @@ export function matchesFilters(media: Media, { type, status, genre, provider, fa
 		(!person || media.company.some(({ people }) => people.includes(person)));
 }
 
-const VALUES: Record<Exclude<Grouping, ''>, (media: Media) => string | number | null> = {
+const VALUES: Record<Exclude<typeof GROUPINGS[number], ''>, (media: Media) => string | number | null> = {
 	release: media => media.year,
 	decade: media => media.year === null ? null : Math.floor(media.year / 10) * 10,
 	watched: media => Number(media.watched[media.watched.length - 1]?.slice(0, 4)) || null,
@@ -69,13 +71,13 @@ const VALUES: Record<Exclude<Grouping, ''>, (media: Media) => string | number | 
 export interface Group { value: string | number | null; items: Media[] }
 
 // The order chosen by the user stays inside each group. Numbers go down, names go up and the titles without a value come last.
-export function groupMedia(items: Media[], by: Exclude<Grouping, ''>, isUp = false): Group[] {
+export function groupMedia(items: Media[], by: Exclude<Grouping, ''>, isUp = false, own?: { field: OwnField; isReversed: boolean }): Group[] {
 	const groups = new Map<string | number | null, Media[]>();
 	const counts = new Map<unknown, number>();
 	if (by === 'saga') for (const { collection } of items) counts.set(collection, (counts.get(collection) ?? 0) + 1);
 	for (const media of items) {
 		// One film alone is not much of a saga
-		const value = by === 'saga' && counts.get(media.collection) === 1 ? null : VALUES[by](media);
+		const value = by === 'saga' && counts.get(media.collection) === 1 ? null : isFieldKey(by) ? own ? groupValue(own.field, media.own) : null : VALUES[by](media);
 		const group = groups.get(value);
 		if (group) group.push(media);
 		else groups.set(value, [media]);
@@ -84,6 +86,7 @@ export function groupMedia(items: Media[], by: Exclude<Grouping, ''>, isUp = fal
 	return [...groups].map(([value, items]) => ({ value, items })).sort((a, b) => {
 		if (a.value === null || b.value === null) return a.value === b.value ? 0 : a.value === null ? 1 : -1;
 		if (typeof a.value === 'number' && typeof b.value === 'number') return isUp ? a.value - b.value : b.value - a.value;
+		if (own) return (own.isReversed ? -1 : 1) * compareGroups(own.field, String(a.value), String(b.value));
 		return collator.compare(String(a.value), String(b.value));
 	});
 }

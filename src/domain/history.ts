@@ -15,6 +15,9 @@ export function unpackEntry<T extends Changed>({ removed, ...entry }: Packed<T>)
 	return Array.isArray(removed) ? { ...back, after: { ...back.after, ...Object.fromEntries(removed.map(name => [name, undefined])) } } : back;
 }
 
+// A field or a criterion of the settings, with its notes. from: '' when it was not there
+export interface SettingStep { kind: 'setting'; what: 'field' | 'criterion'; from: string; to: string; options?: string[]; renames?: [string, string][] }
+
 export type Step<T extends Changed = Changed & { path: string }> =
 	// daily: the lines written in the daily note with it
 	| { kind: 'note'; entry: Packed<T>; daily?: Packed<T>[] }
@@ -22,6 +25,7 @@ export type Step<T extends Changed = Changed & { path: string }> =
 	| { kind: 'added'; path: string; mark: string; daily?: Packed<T>[] }
 	| { kind: 'deleted'; path: string; content: string; ctime: number; mtime: number }
 	| { kind: 'refused'; type: MediaType; id: number }
+	| SettingStep
 	| { kind: 'merge'; at: number };
 
 export interface HistoryItem<T extends Changed = Changed & { path: string }> {
@@ -51,7 +55,8 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 
 function isStep(value: unknown): boolean {
 	if (!isObject(value)) return false;
-	const { kind, entry, path, content, mark, id, at } = value;
+	const { kind, entry, path, content, mark, id, at, from, to } = value;
+	if (kind === 'setting') return typeof from === 'string' && typeof to === 'string';
 	if (kind === 'note') return isObject(entry) && typeof entry['path'] === 'string' && isObject(entry['before']) && isObject(entry['after']);
 	if (kind === 'added') return typeof path === 'string' && typeof mark === 'string';
 	if (kind === 'deleted') return typeof path === 'string' && typeof content === 'string';

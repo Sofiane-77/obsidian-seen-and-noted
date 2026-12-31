@@ -45,7 +45,7 @@ export class ExportModal extends Modal {
 		const titles: LibraryTitle[] = plugin.library.all().map(media => {
 			const current = plugin.library.frontmatter(media);
 			// With the ratings, even hidden: they are still in the notes
-			return { media: { ...media, rating: ratingOf(current) }, viewings: parseViewings(current), seen: media.type === 'Series' ? everSeen(current) : new Map(), lists: listsOf.get(media.path) ?? [] };
+			return { media: { ...media, rating: ratingOf(current) }, viewings: parseViewings(current), seen: media.type === 'Series' ? everSeen(current) : new Map(), lists: listsOf.get(media.path) ?? [], raw: current };
 		});
 		const estimated = titles.filter(({ media }) => media.type === 'Movie' && media.isDateEstimated).length;
 		const chosen = new Set<Target>();
@@ -142,7 +142,7 @@ export class ExportModal extends Modal {
 			case 'simkl': return [['simkl-tmdb', simklFile(dated, rounding)]];
 			case 'senscritique': return [['senscritique', sensCritiqueFile(titles, rounding)]];
 			case 'yamtrack': return [['yamtrack', yamtrackFile(dated, rounding)]];
-			case 'all': return [['seen-and-noted', fullExport(titles)]];
+			case 'all': return [['seen-and-noted', fullExport(titles, this.plugin.settings.ownFields.map(({ name }) => name))]];
 		}
 	}
 

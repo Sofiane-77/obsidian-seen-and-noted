@@ -17,15 +17,18 @@ import { withSeed, NO_ALIKE, type AlikeSeed } from './domain/alike';
 import { titleOfLink } from './domain/titleLink';
 import { episodeKey, episodeNoteProperties, parseEpisodeNotes, type EpisodeNote } from './domain/episodeNotes';
 import { isStartOf, keepRating, parseViewings, viewingProperties, type Viewing } from './domain/viewings';
-import { defaultLanguage, formatDate, formatDuration, formatRating, nameStatuses, statusLabel, t } from './i18n';
-import { criteriaAverage as averageOfCriteria, criteriaProperty, parseCriteria } from './domain/criteria';
-import { cleanFields, type OwnField } from './domain/fields';
-import { cleanMoods } from './domain/moods';
+import { defaultLanguage, formatDate, formatDuration, formatRating, inEveryLanguage, moodName, nameStatuses, statusLabel, t } from './i18n';
+import { criteriaAverage as averageOfCriteria, criteriaProperty, isSameCriterion, parseCriteria, withCriterionRenamed } from './domain/criteria';
+import { cleanFields, fieldKey, fieldRenamed, fieldRenamedBack, withRenamedOptions, type OwnField } from './domain/fields';
+import { importedFields, importedValue, type ImportedField } from './domain/importedFields';
+import { readBlocks } from './domain/kept';
+import { useOwnWords, withWord, wordIn } from './domain/search';
+import { allMoods, cleanMoods, isInMood, moodKey } from './domain/moods';
 import { PERSON_PARTS } from './domain/personPages';
 import { PersonPages } from './personPages';
 import { History } from './history';
 import { OfflineSheets } from './offline';
-import { markOf, packEntry } from './domain/history';
+import { markOf, packEntry, type SettingStep } from './domain/history';
 import { HistoryModal } from './ui/historyModal';
 import { Library, type CreatedNote, type UndoEntry } from './library';
 import { writeInDailyNote, type SeenTitle } from './dailyNote';
@@ -122,6 +125,8 @@ async function withLimit<T>(answer: Promise<T>): Promise<T> {
 
 const NO_VOTES = Object.fromEntries(VOTES_PROPERTIES.map(name => [name, undefined]));
 
+const isEmptyValue = (value: unknown) => value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
+
 // A file changed by hand must not break the screens
 function cleanLists(settings: SeenAndNotedSettings): void {
 	settings.moods = cleanMoods(settings.moods);
@@ -213,6 +218,10 @@ export default class SeenAndNotedPlugin extends Plugin {
 		useOwnStatuses(() => this.settings.ownStatuses);
 		nameStatuses(() => this.settings.statusNames);
 		useScale(() => this.settings.ratingScale);
+		useOwnWords(() => {
+			const moods = allMoods(this.settings.moods);
+			return { fields: this.settings.ownFields, criteria: this.settings.criteria, moods: media => moods.filter(mood => isInMood(mood, media)).flatMap(mood => [moodName(mood), moodKey(mood)]) };
+		});
 		this.suggestions = new Suggestions(this);
 		this.cinemeta = new CinemetaClient(get);
 		this.animeList = new AnimeListClient(get);
@@ -950,6 +959,93 @@ export default class SeenAndNotedPlugin extends Plugin {
 		await this.edit(media, field.label || field.name, { [field.name]: value });
 	}
 
+	// Its property has another name now, or one of its choices: the notes follow
+	async changeField(before: OwnField, next: OwnField, renames: [string, string][] = []): Promise<void> {
+		const { name: from } = before;
+		const { name: to } = next;
+		const moved = (value: unknown) => withRenamedOptions(value, renames);
+		const titles = this.library.all().filter(({ own }) => !isEmptyValue(own?.[from]) && (from !== to || JSON.stringify(moved(own?.[from])) !== JSON.stringify(own?.[from])));
+		const what = [...(from === to ? [] : [[from, to]]), ...renames].map(([old, now]) => `${old} → ${now}`).join(' · ');
+		await this.changeWithSetting(titles, what, () => current => from === to ? { [from]: moved(current[from]) } : isEmptyValue(current[to]) ? { [to]: moved(current[from]), [from]: undefined } : {},
+			{ kind: 'setting', what: 'field', from, to, options: before.options, renames }, () => {
+				this.settings.ownFields = this.settings.ownFields.map(field => field.name !== from ? field : from === to ? next : fieldRenamed(before, next));
+				this.moveField(next, from, to, renames);
+			});
+	}
+
+	// The sort, the groups and the saved views that used it
+	private moveField(field: OwnField, from: string, to: string, renames: [string, string][]): void {
+		const { settings } = this;
+		const names = [field.name, field.label, from, to, ...field.was ?? []].filter(Boolean);
+		const key = <T extends string>(value: T) => value === fieldKey(from) ? fieldKey(to) : value;
+		const queried = (query: string) => {
+			for (const name of names) for (const [old, now] of renames) if (normalize(wordIn(query, name)) === normalize(old)) return withWord(query, name, now);
+			return query;
+		};
+		settings.sort = key(settings.sort);
+		settings.libraryGroup = key(settings.libraryGroup);
+		settings.views = settings.views.map(view => ({ ...view, sort: key(view.sort), group: key(view.group), query: queried(view.query) }));
+	}
+
+	async renameCriterion(from: string, to: string): Promise<void> {
+		const titles = this.library.all().filter(media => parseCriteria(this.library.frontmatter(media)['rating_details']).some(({ name }) => isSameCriterion(name, from)));
+		await this.changeWithSetting(titles, `${from} → ${to}`, () => current => ({ rating_details: withCriterionRenamed(current['rating_details'], from, to) }),
+			{ kind: 'setting', what: 'criterion', from, to }, () => { this.settings.criteria = this.settings.criteria.map(name => name === from ? to : name); });
+	}
+
+	// The notes and the setting that goes with them, undone together
+	private async changeWithSetting(titles: Media[], what: string, change: (media: Media) => (current: Frontmatter) => Frontmatter, step: SettingStep | null, apply: () => void): Promise<void> {
+		const label = titles.length > 0 ? `${t('count', { count: titles.length })} · ${what}` : what;
+		await this.changeMany(titles, () => label, media => this.edit(media, what, change(media)), async () => {
+			if (!step) return;
+			apply();
+			await this.saveSettings();
+			this.changes.record(what, () => this.settingBack(step), { steps: [step] });
+		});
+	}
+
+	// False: it was changed again since
+	async settingBack({ what, from, to, options, renames = [] }: SettingStep): Promise<boolean> {
+		const { settings } = this;
+		if (what === 'field') {
+			const field = settings.ownFields.find(({ name }) => name === to);
+			if (!field) return false;
+			const back = { ...(from === to ? field : fieldRenamedBack(field, from)), ...(options && { options }) };
+			settings.ownFields = settings.ownFields.flatMap(other => other !== field ? [other] : from ? [back] : []);
+			if (from) this.moveField(back, to, from, renames.map(([old, now]): [string, string] => [now, old]));
+		} else {
+			if (!settings.criteria.includes(to)) return false;
+			settings.criteria = settings.criteria.map(name => name === to ? from : name);
+		}
+		await this.saveSettings();
+		return true;
+	}
+
+	// The folded blocks of the imports, field by field. Only the notes that have a callout are read.
+	async importedFields(): Promise<ImportedField[]> {
+		const { vault, metadataCache } = this.app;
+		const files = this.library.all().flatMap(media => {
+			const file = this.library.file(media);
+			return file && metadataCache.getFileCache(file)?.sections?.some(({ type }) => type === 'callout') ? [file] : [];
+		});
+		const notes: { path: string; blocks: ReturnType<typeof readBlocks> }[] = [];
+		await runPool(files, 16, async file => { notes.push({ path: file.path, blocks: readBlocks(await vault.cachedRead(file)) }); });
+		const tags = inEveryLanguage('extra.tags').map(name => name.toLowerCase());
+		return importedFields(notes, name => tags.includes(name.toLowerCase()));
+	}
+
+	// The notes where this field has nothing yet
+	fillable({ name, kind }: OwnField, { values }: ImportedField): Media[] {
+		return this.library.all().filter(({ path, own }) => { const text = values.get(path); return text !== undefined && isEmptyValue(own?.[name]) && !isEmptyValue(importedValue(kind, text)); });
+	}
+
+	// What the user already wrote is never replaced. isNew: the sheet gets the field too
+	async fillField(field: OwnField, found: ImportedField, isNew: boolean): Promise<void> {
+		const { name, label, kind } = field;
+		await this.library.asPartOfImport(() => this.changeWithSetting(this.fillable(field, found), label || name, ({ path }) => current => isEmptyValue(current[name]) ? { [name]: importedValue(kind, found.values.get(path) ?? '') } : {},
+			isNew ? { kind: 'setting', what: 'field', from: '', to: name } : null, () => { this.settings.ownFields = [...this.settings.ownFields, field]; }));
+	}
+
 	// null: what its genres say is right
 	async setMoods(media: Media, moods: string[] | null): Promise<void> {
 		await this.edit(media, t('change.moods'), { moods: moods ?? undefined });
@@ -1387,7 +1483,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	}
 
 	// By hand, on the titles chosen in the library: one button takes it all back
-	async changeMany(items: Media[], label: (count: number) => string, change: (media: Media) => Promise<unknown>): Promise<void> {
+	async changeMany(items: Media[], label: (count: number) => string, change: (media: Media) => Promise<unknown>, after?: () => Promise<void>): Promise<void> {
 		await this.exclusive(({ update, isCancelled }) => this.changes.together(label, async () => {
 			const failed: { item: Media; error: unknown }[] = [];
 			let done = 0;
@@ -1396,6 +1492,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 				await change(item).catch((error: unknown) => { failed.push({ item, error }); });
 				update(++done, items.length);
 			}
+			await after?.();
 			this.reportFailures(failed);
 		}));
 	}
@@ -1684,6 +1781,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		const before = structuredClone(Object.fromEntries(names.map(name => [name, settings[name]])));
 		const put = async (values: object) => {
 			Object.assign(settings, structuredClone(values));
+			cleanLists(settings);
 			this.themes.apply();
 			await this.saveSettings();
 		};

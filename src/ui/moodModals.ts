@@ -1,6 +1,6 @@
-import { Modal, Setting } from 'obsidian';
+import { Modal, Notice, Setting } from 'obsidian';
 import type { Media } from '../domain/media';
-import { allMoods, hasMood, isInMood, isOnlyLength, isUsualMood, matchesMoods, MOOD_GENRES, moodGenreName, moodKey, newMoodId, USUAL_MOODS, type Mood } from '../domain/moods';
+import { allMoods, changedMoods, hasMood, isInMood, isOnlyLength, isUsualMood, matchesMoods, MOOD_CHANGES, MOOD_GENRES, moodGenreName, newMoodId, USUAL_MOODS, type Mood, type MoodChange } from '../domain/moods';
 import { formatDuration, isFrench, moodName, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { buttonLine } from './components';
@@ -200,8 +200,6 @@ export class TitleMoodsModal extends Modal {
 		const keyOf = await plugin.suggestions.genreKey();
 		const moods = allMoods(plugin.settings.moods).filter(mood => !isOnlyLength(mood));
 		const deduced = () => moods.filter(mood => isInMood({ ...mood, length: 0 }, { ...media, moods: null }, keyOf));
-		// Words of the note that are not a mood any more stay in it
-		const others = (media.moods ?? []).filter(word => !moods.some(mood => hasMood([word], mood)));
 		let chosen = new Set((media.moods ? moods.filter(mood => hasMood(media.moods ?? [], mood)) : deduced()).map(({ id }) => id));
 		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('moodsOfHelp') });
 		const chips = contentEl.createDiv({ cls: 'seen-and-noted-chips' });
@@ -226,14 +224,63 @@ export class TitleMoodsModal extends Modal {
 		}));
 		line.addButton(button => button.setButtonText(t('ownStatusSave')).setCta().onClick(async () => {
 			button.setDisabled(true);
-			const expected = usual();
-			// The same as what is deduced: nothing to write
-			const isUsual = others.length === 0 && expected.size === chosen.size && Array.from(chosen).every(id => expected.has(id));
-			const words = [...moods.filter(({ id }) => chosen.has(id)).map(moodKey), ...others];
-			const isDone = await plugin.run(() => plugin.setMoods(media, isUsual ? null : words));
+			const isDone = await plugin.run(() => plugin.setMoods(media, changedMoods(media, moods, chosen, 'replace', keyOf)));
 			if (isDone) this.close();
 			else button.setDisabled(false);
 		}));
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+	}
+}
+
+// Several titles at once, from the selection of the library
+export class ManyMoodsModal extends Modal {
+	private readonly chosen = new Set<string>();
+	private how: MoodChange = 'add';
+
+	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly items: Media[]) {
+		super(plugin.app);
+	}
+
+	async onOpen(): Promise<void> {
+		this.modalEl.addClass('seen-and-noted-window');
+		this.setTitle(t('moodsMany'));
+		const { contentEl, plugin, items, chosen } = this;
+		const keyOf = await plugin.suggestions.genreKey();
+		const moods = allMoods(plugin.settings.moods).filter(mood => !isOnlyLength(mood));
+		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('selected', { count: items.length }) });
+		let apply: HTMLButtonElement | null = null;
+		const update = () => {
+			chips.toggle(this.how !== 'usual');
+			if (apply) apply.disabled = this.how !== 'usual' && chosen.size === 0;
+		};
+		new Setting(contentEl).setName(t('moodsManyHow')).addDropdown(dropdown => {
+			MOOD_CHANGES.forEach(how => { dropdown.addOption(how, t(`moodsMany.${how}`)); });
+			dropdown.setValue(this.how).onChange(value => { this.how = value as MoodChange; update(); });
+		});
+		const chips = contentEl.createDiv({ cls: 'seen-and-noted-chips' });
+		for (const mood of moods) {
+			const chip = chips.createEl('button', { text: moodName(mood), attr: { type: 'button', 'aria-pressed': 'false' } });
+			chip.addEventListener('click', () => {
+				if (!chosen.delete(mood.id)) chosen.add(mood.id);
+				chip.toggleClass('is-active', chosen.has(mood.id));
+				chip.setAttribute('aria-pressed', String(chosen.has(mood.id)));
+				update();
+			});
+		}
+		buttonLine(contentEl).addButton(button => {
+			button.setButtonText(t('fieldApply')).setCta().onClick(() => {
+				this.close();
+				const moodsFor = (media: Media) => changedMoods(media, moods, chosen, this.how, keyOf);
+				const changed = items.filter(media => JSON.stringify(moodsFor(media)) !== JSON.stringify(media.moods));
+				if (changed.length === 0) return void new Notice(t('moodsManySame'));
+				void plugin.changeMany(changed, count => `${t('count', { count })} · ${t('change.moods')}`, media => plugin.setMoods(media, moodsFor(media)));
+			});
+			apply = button.buttonEl;
+		});
+		update();
 	}
 
 	onClose(): void {

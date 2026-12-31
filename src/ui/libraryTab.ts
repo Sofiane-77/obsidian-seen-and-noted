@@ -2,11 +2,13 @@ import { debounce, Menu, Platform, setIcon } from 'obsidian';
 import { meaningOf, ownStatus, STATUSES, type Media } from '../domain/media';
 import { isAnime } from '../domain/genres';
 import { toRate } from '../domain/journal';
-import { parseSearch, plainWords } from '../domain/search';
+import { canGroup, fieldKey, fieldOf, isFieldKey, readField, startsDown, type OwnField } from '../domain/fields';
+import { fieldLabel } from './fieldsModal';
+import { normalize, parseSearch, plainWords, withWord, wordIn } from '../domain/search';
 import { toLocalDate } from '../domain/dates';
 import { sagaName } from '../domain/names';
 import { SORTS, sortMedia, type Sort } from '../domain/sort';
-import { formatDate, formatDuration, formatRating, statusLabel, t } from '../i18n';
+import { formatDate, formatDuration, formatNumber, formatRating, statusLabel, t } from '../i18n';
 import { inScale } from '../domain/rating';
 import type SeenAndNotedPlugin from '../main';
 import { GROUPINGS, groupMedia, hasFilters, isSameView, matchesFilters, MORE_FILTERS, NO_FILTERS, RATINGS, RUNTIMES, readFilters, readView, type Group, type Grouping, type LibraryFilters, type SavedView, type TypeFilter } from '../domain/libraryView';
@@ -86,6 +88,7 @@ export class LibraryTab {
 	private sortSelect!: HTMLSelectElement;
 	private groupSelect!: HTMLSelectElement;
 	private directionButton!: HTMLElement;
+	private fieldFilters!: HTMLElement;
 	private layoutButton!: HTMLElement;
 	private readonly page: HTMLElement | null;
 	// Where the page was, until it is found again or the user moves
@@ -306,7 +309,7 @@ export class LibraryTab {
 		const toolbar = this.parent.createDiv({ cls: 'seen-and-noted-toolbar seen-and-noted-library-bar' });
 
 		const search = toolbar.createEl('input', { type: 'search', cls: 'seen-and-noted-search', placeholder: t(Platform.isPhone ? 'searchShort' : 'search'), attr: { 'aria-label': t('search') } });
-		const update = debounce(() => { this.query = search.value; this.renderGrid(); this.renderSearchIdeas(); }, 120, true);
+		const update = debounce(() => { this.query = search.value; this.renderFieldFilters(); this.renderGrid(); this.renderSearchIdeas(); }, 120, true);
 		search.addEventListener('input', update);
 		this.searchInput = search;
 		const add = toolbar.createEl('button', { cls: 'mod-cta seen-and-noted-pick', attr: { type: 'button', 'aria-label': t('add') } });
@@ -341,8 +344,11 @@ export class LibraryTab {
 		setIcon(this.rewatchButton.createSpan(), 'repeat');
 		this.rewatchButton.appendText(t('toRewatch'));
 		this.rewatchButton.addEventListener('click', () => { this.onlyRewatch = !this.onlyRewatch; this.renderGrid(); });
+		this.fieldFilters = this.filterPanel.createDiv({ cls: 'seen-and-noted-field-filters' });
 		this.sortSelect = select(toolbar, [], '', t('sort.watched'), value => {
 			settings.sort = value as Sort;
+			const field = this.fieldIn(value);
+			if (field) settings.descending = startsDown(field);
 			void this.plugin.saveSettings();
 		});
 
@@ -462,7 +468,7 @@ export class LibraryTab {
 	private foldFilters(): void {
 		const { moreButton } = this;
 		if (!moreButton) return;
-		const rest: [HTMLElement, boolean][] = [...MORE_FILTERS.map(name => [this.filters[name], this[name] !== ''] as [HTMLElement, boolean]), [this.heartButton, this.onlyFavorites], [this.rewatchButton, this.onlyRewatch], [this.groupSelect, this.grouping() !== '']];
+		const rest: [HTMLElement, boolean][] = [...MORE_FILTERS.map(name => [this.filters[name], this[name] !== ''] as [HTMLElement, boolean]), [this.heartButton, this.onlyFavorites], [this.rewatchButton, this.onlyRewatch], [this.groupSelect, this.grouping() !== ''], [this.fieldFilters, Array.from(this.fieldFilters.querySelectorAll('select')).some(({ value }) => value !== '')]];
 		rest.forEach(([element, isUsed]) => element.toggleClass('is-hidden', !isUsed && !this.isMoreShown));
 		// Turned off with their feature, they are not worth a button
 		moreButton.toggle(rest.some(([element, isUsed]) => !isUsed && element.style.display !== 'none'));
@@ -508,8 +514,32 @@ export class LibraryTab {
 		fill('runtime', hasMore ? RUNTIMES.filter(runtime => items.some(media => matchesFilters(media, { ...NO_FILTERS, runtime }))) : []);
 		fill('rating', hasMore && this.plugin.shows('ratings') ? RATINGS : []);
 		fill('person', hasMore && this.plugin.shows('company') ? unique(items.flatMap(({ company }) => company.flatMap(({ people }) => people))) : []);
+		this.renderFieldFilters();
 		this.renderGrid();
 		this.renderSearchIdeas();
+	}
+
+	// The choices of the user. They are written in the search: saved views and widgets know them too.
+	private renderFieldFilters(): void {
+		const { fieldFilters: parent, plugin } = this;
+		parent.empty();
+		const items = plugin.library.all();
+		const fields = plugin.shows('ownFields') && plugin.shows('moreFilters') ? plugin.settings.ownFields.filter(({ kind, name }) => (kind === 'choice' || kind === 'yes') && items.some(({ own }) => own?.[name] !== undefined && own[name] !== null)) : [];
+		parent.toggle(fields.length > 0);
+		for (const field of fields) {
+			const name = fieldLabel(field);
+			const select = parent.createEl('select', { cls: 'dropdown', attr: { 'aria-label': name } });
+			const options = field.kind === 'yes' ? [['yes', `${name} · ${t('yes')}`], ['no', `${name} · ${t('no')}`]] : Array.from(new Set([...field.options, ...items.flatMap(({ own }) => { const value = readField('choice', own?.[field.name]); return typeof value === 'string' ? value : []; })])).map(value => [value, value]);
+			this.fillSelect(select, [['', name], ...options as [string, string][]], '');
+			const names = [name, field.name, ...field.was ?? []];
+			const word = names.map(other => wordIn(this.query, other)).find(Boolean) ?? '';
+			select.value = options.find(([value = '']) => normalize(value) === normalize(word))?.[0] ?? '';
+			select.addEventListener('change', () => {
+				this.query = this.searchInput.value = withWord(names.reduce((query, other) => withWord(query, other, ''), this.query), name, select.value);
+				this.renderGrid();
+				this.renderSearchIdeas();
+			});
+		}
 	}
 
 	// What is being typed can be a person, a genre or a saga: no need to know the words of the search
@@ -545,8 +575,8 @@ export class LibraryTab {
 	// Some of them come and go with their feature
 	private fillOrders(): void {
 		const { sort } = this.plugin.settings;
-		this.fillSelect(this.sortSelect, SORTS.filter(name => this.canSort(name)).map(name => [name, t(`sort.${name}`)]), this.canSort(sort) ? sort : 'watched');
-		this.fillSelect(this.groupSelect, GROUPINGS.filter(name => name !== 'rating' || this.plugin.shows('ratings')).map(name => [name, t(name ? `group.${name}` : 'noGroup')]), this.grouping());
+		this.fillSelect(this.sortSelect, [...SORTS.filter(name => this.canSort(name)).map((name): [string, string] => [name, t(`sort.${name}`)]), ...this.ownFields().map((field): [string, string] => [fieldKey(field.name), fieldLabel(field)])], this.canSort(sort) ? sort : 'watched');
+		this.fillSelect(this.groupSelect, GROUPINGS.filter(name => name !== 'rating' || this.plugin.shows('ratings')).map((name): [string, string] => [name, t(name ? `group.${name}` : 'noGroup')]).concat(this.ownFields().filter(canGroup).map(field => [fieldKey(field.name), t('groupField', { name: fieldLabel(field) })])), this.grouping());
 	}
 
 	private renderGrid(): void {
@@ -563,7 +593,7 @@ export class LibraryTab {
 		const addedAt = (media: Media) => this.plugin.library.createdAt(media);
 		const items = sortMedia(all.filter(media =>
 			matchesFilters(media, filters) && matches(media)
-		), sort, descending, addedAt);
+		), sort, descending, addedAt, this.plugin.settings.ownFields);
 
 		this.counter.setText(items.length === all.length ? t('count', { count: all.length }) : t('countFiltered', { count: items.length, total: all.length }));
 		this.customize.toggle(all.length > 0);
@@ -584,8 +614,9 @@ export class LibraryTab {
 		}
 		const by = this.plugin.shows('grouping') ? this.grouping() : '';
 		// Oldest first when the titles are sorted that way
-		const isUp = !descending && (by === 'rating' ? sort === 'rating' : by === 'watched' ? sort === 'watched' : sort === 'release');
-		const groups: Group[] = by ? groupMedia(items, by, isUp) : [{ value: null, items }];
+		const isUp = !descending && (isFieldKey(by) ? sort === by : by === 'rating' ? sort === 'rating' : by === 'watched' ? sort === 'watched' : sort === 'release');
+		const field = this.fieldIn(by);
+		const groups: Group[] = by ? groupMedia(items, by, isUp, field && { field, isReversed: descending && sort === by }) : [{ value: null, items }];
 		const around = this.around = groups.flatMap(group => group.items.map(({ path }) => path));
 		this.selection.refresh();
 		const isList = this.plugin.shows('listLayout') && this.plugin.settings.libraryLayout === 'list';
@@ -640,16 +671,33 @@ export class LibraryTab {
 		this.grid.removeClass('is-list');
 	}
 
+	private ownFields(): OwnField[] {
+		return this.plugin.shows('ownFields') ? this.plugin.settings.ownFields : [];
+	}
+
+	private fieldIn(key: string): OwnField | undefined {
+		return isFieldKey(key) ? fieldOf(key, this.ownFields()) : undefined;
+	}
+
 	private canSort(sort: Sort): boolean {
+		if (isFieldKey(sort)) return this.fieldIn(sort) !== undefined;
 		return sort === 'added' ? this.plugin.shows('sortAdded') : sort !== 'rating' || this.plugin.shows('ratings');
 	}
 
 	private grouping(): Grouping {
 		const { libraryGroup } = this.plugin.settings;
+		if (isFieldKey(libraryGroup)) { const field = this.fieldIn(libraryGroup); return field && canGroup(field) ? libraryGroup : ''; }
 		return libraryGroup === 'rating' && !this.plugin.shows('ratings') ? '' : libraryGroup;
 	}
 
 	private groupName(by: Exclude<Grouping, ''>, value: string | number | null): string {
+		const field = this.fieldIn(by);
+		if (field) {
+			const name = fieldLabel(field);
+			if (value === null) return t('groupNone.field', { name });
+			return field.kind === 'choice' || field.kind === 'text' ? String(value) : `${name} · ${field.kind === 'yes' ? t(value === 'yes' ? 'yes' : 'no') : typeof value === 'number' && field.kind === 'number' ? formatNumber(value) : value}`;
+		}
+		if (isFieldKey(by)) return '';
 		if (value === null) return t(`groupNone.${by === 'decade' ? 'release' : by}`);
 		if (by === 'decade') return t('decadeOf', { year: value });
 		if (by === 'rating') return formatRating(Number(value) / inScale(1));

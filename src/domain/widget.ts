@@ -1,5 +1,6 @@
+import { fieldKey, startsDown, type OwnField } from './fields';
 import { SORTS, type Sort } from './sort';
-import { normalize } from './search';
+import { normalize, searchName } from './search';
 
 export const WIDGETS = ['posters', 'list', 'card', 'episodes', 'grid', 'upcoming', 'goal', 'memories', 'quote', 'stats'] as const;
 export const FIGURES = ['films', 'shows', 'viewings', 'time', 'average', 'left'] as const;
@@ -44,7 +45,7 @@ const SORT_NAMES: Record<string, Sort> = {
 // search: genre:drama rating:>=4
 // sort: rating
 // limit: 6
-export function parseWidget(source: string, thisYear = new Date().getFullYear()): WidgetOptions {
+export function parseWidget(source: string, thisYear = new Date().getFullYear(), fields: readonly OwnField[] = []): WidgetOptions {
 	const options: WidgetOptions = { show: null, search: '', title: '', list: '', isSorted: false, sort: 'watched', descending: true, limit: 12, figures: [], year: null, unknown: [] };
 	for (const line of source.split('\n').map(line => line.trim()).filter(Boolean)) {
 		const separator = line.indexOf(':');
@@ -69,7 +70,16 @@ export function parseWidget(source: string, thisYear = new Date().getFullYear())
 				options.isSorted = true;
 				options.sort = sort;
 				options.descending = direction ? direction === 'desc' : sort !== 'title';
-			} else options.unknown.push(line);
+			} else {
+				// One of the user, whose name can have spaces
+				const [, own = '', way = ''] = /^(.*?)(?:\s+(asc|desc))?$/.exec(normalize(value)) ?? [];
+				const field = fields.find(({ name, label, was = [] }) => [name, label, ...was].some(other => other && searchName(other) === searchName(own)));
+				if (field) {
+					options.isSorted = true;
+					options.sort = fieldKey(field.name);
+					options.descending = way ? way === 'desc' : startsDown(field);
+				} else options.unknown.push(line);
+			}
 		} else options.unknown.push(line);
 	}
 	return options;

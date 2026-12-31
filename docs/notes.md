@@ -22,7 +22,7 @@ limit: 6
 - `figures`: the numbers of `stats`, in your order: `films`, `shows`, `viewings`, `time`, `average`, `left` (what waits in your watchlist)
 - `year`: a year or `this`, for `stats`
 - `search`: same words as in the library
-- `sort`: `watched`, `title`, `rating`, `average`, `release` or `runtime`, then `asc` or `desc` if needed
+- `sort`: `watched`, `title`, `rating`, `average`, `release`, `runtime` or the name of [one of your fields](settings.md#my-fields), then `asc` or `desc` if needed
 - `title`: the title of a `card` or the show of `episodes` and `grid`. In the note of a movie, an empty block is about that movie.
 
 `episodes` shows the next episode and the seasons of a show, to tick without leaving the note. It is the same list as on the sheet: ticking here or there does the same thing. Only the block is written in your text. In the note of the show itself, `show: episodes` is enough. Put it in your template and every new show has it.

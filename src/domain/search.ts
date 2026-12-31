@@ -1,6 +1,8 @@
+import { isSameCriterion } from './criteria';
+import { readField, type OwnField } from './fields';
 import { countryNames } from './countries';
 import { genreNames, isAnime } from './genres';
-import type { Media } from './media';
+import { toText, type Media } from './media';
 import { inScale } from './rating';
 import { normalize } from './text';
 import { warningWords } from './warnings';
@@ -40,10 +42,76 @@ const FIELDS: Field[] = [
 	{ names: ['is', 'est'], text: media => [...(media.isFavorite ? ['favorite', 'favourite', 'favori'] : []), ...(media.isRewatch ? ['rewatch', 'a revoir', 'revoir'] : []), ...(isAnime(media) ? ['animes'] : [])] },
 	{ names: ['watched', 'vu'], text: media => media.watched },
 ];
+// The words of the user: their fields, their criteria and the moods
+export interface OwnWords { fields: readonly OwnField[]; criteria: readonly string[]; moods: (media: Media) => string[] }
+let ownWords: () => OwnWords = () => ({ fields: [], criteria: [], moods: () => [] });
+export function useOwnWords(read: () => OwnWords): void {
+	ownWords = read;
+}
+// "Prêté à" is typed "prete-a:" or "prêtéà:"
+const bare = (name: string) => normalize(name).replace(/[^\p{L}\p{N}]+/gu, '');
+export const searchName = (name: string) => normalize(name).trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+const YES = ['yes', 'true', 'oui', '1'];
+const NO = ['no', 'false', 'non', '0'];
+
+function compare(sign: string | undefined, actual: number, expected: number): boolean {
+	switch (sign) {
+		case '>': return actual > expected;
+		case '>=': return actual >= expected;
+		case '<': return actual < expected;
+		case '<=': return actual <= expected;
+		default: return actual === expected;
+	}
+}
+
+function ownMatcher(prefix: string, value: string): Matcher | null {
+	const { fields, criteria, moods } = ownWords();
+	const wanted = bare(prefix);
+	const needle = normalize(value);
+	const comparison = COMPARISON.exec(value);
+	const expected = Number(comparison?.[2]?.replace(',', '.'));
+	const criterion = comparison && criteria.find(name => bare(name) === wanted);
+	if (criterion) return ({ criteria: rated = [] }) => rated.some(({ name, rating }) => isSameCriterion(name, criterion) && compare(comparison[1], inScale(rating), expected));
+	if (findField(prefix)) return null;
+	if (['mood', 'moods', 'humeur', 'humeurs'].includes(wanted)) return media => moods(media).some(name => normalize(name).includes(needle));
+	const field = fields.find(({ name, label }) => bare(name) === wanted || (label !== '' && bare(label) === wanted))
+		?? fields.find(({ was = [] }) => was.some(name => bare(name) === wanted));
+	if (!field) return null;
+	const { name, kind, options } = field;
+	const isWhole = kind === 'choice' && options.some(option => normalize(option) === needle);
+	const range = kind === 'date' ? DAY.exec(value) : null;
+	return ({ own = {} }) => {
+		const read = readField(kind, own[name]);
+		if (kind === 'yes') return NO.includes(needle) ? read !== true : YES.includes(needle) && read === true;
+		if (read === null || (read === undefined && own[name] === undefined)) return false;
+		if (kind === 'number' && comparison) return typeof read === 'number' && compare(comparison[1], read, expected);
+		if (range && typeof read === 'string') return isInRange(range, read);
+		const texts = (Array.isArray(read) ? read : [read === undefined ? toText(own[name]) : String(read)]).map(normalize);
+		return texts.some(text => isWhole ? text === needle : text.includes(needle));
+	};
+}
+
+// The value of a field in the search, for the lists of the filters
+export function wordIn(query: string, name: string): string {
+	for (const [, , minus, prefix, quoted, word] of query.matchAll(TOKEN)) if (!minus && prefix && bare(prefix) === bare(name)) return quoted ?? word ?? '';
+	return '';
+}
+
+export function withWord(query: string, name: string, value: string): string {
+	const rest = query.replace(TOKEN, (all, _pipe, minus: string, prefix?: string) => !minus && prefix && bare(prefix) === bare(name) ? '' : all).replace(/ {2,}/g, ' ').trim();
+	return value ? `${rest} ${searchName(name)}:${/\s/.test(value) ? `"${value.replace(/"/g, '')}"` : value.replace(/"/g, '')}`.trim() : rest;
+}
+
 // Fields read by a word without prefix
 const DEFAULT_FIELDS = FIELDS.slice(0, 6);
-const TOKEN = /(\|)|(-?)(?:([\p{L}]+):)?(?:"([^"]*)"|([^\s|"]+))/gu;
+const TOKEN = /(\|)|(-?)(?:([\p{L}\p{N}_-]+):)?(?:"([^"]*)"|([^\s|"]+))/gu;
 const COMPARISON = /^(>=|<=|>|<|=)?(\d+(?:[.,]\d+)?)$/;
+
+const DAY = /^(>=|<=|>|<)?(\d{4}(?:-\d{2}){0,2})$/;
+function isInRange([, sign = '', limit = '']: RegExpExecArray, date: string): boolean {
+	const day = date.slice(0, limit.length);
+	return ((sign === '' || sign.includes('=')) && day === limit) || (sign.startsWith('>') ? day > limit : sign !== '' && day < limit);
+}
 
 type Matcher = (media: Media) => boolean;
 
@@ -52,6 +120,8 @@ function findField(prefix: string): Field | undefined {
 }
 
 function toMatcher(prefix: string | undefined, value: string): Matcher {
+	const own = prefix ? ownMatcher(prefix, value) : null;
+	if (own) return own;
 	const field = prefix ? findField(prefix) : undefined;
 	if (field?.number) {
 		const comparison = COMPARISON.exec(value);
@@ -61,25 +131,13 @@ function toMatcher(prefix: string | undefined, value: string): Matcher {
 		return media => {
 			const actual = read(media);
 			if (actual === null) return false;
-			switch (comparison[1]) {
-				case '>': return actual > expected;
-				case '>=': return actual >= expected;
-				case '<': return actual < expected;
-				case '<=': return actual <= expected;
-				default: return actual === expected;
-			}
+			return compare(comparison[1], actual, expected);
 		};
 	}
 
 	// "watched:>2026-03" is after March, "watched:<=2026-03" until its end
-	const range = field?.names.includes('watched') ? /^(>=|<=|>|<)(\d{4}(?:-\d{2}){0,2})$/.exec(value) : null;
-	if (range) {
-		const [, sign = '', limit = ''] = range;
-		return media => media.watched.some(date => {
-			const day = date.slice(0, limit.length);
-			return (sign.includes('=') && day === limit) || (sign.startsWith('>') ? day > limit : day < limit);
-		});
-	}
+	const range = field?.names.includes('watched') && /^[<>]/.test(value) ? DAY.exec(value) : null;
+	if (range) return media => media.watched.some(date => isInRange(range, date));
 
 	// An unknown prefix is part of the title: "Re:Zero"
 	const needle = normalize(prefix && !field ? `${prefix}:${value}` : value);

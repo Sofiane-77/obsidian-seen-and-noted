@@ -38,7 +38,8 @@ export function renderOwnFields(parent: HTMLElement, plugin: SeenAndNotedPlugin,
 	same?.focus();
 }
 
-function renderControl(setting: Setting, field: OwnField, value: FieldValue, save: (value: FieldValue) => void): void {
+// A value for one title, or for several
+export function renderControl(setting: Setting, field: OwnField, value: FieldValue, save: (value: FieldValue) => void): void {
 	const { kind, name, options } = field;
 	const key = `own-${name}`;
 	const label = fieldLabel(field);

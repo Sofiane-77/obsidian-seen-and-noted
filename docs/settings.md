@@ -54,19 +54,25 @@ No ratings at all? Turn off "Your ratings" in the features. Nothing asks for one
 
 "Rating by criterion" adds a line under your rating to judge the screenplay, the acting, the picture and the music apart. It is off until you turn it on. Keep these four, remove some, add your own (12 at most) and put them in your order.
 
-You also choose what the average does: propose a rating, become your rating by itself or stay out of sight. A criterion you remove stays in the notes that have it.
+You also choose what the average does: propose a rating, become your rating by itself or stay out of sight. A criterion you remove stays in the notes that have it. Rename one with its pencil and your notes follow. The statistics show the average of each one.
 
 ## My fields
 
 "My fields" puts your own properties on the sheet: a priority, a format, who you lent it to… The window lists the ones already in your notes, so one click is enough. For a new one, choose its name, how it is called on the sheet, its kind (text, number, yes or no, choice, list or date) and whether it is for movies, shows or both.
 
-What you type goes in the note under the name of the property. Taking a field off the sheet changes nothing in your notes. When a note says something the field cannot hold, it is shown as it is and left alone. "Order of the sheet" in "Features" moves this part.
+What you type goes in the note under the name of the property. Taking a field off the sheet changes nothing in your notes. When a note says something the field cannot hold, it is shown as it is and left alone. "Order of the sheet" in "Features" moves this part. Rename a property from its pencil and your notes follow.
+
+The window also lists what your [imports](import.md) kept in the folded blocks of your notes. "Show" writes it in the properties and puts it on the sheet. The block stays and what you already filled in is not touched. "Undo" takes both back.
+
+To fill a field for several titles, select them in the library then choose "My fields". A choice or a yes or no also gets its own filter there. The library can be sorted and grouped by your fields: a choice follows the order you gave it.
+
+Rename a choice and the window proposes to change it in your notes too. The [search](search.md) and the spreadsheet export know your fields too.
 
 ## Moods
 
 "In the mood for", in "What to watch", keeps the titles that suit: light, a laugh, intense, moving, a trip elsewhere, short. Two moods show the titles of either. "Short" applies on top of the others.
 
-A mood is worked out from the genres and the length, so there is nothing to fill in. "Customize…" at the end of the line changes what each one means, hides it, puts it elsewhere or makes a new one. When the genres are wrong about a title, "Change its mood" in the "…" menu of its sheet has the last word.
+A mood is worked out from the genres and the length, so there is nothing to fill in. "Customize…" at the end of the line changes what each one means, hides it, puts it elsewhere or makes a new one. When the genres are wrong about a title, "Change its mood" in the "…" menu of its sheet has the last word. For several titles, select them in the library then choose "Mood".
 
 ## Episodes as squares
 

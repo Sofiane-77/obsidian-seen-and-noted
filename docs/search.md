@@ -19,6 +19,9 @@ No need to know them all: type "nol" and the library offers "Directed by Christo
 | `views:>1` | seen more than once |
 | `is:favorite` | with a heart |
 | `is:rewatch` | marked to rewatch |
+| `priority:high` | one of [your fields](settings.md#my-fields), by its name. `price:>10` for a number and `subtitled:yes` for a yes or no |
+| `acting:>4` | one of [your criteria](settings.md#by-criterion) |
+| `mood:light` | one of [your moods](settings.md#moods) |
 | `is:anime` | Japanese animation. `-is:anime` hides it |
 
-Other fields: `title`, `actor`, `director`, `writer`, `studio`, `saga`, `network` (the channel a show was made for), `on` (platform), `with`, `at`, `quote`, `warning` (your [content warnings](settings.md#content-warnings), once turned on), `lang`, `country`. French names work too (`est:favori`, `année`, `note`, `durée`, `acteur`, `réal`, `sur`, `vu`…). Accents do not matter.
+Other fields: `title`, `actor`, `director`, `writer`, `studio`, `saga`, `network` (the channel a show was made for), `on` (platform), `with`, `at`, `quote`, `warning` (your [content warnings](settings.md#content-warnings), once turned on), `lang`, `country`. French names work too (`est:favori`, `année`, `note`, `durée`, `acteur`, `réal`, `sur`, `vu`, `humeur`…). A name with a space goes without it or between quotes. Accents do not matter.

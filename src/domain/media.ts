@@ -1,3 +1,4 @@
+import type { Criterion } from './criteria';
 import { parseDate } from './dates';
 
 export type MediaType = 'Movie' | 'Series';
@@ -116,6 +117,10 @@ export interface Media {
 	warnings: string[];
 	// What the user says of it. null: deduced from its genres
 	moods: string[] | null;
+	// Rated piece by piece
+	criteria?: Criterion[];
+	// The properties that are not ours
+	own?: Frontmatter;
 	// Reported by the votes kept in the note, when the user keeps them
 	reported: string[];
 	company: { date: string; people: string[]; place: string }[];

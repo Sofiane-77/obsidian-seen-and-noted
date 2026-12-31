@@ -61,6 +61,8 @@ export interface ImportedTitle {
 	// The one added by the user, when the file names it
 	ownStatus?: string;
 	warnings?: string[];
+	// Lines of a note, from our own export
+	raw?: Frontmatter;
 	lists: { name: string; position: number }[];
 	isFavorite: boolean;
 	// To see again
@@ -526,6 +528,8 @@ const isNextTo = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b
 export const plannedProperties = ({ date, place }: { date: string; place: string }): Frontmatter => ({ planned: date, ...(place ? { planned_at: place } : {}) });
 
 // What an import adds to an existing note: it fills gaps and never replaces a value
+const isBlank = (value: unknown) => value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
+
 export function importChanges(current: Frontmatter, type: MediaType, title: ImportedTitle): Frontmatter {
 	const changes: Frontmatter = {};
 	if (hasViewings(type, title)) {
@@ -547,6 +551,7 @@ export function importChanges(current: Frontmatter, type: MediaType, title: Impo
 	const [known, named] = [toText(current['Status']), namedStatus(title, status)];
 	if (['', 'Watchlist'].includes(meaningOf(known)) && (status !== 'Watchlist' || (named !== status && !ownStatus(known)))) changes['Status'] = named;
 	if (title.planned && !toText(current['planned'])) Object.assign(changes, plannedProperties(title.planned));
+	for (const [name, value] of Object.entries(title.raw ?? {})) if (!(name in changes) && isBlank(current[name]) && (name !== 'stopped_at' || type === 'Movie')) changes[name] = value;
 	return { ...changes, ...markProperties({ ...current, ...changes }, type, title) };
 }
 

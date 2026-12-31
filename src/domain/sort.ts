@@ -1,9 +1,10 @@
+import { fieldOf, isFieldKey, sortValue, type FieldKey, type OwnField } from './fields';
 import type { Media } from './media';
 
 export const SORTS = ['watched', 'title', 'rating', 'average', 'release', 'runtime', 'added'] as const;
-export type Sort = typeof SORTS[number];
+export type Sort = typeof SORTS[number] | FieldKey;
 
-const VALUES: Record<Exclude<Sort, 'title' | 'added'>, (media: Media) => string | number | null> = {
+const VALUES: Record<Exclude<typeof SORTS[number], 'title' | 'added'>, (media: Media) => string | number | null> = {
 	watched: media => media.watched[media.watched.length - 1] ?? null,
 	rating: media => media.rating,
 	average: media => media.average,
@@ -13,13 +14,14 @@ const VALUES: Record<Exclude<Sort, 'title' | 'added'>, (media: Media) => string 
 
 // addedAt: when the note was made, which only Obsidian knows
 // Titles without a value always come last, whatever the direction
-export function sortMedia(items: Media[], sort: Sort, descending: boolean, addedAt: (media: Media) => number | null = () => null): Media[] {
+export function sortMedia(items: Media[], sort: Sort, descending: boolean, addedAt: (media: Media) => number | null = () => null, fields: readonly OwnField[] = []): Media[] {
 	const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 	const byTitle = (a: Media, b: Media) => collator.compare(a.title, b.title) || a.path.localeCompare(b.path);
 	const direction = descending ? -1 : 1;
 	if (sort === 'title') return [...items].sort((a, b) => direction * byTitle(a, b));
 
-	const read = sort === 'added' ? addedAt : VALUES[sort];
+	const field = isFieldKey(sort) ? fieldOf(sort, fields) : undefined;
+	const read = isFieldKey(sort) ? ({ own }: Media) => field ? sortValue(field, own) : null : sort === 'added' ? addedAt : VALUES[sort];
 	return [...items].sort((a, b) => {
 		const [left, right] = [read(a), read(b)];
 		if (left === null || right === null) {

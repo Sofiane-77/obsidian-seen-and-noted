@@ -8,7 +8,7 @@ export const SHEET_BLOCKS = ['episodes', 'opinion', 'fields', 'mentions', 'overv
 export const PHONE_SHEET_BLOCKS: readonly SheetBlock[] = ['opinion', 'episodes', ...SHEET_BLOCKS.slice(2)];
 export type SheetBlock = typeof SHEET_BLOCKS[number];
 
-export const STATS_BLOCKS = ['goal', 'watchlistTime', 'memories', 'dayGrid', 'months', 'ratings', 'genres', 'directors', 'writers', 'actors', 'countries', 'sagas', 'studios', 'boxOfficeHits', 'networks', 'episodesByShow', 'companions', 'places', 'decades', 'littleFacts', 'surprises'] as const;
+export const STATS_BLOCKS = ['goal', 'watchlistTime', 'memories', 'dayGrid', 'months', 'ratings', 'criteria', 'genres', 'directors', 'writers', 'actors', 'countries', 'sagas', 'studios', 'boxOfficeHits', 'networks', 'episodesByShow', 'companions', 'places', 'decades', 'littleFacts', 'surprises'] as const;
 export type StatsBlock = typeof STATS_BLOCKS[number];
 
 // The order chosen by the user. What was added since then comes after its usual neighbour.

@@ -89,6 +89,23 @@ export function matchesMoods(chosen: readonly Mood[], title: MoodTitle, keyOf?: 
 	return chosen.filter(isOnlyLength).every(one => isInMood(one, title, keyOf)) && (feelings.length === 0 || feelings.some(one => isInMood(one, title, keyOf)));
 }
 
+// Of several titles at once. "usual": what their genres say
+export const MOOD_CHANGES = ['add', 'remove', 'replace', 'usual'] as const;
+export type MoodChange = typeof MOOD_CHANGES[number];
+
+// What to write in the note. Null: nothing, its genres say the same
+export function changedMoods(title: MoodTitle, moods: readonly Mood[], chosen: ReadonlySet<string>, how: MoodChange, keyOf?: (name: string) => string): string[] | null {
+	if (how === 'usual') return null;
+	const deduced = moods.filter(one => isInMood({ ...one, length: 0 }, { ...title, moods: null }, keyOf));
+	const written = title.moods ?? null;
+	const now = written ? moods.filter(one => hasMood(written, one)) : deduced;
+	// Words of the note that are not a mood any more stay in it
+	const others = (written ?? []).filter(word => !moods.some(one => hasMood([word], one)));
+	const next = moods.filter(one => how === 'replace' ? chosen.has(one.id) : how === 'add' ? now.includes(one) || chosen.has(one.id) : now.includes(one) && !chosen.has(one.id));
+	if (others.length === 0 && next.length === deduced.length && next.every(one => deduced.includes(one))) return null;
+	return [...next.map(moodKey), ...others];
+}
+
 export const allMoods = (saved: readonly Mood[] | null): Mood[] => (saved ?? USUAL_MOODS).map(one => ({ ...one, genres: [...one.genres], without: [...one.without] }));
 
 // A file changed by hand must not break the screen

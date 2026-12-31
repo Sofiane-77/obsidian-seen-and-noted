@@ -10,6 +10,8 @@ import { putBlock, type BlockOptions, type Kept } from './domain/kept';
 import { missingQuote, quoteBlock } from './domain/importPreview';
 import { countEarlier } from './domain/runs';
 import { readNotedVotes, toldBySubject } from './domain/dogDie';
+import { parseCriteria } from './domain/criteria';
+import { ownProperties } from './domain/fields';
 import { readWarnings } from './domain/warnings';
 import { packEntry, unpackEntry } from './domain/history';
 import { endStop } from './domain/stopped';
@@ -118,6 +120,7 @@ export class Library extends Events {
 		if (media && !hasFeature(settings.hiddenFeatures, 'ratings')) media.rating = null;
 		if (media && !hasFeature(settings.hiddenFeatures, 'heart')) media.isFavorite = false;
 		if (media && !hasFeature(settings.hiddenFeatures, 'rewatch')) media.isRewatch = false;
+		if (media) Object.assign(media, { own: ownProperties(properties ?? {}), criteria: hasFeature(settings.hiddenFeatures, 'ratings') ? parseCriteria(properties?.['rating_details']) : [] });
 		if (media) media.warnings = settings.warnings ? readWarnings(media.warnings) : [];
 		const noted = media && settings.warnings && settings.dogDieNotes ? readNotedVotes(properties ?? {}) : null;
 		if (media && noted) media.reported = toldBySubject(noted, settings.warningSubjects, settings.dogDieTopics).filter(({ verdict }) => verdict === 'yes').map(({ subject }) => subject);
@@ -455,6 +458,19 @@ export class Library extends Events {
 		if (at === 0) return null;
 		const { entries, created = [] } = JSON.parse(await this.app.vault.adapter.read(this.undoPath)) as UndoLog;
 		return { at, paths: Array.from(new Set([...entries, ...created].map(({ path }) => path))) };
+	}
+
+	// What this writes in notes made by the last import is still its work: undoing it takes them away
+	async asPartOfImport(action: () => Promise<void>): Promise<void> {
+		const { adapter } = this.app.vault;
+		const read = async () => await adapter.exists(this.undoPath) ? JSON.parse(await adapter.read(this.undoPath)) as UndoLog : null;
+		const mtimeOf = (path: string) => this.file({ path })?.stat.mtime;
+		const log = await read().catch(() => null);
+		const intact = new Set((log?.created ?? []).filter(({ path, mtime }) => mtimeOf(path) === mtime).map(({ path }) => path));
+		await action();
+		if (!log || intact.size === 0) return;
+		const created = (log.created ?? []).map(note => intact.has(note.path) ? { ...note, mtime: mtimeOf(note.path) ?? note.mtime } : note);
+		await adapter.write(this.undoPath, JSON.stringify({ ...log, created }));
 	}
 
 	// When the last bulk change was made. 0: there is none to undo.

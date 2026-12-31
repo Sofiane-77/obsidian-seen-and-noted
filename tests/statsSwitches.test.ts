@@ -24,7 +24,7 @@ it('keeps the biggest hits without the money on the sheet', () => {
 it('follows what the sheet asks for and the rankings', () => {
 	expect(canShowStats('writers', without('writers'))).toBe(false);
 	expect(canShowStats('places', without('company'))).toBe(false);
-	expect(STATS_BLOCKS.filter(name => canShowStats(name, without('rankings')))).toEqual(['goal', 'watchlistTime', 'memories', 'dayGrid', 'months', 'ratings', 'companions', 'places', 'littleFacts', 'surprises']);
+	expect(STATS_BLOCKS.filter(name => canShowStats(name, without('rankings')))).toEqual(['goal', 'watchlistTime', 'memories', 'dayGrid', 'months', 'ratings', 'criteria', 'companions', 'places', 'littleFacts', 'surprises']);
 	expect(NOT_ESSENTIAL).toContain('stats.studios');
 	expect(NOT_ESSENTIAL).not.toContain('stats.genres');
 });

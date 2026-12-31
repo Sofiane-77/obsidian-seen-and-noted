@@ -1,10 +1,11 @@
 import { isValidDate } from './dates';
-import { OWN_COLUMNS, OWN_STATUS, WARNINGS } from './export';
+import { OWN_COLUMNS, OWN_STATUS, RAW_COLUMNS, USUAL_COLUMNS, WARNINGS } from './export';
 import { parseSeen } from './episodes';
 import type { EpisodeNote } from './episodeNotes';
 import { dated, joinExtras, newTitle, plainLines, plainText, toDay, toRating, type ImportedTitle, type TextFile } from './imports';
 import { isPublic } from './kept';
 import { isNotionTable, notionPages, notionText } from './notion';
+import { isFreeName } from './fields';
 import { meaningOf, ownStatus, toNumber, type MediaType } from './media';
 import { normalize } from './search';
 import { isStartOf } from './viewings';
@@ -165,6 +166,15 @@ const WATCHED_FILE = /watched|seen|ratings?|history|diary|vus|assistidos/i;
 const FILM_WORDS = /film|movie|serie|show|cinema|watch|anime|(^|[^a-z])tv([^a-z]|$)/;
 const FILM_COLUMNS = ['director', 'directors', 'directedby', 'realisateur', 'realisateurs', 'realisation', 'runtime', 'actors', 'cast', 'acteurs', 'seasons', 'saisons'];
 
+// Always a list in our notes
+const LINES = Object.values(RAW_COLUMNS).filter(name => name !== 'stopped_at');
+function rawValue(name: string, text: string): unknown {
+	if (!text) return null;
+	const lines = text.split(/\r?\n/);
+	if (LINES.includes(name) || lines.length > 1) return lines;
+	return text === 'true' ? true : text === 'false' ? false : String(Number(text)) === text ? Number(text) : text;
+}
+
 export interface TableResult {
 	titles: ImportedTitle[];
 	// Set when nothing in the file says what its ratings are out of
@@ -211,6 +221,7 @@ export function readTable(name: string, rows: Row[], scale: number | null = null
 	// Our own export: everything has its place
 	const isOwn = OWN_COLUMNS.every(column => names.includes(column));
 	const own = (row: Row, column: string) => isOwn ? (row[column] ?? '').trim() : '';
+	const rawColumns = isOwn ? names.flatMap((column): [string, string][] => RAW_COLUMNS[column] ? [[column, RAW_COLUMNS[column]]] : [...USUAL_COLUMNS, OWN_STATUS, WARNINGS].includes(column) || !isFreeName(column) ? [] : [[column, column]]) : [];
 	const isWishFile = WATCHLIST_FILE.test(fileName) || (has('movieid', 'averagerating') && !header.has('rating'));
 	const isWatchedFile = !isWishFile && WATCHED_FILE.test(file);
 	// These columns only exist for films
@@ -326,6 +337,7 @@ export function readTable(name: string, rows: Row[], scale: number | null = null
 			extras: joinExtras([{ name: 'tags', value: read(row, 'tags') }, ...kept.map(name => ({ name, value: (row[name] ?? '').trim() }))]),
 			episodes: seen, isRewatch: isYes(own(row, 'To rewatch')), planned: isValidDate(own(row, 'Planned for')) ? { date: own(row, 'Planned for'), place: own(row, 'Planned at') } : null,
 			lists: own(row, 'Lists').split('\n').filter(Boolean).map(name => ({ name: name.trim(), position: i })),
+			...(rawColumns.length > 0 ? { raw: Object.fromEntries(rawColumns.flatMap(([column, name]) => { const value = rawValue(name, (row[column] ?? '').trim()); return value === null ? [] : [[name, value]]; })) } : {}),
 			seenUpTo: seen.length === 0 && count > 0 && status !== 'Complete' ? { count } : null,
 			isUnsure: !status && !isKnownSeen && !isToWatch && !isWatchedFile,
 		})];

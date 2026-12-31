@@ -59,6 +59,10 @@ export class CriteriaModal extends Modal {
 					});
 					button.extraSettingsEl.dataset['focus'] = name;
 				});
+				row.addExtraButton(button => button.setIcon('pencil').setTooltip(t('criterionRename', { name })).onClick(() => new CriterionModal(plugin, name, async next => {
+					await plugin.renameCriterion(name, next);
+					this.render(next);
+				}).open()));
 				row.addExtraButton(button => button.setIcon('x').setTooltip(t('criterionRemove', { name })).onClick(() => save(settings.criteria.filter(other => other !== name), 'add')));
 			});
 			if (settings.criteria.length < MOST_CRITERIA) this.renderAdd(name => save([...settings.criteria, name], 'add'));
@@ -84,5 +88,40 @@ export class CriteriaModal extends Modal {
 				add();
 			});
 		}).addButton(button => button.setButtonText(t('addShort')).onClick(add));
+	}
+}
+
+class CriterionModal extends Modal {
+	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly name: string, private readonly onDone: (name: string) => Promise<void>) {
+		super(plugin.app);
+	}
+
+	onOpen(): void {
+		const { contentEl, plugin, name } = this;
+		this.modalEl.addClass('seen-and-noted-window');
+		this.setTitle(t('criterionRename', { name }));
+		let typed = name;
+		const save = () => {
+			const next = criterionName(typed);
+			if (!next || plugin.settings.criteria.some(other => other !== name && isSameCriterion(other, next))) return;
+			this.close();
+			if (next !== name) void plugin.run(() => this.onDone(next));
+		};
+		new Setting(contentEl).setName(t('ownStatusName')).setDesc(t('criterionRenameHelp')).addText(text => {
+			text.setValue(name).onChange(value => { typed = value; });
+			text.inputEl.maxLength = LONGEST;
+			text.inputEl.setAttribute('aria-label', t('ownStatusName'));
+			text.inputEl.addEventListener('keydown', event => {
+				if (event.key !== 'Enter' || event.isComposing) return;
+				event.preventDefault();
+				save();
+			});
+			window.setTimeout(() => { text.inputEl.focus(); text.inputEl.select(); });
+		});
+		new Setting(contentEl).addButton(button => button.setButtonText(t('ownStatusSave')).setCta().onClick(save));
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
 	}
 }

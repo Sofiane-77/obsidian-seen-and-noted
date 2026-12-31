@@ -1,6 +1,6 @@
-import { formatSeen, type SeenEpisodes } from './episodes';
+import { formatSeen, parseSeen, type SeenEpisodes } from './episodes';
 import { ratingFor, type Rounding } from './exportRatings';
-import { WATCHED_STATUSES, type Media } from './media';
+import { toText, WATCHED_STATUSES, type Frontmatter, type Media } from './media';
 import type { Viewing } from './viewings';
 
 export interface ExportedTitle { media: Media; viewings: Viewing[] }
@@ -35,17 +35,30 @@ export function letterboxdWatchlist(titles: ExportedTitle[]): string {
 }
 
 // Everything, for a spreadsheet. The mark at the start gives Excel the accents.
+export const USUAL_COLUMNS: readonly string[] = ['Type', 'Title', 'Original title', 'Year', 'TMDB ID', 'IMDb ID', 'Status', 'Rating', 'Watched', 'Started', 'Comments', 'With', 'Where', 'Quotes', 'Note created', 'Episodes seen', 'Episodes', 'Genres', 'Directors', 'Writers', 'Cast', 'Runtime', 'Age', 'Saga', 'Number in the saga', 'Network', 'Note', 'Favorite', 'To rewatch', 'Planned for', 'Planned at', 'Ratings by date', 'Episodes list', 'Lists'];
 export const OWN_COLUMNS = ['Number in the saga', 'Note created'];
 // Only when there are some: the usual column says what they mean, for the other apps
 export const OWN_STATUS = 'Own status';
 export const WARNINGS = 'Content warnings';
-export function fullExport(titles: (ExportedTitle & { seen?: SeenEpisodes; lists?: string[] })[]): string {
-	const header = ['Type', 'Title', 'Original title', 'Year', 'TMDB ID', 'IMDb ID', 'Status', 'Rating', 'Watched', 'Started', 'Comments', 'With', 'Where', 'Quotes', 'Note created', 'Episodes seen', 'Episodes', 'Genres', 'Directors', 'Writers', 'Cast', 'Runtime', 'Age', 'Saga', 'Number in the saga', 'Network', 'Note', 'Favorite', 'To rewatch', 'Planned for', 'Planned at', 'Ratings by date', 'Episodes list', 'Lists'];
+// The lines of a note, as they are: Seen & Noted reads them again
+export const RAW_COLUMNS: Record<string, string> = {
+	'Stopped at (minutes)': 'stopped_at', Moods: 'moods', 'Ratings by criterion': 'rating_details', 'Ratings of episodes': 'episode_notes', 'Days of episodes': 'episode_dates', 'Skipped episodes': 'skipped_episodes', 'Earlier runs': 'earlier_runs',
+};
+const rawText = (value: unknown): string => Array.isArray(value) ? value.map(toText).filter(Boolean).join('\n') : typeof value === 'boolean' ? String(value) : toText(value);
+
+// own: the properties the user has on the sheet
+export function fullExport(titles: (ExportedTitle & { seen?: SeenEpisodes; lists?: string[]; raw?: Frontmatter })[], own: readonly string[] = []): string {
+	const header = [...USUAL_COLUMNS];
 	const hasOwn = titles.some(({ media }) => media.statusText !== media.status);
 	if (hasOwn) header.push(OWN_STATUS);
 	const hasWarnings = titles.some(({ media }) => media.warnings.length > 0);
 	if (hasWarnings) header.push(WARNINGS);
-	return '\uFEFF' + writeCsv(header, titles.map(({ media, viewings, seen, lists }) => [
+	const has = (name: string) => titles.some(({ raw }) => rawText(raw?.[name]) !== '');
+	const lines = Object.entries(RAW_COLUMNS).filter(([, name]) => has(name));
+	const fields = own.filter(name => has(name) && !header.includes(name) && !(name in RAW_COLUMNS));
+	const extra = [...lines.map(([, name]) => name), ...fields];
+	header.push(...lines.map(([column]) => column), ...fields);
+	return '\uFEFF' + writeCsv(header, titles.map(({ media, viewings, seen: everSeen, lists, raw = {} }) => { const seen = rawText(raw['earlier_runs']) ? parseSeen(raw['seen_episodes']) : everSeen; return [
 		media.type, media.title, media.originalTitle, media.year, media.tmdbId, media.imdbId, media.status, media.rating,
 		viewings.map(({ date }) => date).join(', '), [...viewings.flatMap(({ date, started }) => started ? [`${started} → ${date}`] : []), ...(media.started ? [media.started] : [])].join(', '), viewings.filter(({ comment }) => comment).map(({ date, comment }) => `${date}: ${comment}`).join('\n'),
 		Array.from(new Set(viewings.flatMap(({ people }) => people ?? []))).join(', '), Array.from(new Set(viewings.flatMap(({ place }) => place || []))).join(', '), media.quotes.join('\n'),
@@ -53,6 +66,6 @@ export function fullExport(titles: (ExportedTitle & { seen?: SeenEpisodes; lists
 		media.type === 'Series' ? media.episodesSeen : null, media.episodesTotal,
 		media.genres.join(', '), media.directors.join(', '), media.writers.join(', '), media.cast.join(', '), media.runtime, media.age, media.collection, media.sagaNumber, media.networks.join(', '), media.path,
 		media.isFavorite ? 'yes' : '', media.isRewatch ? 'yes' : '', media.planned, media.plannedAt,
-		viewings.flatMap(({ date, rating }) => rating === null ? [] : [`${date}: ${rating}`]).join('\n'), seen ? formatSeen(seen).join(', ') : '', (lists ?? []).join('\n'), ...(hasOwn ? [media.statusText === media.status ? '' : media.statusText] : []), ...(hasWarnings ? [media.warnings.join(', ')] : []),
-	]));
+		viewings.flatMap(({ date, rating }) => rating === null ? [] : [`${date}: ${rating}`]).join('\n'), seen ? formatSeen(seen).join(', ') : '', (lists ?? []).join('\n'), ...(hasOwn ? [media.statusText === media.status ? '' : media.statusText] : []), ...(hasWarnings ? [media.warnings.join(', ')] : []), ...extra.map(name => rawText(raw[name])),
+	]; }));
 }

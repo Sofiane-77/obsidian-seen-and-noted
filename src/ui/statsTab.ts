@@ -3,6 +3,7 @@ import { addDatesLink } from './bulkModals';
 import type { Media } from '../domain/media';
 import { closestRating, inScale, outOf } from '../domain/rating';
 import { toLocalDate } from '../domain/dates';
+import { searchName } from '../domain/search';
 import { memories } from '../domain/memories';
 import { countEstimated } from '../domain/recap';
 import { computeStats, viewingYears, type Ranked } from '../domain/stats';
@@ -33,7 +34,7 @@ export class StatsTab {
 		const items = plugin.library.all();
 		const years = viewingYears(items);
 		if (this.year !== null && !years.includes(this.year)) this.year = null;
-		const stats = computeStats(items, this.year);
+		const stats = computeStats(items, this.year, plugin.settings.usesCriteria ? plugin.settings.criteria : []);
 		parent.empty();
 		this.parts = [];
 
@@ -82,6 +83,7 @@ export class StatsTab {
 			} },
 			ratings: { place: 'charts', draw: parent => columns(section(parent, t('yourRatings')), stats.ratings.map(({ rating, count }) => ({ label: ratingNumber(rating), name: t('stars', { rating: ratingNumber(rating) }), count })),
 				i => ratingQuery(stats.ratings[i]?.rating ?? 0, items), plugin) },
+			criteria: { place: 'charts', draw: parent => this.renderCriteria(parent, stats.criteria) },
 			genres: ranking('genres', stats.genres, name => `genre:"${name}"`),
 			directors: ranking('directors', stats.directors, name => `real:"${name}"`),
 			writers: ranking('writers', stats.writers, name => `scenariste:"${name}"`),
@@ -183,6 +185,21 @@ export class StatsTab {
 			row.createSpan({ cls: 'seen-and-noted-bar' }).style.setProperty('--size', String(revenue / most));
 			row.createSpan({ cls: 'seen-and-noted-ranking-value', text: formatDollars(revenue) });
 			row.addEventListener('click', event => openMedia(this.plugin, media, event, items.map(({ media }) => media.path)));
+		}
+	}
+
+	// The bar is the average, not the number of titles
+	private renderCriteria(parent: HTMLElement, items: Ranked[]): void {
+		if (items.length === 0) return;
+		const list = section(parent, t('criteriaTitle')).createDiv({ cls: 'seen-and-noted-ranking' });
+		for (const { name, count, average } of items) {
+			const rating = average ?? 0;
+			const row = list.createEl('button', { attr: { type: 'button', 'aria-label': `${name}: ${t('stars', { rating: ratingNumber(rating) })}, ${t('titleCount', { count })}` } });
+			row.createSpan({ cls: 'seen-and-noted-ranking-name', text: name });
+			row.createSpan({ cls: 'seen-and-noted-bar' }).style.setProperty('--size', String(rating / 5));
+			row.createSpan({ cls: 'seen-and-noted-ranking-value', text: String(count) });
+			row.createSpan({ cls: 'seen-and-noted-muted', text: formatRating(rating) });
+			row.addEventListener('click', () => void this.plugin.searchLibrary(`${searchName(name)}:>0`));
 		}
 	}
 

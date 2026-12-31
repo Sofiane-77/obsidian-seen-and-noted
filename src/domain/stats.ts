@@ -1,3 +1,4 @@
+import { isSameCriterion } from './criteria';
 import { viewingDays, type Media } from './media';
 
 export interface Ranked {
@@ -15,6 +16,8 @@ export interface Stats {
 	average: number | null;
 	months: number[];
 	ratings: { rating: number; count: number }[];
+	// In the order of the user
+	criteria: Ranked[];
 	genres: Ranked[];
 	directors: Ranked[];
 	writers: Ranked[];
@@ -57,7 +60,7 @@ export function rank(items: Media[], read: (media: Media) => string[], minimum: 
 		.slice(0, limit);
 }
 
-export function computeStats(items: Media[], year: number | null): Stats {
+export function computeStats(items: Media[], year: number | null, criteria: readonly string[] = []): Stats {
 	const inYear = (date: string) => year === null || date.startsWith(`${year}-`);
 	const seen = items.filter(media => isSeen(media) && (year === null || viewingDays(media).some(inYear)));
 	const movies = seen.filter(media => media.type === 'Movie');
@@ -88,6 +91,10 @@ export function computeStats(items: Media[], year: number | null): Stats {
 		average: mean(seen.flatMap(media => media.rating === null ? [] : [media.rating])),
 		months,
 		ratings,
+		criteria: criteria.map(name => {
+			const given = seen.flatMap(media => media.criteria?.find(one => isSameCriterion(one.name, name))?.rating ?? []);
+			return { name, count: given.length, average: mean(given) };
+		}).filter(({ count }) => count > 0),
 		genres: rank(seen, media => media.genres, 1),
 		directors: rank(seen, media => media.directors, 2),
 		writers: rank(seen, media => media.writers, 2),

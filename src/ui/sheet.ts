@@ -700,6 +700,7 @@ export class SheetModal extends Modal {
 					row.createEl('dd', { text: value });
 				}
 			}
+			if (fields.length > 0 && plugin.shows('ownFields')) element.createEl('button', { cls: 'seen-and-noted-link', text: t('fieldsFromBlock'), attr: { type: 'button' } }).addEventListener('click', () => new FieldsModal(plugin, () => this.show(this.page, this.place())).open());
 			if (!text) continue;
 			const body = element.createDiv({ cls: 'markdown-rendered' });
 			this.drawn.load();

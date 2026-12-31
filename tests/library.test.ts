@@ -12,7 +12,7 @@ vi.stubGlobal('window', { setTimeout: () => 1, clearTimeout: () => undefined });
 const { Library } = await import('../src/library');
 const { DEFAULT_SETTINGS } = await import('../src/settings');
 
-const note = (path: string, title: string) => ({ path, extension: 'md', stat: { ctime: 1, mtime: 1 }, frontmatter: { Title: title, Type: 'Movie', 'TMDB ID': 1, Rating: 4, tags: ['tvtracker', 'Movie'] } });
+const note = (path: string, title: string) => ({ path, extension: 'md', stat: { ctime: 1, mtime: 1 }, frontmatter: { Title: title, Type: 'Movie', 'TMDB ID': 1, Rating: 4, rating_details: ['Music · 4/5'], tags: ['tvtracker', 'Movie'] } });
 
 test('only the note that changed is read again', () => {
 	const files = [note('Films/Heat.md', 'Heat'), note('Films/Ran.md', 'Ran')];
@@ -32,7 +32,9 @@ test('only the note that changed is read again', () => {
 	library.invalidate(true);
 	expect(library.all().map(({ path }) => path)).toEqual(['Films/Heat 1995.md', 'Films/Ran.md']);
 
+	expect(library.all()[1]?.criteria).toEqual([{ name: 'Music', rating: 4 }]);
 	settings.hiddenFeatures = ['ratings'];
 	library.invalidate();
 	expect(library.all().map(({ rating }) => rating)).toEqual([null, null]);
+	expect(library.all()[1]?.criteria).toEqual([]);
 });

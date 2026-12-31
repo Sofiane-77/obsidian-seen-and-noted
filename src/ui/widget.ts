@@ -28,7 +28,7 @@ export class Widget extends MarkdownRenderChild {
 
 	constructor(element: HTMLElement, private readonly plugin: SeenAndNotedPlugin, source: string, private readonly sourcePath: string) {
 		super(element);
-		this.options = parseWidget(source);
+		this.options = parseWidget(source, undefined, plugin.settings.ownFields);
 	}
 
 	onload(): void {
@@ -78,7 +78,7 @@ export class Widget extends MarkdownRenderChild {
 			return;
 		}
 
-		this.renderItems(show, sortMedia(plugin.library.all().filter(parseSearch(options.search)), options.sort, options.descending, media => plugin.library.createdAt(media)), false);
+		this.renderItems(show, sortMedia(plugin.library.all().filter(parseSearch(options.search)), options.sort, options.descending, media => plugin.library.createdAt(media), plugin.settings.ownFields), false);
 	}
 
 	private renderStats(): void {
@@ -149,7 +149,7 @@ export class Widget extends MarkdownRenderChild {
 		if (request !== this.request) return;
 		if (!list) return void containerEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('widgetNoList', { name: options.list }) });
 		const items = list.entries.flatMap(({ media }) => media ?? []).filter(parseSearch(options.search));
-		this.renderItems(show, options.isSorted ? sortMedia(items, options.sort, options.descending, media => plugin.library.createdAt(media)) : items, list.isRanked && !options.isSorted && !options.search);
+		this.renderItems(show, options.isSorted ? sortMedia(items, options.sort, options.descending, media => plugin.library.createdAt(media), plugin.settings.ownFields) : items, list.isRanked && !options.isSorted && !options.search);
 	}
 
 	private renderItems(show: WidgetKind, all: Media[], isRanked: boolean): void {

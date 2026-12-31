@@ -134,6 +134,7 @@ export class History {
 				await plugin.takeBack(step.type, step.id);
 				return true;
 			}
+			case 'setting': return plugin.settingBack(step);
 			case 'merge': {
 				const merge = await readMerge(plugin);
 				return merge?.at === step.at && await undoMerge(plugin, merge);
@@ -150,6 +151,7 @@ export class History {
 				case 'added': return vault.getFileByPath(step.path) !== null;
 				case 'deleted': return vault.getAbstractFileByPath(step.path) === null;
 				case 'refused': return isRefused(settings.refused, step.type, step.id);
+				case 'setting': return (step.what === 'field' ? settings.ownFields.map(({ name }) => name) : settings.criteria).includes(step.to);
 				case 'merge': return true;
 			}
 		});

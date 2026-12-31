@@ -26,7 +26,7 @@ Nothing is written before you confirm.
 
 ### What has no place here
 
-Tags, priority, mood, times seen, your own fields or columns and the text of the original note are kept too. The window names them, then they go in a folded block at the end of the note, "Imported from WatchLog" for example. It is a callout of Obsidian: click to open it, with or without the plugin.
+Tags, priority, mood, times seen, your own fields or columns and the text of the original note are kept too. The window names them, then they go in a folded block at the end of the note, "Imported from WatchLog" for example. It is a callout of Obsidian: click to open it, with or without the plugin. To change one of them from the sheet, put it in [your fields](settings.md#my-fields): the end of the import offers it.
 
 In Settings → Notes and folders, you can show this block in the sheet of the title or stop keeping it.
 
@@ -97,7 +97,7 @@ Settings → "Tell me what is new on my services", off by default. Once a day, S
 - Simkl or TMDB: movies and shows. The format only has room for the last episode seen of each show.
 - SensCritique: movies and shows with their ratings. It does not take dates.
 - Yamtrack: movies, shows and each episode seen.
-- Everything, for a spreadsheet: favorites, titles to rewatch, plans, lists and episodes seen included. Seen & Noted can read this one again.
+- Everything, for a spreadsheet: favorites, titles to rewatch, plans, lists, episodes seen, moods, ratings by criterion and your own fields included. Seen & Noted can read this one again.
 
 When a site does not take a rating as precise as yours (8.7 on Trakt for example), the window says how many titles are concerned and shows what they become: to the nearest, always up or always down. Your notes keep the exact rating, so does the spreadsheet.
 

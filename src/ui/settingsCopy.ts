@@ -3,6 +3,8 @@ import { toLocalDate } from '../domain/dates';
 import { GROUPINGS } from '../domain/libraryView';
 import { OPENED_MINUTES } from '../domain/player';
 import { RATING_SCALES } from '../domain/rating';
+import { CRITERIA_AVERAGE } from '../domain/criteria';
+import { PERSON_TITLES } from '../domain/personPages';
 import { readSettingsFile, writeSettingsFile } from '../domain/settingsFile';
 import { SORTS } from '../domain/sort';
 import { isTheme } from '../domain/theme';
@@ -13,7 +15,7 @@ import { DEFAULT_SETTINGS, RESUME_LAYOUTS } from '../settings';
 import { UserError } from '../userError';
 
 const CHOICES = {
-	sort: SORTS, libraryGroup: GROUPINGS, ratingScale: RATING_SCALES, clickOpens: ['sheet', 'note'], libraryLayout: ['grid', 'list'], resumeLayout: RESUME_LAYOUTS,
+	sort: SORTS, criteriaAverage: CRITERIA_AVERAGE, personTitles: PERSON_TITLES, episodeLayout: ['list', 'grid'], libraryGroup: GROUPINGS, ratingScale: RATING_SCALES, clickOpens: ['sheet', 'note'], libraryLayout: ['grid', 'list'], resumeLayout: RESUME_LAYOUTS,
 	journalView: ['list', 'month'], weekStart: ['monday', 'sunday'], warningsTonight: TONIGHT_WARNINGS, openedMinutes: OPENED_MINUTES,
 } as const;
 
