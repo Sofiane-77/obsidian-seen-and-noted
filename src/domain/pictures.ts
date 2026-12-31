@@ -66,6 +66,32 @@ export function wallRows(count: number): number[] {
 	return Array.from({ length: rows }, (_, i) => Math.floor(shown / rows) + (i < shown % rows ? 1 : 0));
 }
 
+// The blocks of a long picture, cut into the pages of a story: as few as possible, then as even as possible
+export function storyPages(heights: readonly number[], first: number, room: number, gap: number): number[][] {
+	const fill = (limit: number) => {
+		const pages: number[][] = [[]];
+		let used = 0;
+		heights.forEach((height, i) => {
+			const page = pages[pages.length - 1] ?? [];
+			const most = Math.min(limit, pages.length === 1 ? first : room);
+			if (page.length > 0 && used + gap + height > most || page.length === 0 && pages.length === 1 && height > first) {
+				pages.push([i]);
+				used = height;
+			} else {
+				used += (page.length > 0 ? gap : 0) + height;
+				page.push(i);
+			}
+		});
+		return pages;
+	};
+	const least = fill(Infinity);
+	for (let limit = Math.max(0, ...heights); limit < room; limit += 20) {
+		const pages = fill(limit);
+		if (pages.length === least.length) return pages;
+	}
+	return least;
+}
+
 // Titles one after the other, on as many lines as needed
 export function flow(titles: readonly string[], width: number, measure: (text: string) => number): string[] {
 	const lines: string[] = [];

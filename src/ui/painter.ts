@@ -167,6 +167,13 @@ export class Painter {
 		this.box(x, y, width, height, radius, this.style === 'cinema' ? 'rgba(255, 255, 255, 0.14)' : this.colors.cards);
 	}
 
+	moved(down: number, draw: () => void): void {
+		this.context.save();
+		this.context.translate(0, down);
+		draw();
+		this.context.restore();
+	}
+
 	// The place of a title, on its corner
 	rank(place: number, x: number, y: number, size: number): void {
 		const { accent, background } = this.colors;
@@ -224,10 +231,26 @@ export class Painter {
 		context.restore();
 	}
 
+	// On several lines, the last one cut. Returns the place of the last.
+	paragraph(value: string, x: number, y: number, most: number, look: TextStyle & { width: number }): number {
+		const { context, style } = this;
+		context.font = fontOf(style, look.size, look.weight);
+		const lines: string[] = [];
+		for (const word of value.split(' ')) {
+			const last = lines[lines.length - 1];
+			if (last !== undefined && (lines.length === most || context.measureText(`${last} ${word}`).width <= look.width)) lines[lines.length - 1] = `${last} ${word}`;
+			else lines.push(word);
+		}
+		const step = look.size * 1.2;
+		lines.forEach((line, i) => this.text(line, x, y + i * step, look));
+		return y + (lines.length - 1) * step;
+	}
+
 	// TMDB asks to be named
-	footer(margin: number): void {
+	footer(margin: number, page = ''): void {
 		const y = this.height - 30;
 		this.text('Seen & Noted', margin, y, { size: 22, color: this.colors.muted, weight: 600 });
+		if (page) this.text(page, WIDTH / 2, y, { size: 22, color: this.colors.muted, weight: 600, align: 'center' });
 		this.text(t('recapSource'), WIDTH - margin, y, { size: 22, color: this.colors.muted, align: 'right' });
 	}
 }

@@ -3,7 +3,7 @@ import { WATCHED_STATUSES, type Media } from '../../domain/media';
 import { t } from '../../i18n';
 import type SeenAndNotedPlugin from '../../main';
 import { buttonLine, renderPoster } from '../components';
-import { copyPicture, describePicture, renderLooks, savePicture } from '../picture';
+import { describePicture, renderLooks, savePictures, sendLabel, sendPicture } from '../picture';
 import { SaveListModal } from './gameModal';
 import { drawGrid } from './gridImage';
 
@@ -156,10 +156,11 @@ export class GridModal extends Modal {
 		describePicture(canvas, `${grid.name}. ${titles.flatMap(media => media?.title ?? []).join(', ')}`);
 		this.posters = posters;
 		const palette = plugin.themes.palette(contentEl.ownerDocument);
+		const file = grid.name.replace(/[\\/:*?"<>|#^[\]]/g, ' ').trim() || t('feature.grid');
 		buttonLine(contentEl)
 			.addButton(button => button.setButtonText(t('back')).onClick(() => this.render()))
-			.addButton(button => button.setButtonText(t('recapSave')).onClick(() => void plugin.run(() => savePicture(this.app, canvas, grid.name.replace(/[\\/:*?"<>|#^[\]]/g, ' ').trim() || t('feature.grid')))))
-			.addButton(button => button.setButtonText(t('recapCopy')).setCta().onClick(() => void plugin.run(() => copyPicture(canvas))));
+			.addButton(button => button.setButtonText(t('recapSave')).onClick(() => void plugin.run(() => savePictures(this.app, [canvas], file))))
+			.addButton(button => button.setButtonText(sendLabel()).setCta().onClick(() => void plugin.run(() => sendPicture(canvas, file))));
 		renderLooks(contentEl, plugin, 'grid', look => drawGrid(canvas, grid.name, grid.size, titles, posters, palette, look))();
 		contentEl.append(canvas);
 	}

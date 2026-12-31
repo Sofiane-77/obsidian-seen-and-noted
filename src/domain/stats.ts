@@ -37,8 +37,10 @@ export interface Stats {
 	surprises: { media: Media; gap: number }[];
 }
 
-// All the ones seen without a year, the dated ones otherwise
-export const countEpisodes = (media: Media, year: number | null) =>
+// A year (2026) or a month ('2026-03'). null: from the start
+export type Period = number | string | null;
+// All the ones seen without a period, the dated ones otherwise
+export const countEpisodes = (media: Media, year: Period) =>
 	year === null ? media.episodesSeen + media.episodesBefore : media.episodeDays.reduce((total, { date, count }) => date.startsWith(`${year}-`) ? total + count : total, 0);
 
 export const isSeen = (media: Media) => media.watched.length > 0 || media.episodesSeen > 0 || media.episodesBefore > 0 || ['Watched', 'Complete'].includes(media.status);
@@ -60,7 +62,7 @@ export function rank(items: Media[], read: (media: Media) => string[], minimum: 
 		.slice(0, limit);
 }
 
-export function computeStats(items: Media[], year: number | null, criteria: readonly string[] = []): Stats {
+export function computeStats(items: Media[], year: Period, criteria: readonly string[] = []): Stats {
 	const inYear = (date: string) => year === null || date.startsWith(`${year}-`);
 	const seen = items.filter(media => isSeen(media) && (year === null || viewingDays(media).some(inYear)));
 	const movies = seen.filter(media => media.type === 'Movie');

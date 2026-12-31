@@ -108,6 +108,7 @@ import { EpisodeLinkModal } from './ui/episodeLink';
 import { CalendarModal } from './ui/calendarModal';
 import { ExportModal } from './ui/exportModal';
 import { GuessDatesModal } from './ui/bulkModals';
+import { EpisodeDaysModal } from './ui/episodeDaysModal';
 import { RefreshModal } from './ui/refreshModal';
 import { HealthModal } from './ui/healthModal';
 import { InsertQuoteModal } from './ui/insertQuote';
@@ -331,6 +332,13 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.addCommand({ id: 'download-banners', name: t('downloadBanners'), checkCallback: isCheck => this.ifShown('backdrop', isCheck, () => void this.downloadBanners()) });
 		this.addCommand({ id: 'check-library', name: t('health'), checkCallback: isCheck => this.ifShown('health', isCheck, () => this.openHealth()) });
 		this.addCommand({ id: 'year-in-review', name: t('recap'), checkCallback: isCheck => this.ifShown('recap', isCheck, () => this.openRecap()) });
+		this.addCommand({ id: 'month-in-review', name: t('recapOfMonth'), checkCallback: isCheck => this.ifShown('recap', isCheck, () => {
+			// In the first days, the month to look back on is the one that has just ended
+			const day = new Date();
+			day.setDate(day.getDate() - 7);
+			this.openRecap(day.getFullYear(), day.getMonth());
+		}) });
+		this.addCommand({ id: 'fill-episode-dates', name: t('episodeDays'), checkCallback: isCheck => this.ifShown('episodeDates', isCheck, () => new EpisodeDaysModal(this).open()) });
 		this.addCommand({ id: 'check-platforms', name: t('checkPlatforms'), callback: () => void this.checkPlatforms(true) });
 		this.addCommand({
 			id: 'check-services', name: t('checkServices'),
@@ -878,8 +886,8 @@ export default class SeenAndNotedPlugin extends Plugin {
 		if (this.hasCatalog()) new PasteListModal(this, path => void this.openList(path), 'add', text).open();
 	}
 
-	openRecap(year: number | null = null): void {
-		new RecapModal(this, year).open();
+	openRecap(year: number | null = null, month: number | null = null): void {
+		new RecapModal(this, year, month).open();
 	}
 
 	openRating(media: Media | null = null): void {

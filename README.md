@@ -44,7 +44,7 @@ Your movies, your hours, your favorites and the people you watched the most, in 
 <img src="docs/images/year-newspaper.webp" alt="Year in review in the newspaper style" width="32%">
 </p>
 
-There is also a [long version](docs/images/year-in-review.webp) with a map of the countries your movies come from, genres, decades and records.
+There is also a [detailed version](docs/images/year-in-review.webp) with a map of the countries your movies come from, genres, decades and records.
 
 ## Look back
 
@@ -190,7 +190,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 
 - Tick episodes one by one, by season or up to a point. The status of the show follows.
 - Rate and comment seasons and episodes.
-- Keep the day you watched each episode, for your marathons and a fairer year in review. Several episodes ticked at once get no date: that is a catch-up, not a day of viewing.
+- Keep the day you watched each episode, for your marathons and a fairer year in review. Several episodes ticked at once get no date: that is a catch-up, not a day of viewing. You can then give dates to a season or a whole show at once: the first day and the last are enough.
 - See a show by story arc, in the order of the DVDs or without seasons, when TMDB has such an order. Add your own TheTVDB key to get its orders too (optional). What you have seen stays the same.
 - Skip an episode, like a filler, without counting it as seen.
 - Make a note for an episode or for a whole season and link it from any other note.
@@ -223,7 +223,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Read your journal: every viewing, day after day, with your ratings and comments. It can also be a calendar of the month in posters, with what you saw, what you planned and what comes out. Drag a poster to change its day.
 - See your statistics by year and set a goal of movies for the year. In December, you can already choose the next one: it starts on January 1 and each year keeps its own. Every line opens the matching titles. A calendar shows each day with a title: click one to see what you watched. The studios you watch the most and the biggest box office are there too. Each part has its switch and you choose the order.
 - See how long your watchlist would take at your pace, your longest streak, your busiest day and other little facts.
-- Get your year in review as a picture to share. It can be about everything, only the movies or only the shows, counted in episodes. This picture, the grid of favorites and the tier list come in nine styles (light, film reel, newspaper, gala…), with several layouts and as a square or a story. The long one adds a map of the countries your movies come from, genres, decades, days of the week and records, with a sentence under the charts to sum them up. Your year gets a title too, such as “The year of weekends”: pick another one or write yours. It also compares the year with the one before: you choose what goes in.
+- Get your year in review as a picture to share. It can be about everything, only the movies or only the shows, counted in episodes. This picture, the grid of favorites and the tier list come in nine styles (light, film reel, newspaper, gala…), with several layouts and as a square or a story. The one with every detail adds a map of the countries your movies come from, genres, decades, days of the week and records, with a sentence under the charts to sum them up. Your year gets a title too, such as “The year of weekends”: pick another one or write yours. It also compares the year with the one before: you choose what goes in. As a story, it is cut into pages that are easy to read. Choose your favorites yourself or keep one title per saga. The same picture exists for a month.
 
 </details>
 

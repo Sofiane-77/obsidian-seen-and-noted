@@ -1,4 +1,4 @@
-import { Notice, setIcon, type App } from 'obsidian';
+import { Notice, Platform, setIcon, type App } from 'obsidian';
 import { hasFormat, lookOf, PICTURE_FORMATS, PICTURE_LAYOUTS, PICTURE_STYLES, STYLE_LOOKS, type Look, type PictureChoices, type PictureFormat, type PictureKind, type PictureLayout } from '../domain/pictures';
 import { t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
@@ -19,13 +19,39 @@ export async function copyPicture(canvas: HTMLCanvasElement): Promise<void> {
 	new Notice(t('recapCopied'));
 }
 
-export async function savePicture(app: App, canvas: HTMLCanvasElement, name: string): Promise<void> {
-	const data = await (await toBlob(canvas)).arrayBuffer();
-	// The folder chosen in Obsidian for attachments, under a free name
-	const path = await app.fileManager.getAvailablePathForAttachment(`${name}.png`);
-	await app.vault.createBinary(path, data);
-	new Notice(t('recapSaved', { path }));
+// One notice for all the pages of a story
+export async function savePictures(app: App, canvases: HTMLCanvasElement[], name: string): Promise<void> {
+	let path = '';
+	for (const [i, canvas] of canvases.entries()) {
+		const data = await (await toBlob(canvas)).arrayBuffer();
+		// The folder chosen in Obsidian for attachments, under a free name
+		path = await app.fileManager.getAvailablePathForAttachment(`${name}${canvases.length > 1 ? ` (${i + 1})` : ''}.png`);
+		await app.vault.createBinary(path, data);
+	}
+	new Notice(canvases.length > 1 ? t('recapSavedPages', { count: canvases.length, path }) : t('recapSaved', { path }));
 }
+
+const fileOf = (blob: Blob, name: string) => new File([blob], `${name}.png`, { type: 'image/png' });
+// The menu of the phone. Not every phone lets Obsidian open it with a picture.
+export function canShare(): boolean {
+	if (!Platform.isMobile || typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') return false;
+	return navigator.canShare({ files: [fileOf(new Blob(['-'], { type: 'image/png' }), 'picture')] });
+}
+
+export async function sharePictures(canvases: HTMLCanvasElement[], name: string): Promise<void> {
+	const blobs = await Promise.all(canvases.map(toBlob));
+	try {
+		await navigator.share({ files: blobs.map((blob, i) => fileOf(blob, canvases.length > 1 ? `${name} (${i + 1})` : name)) });
+	} catch (error) {
+		// Closed without choosing
+		if (error instanceof Error && error.name === 'AbortError') return;
+		throw new UserError(t('recapShareFailed'));
+	}
+}
+
+// Shared where it is possible, copied elsewhere
+export const sendLabel = () => t(canShare() ? 'recapShare' : 'recapCopy');
+export const sendPicture = (canvas: HTMLCanvasElement, name: string) => canShare() ? sharePictures([canvas], name) : copyPicture(canvas);
 
 const pickOne = <T>(items: readonly T[], current: T): T => {
 	const others = items.filter(item => item !== current);

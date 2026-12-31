@@ -16,6 +16,7 @@ import { TmdbError } from '../tmdb';
 import { TvdbError } from '../tvdb';
 import { Menu, Platform } from 'obsidian';
 import { iconButton, section } from './components';
+import { EpisodeDaysModal } from './episodeDaysModal';
 import { addTvdb } from './credits';
 import { GRID_KEYS, targetOf } from './gridKeys';
 import { renderStars, starInput } from './stars';
@@ -451,6 +452,7 @@ export class EpisodesSection {
 				void this.start();
 			}); });
 			if (season !== null && !this.light && this.isOnTmdb && this.plugin.shows('seasonPages')) menu.addItem(item => { item.setIcon('file-text').setTitle(t(this.hasSeasonPage(season) ? 'openSeasonNote' : 'createSeasonNote')).onClick(() => this.openSeasonPage(season, episodes)); });
+			if (season !== null && this.countUndated(season, seen) > 1) menu.addItem(item => { item.setIcon('calendar-plus').setTitle(t('episodeDaysSeason')).onClick(() => this.openDays(season)); });
 			const { left, bottom } = button.getBoundingClientRect();
 			menu.showAtPosition({ x: left, y: bottom }, button.doc);
 		});
@@ -497,6 +499,16 @@ export class EpisodesSection {
 		if (element.open && part.known) this.renderEpisodes(body, part.known, seen, done, today, part);
 	}
 
+	// Seen, but nobody knows when. For one, its own line is enough.
+	private countUndated(season: number, seen: SeenEpisodes): number {
+		if (this.light || !this.plugin.shows('episodeDates')) return 0;
+		return Array.from(seen.get(season) ?? []).filter(number => datesOf(this.dates, { season, number }).length === 0).length;
+	}
+
+	private openDays(season: number): void {
+		new EpisodeDaysModal(this.plugin, { media: this.media, season }).open();
+	}
+
 	private hasSeasonPage(season: number): boolean {
 		return this.pages.has(pageKey({ show: this.details.id, season, number: null }));
 	}
@@ -529,6 +541,10 @@ export class EpisodesSection {
 			const place = body.querySelector<HTMLElement>('.seen-and-noted-season-actions') ?? body.createDiv({ cls: 'seen-and-noted-season-actions' });
 			const hasPage = this.hasSeasonPage(season);
 			iconButton(place, hasPage ? 'file-text' : 'file-plus', t(hasPage ? 'openSeasonNote' : 'createSeasonNote'), () => this.openSeasonPage(season, episodes)).toggleClass('has-page', hasPage);
+		}
+		if (season !== null && this.countUndated(season, seen) > 1) {
+			const place = body.querySelector<HTMLElement>('.seen-and-noted-season-actions') ?? body.createDiv({ cls: 'seen-and-noted-season-actions' });
+			iconButton(place, 'calendar-plus', t('episodeDaysSeason'), () => this.openDays(season));
 		}
 		const around = this.shortened === partKey ? episodesAround(episodes.length, episodes.findIndex(({ season, number }) => !done.get(season)?.has(number))) : null;
 		episodes.forEach((episode, i) => {

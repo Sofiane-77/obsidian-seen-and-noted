@@ -75,6 +75,37 @@ export function changeEpisodeDate(current: Frontmatter, episode: EpisodeNumber, 
 	return toProperty(current, dates);
 }
 
+// The seen episodes that no day is known for, season by season
+export function undatedSeasons(current: Frontmatter, seen: SeenEpisodes): { season: number; numbers: number[] }[] {
+	const dates = currentDates(current);
+	const dated = new Map<number, Set<number>>();
+	for (const day of dates.values()) for (const [season, numbers] of day) dated.set(season, new Set([...(dated.get(season) ?? []), ...numbers]));
+	return Array.from(seen, ([season, numbers]) => ({ season, numbers: Array.from(numbers).filter(number => !dated.get(season)?.has(number)).sort((a, b) => a - b) }))
+		.filter(({ numbers }) => numbers.length > 0).sort((a, b) => (a.season || Infinity) - (b.season || Infinity));
+}
+
+// Watched between two days: the episodes follow each other from the first to the last
+export function spreadEpisodes(episodes: readonly EpisodeNumber[], from: string, to: string): WatchedEpisode[] {
+	const start = new Date(`${from}T12:00:00Z`);
+	const days = Math.round((Date.parse(`${to}T12:00:00Z`) - start.getTime()) / 86_400_000);
+	return episodes.map(({ season, number }, i) => {
+		const day = new Date(start);
+		day.setUTCDate(day.getUTCDate() + (episodes.length === 1 ? days : Math.round(days * i / (episodes.length - 1))));
+		return { season, number, dates: [day.toISOString().slice(0, 10)] };
+	});
+}
+
+// Dates given by the user to episodes that had none. The ones already there stay.
+export function addEpisodeDates(current: Frontmatter, added: readonly WatchedEpisode[]): Frontmatter {
+	const known = currentDates(current);
+	const dates = parseEpisodeDates(current['episode_dates']);
+	for (const episode of added) {
+		if (datesOf(known, episode).length > 0) continue;
+		for (const date of episode.dates ?? []) dates.set(date, withEpisodes(dates.get(date) ?? new Map<number, Set<number>>(), [episode], true));
+	}
+	return toProperty(current, dates);
+}
+
 // What an import knows and the note does not. The dates of the note are never replaced.
 export function newEpisodeDates(current: Frontmatter, episodes: WatchedEpisode[]): WatchedEpisode[] {
 	const known = currentDates(current);

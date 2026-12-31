@@ -218,6 +218,9 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	yearTitles: Record<string, YearTitleChoice>;
 	// The picture of the year: everything, the movies or the shows
 	recapKind: RecapKind;
+	// The favourites chosen by hand, for each picture: 2026, 2026-03, 2026-Series…
+	recapPicks: Record<string, string[]>;
+	recapOneBySaga: boolean;
 	// Titles follow the chosen language too. The original one stays in original_title.
 	translateTitles: boolean;
 	// Left alone by an update from TMDB
@@ -392,6 +395,8 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	hiddenRecapBlocks: [],
 	yearTitles: {},
 	recapKind: '',
+	recapPicks: {},
+	recapOneBySaga: true,
 	translateTitles: true,
 	refreshSkipped: [],
 	useCreationDate: true,

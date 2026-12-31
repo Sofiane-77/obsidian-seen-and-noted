@@ -376,6 +376,8 @@ progress.seen-and-noted-progress { display: block; width: 100%; height: 10px; ap
 	.seen-and-noted-toolbar.seen-and-noted-recap-bar > .seen-and-noted-recap-actions { flex: 1 1 100%; }
 	.seen-and-noted-recap-actions button { flex: 1 1 auto; min-width: 0; }
 	.seen-and-noted-toolbar.seen-and-noted-recap-bar > .dropdown { flex: 1 1 84px; min-width: 0; }
+	.seen-and-noted-toolbar.seen-and-noted-recap-bar > .dropdown + .dropdown { flex-grow: 2; }
+	.seen-and-noted-toolbar.seen-and-noted-recap-bar > .seen-and-noted-pick[aria-label] { flex: none; min-width: 44px; }
 	.seen-and-noted-recap-bar button { padding-inline: var(--size-4-2); }
 }
 
@@ -384,9 +386,26 @@ progress.seen-and-noted-progress { display: block; width: 100%; height: 10px; ap
 .seen-and-noted-recap-actions { display: flex; flex-wrap: wrap; gap: var(--size-4-2); }
 @media (max-width: 360px) { .seen-and-noted-recap-bar :is(button, .dropdown) { padding-inline-start: var(--size-4-2); font-size: var(--font-ui-smaller); } }
 .seen-and-noted-recap-lost { margin-top: var(--size-4-3); font-size: var(--font-ui-small); }
-.seen-and-noted-recap-blocks .seen-and-noted-chips { justify-content: center; }
+:is(.seen-and-noted-recap-blocks, .seen-and-noted-recap-favourites) .seen-and-noted-chips { justify-content: center; }
+.seen-and-noted-recap-pager { display: flex; align-items: center; justify-content: center; gap: var(--size-4-3); margin-top: var(--size-4-3); font-variant-numeric: tabular-nums; }
+.seen-and-noted-recap-pager + .seen-and-noted-recap { margin-top: var(--size-4-2); }
+.seen-and-noted-recap-pager button { min-width: 40px; min-height: 32px; justify-content: center; }
+.seen-and-noted-recap-pager button:disabled { opacity: 0.35; }
+.seen-and-noted-episode-days-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--size-4-2) var(--size-4-4); padding: var(--size-4-2) 0; }
+.seen-and-noted-episode-days-row > div:first-child { flex: 1 1 180px; min-width: 0; }
+/* The button stays in sight under a long list of shows */
+.seen-and-noted-episode-days .seen-and-noted-season summary > span:nth-child(n) { flex: none; width: auto; min-width: 0; }
+.seen-and-noted-episode-days .seen-and-noted-season summary > span:first-child:nth-child(n) { flex: 1; }
+.seen-and-noted-episode-days { flex: none; }
+.seen-and-noted-days-modal > .modal-content { background: inherit; }
+.modal.seen-and-noted-days-modal > .modal-content > .setting-item.seen-and-noted-days-save:nth-child(n) { position: sticky; z-index: 1; bottom: calc(-1 * var(--size-4-4)); padding-block: var(--size-4-2) var(--size-4-4); background: inherit; }
+.seen-and-noted-episode-days-fields { display: flex; gap: var(--size-4-2); }
+.seen-and-noted-episode-days .is-problem { color: var(--text-error); }
+.is-phone .seen-and-noted-episode-days-fields { flex: 1 1 100%; }
+.is-phone .seen-and-noted-episode-days-fields > label { flex: 1 1 0; min-width: 0; }
+.is-phone .seen-and-noted-episode-days-fields input { width: 100%; min-width: 0; }
 .seen-and-noted-recap-title { justify-content: center; margin: var(--size-4-3) 0; }
-.seen-and-noted-recap-title .dropdown { max-width: 100%; }
+.seen-and-noted-toolbar.seen-and-noted-recap-title > .dropdown { flex: 0 1 auto; min-width: min(340px, 100%); max-width: 100%; }
 .seen-and-noted-recap-title input { flex: 0 1 320px; min-width: 0; }
 .seen-and-noted-recap-undated { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--size-4-2) var(--size-4-4); margin-bottom: var(--size-4-4); padding: var(--size-4-3); border-radius: var(--radius-m); background: var(--background-secondary); }
 
