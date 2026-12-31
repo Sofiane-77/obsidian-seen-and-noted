@@ -1,7 +1,7 @@
 import { Modal, Setting } from 'obsidian';
 import { countChanges, isRunning, withoutSkipped, type RefreshPreview } from '../domain/refreshPreview';
 import { formatNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { buttonLine } from './components';
 import { propertyLabel, valueText } from './propertyText';
 

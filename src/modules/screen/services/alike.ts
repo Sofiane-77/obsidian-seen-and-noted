@@ -1,6 +1,6 @@
 import { discoverParams, fits, typesOf, type AlikeSearch } from '../domain/alike';
 import type { MediaType } from '../domain/media';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { runPool } from '../../../core/pool';
 import type { Found, Idea } from './suggestions';
 import type { SearchResult } from '../domain/searchResult';

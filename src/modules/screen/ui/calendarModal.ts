@@ -4,7 +4,7 @@ import { toLocalDate } from '../domain/dates';
 import { planReleases } from '../domain/plan';
 import type { Release } from '../domain/schedule';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { TmdbError } from '../providers/tmdb';
 import { buttonLine } from './components';
 

@@ -2,7 +2,7 @@ import { arrivals, checkTitle, type TitleState } from '../domain/availability';
 import { toLocalDate } from '../domain/dates';
 import { mediaKey, type Media } from '../domain/media';
 import { platformNames } from '../domain/names';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { runPool } from '../../../core/pool';
 import { TmdbError } from '../providers/tmdb';
 

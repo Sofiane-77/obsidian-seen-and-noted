@@ -4,7 +4,7 @@ import { isAccount, SERVICES, type Service } from '../services/autoSync';
 import { ANILIST_REDIRECT } from '../providers/anilist';
 import { MAL_REDIRECT } from '../providers/mal';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { PlayerError, type Pairing } from '../providers/pairing';
 
 export type Player = Exclude<Service, 'jellyfin'>;

@@ -10,7 +10,7 @@ import { QUOTE_LANGUAGES, type QuoteLanguage } from '../domain/wikiquote';
 import { normalize } from '../domain/search';
 import { ownLanguageName, t, weekdayName } from '../i18n';
 import { MOMENT_LISTS } from '../services/moment';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { PERSON_PARTS, PERSON_TITLES, type PersonTitles } from '../domain/personPages';
 import { isPriority } from '../domain/priority';
 import { SHEET_EXTRAS } from '../domain/sheetExtras';

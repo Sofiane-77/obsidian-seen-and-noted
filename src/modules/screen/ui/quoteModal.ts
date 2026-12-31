@@ -3,7 +3,7 @@ import { readQuotes, type Media } from '../domain/media';
 import { normalize } from '../domain/search';
 import { isQuoteLanguage, QUOTE_LANGUAGES, type FoundQuote, type QuoteLanguage } from '../domain/wikiquote';
 import { languageLabel, ownLanguageName, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { pageUrl, type QuotePage, type QuotePages } from '../providers/wikiquote';
 import { iconButton, section } from './components';
 

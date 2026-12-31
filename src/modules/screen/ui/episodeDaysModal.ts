@@ -6,7 +6,7 @@ import type { Media } from '../domain/media';
 import { readSeasons } from '../domain/noteShow';
 import { parseSearch } from '../domain/search';
 import { formatNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { buttonLine } from './components';
 
 const SHOWN = 30;

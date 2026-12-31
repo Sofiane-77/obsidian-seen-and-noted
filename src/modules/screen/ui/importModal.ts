@@ -13,7 +13,7 @@ import { nameOf, pickFor, type ImportReport, type Match, type MatchResult } from
 import type { SearchResult } from '../domain/searchResult';
 import { readPluginFile, type PluginSource } from '../domain/pluginImports';
 import { JellyfinError } from '../providers/jellyfin';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { PlayerError } from '../providers/pairing';
 import { readUsername } from '../providers/sensCritique';
 import { findPluginSources } from '../services/pluginSources';

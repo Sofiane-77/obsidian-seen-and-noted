@@ -4,7 +4,7 @@ import { isRunning, onlyCounts } from '../domain/refreshPreview';
 import { t } from '../i18n';
 import { packEntry } from '../domain/history';
 import type { UndoEntry } from '../library';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { runPool } from '../../../core/pool';
 import { TmdbError } from '../providers/tmdb';
 

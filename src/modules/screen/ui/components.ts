@@ -7,7 +7,7 @@ import { toLocalDate } from '../domain/dates';
 import { titleLink } from '../domain/titleLink';
 import { menuStatuses, WATCHED_STATUSES, type Media, type MediaType } from '../domain/media';
 import { countryLabel, defaultLanguage, languageLabel, formatDate, formatDuration, formatNumber, statusLabel, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { LIST_INFO, type CardInfo, type ListInfo } from '../settings';
 import type { SearchResult } from '../domain/searchResult';
 import { ListPicker } from './listModals';

@@ -1,7 +1,7 @@
 import { getLanguage } from 'obsidian';
 import { THEMES } from '../../../../themes';
 import { isTheme, themeVariables, type Palette, type Theme } from '../domain/theme';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 
 // The colours of Obsidian, nothing to change
 export const NO_THEME = 'obsidian';

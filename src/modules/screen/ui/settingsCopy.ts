@@ -11,7 +11,7 @@ import { RECAP_KINDS } from '../domain/recap';
 import { isTheme } from '../domain/theme';
 import { TONIGHT_WARNINGS } from '../domain/warnings';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { DEFAULT_SETTINGS, RESUME_LAYOUTS } from '../settings';
 import { UserError } from '../../../core/userError';
 

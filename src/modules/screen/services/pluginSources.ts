@@ -1,7 +1,7 @@
 import { parseMedia } from '../domain/media';
 import { isObject, toObjects, type Json } from '../domain/imports';
 import { isWatchSync, isFromPlugin, readMediaVault, readNotes, readReelCalendar, readWatchLog, readWatchSync, readWatchSyncSettings, type Note, type PluginSource } from '../domain/pluginImports';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 
 // Films saved in this vault by other plugins, even when they are turned off. The texts are of no use to count them.
 export async function findPluginSources({ app, library }: SeenAndNotedPlugin, withText = true): Promise<PluginSource[]> {

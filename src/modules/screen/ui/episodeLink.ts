@@ -2,7 +2,7 @@ import { FuzzySuggestModal, type Editor } from 'obsidian';
 import type { Episode } from '../domain/episodes';
 import type { Media } from '../domain/media';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { UserError } from '../../../core/userError';
 
 const code = ({ season, number }: Episode) => `S${season}E${number}`;

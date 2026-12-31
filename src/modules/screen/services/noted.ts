@@ -2,7 +2,7 @@ import { isTemplate } from '../domain/template';
 import { isInLibrary, isNotedTag, notedKey, notedTags, readNoted } from '../domain/noted';
 import { mediaKey } from '../domain/media';
 import type { SharedItem } from '../domain/shareList';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 
 export interface NotedTitle { key: string; item: SharedItem; path: string }
 

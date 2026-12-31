@@ -1,7 +1,7 @@
 import { debounce, Modal, Setting } from 'obsidian';
 import { isSameStatus, NEEDED_STATUSES, STATUSES, STATUS_MEANINGS, type MediaType, type OwnStatus } from '../domain/media';
 import { statusLabel, t, usualStatusLabel, type Key } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { buttonLine } from './components';
 
 const HELP: Record<string, Key> = { 'In Progress': 'statusAutomatic', Complete: 'statusCompleteAutomatic', Paused: 'statusPausedHelp' };

@@ -8,7 +8,7 @@ import { describe, expect, test } from 'vitest';
 // The lists of what is still wrong can only get shorter.
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
-const MAIN = 'main.ts';
+const MAIN = 'modules/screen/module.ts';
 
 interface Import { from: string; to: string; isType: boolean }
 

@@ -2,7 +2,7 @@ import { Modal, Setting } from 'obsidian';
 import { platformNames } from '../domain/names';
 import { normalize } from '../domain/search';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { countrySelect } from './components';
 import { addJustWatch } from './credits';
 

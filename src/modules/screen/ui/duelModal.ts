@@ -2,7 +2,7 @@ import { Modal, Setting } from 'obsidian';
 import { choose, chooseEqual, contenders, duelsLeft, isPlaced, opponent, startRange, type Range } from '../domain/duel';
 import type { Media, MediaType } from '../domain/media';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { buttonLine, renderPoster } from './components';
 import { renderStars } from './stars';
 

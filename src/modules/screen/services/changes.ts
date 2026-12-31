@@ -2,7 +2,7 @@ import { Notice } from 'obsidian';
 import type { Media } from '../domain/media';
 import type { PastStep } from './history';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { starInput } from '../ui/stars';
 
 export interface Change {

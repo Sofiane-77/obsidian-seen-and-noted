@@ -10,7 +10,7 @@ import type { Media } from '../domain/media';
 import { allMoods, matchesMoods, type Mood } from '../domain/moods';
 import { dailyPicks, libraryIdeas } from '../services/evening';
 import { ageLabel, formatDate, formatDuration, formatRating, type Key, moodName, ratingNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { hasTaste, type Idea } from '../services/suggestions';
 import { AlikeBar } from './alikeBar';
 import { iconButton, quickAddButton, renderPoster, renderWarned, renderWarningsCount, section } from './components';

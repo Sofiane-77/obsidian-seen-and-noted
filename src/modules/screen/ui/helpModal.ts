@@ -1,7 +1,7 @@
 import { Modal } from 'obsidian';
 import { outOf } from '../domain/rating';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 
 export const REPOSITORY = 'https://github.com/Sofiane-77/obsidian-seen-and-noted';
 const GUIDES = ['import', 'notes', 'settings', 'network'] as const;

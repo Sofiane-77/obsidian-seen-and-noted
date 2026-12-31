@@ -2,7 +2,7 @@ import { Platform, setIcon } from 'obsidian';
 import { byMonth, firstMonths, journal, type JournalEntry } from '../domain/journal';
 import type { MediaType } from '../domain/media';
 import { formatDate, formatRating, monthName, t, weekdayOf } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { addDatesLink } from './bulkModals';
 import { openMedia, openMediaMenu, renderPoster } from './components';
 import { MonthView } from './monthView';

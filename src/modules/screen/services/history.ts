@@ -2,7 +2,7 @@ import type { Change } from './changes';
 import { kept, markOf, readHistory, unpackEntry, withRenamed, type HistoryItem, type Step } from '../domain/history';
 import { isRefused } from '../domain/refused';
 import type { UndoEntry } from '../library';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { readMerge, undoMerge } from './merger';
 
 export type PastChange = HistoryItem<UndoEntry>;

@@ -6,7 +6,7 @@ import { normalize } from '../domain/text';
 import { hasLink, parseShared } from '../domain/sharedLink';
 import { hasSeveralTitles, titleUrl, type SharedItem } from '../domain/shareList';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { momentTitles } from '../services/moment';
 import type { NotedTitle } from '../services/noted';
 import type { SearchResult } from '../domain/searchResult';

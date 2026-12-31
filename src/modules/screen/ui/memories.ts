@@ -3,7 +3,7 @@ import { toLocalDate } from '../domain/dates';
 import { quoteOfDay, type Memory } from '../domain/memories';
 import type { Media } from '../domain/media';
 import { formatDate, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { openMedia, renderBadge, renderPoster } from './components';
 
 export function renderMemories(parent: HTMLElement, plugin: SeenAndNotedPlugin, items: Memory[]): void {

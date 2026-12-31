@@ -5,7 +5,7 @@ import { importChanges, joinExtras, mergeTitles, newTitle, readImport, type Impo
 import type { Frontmatter } from '../src/modules/screen/domain/media';
 import { readNotes, readPluginFile, readWatchLog } from '../src/modules/screen/domain/pluginImports';
 import { withoutListed, writeMatches, type Match } from '../src/modules/screen/services/importer';
-import type SeenAndNotedPlugin from '../src/main';
+import type SeenAndNotedPlugin from '../src/modules/screen/module';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en', Notice: class {}, Modal: class {}, normalizePath: (path: string) => path }));
 

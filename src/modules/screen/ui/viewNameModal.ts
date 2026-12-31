@@ -1,6 +1,6 @@
 import { Modal, Setting } from 'obsidian';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 
 export class ViewNameModal extends Modal {
 	constructor(plugin: SeenAndNotedPlugin, private name: string, private readonly taken: string[], private readonly onDone: (name: string) => void) {

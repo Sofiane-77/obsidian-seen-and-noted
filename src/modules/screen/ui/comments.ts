@@ -1,6 +1,6 @@
 import { formatDate, formatRating, t } from '../i18n';
 import type { MediaType } from '../domain/media';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import type { TraktComment } from '../providers/trakt';
 
 function renderComment(parent: HTMLElement, { user, text, isSpoiler, isReview, likes, rating, date, link }: TraktComment): void {

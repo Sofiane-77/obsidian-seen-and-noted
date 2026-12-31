@@ -5,7 +5,7 @@ import { statsBlockName } from './statsNames';
 import { outOf, RATING_SCALES, RATINGS } from '../domain/rating';
 import { ratingNumber, t } from '../i18n';
 import { NOTED_TAGS } from '../domain/noted';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { CARD_INFO, RESUME_PARTS, type SeenAndNotedSettings } from '../settings';
 import { CardModal } from './cardModal';
 import { CriteriaModal } from './criteriaModal';

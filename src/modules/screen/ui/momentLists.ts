@@ -1,5 +1,5 @@
 import { formatDate, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { MOMENT_LISTS, momentTitles } from '../services/moment';
 import type { DatedResult, MomentList } from '../providers/tmdb';
 import { countrySelect, iconButton, renderTile, renderWarned, renderWarningsCount, section } from './components';

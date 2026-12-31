@@ -2,7 +2,7 @@ import { Modal } from 'obsidian';
 import type { Media } from '../domain/media';
 import { startOf } from '../domain/started';
 import { formatDate, ratingNumber, statusLabel, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { applyMerge, heaviest, planMerge, type MergePlan } from '../services/merger';
 import { renderPoster } from './components';
 import { propertyLabel, valueText } from './propertyText';

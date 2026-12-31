@@ -1,7 +1,7 @@
 import { Modal, Platform } from 'obsidian';
 import { youtubeId } from '../domain/trailer';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 
 // In a window or in the browser, as the user chose. Only YouTube can be read in a window.
 export function openTrailer(plugin: SeenAndNotedPlugin, title: string, address: string): void {

@@ -7,7 +7,7 @@ import type { Game } from '../../domain/features';
 import { readTier, type Tier } from '../../domain/games';
 import type { Media } from '../../domain/media';
 import { formatDuration, t } from '../../i18n';
-import type SeenAndNotedPlugin from '../../../../main';
+import type SeenAndNotedPlugin from '../../module';
 import type { GameChoice } from '../../settings';
 import { hasTaste, pageOf } from '../../services/suggestions';
 import { renderConditions } from './conditions';

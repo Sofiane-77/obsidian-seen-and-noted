@@ -6,7 +6,7 @@ import { canMove, MONTH_KINDS, monthItems, monthWeeks, shiftMonth, type MonthIte
 import { plansOf } from '../domain/plan';
 import type { Release } from '../domain/schedule';
 import { formatDay, formatRating, monthName, t, weekdayName } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { iconButton, openMedia, openMediaMenu, renderPoster } from './components';
 import { renderPlan, renderRow } from './upcoming';
 

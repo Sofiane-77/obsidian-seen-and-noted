@@ -1,7 +1,7 @@
 import { Notice, Platform, setIcon, type App } from 'obsidian';
 import { hasFormat, lookOf, PICTURE_FORMATS, PICTURE_LAYOUTS, PICTURE_STYLES, STYLE_LOOKS, type Look, type PictureChoices, type PictureFormat, type PictureKind, type PictureLayout } from '../domain/pictures';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { UserError } from '../../../core/userError';
 
 function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {

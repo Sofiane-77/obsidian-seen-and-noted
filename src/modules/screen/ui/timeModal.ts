@@ -3,7 +3,7 @@ import { episodeCode } from '../domain/schedule';
 import { episodesThatFit, filmsThatFit, TIMES } from '../domain/timeTonight';
 import { minutesLeft } from '../domain/stopped';
 import { formatDuration, formatTime, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { nextWaiting } from '../services/schedule';
 import type { Idea } from '../services/suggestions';
 import { renderPoster, section } from './components';

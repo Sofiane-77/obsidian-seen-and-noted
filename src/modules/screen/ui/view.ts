@@ -1,7 +1,7 @@
 import { ItemView, Menu, Scope, setIcon, type WorkspaceLeaf } from 'obsidian';
 import { inOrder, TABS, type TabName } from '../domain/order';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { CUSTOMIZE_ICON } from './components';
 import { FeaturesModal } from './featuresModal';
 import { shownGames } from './games/games';

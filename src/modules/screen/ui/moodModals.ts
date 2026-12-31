@@ -2,7 +2,7 @@ import { Modal, Notice, Setting } from 'obsidian';
 import type { Media } from '../domain/media';
 import { allMoods, changedMoods, hasMood, isInMood, isOnlyLength, isUsualMood, matchesMoods, MOOD_CHANGES, MOOD_GENRES, moodGenreName, newMoodId, USUAL_MOODS, type Mood, type MoodChange } from '../domain/moods';
 import { formatDuration, isFrench, moodName, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { buttonLine } from './components';
 
 // Minutes. Negative: at least

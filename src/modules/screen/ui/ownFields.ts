@@ -2,7 +2,7 @@ import { Setting } from 'obsidian';
 import { readField, writeField, type FieldValue, type OwnField } from '../domain/fields';
 import { toList, toText, type Media } from '../domain/media';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { section } from './components';
 import { fieldLabel } from './fieldsModal';
 

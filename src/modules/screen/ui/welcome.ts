@@ -1,7 +1,7 @@
 import { setIcon, Platform } from 'obsidian';
 import { NOT_ESSENTIAL, presetOf } from '../domain/features';
 import { languageLabel, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import type { SeenAndNotedSettings } from '../settings';
 import { TmdbError } from '../providers/tmdb';
 import type { PluginSource } from '../domain/pluginImports';

@@ -1,7 +1,7 @@
 import { BasesView, normalizePath, Notice, stringifyYaml, TFile, type QueryController } from 'obsidian';
 import { hasFeature } from '../domain/features';
 import { statusLabel, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { renderCard } from './components';
 import { NearbyPlaces } from './nearby';
 

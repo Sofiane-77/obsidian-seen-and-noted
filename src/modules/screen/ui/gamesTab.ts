@@ -1,4 +1,4 @@
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { renderGames } from './games/games';
 
 export class GamesTab {

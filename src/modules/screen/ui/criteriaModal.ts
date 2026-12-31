@@ -1,7 +1,7 @@
 import { Modal, Setting } from 'obsidian';
 import { CRITERIA_AVERAGE, criterionName, isSameCriterion, MOST_CRITERIA, type CriteriaAverage } from '../domain/criteria';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 
 const LONGEST = 40;
 const usualCriteria = () => [t('criterion.script'), t('criterion.acting'), t('criterion.picture'), t('criterion.music')];

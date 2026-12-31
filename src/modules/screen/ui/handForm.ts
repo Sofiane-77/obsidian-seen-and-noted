@@ -1,7 +1,7 @@
 import { Setting } from 'obsidian';
 import type { MediaType } from '../domain/media';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { UserError } from '../../../core/userError';
 import { renderAddForm } from './addForm';
 

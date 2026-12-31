@@ -1,7 +1,7 @@
 import { toLocalDate } from '../domain/dates';
 import { favoritePeople, nextTitles, type NextTitle } from '../domain/follow';
 import { normalize } from '../domain/search';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { runPool } from '../../../core/pool';
 
 export interface FollowIdea {

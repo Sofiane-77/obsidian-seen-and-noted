@@ -4,7 +4,7 @@ import { isAbout, type Topic } from '../domain/dogDie';
 import { toLocalDate } from '../domain/dates';
 import { joinWarnings, TONIGHT_WARNINGS, WARNING_SUBJECTS, warningName } from '../domain/warnings';
 import { t, warningLabel } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { DOG_DIE } from '../providers/dogDie';
 import { buttonLine } from './components';
 import { TopicPicker } from './warningPanel';

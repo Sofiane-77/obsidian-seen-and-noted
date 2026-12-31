@@ -1,6 +1,6 @@
 import { FriendIndex, scoreTogether, withWish } from '../domain/together';
 import type { Friend } from './friends';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import type { Idea } from './suggestions';
 
 export interface Opinion { name: string; score: number | null; wants: boolean }

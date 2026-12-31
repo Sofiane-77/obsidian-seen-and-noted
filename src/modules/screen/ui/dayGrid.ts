@@ -2,7 +2,7 @@ import { toLocalDate } from '../domain/dates';
 import { dayGrid, type GridDay } from '../domain/dayGrid';
 import type { Media } from '../domain/media';
 import { formatDay, monthName, t, weekdayName } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { addDatesLink } from './bulkModals';
 import { openMedia, renderBadge, renderPoster, section } from './components';
 

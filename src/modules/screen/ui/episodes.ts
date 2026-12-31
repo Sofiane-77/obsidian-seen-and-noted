@@ -10,7 +10,7 @@ import type { TmdbDetails, TmdbSeason } from '../domain/properties';
 import { episodeKey, parseEpisodeNotes, seasonRating, showAverage, type EpisodeNote } from '../domain/episodeNotes';
 import { givable } from '../domain/rating';
 import { formatDate, formatDuration, formatPercent, formatRating, ratingNumber, statusLabel, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { episodeLength, showTime } from '../domain/showTime';
 import { TmdbError } from '../providers/tmdb';
 import { TvdbError } from '../providers/tvdb';

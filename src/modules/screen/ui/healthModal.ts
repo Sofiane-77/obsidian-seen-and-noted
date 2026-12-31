@@ -4,7 +4,7 @@ import { toLocalDate } from '../domain/dates';
 import { findDuplicates, findGaps, findSuspicion, seenTooEarly, type Gap, type Suspicion } from '../domain/health';
 import type { Media } from '../domain/media';
 import { formatDate, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { runPool } from '../../../core/pool';
 import { TmdbError } from '../providers/tmdb';
 import { AddModal } from './addModal';

@@ -1,6 +1,6 @@
 import { toLocalDate } from '../domain/dates';
 import { isSeen } from '../domain/stats';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import type { DatedResult, MomentList } from '../providers/tmdb';
 
 export const MOMENT_LISTS: readonly MomentList[] = ['films', 'shows', 'cinema', 'soon'];

@@ -4,7 +4,7 @@ import { statusLabel, t } from '../i18n';
 import { writeField, type FieldValue, type OwnField } from '../domain/fields';
 import { fieldLabel } from './fieldsModal';
 import { renderControl } from './ownFields';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { iconButton } from './components';
 import { ListNameModal } from './listModals';
 import { ManyMoodsModal } from './moodModals';

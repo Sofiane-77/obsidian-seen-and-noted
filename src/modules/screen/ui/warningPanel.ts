@@ -5,7 +5,7 @@ import { toLocalDate } from '../domain/dates';
 import type { Media } from '../domain/media';
 import { DOG_DIE, dogDieKey, type TitleVotes, type WantedTitle } from '../providers/dogDie';
 import { formatDate, t, warningLabel } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { buttonLine } from './components';
 import { addDogDie } from './credits';
 import { WarningsModal } from './warningModals';

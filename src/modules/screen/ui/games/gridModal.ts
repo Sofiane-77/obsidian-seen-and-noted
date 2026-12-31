@@ -1,7 +1,7 @@
 import { FuzzySuggestModal, Modal, setIcon, Setting } from 'obsidian';
 import { WATCHED_STATUSES, type Media } from '../../domain/media';
 import { t } from '../../i18n';
-import type SeenAndNotedPlugin from '../../../../main';
+import type SeenAndNotedPlugin from '../../module';
 import { buttonLine, renderPoster } from '../components';
 import { describePicture, renderLooks, savePictures, sendLabel, sendPicture } from '../picture';
 import { SaveListModal } from './gameModal';

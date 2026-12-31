@@ -2,7 +2,7 @@ import { setIcon } from 'obsidian';
 import { WATCHED_STATUSES } from '../domain/media';
 import { t } from '../i18n';
 import type { Entry, TitleList } from '../services/lists';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { iconButton, openMedia, renderPoster } from './components';
 import { ListAddModal, ListNameModal } from './listModals';
 import { CopyListModal, PasteListModal } from './shareListModals';

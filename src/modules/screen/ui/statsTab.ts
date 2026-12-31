@@ -8,7 +8,7 @@ import { memories } from '../domain/memories';
 import { countEstimated } from '../domain/recap';
 import { computeStats, viewingYears, type Ranked } from '../domain/stats';
 import { countryLabel, formatDollars, formatDuration, formatNumber, formatRating, type Key, monthName, ratingNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { inOrder, STATS_BLOCKS, type StatsBlock } from '../domain/order';
 import { isStatsBlockShown } from '../domain/features';
 import { CUSTOMIZE_ICON, openMedia, renderFigure, renderPoster, section } from './components';

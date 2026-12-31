@@ -1,7 +1,7 @@
 import { genreFor, isEmptySearch, NO_ALIKE, sameSearch, saveSearch, withSeed, wishesOf, withWish, type AlikeSearch, type AlikeSeed, type AlikeWish } from '../domain/alike';
 import type { MediaType } from '../domain/media';
 import { formatDuration, formatNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { AddModal } from './addModal';
 
 const LENGTHS = [90, 120, 150];

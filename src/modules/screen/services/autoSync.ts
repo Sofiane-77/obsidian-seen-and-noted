@@ -7,8 +7,8 @@ import { readJellyfin } from '../domain/jellyfin';
 import { readPlayer } from '../domain/player';
 import { matchTitles, nameOf, noteOf, type MatchResult } from './importer';
 import { JellyfinError, type ReadingOptions } from '../providers/jellyfin';
-import type SeenAndNotedPlugin from '../../../main';
-import type { Progress } from '../../../main';
+import type SeenAndNotedPlugin from '../module';
+import type { Progress } from '../module';
 import { PlayerError } from '../providers/pairing';
 
 export const SERVICES = { stremio: 'Stremio', nuvio: 'Nuvio', jellyfin: 'Jellyfin', trakt: 'Trakt', simkl: 'Simkl', mal: 'MyAnimeList', anilist: 'AniList' } as const;

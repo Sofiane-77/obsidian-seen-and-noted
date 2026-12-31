@@ -2,7 +2,7 @@ import type { TFile } from 'obsidian';
 import { mentionsIn } from '../domain/mentions';
 import { parsePage } from '../domain/episodePages';
 import type { Media } from '../domain/media';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 
 export interface NoteMention { file: TFile; line: number; text: string }
 const MOST_NOTES = 40;

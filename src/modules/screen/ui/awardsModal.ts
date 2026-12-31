@@ -1,6 +1,6 @@
 import { Modal } from 'obsidian';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 
 export class AwardsModal extends Modal {
 	constructor(plugin: SeenAndNotedPlugin, private readonly title: string, private readonly awards: string[]) {

@@ -10,7 +10,7 @@ import { sagaName } from '../domain/names';
 import { SORTS, sortMedia, type Sort } from '../domain/sort';
 import { formatDate, formatDuration, formatNumber, formatRating, statusLabel, t } from '../i18n';
 import { inScale } from '../domain/rating';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { GROUPINGS, groupMedia, hasFilters, isSameView, matchesFilters, MORE_FILTERS, NO_FILTERS, RATINGS, RUNTIMES, readFilters, readView, type Group, type Grouping, type LibraryFilters, type SavedView, type TypeFilter } from '../domain/libraryView';
 import { indexNames, searchIdeas, type SearchIndex } from '../domain/searchIdeas';
 import { GRID_KEYS, moveInGrid } from './gridKeys';

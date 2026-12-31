@@ -4,7 +4,7 @@ import { parseSearch } from '../domain/search';
 import { sortMedia } from '../domain/sort';
 import { t } from '../i18n';
 import type { TitleList } from '../services/lists';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { renderPoster } from './components';
 import { renderStars } from './stars';
 

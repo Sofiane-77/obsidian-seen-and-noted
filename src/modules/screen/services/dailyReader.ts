@@ -7,7 +7,7 @@ import { notedTags, isNotedTag } from '../domain/noted';
 import { parsePage } from '../domain/episodePages';
 import { normalize } from '../domain/search';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { VIEW_TYPE } from '../ui/view';
 
 export interface DailyFound extends Omit<DailyTitle, 'index' | 'isSeen' | 'isDayBefore'> {

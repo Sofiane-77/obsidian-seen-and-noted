@@ -3,7 +3,7 @@ import type { Media } from '../domain/media';
 import { rate, tasteOf } from '../domain/taste';
 import { tonightPicks, withShown } from '../domain/tonight';
 import { formatAgo } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import type { Idea } from './suggestions';
 
 // Days in the watchlist worth a word

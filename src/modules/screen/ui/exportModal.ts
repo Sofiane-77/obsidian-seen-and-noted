@@ -10,7 +10,7 @@ import { inScale, outOf } from '../domain/rating';
 import { countOnly, sensCritiqueFile, simklFile, toRound, TRAKT_LINES, traktFile, withEstimatedDay, yamtrackFile, type TitleToSend } from '../domain/siteExports';
 import { parseViewings } from '../domain/viewings';
 import { formatDate, formatNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { UserError } from '../../../core/userError';
 import { buttonLine } from './components';
 

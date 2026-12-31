@@ -2,7 +2,7 @@ import { Modal, Setting } from 'obsidian';
 import { oldRatings, shuffle } from '../../domain/games';
 import type { Media } from '../../domain/media';
 import { ratingNumber, ratingText, t } from '../../i18n';
-import type SeenAndNotedPlugin from '../../../../main';
+import type SeenAndNotedPlugin from '../../module';
 import { buttonLine } from '../components';
 import { renderDuelSide } from '../duelModal';
 import { starInput } from '../stars';

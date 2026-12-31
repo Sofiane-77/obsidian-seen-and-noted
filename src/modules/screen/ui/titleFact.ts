@@ -2,7 +2,7 @@ import { setIcon } from 'obsidian';
 import type { Media } from '../domain/media';
 import { titleFacts, type TitleFact } from '../domain/titleFacts';
 import { formatPercent, languageLabel, ratingText, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 
 const DAY = 86_400_000;
 

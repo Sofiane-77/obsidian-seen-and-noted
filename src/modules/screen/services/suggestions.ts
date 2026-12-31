@@ -5,7 +5,7 @@ import { tmdbProperties } from '../domain/properties';
 import { isRefused } from '../domain/refused';
 import { normalize } from '../domain/search';
 import { rate, tasteOf, type Reason } from '../domain/taste';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { runPool } from '../../../core/pool';
 import type { SearchResult } from '../domain/searchResult';
 import { TmdbError, toResult } from '../providers/tmdb';

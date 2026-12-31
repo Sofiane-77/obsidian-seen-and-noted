@@ -2,7 +2,7 @@ import { ItemView, setIcon, type WorkspaceLeaf } from 'obsidian';
 import { plansOf } from '../domain/plan';
 import { dailyPicks, libraryIdeas } from '../services/evening';
 import { formatDuration, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { section } from './components';
 import { renderPlan, renderRow, renderWhen, ScheduleLoader } from './upcoming';
 

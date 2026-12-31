@@ -5,7 +5,7 @@ import { formatDate, formatRating, statusLabel, t } from '../i18n';
 import { ELSEWHERE_NAMES } from '../domain/elsewhere';
 import { keptIn, nameOf, noteOf, type Match, type MatchResult } from '../services/importer';
 import { piecesOf } from '../domain/textDiff';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { runPool } from '../../../core/pool';
 
 const PAGE = 100;

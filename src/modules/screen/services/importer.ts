@@ -14,8 +14,8 @@ import { episodeNoteProperties, type EpisodeNote } from '../domain/episodeNotes'
 import { mediaKey, STOPPED_STATUSES, type Media, type Frontmatter, type MediaType } from '../domain/media';
 import { viewingProperties } from '../domain/viewings';
 import type { CreatedNote, UndoEntry } from '../library';
-import type SeenAndNotedPlugin from '../../../main';
-import type { Progress } from '../../../main';
+import type SeenAndNotedPlugin from '../module';
+import type { Progress } from '../module';
 import { runPool } from '../../../core/pool';
 import { TmdbError } from '../providers/tmdb';
 

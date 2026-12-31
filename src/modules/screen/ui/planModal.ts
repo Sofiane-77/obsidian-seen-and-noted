@@ -3,7 +3,7 @@ import { toLocalDate } from '../domain/dates';
 import type { Media } from '../domain/media';
 import { nextDay, nextSaturday } from '../domain/plan';
 import { formatDay, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { planPlaceInput } from './nameSuggest';
 
 // Picks the day to watch a title

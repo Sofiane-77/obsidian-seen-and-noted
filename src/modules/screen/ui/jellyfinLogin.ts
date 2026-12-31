@@ -1,6 +1,6 @@
 import { Modal, Notice } from 'obsidian';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 
 // In its own window from the settings, or in the one of the import
 export function renderLogin(parent: HTMLElement, plugin: SeenAndNotedPlugin, onDone: () => void, message = ''): void {

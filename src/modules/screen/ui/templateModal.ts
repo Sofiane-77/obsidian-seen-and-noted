@@ -6,7 +6,7 @@ import { checkName, LIST_FORMATS, PROPERTIES, USUAL_ORDER, type ListFormat } fro
 import { DEFAULT_FILE_NAME, DEFAULT_TAGS, VARIABLES } from '../domain/template';
 import { t } from '../i18n';
 import { propertyLabel } from './propertyText';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { buttonLine, section } from './components';
 import { renderPropertyOrder } from './propertyOrder';
 

@@ -2,7 +2,7 @@ import { Modal, Setting } from 'obsidian';
 import { answerOf, makeQuestion, type Question } from '../../domain/games';
 import { WATCHED_STATUSES, type Media } from '../../domain/media';
 import { formatDate, formatDuration, formatNumber, t } from '../../i18n';
-import type SeenAndNotedPlugin from '../../../../main';
+import type SeenAndNotedPlugin from '../../module';
 import { renderDuelSide } from '../duelModal';
 
 export function answerText(media: Media, question: Question): string {

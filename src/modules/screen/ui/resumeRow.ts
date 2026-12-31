@@ -3,7 +3,7 @@ import type { Media } from '../domain/media';
 import { episodeCode } from '../domain/schedule';
 import { toLocalDate } from '../domain/dates';
 import { formatDate, formatDuration, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { nextWaiting, type Waiting } from '../services/schedule';
 import { CUSTOMIZE_ICON, iconButton, openMedia, openMediaMenu, renderPoster, section } from './components';
 import { ResumeModal } from './resumeModal';

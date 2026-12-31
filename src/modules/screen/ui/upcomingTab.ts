@@ -2,7 +2,7 @@ import { pictureUrl } from '../domain/poster';
 import { plansOf } from '../domain/plan';
 import { toggleFollowed, type NextTitle } from '../domain/follow';
 import { formatDate, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { followIdeas, type FollowIdea } from '../services/followIdeas';
 import type { FollowedNews } from '../services/followed';
 import { TmdbError } from '../providers/tmdb';

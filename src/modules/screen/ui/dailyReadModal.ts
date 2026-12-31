@@ -2,7 +2,7 @@ import { Modal, Setting, type DropdownComponent } from 'obsidian';
 import type { DailyFound, DailyResult } from '../services/dailyReader';
 import { formatEpisodes } from '../domain/dailyRead';
 import { formatDate, formatRating, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { iconButton, section } from './components';
 
 const DAYS = [7, 30, 90, 365, 0];

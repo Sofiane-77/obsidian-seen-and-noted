@@ -4,7 +4,7 @@ import { FAVOURITES, pickId } from '../domain/recap';
 import { parseSearch } from '../domain/search';
 import { sortMedia } from '../domain/sort';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { renderPoster } from './components';
 import { renderStars } from './stars';
 

@@ -2,7 +2,7 @@ import { Setting } from 'obsidian';
 import { draw } from '../../domain/favorite';
 import type { Media } from '../../domain/media';
 import { t } from '../../i18n';
-import type SeenAndNotedPlugin from '../../../../main';
+import type SeenAndNotedPlugin from '../../module';
 import type { GameChoice } from '../../settings';
 import { buttonLine } from '../components';
 import { renderDuelSide } from '../duelModal';

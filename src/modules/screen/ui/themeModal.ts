@@ -1,7 +1,7 @@
 import { debounce, Modal, Notice, Setting } from 'obsidian';
 import { COLORS, hardToRead, VARIANTS, writeTheme, type Palette, type Theme, type Variant } from '../domain/theme';
 import { formatNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { CUSTOM_THEME, NO_THEME, themeName } from '../services/themes';
 
 const START = 'dark-theater';

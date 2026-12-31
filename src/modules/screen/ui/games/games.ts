@@ -2,7 +2,7 @@ import { Modal, setIcon } from 'obsidian';
 import { FEATURE_GROUPS, GAME_MENU, type Game } from '../../domain/features';
 import type { Media } from '../../domain/media';
 import { t } from '../../i18n';
-import type SeenAndNotedPlugin from '../../../../main';
+import type SeenAndNotedPlugin from '../../module';
 import { DuelModal } from '../duelModal';
 import { BingoModal, bingoProgress } from './bingoModal';
 import { BlindRankModal } from './blindRankModal';

@@ -2,7 +2,7 @@ import { Modal, Notice, Setting } from 'obsidian';
 import type { Media } from '../domain/media';
 import { groupByCreation, type DayGroup } from '../domain/watchDates';
 import { formatDate, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 
 // A day with a hundred titles must not hide the other days
 const SHOWN = 8;

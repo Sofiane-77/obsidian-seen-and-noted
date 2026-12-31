@@ -4,7 +4,7 @@ import { sanitizeFileName } from '../domain/filename';
 import type { FriendList } from '../domain/together';
 import { readText, type Friend } from '../services/friends';
 import { formatDate, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { buttonLine } from './components';
 
 const summary = ({ watchlist, seen, updated }: FriendList) => [t('friendWants', { count: watchlist.length }), t('friendSeen', { count: seen.length }), updated ? t('friendUpdated', { date: formatDate(updated) }) : ''].filter(Boolean).join(' · ');

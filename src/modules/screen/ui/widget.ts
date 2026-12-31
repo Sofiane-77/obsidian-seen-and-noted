@@ -10,7 +10,7 @@ import { sortMedia } from '../domain/sort';
 import { computeStats } from '../domain/stats';
 import { FIGURES, parseWidget, WIDGETS, type Figure, type WidgetKind, type WidgetOptions } from '../domain/widget';
 import { formatDuration, formatNumber, ratingNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { lastEvent, openMedia, renderCard, renderFigure, renderPoster } from './components';
 import { EpisodesSection } from './episodes';
 import { renderGoal } from './goal';

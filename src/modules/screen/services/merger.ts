@@ -4,7 +4,7 @@ import { packEntry, unpackEntry } from '../domain/history';
 import { mergeAll, needsSeasons, textsToAdd, weight, type Merged, type SeasonSize } from '../domain/merge';
 import { t } from '../i18n';
 import type { UndoEntry } from '../library';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 
 // The last merge, to undo it even after Obsidian was closed. The files moved since are only known while it is open.
 interface MergeStep { path: string; file?: TFile; before: string; after: string; entries: UndoEntry[] }

@@ -17,7 +17,7 @@ vi.stubGlobal('createFragment', (fill?: (fragment: FakeElement) => void) => {
 	return fragment;
 });
 
-export const { default: SeenAndNotedPlugin } = await import('../../src/main');
+export const { default: SeenAndNotedPlugin } = await import('../../src/modules/screen/module');
 export type SeenAndNoted = InstanceType<typeof SeenAndNotedPlugin>;
 
 export const FOLDER = `.obsidian/plugins/${manifest.id}`;

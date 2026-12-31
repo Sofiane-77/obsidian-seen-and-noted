@@ -2,7 +2,7 @@ import { Modal, Setting } from 'obsidian';
 import { setFeature, type Feature } from '../domain/features';
 import type { Media } from '../domain/media';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { CARD_INFO, DEFAULT_SETTINGS, LIST_INFO, type CardInfo } from '../settings';
 import { renderCard, renderRow } from './components';
 

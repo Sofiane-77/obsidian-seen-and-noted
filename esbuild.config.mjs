@@ -2,7 +2,7 @@ import esbuild from 'esbuild';
 
 const production = process.argv[2] === 'production';
 const options = {
-	entryPoints: ['src/main.ts'],
+	entryPoints: ['src/modules/screen/module.ts'],
 	bundle: true,
 	external: ['obsidian', 'electron'],
 	loader: { '.svg': 'dataurl' },

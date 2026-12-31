@@ -2,7 +2,7 @@ import { toLocalDate } from '../domain/dates';
 import { littleFacts, watchlistTime } from '../domain/littleFacts';
 import type { Media } from '../domain/media';
 import { formatDate, formatDuration, formatNumber, formatPercent, monthName, t, weekdayName } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { openMedia, section } from './components';
 
 const MAX_YEARS = 20;

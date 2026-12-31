@@ -3,7 +3,7 @@ import type { Media } from '../domain/media';
 import { minutesLeft } from '../domain/stopped';
 import { episodeCode, type Release } from '../domain/schedule';
 import { formatDay, formatDuration, formatIn, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import type { Schedule, Waiting } from '../services/schedule';
 import { iconButton, openMedia, renderPoster, section } from './components';
 import { PlanModal } from './planModal';

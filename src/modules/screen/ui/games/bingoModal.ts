@@ -4,7 +4,7 @@ import { toLocalDate } from '../../domain/dates';
 import { genreName } from '../../domain/genres';
 import type { Media } from '../../domain/media';
 import { formatDate, monthName, t } from '../../i18n';
-import type SeenAndNotedPlugin from '../../../../main';
+import type SeenAndNotedPlugin from '../../module';
 import { buttonLine, renderPoster } from '../components';
 
 const SIZES = [3, 4];

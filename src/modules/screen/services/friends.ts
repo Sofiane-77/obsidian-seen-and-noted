@@ -6,7 +6,7 @@ import { newTitle } from '../domain/imports';
 import { tasteOf } from '../domain/taste';
 import { readFriend, writeFriend, type FriendList } from '../domain/together';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { findOnTmdb } from './importer';
 import { runPool } from '../../../core/pool';
 import { UserError } from '../../../core/userError';

@@ -2,7 +2,7 @@ import { AbstractInputSuggest, type App } from 'obsidian';
 import type { Media } from '../domain/media';
 import { normalize } from '../domain/search';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 
 // Names already used. In a list, only the one being typed is completed.
 class NameSuggest extends AbstractInputSuggest<string> {

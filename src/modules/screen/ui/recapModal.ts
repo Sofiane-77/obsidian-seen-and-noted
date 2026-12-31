@@ -4,7 +4,7 @@ import { computeRecap, countEstimated, countUndated, countUndatedEpisodes, perio
 import { viewingYears } from '../domain/stats';
 import { AUTOMATIC, MAX_TITLE, OWN, type YearTitleChoice } from '../domain/yearTitle';
 import { monthName, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { CUSTOMIZE_ICON, iconButton } from './components';
 import { EpisodeDaysModal, undatedShows } from './episodeDaysModal';
 import { GuessDatesModal } from './bulkModals';

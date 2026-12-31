@@ -4,7 +4,7 @@ import { toLocalDate } from '../domain/dates';
 import { normalize } from '../domain/text';
 import type { PastChange } from '../services/history';
 import { formatDay, formatTime, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { CUSTOMIZE_ICON, iconButton } from './components';
 import { FeaturesModal } from './featuresModal';
 

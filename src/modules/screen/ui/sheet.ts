@@ -23,7 +23,7 @@ import { readBlocks } from '../domain/kept';
 import { inOrder, PHONE_SHEET_BLOCKS, SHEET_BLOCKS, type SheetBlock } from '../domain/order';
 import { hasOwnRating, parseViewings, type Viewing } from '../domain/viewings';
 import { ageLabel, countryLabel, formatCount, formatDate, formatDates, formatDay, formatDollars, formatDuration, formatNumber, formatPercent, formatRating, ratingText, statusLabel, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { isImdbId, OmdbError, type OtherRatings } from '../providers/omdb';
 import type { SearchResult } from '../domain/searchResult';
 import { TmdbError, toResult } from '../providers/tmdb';

@@ -3,7 +3,7 @@ import { toRate } from '../domain/journal';
 import type { Media } from '../domain/media';
 import { outOf, RATINGS, ratingScale } from '../domain/rating';
 import { formatDate, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { buttonLine } from './components';
 import { renderDuelSide } from './duelModal';
 import { starInput } from './stars';

@@ -3,7 +3,7 @@ import { countSeen, hasAired, joinEpisodes, nextEpisode, readSeen, type Episode 
 import type { Media } from '../domain/media';
 import type { TmdbDetails } from '../domain/properties';
 import { groupReleases, isCheckDue, type Release } from '../domain/schedule';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { runPool } from '../../../core/pool';
 import { TmdbError } from '../providers/tmdb';
 

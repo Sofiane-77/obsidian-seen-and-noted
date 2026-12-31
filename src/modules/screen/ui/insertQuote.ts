@@ -2,7 +2,7 @@ import { FuzzySuggestModal, type Editor } from 'obsidian';
 import type { Media } from '../domain/media';
 import { formatQuote, placeQuote } from '../domain/quote';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 
 interface Item { media: Media; quote: string }
 

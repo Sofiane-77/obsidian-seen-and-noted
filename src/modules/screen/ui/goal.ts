@@ -1,7 +1,7 @@
 import { toLocalDate } from '../domain/dates';
 import { goalOf, goalProgress, nextGoalYear } from '../domain/goal';
 import { formatNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { section } from './components';
 
 const thisYear = () => new Date().getFullYear();

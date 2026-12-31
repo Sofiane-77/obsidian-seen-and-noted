@@ -4,7 +4,7 @@ import { fieldFor, type ImportedField } from '../domain/importedFields';
 import type { MediaType } from '../domain/media';
 import { normalize } from '../domain/text';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { buttonLine } from './components';
 
 const PROPOSED = 12;

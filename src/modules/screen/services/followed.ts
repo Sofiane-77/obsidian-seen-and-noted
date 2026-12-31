@@ -1,6 +1,6 @@
 import { toLocalDate } from '../domain/dates';
 import { byDate, nextTitles, type Followed, type NextTitle } from '../domain/follow';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { runPool } from '../../../core/pool';
 import type { Person } from '../domain/person';
 

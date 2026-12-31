@@ -1,6 +1,6 @@
 import { Modal, Setting, type TFile } from 'obsidian';
 import { t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { buttonLine } from './components';
 
 export interface PictureMove { kind: 'poster' | 'banner'; from: string; to: string; files: TFile[] }

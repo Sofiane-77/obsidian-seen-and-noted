@@ -10,7 +10,7 @@ import { ELSEWHERE_NAMES, type Found } from '../domain/elsewhere';
 import { findElsewhere, ON_ITS_OWN, searchesElsewhere } from '../services/elsewhereMatch';
 import { findOnTmdb, type ImportReport } from '../services/importer';
 import type { TitleList } from '../services/lists';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 import { runPool } from '../../../core/pool';
 import type { SearchResult } from '../domain/searchResult';
 import { AddModal } from './addModal';

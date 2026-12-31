@@ -1,7 +1,7 @@
 import { setIcon } from 'obsidian';
 import { closestRating, inScale, parseDecimal, RATINGS, ratingScale, tidyRating } from '../domain/rating';
 import { formatRating, ratingNumber, t } from '../i18n';
-import type SeenAndNotedPlugin from '../../../main';
+import type SeenAndNotedPlugin from '../module';
 
 function describe(plugin: SeenAndNotedPlugin, rating: number): string {
 	return `${t('stars', { rating: ratingNumber(rating) })}${plugin.shows('meanings') ? ` · ${plugin.ratingMeaning(rating)}` : ''}`;
