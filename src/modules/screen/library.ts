@@ -433,11 +433,22 @@ export class Library extends Events {
 	}
 
 	// isMore: the end of the previous change, undone with it
-	async saveUndo(entries: UndoEntry[], created: CreatedNote[] = [], isMore = false): Promise<void> {
-		if (entries.length + created.length === 0) return;
-		const before = isMore ? await this.undoLog.read() : null;
-		const log: UndoLog = { date: new Date().toISOString(), entries: [...before?.entries ?? [], ...entries.map(packEntry)], created: [...before?.created ?? [], ...created] };
-		await this.undoLog.write(log);
+	// False: it could not be saved. The notes are changed all the same.
+	async saveUndo(entries: UndoEntry[], created: CreatedNote[] = [], isMore = false): Promise<boolean> {
+		if (entries.length + created.length === 0) return true;
+		try {
+			const before = isMore ? await this.undoLog.read() : null;
+			const log: UndoLog = { date: new Date().toISOString(), entries: [...before?.entries ?? [], ...entries.map(packEntry)], created: [...before?.created ?? [], ...created] };
+			return await this.undoLog.write(log);
+		} catch (error) {
+			console.warn('Seen & Noted: no way back is saved', error);
+			return false;
+		}
+	}
+
+	// Asked before changing many notes
+	get undoFile(): JsonFile<unknown> {
+		return this.undoLog;
 	}
 
 	// Puts back what one change replaced. Null: the note is gone. False: everything was changed again since then.

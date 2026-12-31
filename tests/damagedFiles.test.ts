@@ -62,18 +62,45 @@ describe.each(Object.keys(USES))('a damaged %s.json', name => {
 	});
 });
 
-test('a change of many notes is made even if its way back cannot be kept', async () => {
-	vault.setFile(path('undo'), CUT);
-	vi.spyOn(vault.app.vault.adapter, 'writeBinary').mockRejectedValue(new Error('Disk full'));
+describe('a change of many notes whose way back cannot be kept', () => {
+	const start = async () => {
+		vault.setFile(path('undo'), CUT);
+		vi.spyOn(vault.app.vault.adapter, 'writeBinary').mockRejectedValue(new Error('Disk full'));
+		return startPlugin(vault, SETTINGS);
+	};
+	const refusals = () => said().filter(text => text.startsWith('Nothing was changed'));
+
+	test('is not started and it is said each time', async () => {
+		const plugin = await start();
+		const before = vault.file(HEAT);
+		expect(await plugin.bulk([heat(plugin)], 1, async () => ({ Rating: 2 }))).toBeNull();
+		expect(await plugin.bulk([heat(plugin)], 1, async () => ({ Rating: 2 }))).toBeNull();
+		expect(vault.file(HEAT)).toBe(before);
+		expect(refusals()).toEqual([expect.stringContaining(path('undo')), expect.stringContaining(path('undo'))]);
+	});
+
+	test('nor is an import', async () => {
+		const plugin = await start();
+		expect(await plugin.importMatches({ matches: new Map(), notFound: [], failed: [] })).toBeNull();
+		expect(refusals()).toHaveLength(1);
+	});
+
+	test('is possible again once the file is gone', async () => {
+		const plugin = await start();
+		await vault.app.vault.adapter.remove(path('undo'));
+		expect(await plugin.bulk([heat(plugin)], 1, async () => ({ Rating: 2 }))).toBe(1);
+	});
+});
+
+test('notes changed while the way back could not be written, it is said', async () => {
 	const plugin = await startPlugin(vault, SETTINGS);
+	const write = vault.app.vault.adapter.write.bind(vault.app.vault.adapter);
+	vi.spyOn(vault.app.vault.adapter, 'write').mockImplementation(async (to, text) => {
+		if (to === path('undo')) throw new Error('Disk full');
+		await write(to, text);
+	});
 	expect(await plugin.bulk([heat(plugin)], 1, async () => ({ Rating: 2 }))).toBe(1);
-	expect(vault.properties(HEAT)['Rating']).toBe(2);
-	expect(vault.file(path('undo'))).toBe(CUT);
-	expect(said()).toEqual([expect.stringContaining('nothing new is saved')]);
-	// Nothing wrong is offered to be undone
-	expect(await plugin.library.bulkDate()).toBe(0);
-	await plugin.undoBulk();
-	expect(vault.properties(HEAT)['Rating']).toBe(2);
+	expect(notices.map(({ messageEl }) => messageEl.textContent)).toContainEqual(expect.stringContaining('could not be saved'));
 });
 
 test('clearing the history is asked by the user and removes even a damaged one', async () => {

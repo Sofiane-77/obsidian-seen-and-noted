@@ -1972,6 +1972,7 @@ export class ScreenModule extends MediaModule {
 
 	private async bulkEntries(items: Media[], size: number, change: (media: Media) => Promise<UndoEntry | null>, onDone: (entries: UndoEntry[]) => void = () => {}): Promise<number | null> {
 		return this.exclusive(async progress => {
+			if (!await this.canBeUndone(this.library.undoFile)) return null;
 			const entries: UndoEntry[] = [];
 			let done = 0;
 			const { failed } = await runPool(items, size, async media => {
@@ -1982,7 +1983,7 @@ export class ScreenModule extends MediaModule {
 					progress.update(++done, items.length);
 				}
 			}, progress.isCancelled);
-			await this.library.saveUndo(entries);
+			if (!await this.library.saveUndo(entries)) this.sayNoWayBack();
 			this.reportFailures(failed);
 			onDone(entries);
 			return entries.length;
@@ -2186,14 +2187,15 @@ export class ScreenModule extends MediaModule {
 		return this.exclusive(progress => this.writeImport(found, options, progress));
 	}
 
-	private async writeImport(found: MatchResult, options: ImportOptions, progress: Progress): Promise<ImportReport> {
+	private async writeImport(found: MatchResult, options: ImportOptions, progress: Progress): Promise<ImportReport | null> {
+		if (!await this.canBeUndone(this.library.undoFile)) return null;
 		const entries: UndoEntry[] = [];
 		const created: CreatedNote[] = [];
 		try {
 			return await writeMatches(this, found, options, progress, entries, created);
 		} finally {
 			// Even when it stops halfway
-			await this.library.saveUndo(entries, created, options.isMore);
+			if (!await this.library.saveUndo(entries, created, options.isMore)) this.sayNoWayBack();
 		}
 	}
 
@@ -2352,6 +2354,17 @@ export class ScreenModule extends MediaModule {
 	async undoBulk(): Promise<void> {
 		const count = await this.exclusive(({ update, isCancelled }) => this.library.undo(update, isCancelled));
 		if (count !== null) new Notice(count > 0 ? t('undone', { count }) : t('nothingToUndo'));
+	}
+
+	// A change of many notes is not started if its way back cannot be kept. Said each time it is asked.
+	async canBeUndone(file: JsonFile<unknown>): Promise<boolean> {
+		if (await file.canWrite()) return true;
+		new Notice(t('noWayBack', { path: file.path }), 20_000);
+		return false;
+	}
+
+	private sayNoWayBack(): void {
+		new Notice(t('undoNotSaved'), 20_000);
 	}
 
 	// Two bulk changes at once would mix up their undo

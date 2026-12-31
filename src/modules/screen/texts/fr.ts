@@ -1498,6 +1498,8 @@ export const fr: Record<keyof typeof en, string> = {
 	historyCleared: 'L’historique est vide.',
 	fileKept: '« {name} » est illisible. Une copie est gardée ici : {path}',
 	fileHeld: '« {name} » est illisible et sa copie a échoué. Il reste tel quel : rien de nouveau n’y est enregistré.',
+	noWayBack: 'Rien n’a été modifié : « {path} » est illisible et sa copie a échoué. L’annulation n’aurait pas pu être enregistrée. Réparez ou déplacez ce fichier puis réessayez.',
+	undoNotSaved: 'Les notes sont modifiées mais leur annulation n’a pas pu être enregistrée.',
 	'feature.refuse': 'Pas intéressé',
 	'feature.refuse.help': 'Une croix sur les nouvelles idées, pour ne plus jamais revoir un titre. Tu peux le reprendre.',
 	'feature.rateQueue': 'Noter ce que tu as vu',
