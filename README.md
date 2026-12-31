@@ -186,7 +186,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Tick episodes one by one, by season or up to a point. The status of the show follows.
 - Rate and comment seasons and episodes.
 - Keep the day you watched each episode, for your marathons and a fairer year in review. Several episodes ticked at once get no date: that is a catch-up, not a day of viewing.
-- See a show by story arc, in the order of the DVDs or without seasons, when TMDB has such an order. What you have seen stays the same.
+- See a show by story arc, in the order of the DVDs or without seasons, when TMDB has such an order. Add your own TheTVDB key to get its orders too (optional). What you have seen stays the same.
 - Skip an episode, like a filler, without counting it as seen.
 - Make a note for an episode or for a whole season and link it from any other note.
 - Watch a show again from the start without losing the dates, ratings and comments of the first time (`earlier_runs` in the note).
@@ -283,6 +283,7 @@ Your library stays in your vault. There is no telemetry, no advertising and no s
 | --- | --- | --- | --- |
 | TMDB | titles, posters, cast, dates, platforms | when you use the plugin. Once a day too, if you chose your platforms or turned on "Keep shows up to date" | `api.themoviedb.org`, `image.tmdb.org` for the pictures |
 | Wikidata | awards and the book behind a movie. Without a TMDB key, titles too | when a sheet opens, can be turned off. Without a key, when you search or add | `query.wikidata.org` |
+| TheTVDB | other orders for the episodes | when you open the sheet of a show, only if you add your own key | `api4.thetvdb.com` |
 | Cinemeta or OMDb | IMDb rating, other ratings with an OMDb key. Without a TMDB key, titles and episodes from Cinemeta | when a sheet opens or a title is added or updated, can be turned off. Without a key, when you search or add | `v3-cinemeta.strem.io`, `images.metahub.space` for the pictures or `www.omdbapi.com` |
 | DoesTheDogDie | votes about content warnings | only if you turn them on and add your key: when a sheet opens and in their settings | `www.doesthedogdie.com` |
 | Wikiquote | quotes | when you click "Find quotes" | `en.wikiquote.org` and the other languages |

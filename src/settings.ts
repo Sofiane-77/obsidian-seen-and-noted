@@ -57,6 +57,9 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	apiKey: string;
 	// Optional, for the ratings of other sites. Empty: OMDb is never contacted
 	omdbKey: string;
+	tvdbKey: string;
+	// Only for some of its keys
+	tvdbPinKey: string;
 	// Kept by Obsidian on this device, not in the vault
 	secretKeys: boolean;
 	// null: not connected, and no server is ever contacted
@@ -275,6 +278,8 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	apiKey: '',
 	omdbKey: '',
+	tvdbKey: '',
+	tvdbPinKey: '',
 	secretKeys: false,
 	jellyfin: null,
 	jellyfinToken: '',

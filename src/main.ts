@@ -89,6 +89,7 @@ import { AnilistClient } from './anilist';
 import type { AnimeHelp } from './animeAccount';
 import { AnimeListClient } from './animeList';
 import type { AnimeSite } from './domain/anime';
+import { TvdbClient, TvdbError } from './tvdb';
 import { TmdbClient, TmdbError, type HttpGet, type HttpResponse, type SearchResult } from './tmdb';
 import { AddModal } from './ui/addModal';
 import { BASES_VIEW, createBase, registerBases } from './ui/basesView';
@@ -168,6 +169,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	episodePages!: EpisodePages;
 	personPages!: PersonPages;
 	omdb!: OmdbClient;
+	tvdb!: TvdbClient;
 	dogDie!: DogDieClient;
 	animeList!: AnimeListClient;
 	cinemeta!: CinemetaClient;
@@ -257,6 +259,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		}, () => this.settings.dogDieKey, () => this.settings.dogDiePages);
 		this.sensCritique = new SensCritiqueClient((url, body, headers) => send({ url, method: 'POST', contentType: 'application/json', body, headers }));
 		const sendJson: HttpSend = ({ body, contentType, ...request }) => withLimit(send({ ...request, ...(body ? { body, contentType: contentType ?? 'application/json' } : {}) }));
+		this.tvdb = new TvdbClient(sendJson, () => ({ key: this.settings.tvdbKey, pin: this.settings.tvdbPinKey }));
 		this.jellyfin = new JellyfinClient(sendJson, () => {
 			const { jellyfin: account, jellyfinToken: token } = this.settings;
 			return account && token ? { account, token } : null;
@@ -931,6 +934,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	describeError(error: unknown): string {
 		if (error instanceof TmdbError) return t(`error.${error.code}`);
 		if (error instanceof DogDieError) return t(`dogDie.${error.code}`);
+		if (error instanceof TvdbError) return t(`tvdb.${error.code}`);
 		if (error instanceof OmdbError) return t(`omdb.${error.code}`);
 		if (error instanceof SensCritiqueError) return t(`senscritique.${error.code}`);
 		if (error instanceof PlayerError) return t(`player.${error.code}`, { name: error.player });

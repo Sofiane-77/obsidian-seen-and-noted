@@ -544,6 +544,7 @@ button.seen-and-noted-theme-card { display: flex; flex-direction: column; align-
 }
 .seen-and-noted-order { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-2); min-width: 0; max-width: 100%; }
 .seen-and-noted-order .dropdown { max-width: 100%; }
+.seen-and-noted-tvdb { margin-bottom: var(--size-4-2); }
 .seen-and-noted-season summary .seen-and-noted-muted { min-width: 4em; font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
 .seen-and-noted-season.is-part summary span:first-child { flex: 0 1 220px; min-width: 0; overflow-wrap: anywhere; }
 .seen-and-noted-season.is-part progress { min-width: 48px; }

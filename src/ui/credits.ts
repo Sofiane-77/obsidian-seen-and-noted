@@ -11,6 +11,7 @@ const SOURCES = [
 	['Wikiquote', 'https://www.wikiquote.org', 'creditsQuotes'],
 	['Cinemeta', 'https://v3-cinemeta.strem.io', 'creditsImdb'],
 	['OMDb', 'https://www.omdbapi.com', 'creditsRatings'],
+	['TheTVDB', 'https://thetvdb.com', 'creditsOrders'],
 	['DoesTheDogDie', 'https://www.doesthedogdie.com', 'creditsWarnings'],
 	['anime-lists', 'https://github.com/Fribb/anime-lists', 'creditsAnime'],
 ] as const;
@@ -37,6 +38,15 @@ export function renderOtherCredits({ descEl }: Setting): void {
 // The words and the link their terms ask for, wherever something of theirs is shown
 export function addDogDie(parent: HTMLElement): void {
 	parent.createDiv({ cls: 'seen-and-noted-dogdie', text: 'Powered by ', attr: { lang: 'en' } }).createEl('a', { text: 'DoesTheDogDie.com', href: 'https://www.doesthedogdie.com' });
+}
+
+// The words and the link TheTVDB asks for, under what comes from it
+export function addTvdb(parent: HTMLElement): void {
+	const line = parent.createDiv({ cls: 'seen-and-noted-dogdie seen-and-noted-tvdb', text: 'Metadata provided by ', attr: { lang: 'en' } });
+	line.createEl('a', { text: 'TheTVDB', href: 'https://thetvdb.com' });
+	line.appendText('. Please consider adding missing information or ');
+	line.createEl('a', { text: 'subscribing', href: 'https://thetvdb.com/subscribe' });
+	line.appendText('.');
 }
 
 // TMDB gets the platforms from JustWatch and asks to say so where they are shown

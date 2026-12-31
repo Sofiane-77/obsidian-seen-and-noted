@@ -151,7 +151,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 			toggle(key)(setting);
 		};
 		const button = (label: string, onClick: () => void) => (setting: Setting) => { setting.addButton(input => input.setButtonText(label).onClick(onClick)); };
-		const key = (name: 'apiKey' | 'omdbKey', check: () => Promise<void>) => (setting: Setting) => {
+		const key = (name: 'apiKey' | 'omdbKey' | 'tvdbKey' | 'tvdbPinKey', check: () => Promise<void>) => (setting: Setting) => {
 			setting.addText(input => {
 				input.inputEl.type = 'password';
 				input.setValue(settings[name]).onChange(value => { settings[name] = value.trim(); save(); });
@@ -328,6 +328,8 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 			] },
 			{ heading: t('settings.advanced'), page: t('settings.advanced.help'), items: [
 				{ name: t('omdbKey'), desc: t('omdbKeyDescription'), aliases: ['OMDb'], visible: () => plugin.shows('otherRatings'), render: key('omdbKey', () => plugin.omdb.checkKey()) },
+				{ name: t('tvdbKey'), desc: t('tvdbKeyDescription'), aliases: ['TheTVDB', 'TVDB'], visible: () => plugin.shows('episodeOrders'), render: key('tvdbKey', () => plugin.tvdb.checkKey()) },
+				{ name: t('tvdbPin'), desc: t('tvdbPinDescription'), aliases: ['TheTVDB', 'TVDB'], visible: () => plugin.shows('episodeOrders'), render: key('tvdbPinKey', () => plugin.tvdb.checkKey()) },
 				{
 					name: t('secretKeys'), desc: t('secretKeysDescription'), visible: () => plugin.secrets() !== null,
 					render: setting => {
@@ -337,7 +339,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 			] },
 			{ heading: t('settings.credits'), page: t('settings.credits.help'), items: [
 				{ name: 'TMDB', desc: TMDB_NOTICE, render: renderTmdbCredit },
-				{ name: t('creditsOthers'), desc: 'JustWatch, Wikidata, Wikiquote, Cinemeta, OMDb, DoesTheDogDie, anime-lists', render: renderOtherCredits },
+				{ name: t('creditsOthers'), desc: 'JustWatch, Wikidata, Wikiquote, Cinemeta, OMDb, TheTVDB, DoesTheDogDie, anime-lists', render: renderOtherCredits },
 			] },
 		];
 	}

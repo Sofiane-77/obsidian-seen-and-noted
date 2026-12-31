@@ -10,6 +10,8 @@ What TMDB says about the sheets you open is kept on your device (IndexedDB) to r
 
 Links to `www.themoviedb.org`, `www.imdb.com` and other sites open in your browser, only when you click them. The plugin itself asks them for nothing.
 
+If you add your own [TheTVDB](https://thetvdb.com/api-information) key, the TheTVDB number of a show, given by TMDB, is sent to `api4.thetvdb.com` when you open its sheet, to list the orders of its episodes. The key and its PIN go there too, to sign in. The episodes are only asked once you choose one of these orders. The answers stay in memory until Obsidian is closed and nothing of them is written in your notes. Without a key, TheTVDB is never contacted. Seen & Noted is not affiliated with TheTVDB.
+
 If you add an [OMDb](https://www.omdbapi.com/apikey.aspx) key, the IMDb identifier of a title is sent to `www.omdbapi.com` when you open its sheet, to show the ratings of other sites. Without this key, OMDb is never contacted: the IMDb identifier is sent to `v3-cinemeta.strem.io` instead, the public catalogue of Stremio, for the IMDb rating alone. Cinemeta is also asked when you add or update a title, to keep this rating in the note. It is not an official source of IMDb and may stop working. Turn off “IMDb, Rotten Tomatoes, Metacritic” in the features and neither is contacted. Its content is under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) and it is not affiliated with IMDb.
 
 “Something like…” sends TMDB the numbers of the titles you start from and your filters (genre, decade, length, rating), only when you use it.

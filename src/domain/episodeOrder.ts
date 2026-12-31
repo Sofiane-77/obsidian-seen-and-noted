@@ -14,6 +14,8 @@ export interface EpisodeGroup {
 	id: string;
 	name: string;
 	episodes: Episode[];
+	// Their numbers in this order, when they do not start from 1
+	places?: number[];
 }
 
 export interface RawOrder { id?: string; name?: string; type?: number; group_count?: number; episode_count?: number }

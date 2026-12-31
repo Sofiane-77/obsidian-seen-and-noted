@@ -5,14 +5,17 @@ import { readRuns } from '../domain/runs';
 import { currentDates, datesOf, type EpisodeDates } from '../domain/episodeDates';
 import { countSeen, episodesAround, hasAired, joinEpisodes, nextEpisode, readSeen, type Episode, type SeenEpisodes } from '../domain/episodes';
 import type { Media } from '../domain/media';
+import { tvdbGroups, tvdbOrderId, tvdbOrderOf, type TvdbOrder } from '../domain/tvdb';
 import type { TmdbDetails, TmdbSeason } from '../domain/properties';
 import { episodeKey, parseEpisodeNotes, seasonRating, showAverage, type EpisodeNote } from '../domain/episodeNotes';
 import { givable } from '../domain/rating';
 import { formatDate, formatRating, ratingNumber, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { TmdbError } from '../tmdb';
+import { TvdbError } from '../tvdb';
 import { Menu } from 'obsidian';
 import { iconButton, section } from './components';
+import { addTvdb } from './credits';
 import { GRID_KEYS, targetOf } from './gridKeys';
 import { renderStars, starInput } from './stars';
 
@@ -26,6 +29,7 @@ interface Part {
 	done: number;
 	// null: not a season, it cannot be rated
 	season: number | null;
+	places?: number[];
 	known: Episode[] | undefined;
 	load: () => Promise<Episode[]>;
 }
@@ -35,7 +39,11 @@ export class EpisodesSection {
 	private readonly loaded = new Map<number, Episode[]>();
 	private readonly orders: EpisodeOrder[];
 	private readonly groups = new Map<string, EpisodeGroup[]>();
+	// Its number on TheTVDB, when the user has a key for it
+	private readonly tvdbId: number | null;
+	private tvdbOrders: readonly TvdbOrder[] = [];
 	private orderProblem = '';
+	private tvdbProblem = '';
 	private readonly open = new Set<string>();
 	private openedFor: string | null = null;
 	// The part opened by itself, shown around the next episode until the user asks for all of it
@@ -65,7 +73,29 @@ export class EpisodesSection {
 		this.seasons = (details.seasons ?? []).filter(season => (season.episode_count ?? 0) > 0)
 			.sort((a, b) => (a.season_number || Infinity) - (b.season_number || Infinity));
 		this.orders = plugin.shows('episodeOrders') ? readOrders(details.episode_groups?.results) : [];
+		this.tvdbId = plugin.shows('episodeOrders') && plugin.tvdb.hasKey() ? details.external_ids?.tvdb_id ?? null : null;
 		void this.start();
+		if (this.tvdbId !== null && !light) void this.findOrders(this.tvdbId);
+	}
+
+	// The sheet does not wait for them
+	private async findOrders(id: number): Promise<void> {
+		try {
+			this.tvdbOrders = await this.plugin.tvdb.orders(id);
+		} catch (error) {
+			// Without connection or without this show, the seasons are enough
+			if (error instanceof TvdbError && (error.code === 'invalid-key' || error.code === 'limit')) this.tvdbProblem = this.plugin.describeError(error);
+		}
+		if (this.element.isConnected && (this.tvdbOrders.length > 0 || this.tvdbProblem)) void this.start();
+	}
+
+	private async tvdbGroupsOf(order: TvdbOrder): Promise<EpisodeGroup[]> {
+		const { tvdb } = this.plugin;
+		const id = this.tvdbId ?? 0;
+		const [wanted, aired, own] = await Promise.all([tvdb.episodes(id, order), tvdb.episodes(id, 'official'), Promise.all(this.seasons.map(({ season_number: number }) => this.load(number)))]);
+		const groups = tvdbGroups(order, wanted, aired, own.flat(), { season: number => t('season', { number }), specials: t('specials'), others: t('tvdbOthers') });
+		if (!groups) throw new TvdbError('no-match');
+		return groups;
 	}
 
 	update(media: Media): void {
@@ -93,7 +123,7 @@ export class EpisodesSection {
 	// Empty: the seasons
 	private orderId(): string {
 		const id = this.plugin.settings.episodeOrders[this.details.id];
-		return this.orders.some(order => order.id === id) ? id ?? '' : '';
+		return this.orders.some(order => order.id === id) || (this.tvdbId !== null && tvdbOrderOf(id)) ? id ?? '' : '';
 	}
 
 	private setOrder(id: string): void {
@@ -125,7 +155,8 @@ export class EpisodesSection {
 		let problem = '';
 		if (order && !this.groups.has(order)) {
 			try {
-				this.groups.set(order, await this.plugin.tmdb.episodeGroups(order));
+				const tvdbOrder = tvdbOrderOf(order);
+				this.groups.set(order, tvdbOrder ? await this.tvdbGroupsOf(tvdbOrder) : await this.plugin.tmdb.episodeGroups(order));
 			} catch (error) {
 				problem = error instanceof TmdbError && error.code === 'not-found' ? t('orderGone') : this.plugin.describeError(error);
 			}
@@ -181,7 +212,7 @@ export class EpisodesSection {
 
 		const parts: Part[] = groups?.map((group, i) => ({
 			key: group.id, name: group.name || t('part', { number: i + 1 }), count: group.episodes.length, seen: countSeenIn(group.episodes, seen), done: countSeenIn(group.episodes, done),
-			season: null, known: group.episodes, load: () => Promise.resolve(group.episodes),
+			season: null, places: group.places, known: group.episodes, load: () => Promise.resolve(group.episodes),
 		})) ?? this.seasons.map(({ season_number: number, episode_count: count = 0 }) => ({
 			key: String(number), name: number === 0 ? t('specials') : t('season', { number }), count, seen: seen.get(number)?.size ?? 0, done: done.get(number)?.size ?? 0,
 			season: number, known: this.loaded.get(number), load: () => this.load(number),
@@ -248,7 +279,9 @@ export class EpisodesSection {
 	}
 
 	private renderOrders(parent: HTMLElement): void {
-		if (this.orders.length === 0) return;
+		const chosen = tvdbOrderOf(this.orderId());
+		const fromTvdb = [...this.tvdbOrders, ...(chosen && !this.tvdbOrders.includes(chosen) ? [chosen] : [])];
+		if (this.orders.length + fromTvdb.length === 0 && !this.tvdbProblem) return;
 		const line = parent.createDiv({ cls: 'seen-and-noted-next' });
 		const label = line.createEl('label', { cls: 'seen-and-noted-order' });
 		label.createSpan({ cls: 'seen-and-noted-muted', text: t('episodeOrder') });
@@ -258,9 +291,12 @@ export class EpisodesSection {
 			const kind = type >= 1 && type <= 7 ? t(`order.${type as 1}`) : '';
 			select.createEl('option', { value: id, text: [name, kind].filter(Boolean).join(' · ') || id });
 		}
+		for (const order of fromTvdb) select.createEl('option', { value: tvdbOrderId(order), text: `TheTVDB · ${t(`tvdbOrder.${order}`)}` });
 		select.value = this.orderId();
 		select.addEventListener('change', () => this.setOrder(select.value));
-		if (this.orderProblem) line.createSpan({ cls: 'seen-and-noted-muted', text: this.orderProblem });
+		const problem = this.orderProblem || this.tvdbProblem;
+		if (problem) line.createSpan({ cls: 'seen-and-noted-muted', text: problem });
+		if (chosen && this.groups.has(this.orderId())) addTvdb(parent);
 	}
 
 	// The rating of the show stays the user's choice: this only suggests one
@@ -330,7 +366,7 @@ export class EpisodesSection {
 		const isOutYet = (episode: Episode) => known ? hasAired(episode, today) : episode.season === 0 || !last?.season_number || episode.season < last.season_number || (episode.season === last.season_number && episode.number <= (last.episode_number ?? 0));
 		all.forEach((episode, i) => {
 			const code = episodeKey(episode);
-			const place = season === null ? i + 1 : episode.number;
+			const place = season === null ? part.places?.[i] ?? i + 1 : episode.number;
 			const isDone = seen.get(episode.season)?.has(episode.number) ?? false;
 			const isOut = !isDone && (done.get(episode.season)?.has(episode.number) ?? false);
 			const canWatch = isOutYet(episode);
@@ -453,7 +489,7 @@ export class EpisodesSection {
 		});
 	}
 
-	private renderEpisodes(body: HTMLElement, episodes: Episode[], seen: SeenEpisodes, done: SeenEpisodes, today: string, { key: partKey, season }: Part): void {
+	private renderEpisodes(body: HTMLElement, episodes: Episode[], seen: SeenEpisodes, done: SeenEpisodes, today: string, { key: partKey, season, places }: Part): void {
 		const isSeen = ({ season, number }: Episode) => seen.get(season)?.has(number) ?? false;
 		const aired = episodes.filter(episode => hasAired(episode, today));
 		const isSkipped = (episode: Episode) => !isSeen(episode) && (done.get(episode.season)?.has(episode.number) ?? false);
@@ -479,7 +515,7 @@ export class EpisodesSection {
 		episodes.forEach((episode, i) => {
 			const code = episodeKey(episode);
 			if (around && (i < around.from || i >= around.to) && !this.editing.has(code) && !this.dating.has(code)) return;
-			this.renderEpisode(body, episode, season === null ? i + 1 : episode.number, seen, done, today, season === null);
+			this.renderEpisode(body, episode, season === null ? places?.[i] ?? i + 1 : episode.number, seen, done, today, season === null);
 		});
 		if (!around) return;
 		body.createEl('button', { cls: 'seen-and-noted-link seen-and-noted-whole', text: t('wholeSeason', { count: episodes.length }), attr: { type: 'button' } }).addEventListener('click', () => {

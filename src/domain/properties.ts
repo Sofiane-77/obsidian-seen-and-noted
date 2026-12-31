@@ -70,7 +70,7 @@ export interface TmdbDetails extends RawAges {
 	alternative_titles?: { titles?: AlternativeTitle[]; results?: AlternativeTitle[] };
 	episode_groups?: { results?: RawOrder[] };
 	imdb_id?: string | null;
-	external_ids?: { imdb_id?: string | null };
+	external_ids?: { imdb_id?: string | null; tvdb_id?: number | null };
 	'watch/providers'?: { results?: Record<string, { flatrate?: { provider_name: string }[] }> };
 }
 

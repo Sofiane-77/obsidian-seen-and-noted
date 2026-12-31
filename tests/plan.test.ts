@@ -85,7 +85,7 @@ describe('keys out of the vault', () => {
 		const store: SecretStore = { getSecret: id => kept.get(id) ?? null, setSecret: (id, value) => { if (isBroken) throw new Error('locked'); kept.set(id, value); } };
 		return { kept, store };
 	};
-	const settings = { apiKey: 'abc', omdbKey: '', dogDieKey: '', jellyfinToken: '', stremioToken: '', nuvioToken: '', traktToken: '', simklToken: '', malToken: '', anilistToken: '', secretKeys: true };
+	const settings = { apiKey: 'abc', omdbKey: '', tvdbKey: '', tvdbPinKey: '', dogDieKey: '', jellyfinToken: '', stremioToken: '', nuvioToken: '', traktToken: '', simklToken: '', malToken: '', anilistToken: '', secretKeys: true };
 	it('leaves data.json only once it is kept', () => {
 		const { store } = make();
 		expect(toSave(settings, store).apiKey).toBe('');
@@ -102,7 +102,7 @@ describe('keys out of the vault', () => {
 	});
 	it('is not lost on a second device that was open', () => {
 		const { kept, store } = make();
-		const read = { apiKey: '', omdbKey: '', dogDieKey: '', jellyfinToken: '', stremioToken: '', nuvioToken: '', traktToken: '', simklToken: '', malToken: '', anilistToken: '', secretKeys: true };
+		const read = { apiKey: '', omdbKey: '', tvdbKey: '', tvdbPinKey: '', dogDieKey: '', jellyfinToken: '', stremioToken: '', nuvioToken: '', traktToken: '', simklToken: '', malToken: '', anilistToken: '', secretKeys: true };
 		fillKeys(read, store, settings);
 		expect([read.apiKey, kept.get('seen-and-noted-tmdb')]).toEqual(['abc', 'abc']);
 	});
