@@ -7,6 +7,7 @@ import { TmdbError } from '../tmdb';
 import type { PluginSource } from '../domain/pluginImports';
 import { findPluginSources } from '../pluginSources';
 import { ImportModal } from './importModal';
+import { renderInterests } from './interests';
 
 const KEY_PAGE = 'https://www.themoviedb.org/settings/api';
 
@@ -38,7 +39,7 @@ export class Welcome {
 		if (place !== this.lookedFor) this.look(place);
 		const offered = place === 'library' ? this.sources.filter(({ name }) => !settings.answeredPlugins.includes(name)) : [];
 		parent.toggleClass('is-offer', !isShown);
-		const state = isShown ? JSON.stringify([isEmpty, settings.apiKey !== '', this.isChangingKey, presetOf(settings.hiddenFeatures), settings.folder, this.tracker !== null, this.sources]) : JSON.stringify(offered);
+		const state = isShown ? JSON.stringify([isEmpty, settings.apiKey !== '', this.isChangingKey, settings.hiddenFeatures, settings.folder, this.tracker !== null, this.sources]) : JSON.stringify(offered);
 		if (state === this.drawn) return;
 		this.drawn = state;
 		parent.empty();
@@ -47,6 +48,8 @@ export class Welcome {
 		parent.createEl('h2', { text: t(isEmpty ? 'welcome' : 'welcomeKeyMissing') });
 		parent.createEl('p', { cls: 'seen-and-noted-muted', text: isEmpty ? t('welcomeHelp', { folder: settings.folder }) : t('welcomeKeyMissingHelp') });
 		const steps = parent.createEl('ol');
+		// Titles of another plugin are already there: once the key is given, this page is gone
+		if (!isEmpty && plugin.isNew) this.renderPresets(this.addStep(steps, t('welcomeFeatures'), false));
 		this.renderKey(this.addStep(steps, t('welcomeKey'), hasKey), hasKey);
 		if (isEmpty) {
 			this.renderPresets(this.addStep(steps, t('welcomeFeatures'), false));
@@ -157,6 +160,11 @@ export class Welcome {
 		};
 		add('essential', t('featuresEssential'), t('welcomeEssential'), [...NOT_ESSENTIAL]);
 		add('all', t('featuresAll'), t('welcomeAll'), []);
+		parent.createEl('p', { cls: 'seen-and-noted-interests-title', text: t('interests') });
+		renderInterests(parent, settings, (features, interest) => {
+			settings.hiddenFeatures = features;
+			void plugin.saveSettings().then(() => { this.refresh(); this.parent.querySelector<HTMLElement>(`[data-interest="${interest}"]`)?.focus({ preventScroll: true }); });
+		});
 		parent.createEl('p', { cls: 'seen-and-noted-muted', text: t('welcomeFeaturesHelp') });
 	}
 

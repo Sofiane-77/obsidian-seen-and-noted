@@ -12,7 +12,7 @@ import { ageLabel, formatAgo, formatDate, formatDuration, formatRating, type Key
 import type SeenAndNotedPlugin from '../main';
 import { hasTaste, type Idea } from '../suggestions';
 import { AlikeBar } from './alikeBar';
-import { iconButton, quickAddButton, renderPoster, section } from './components';
+import { iconButton, quickAddButton, renderPoster, renderWarned, renderWarningsCount, section } from './components';
 import { MomentLists } from './momentLists';
 import { RefreshModal } from './refreshModal';
 import { RefusedModal } from './refusedModal';
@@ -188,7 +188,6 @@ export class TonightTab {
 		const mine = this.plugin.myPlatforms();
 		mine.forEach(name => counts.set(name, counts.get(name) ?? 0));
 		const hasHome = this.plugin.usesJellyfin();
-		if (counts.size === 0 && !hasHome) return this.renderFilters();
 		this.platforms.createSpan({ cls: 'seen-and-noted-muted', text: t('myPlatforms') });
 		for (const name of Array.from(counts.keys()).sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0)).slice(0, 12)) {
 			const isOn = mine.includes(name);
@@ -196,6 +195,9 @@ export class TonightTab {
 			chip.toggleClass('is-active', isOn);
 			chip.addEventListener('click', () => this.togglePlatform(name));
 		}
+		// The ones no title of the library is on yet
+		const others = this.platforms.createEl('button', { cls: 'seen-and-noted-link', text: t(counts.size > 0 ? 'otherPlatforms' : 'choosePlatforms'), attr: { type: 'button' } });
+		others.addEventListener('click', () => this.plugin.choosePlatforms(() => this.refresh()));
 		this.renderFilters();
 		if (!hasHome) return;
 		const isOn = settings.jellyfinTonight;
@@ -205,9 +207,7 @@ export class TonightTab {
 	}
 
 	private togglePlatform(name: string): void {
-		const mine = this.plugin.myPlatforms();
-		this.plugin.settings.platforms = mine.includes(name) ? mine.filter(other => other !== name) : [...mine, name];
-		void this.plugin.saveSettings();
+		this.plugin.togglePlatform(name);
 		this.refresh();
 	}
 
@@ -330,7 +330,12 @@ export class TonightTab {
 
 		this.list.empty();
 		if (homeProblem) this.list.createEl('p', { cls: 'seen-and-noted-muted', text: homeProblem });
-		if (warned > 0) this.renderWarned(warned);
+		if (warned > 0) {
+			renderWarned(this.list, warned, this.showsWarned, () => {
+				this.showsWarned = !this.showsWarned;
+				void this.renderIdeas().then(() => this.list.querySelector<HTMLElement>('.seen-and-noted-warned button')?.focus());
+			});
+		}
 		// Theirs, for the titles shown and for the ones left out
 		if (warned > 0 && Array.from(warnings.values()).some(({ isFromSite }) => isFromSite)) addDogDie(this.list);
 		if (matching.length === 0) {
@@ -374,15 +379,6 @@ export class TonightTab {
 		const known = media ?? (page.kind === 'title' ? this.plugin.library.find(page.type, page.id) : undefined);
 		const title = known ?? (page.kind === 'title' ? { type: page.type, tmdbId: page.id } : null);
 		return title ? this.plugin.warningsOf(known, title) : { count: 0, isFromSite: false };
-	}
-
-	// A title that seems to be missing has its reason
-	private renderWarned(count: number): void {
-		const line = this.list.createEl('p', { cls: 'seen-and-noted-muted', text: `${t(this.showsWarned ? 'warnedShown' : 'warnedHidden', { count })} ` });
-		line.createEl('button', { cls: 'seen-and-noted-link', text: t(this.showsWarned ? 'warnedHide' : 'warnedShow', { count }), attr: { type: 'button' } }).addEventListener('click', () => {
-			this.showsWarned = !this.showsWarned;
-			void this.renderIdeas().then(() => this.list.querySelector<HTMLElement>('.seen-and-noted-muted button.seen-and-noted-link')?.focus());
-		});
 	}
 
 	// Three of the watchlist, others tomorrow
@@ -437,11 +433,7 @@ export class TonightTab {
 		if (idea.media?.planned) text.createDiv({ cls: 'seen-and-noted-reason', text: t('plannedFor', { date: formatDate(idea.media.planned) }) });
 		if (idea.providers.length > 0) text.createDiv({ cls: 'seen-and-noted-facts', text: idea.providers.slice(0, 3).join(', ') });
 		const { count } = this.plugin.settings.warningsTonight === 'nothing' ? { count: 0 } : this.warningsOf(idea);
-		if (count > 0) {
-			const line = text.createDiv({ cls: 'seen-and-noted-idea-warning' });
-			setIcon(line.createSpan(), 'triangle-alert');
-			line.createSpan({ text: t('warningsCount', { count }) });
-		}
+		if (count > 0) renderWarningsCount(text, count);
 		card.addEventListener('click', () => this.plugin.openSheet(page));
 		if (page.kind !== 'title') return card;
 		if (this.plugin.library.find(page.type, page.id)) {

@@ -16,8 +16,8 @@ const read = (...notes: Note[]) => readNotes(notes).map(source => ({ name: sourc
 describe('settings that cannot be read', () => {
 	it('starts fresh without a file and never takes a damaged one for that', () => {
 		const defaults = { apiKey: '', folder: 'Seen & Noted' };
-		expect(readSaved(defaults, null)).toEqual({ settings: defaults, isDamaged: false });
-		expect(readSaved(defaults, { apiKey: 'x' })).toEqual({ settings: { apiKey: 'x', folder: 'Seen & Noted' }, isDamaged: false });
+		expect(readSaved(defaults, null)).toEqual({ settings: defaults, isDamaged: false, isNew: true });
+		expect(readSaved(defaults, { apiKey: 'x' })).toEqual({ settings: { apiKey: 'x', folder: 'Seen & Noted' }, isDamaged: false, isNew: false });
 		for (const damaged of [undefined, '', 3, []]) expect(readSaved(defaults, damaged).isDamaged).toBe(true);
 	});
 });

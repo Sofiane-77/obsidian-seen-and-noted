@@ -99,6 +99,21 @@ export function renderTile(parent: HTMLElement, plugin: SeenAndNotedPlugin, titl
 	return tile;
 }
 
+// How many warnings a title has, beside it. Under a small poster there is only room for the number.
+export function renderWarningsCount(parent: HTMLElement, count: number, isShort = false): void {
+	const line = parent.createDiv({ cls: 'seen-and-noted-idea-warning' });
+	setIcon(line.createSpan(), 'triangle-alert');
+	const text = t('warningsCount', { count });
+	line.createSpan({ text: isShort ? String(count) : text });
+	if (isShort) line.setAttribute('aria-label', text);
+}
+
+// A title that seems to be missing has its reason
+export function renderWarned(parent: HTMLElement, count: number, isShown: boolean, onToggle: () => void): void {
+	const line = parent.createEl('p', { cls: 'seen-and-noted-muted seen-and-noted-warned', text: `${t(isShown ? 'warnedShown' : 'warnedHidden', { count })} ` });
+	line.createEl('button', { cls: 'seen-and-noted-link', text: t(isShown ? 'warnedHide' : 'warnedShow', { count }), attr: { type: 'button' } }).addEventListener('click', onToggle);
+}
+
 export function typeLabel(title: Pick<SearchResult, 'type'>): string {
 	return t(title.type === 'Movie' ? 'movie' : 'show');
 }

@@ -5,6 +5,7 @@ import { OWN_EXPORT, WITH_TOOL, type Site } from '../domain/sites';
 import { readJellyfin, type JellyfinLibrary } from '../domain/jellyfin';
 import type { Thumb, ThumbValues } from '../domain/netflix';
 import { failedTitles } from '../domain/failures';
+import { setInterest } from '../domain/features';
 import { formatNumber, formatRating, t } from '../i18n';
 import { nameOf, pickFor, type ImportReport, type Match, type MatchResult } from '../importer';
 import type { SearchResult } from '../tmdb';
@@ -697,6 +698,7 @@ export class ImportModal extends Modal {
 				show.createEl('button', { text: t('openPageOf', { title }), attr: { type: 'button' } }).addEventListener('click', () => this.plugin.openSheet({ kind: 'media', path }));
 			}
 		}
+		if (isDone) void this.renderHidden(contentEl.createDiv());
 		const buttons = buttonLine(contentEl);
 		if (isDone) {
 			buttons.addButton(button => button.setButtonText(t('importUndo')).onClick(() => {
@@ -709,6 +711,22 @@ export class ImportModal extends Modal {
 			this.close();
 			void this.plugin.openLibrary();
 		}));
+	}
+
+	// Imported and nowhere to be seen, with the essentials
+	private async renderHidden(parent: HTMLElement): Promise<void> {
+		const { plugin } = this;
+		const all = plugin.library.all();
+		const hidden = ([['diary', 'journal', all.some(({ watched }) => watched.length > 0)], ['lists', 'lists', (await plugin.lists.all()).length > 0]] as const)
+			.filter(([, feature, isThere]) => isThere && !plugin.shows(feature));
+		for (const [interest, feature] of hidden) {
+			const line = parent.createEl('p', { text: `${t(`importHidden.${feature}`)} ` });
+			line.createEl('button', { cls: 'seen-and-noted-link', text: t('importShow'), attr: { type: 'button' } }).addEventListener('click', () => {
+				plugin.settings.hiddenFeatures = setInterest(plugin.settings.hiddenFeatures, interest, true);
+				void plugin.saveSettings();
+				line.setText(t(`importShown.${feature}`));
+			});
+		}
 	}
 
 	private async addPicked(report: ImportReport, title: ImportedTitle, type: MediaType, id: number, writesComments: boolean): Promise<void> {

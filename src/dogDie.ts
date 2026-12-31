@@ -1,4 +1,4 @@
-import { isNamed, readItems, readTopics, readVotes, type Item, type Topic, type Vote, type NotedVotes } from './domain/dogDie';
+import { isNamed, readEpisodes, readItems, readTopics, readVotes, type Item, type Topic, type Vote, type NotedVotes, type ToldEpisode } from './domain/dogDie';
 import { mediaKey, type Media, type MediaType } from './domain/media';
 import { isImdbId } from './omdb';
 import type { HttpGet, HttpResponse } from './tmdb';
@@ -15,6 +15,8 @@ const ABSENT = 3 * DAY;
 const TITLES = 200;
 // Several records can be about one title, some of them empty
 const RECORDS = 3;
+// Subjects of theirs asked for one of ours: each one is a request
+const TOPICS = 3;
 
 export type DogDieErrorCode = 'missing-key' | 'invalid-key' | 'refused' | 'limit' | 'offline' | 'unavailable';
 export class DogDieError extends Error {
@@ -50,6 +52,8 @@ export class DogDieClient {
 	private isLoaded: Promise<void> | null = null;
 	private readonly asked = new Map<string, Promise<TitleVotes | null>>();
 	private restsUntil = 0;
+	// Until Obsidian is closed
+	private readonly told = new Map<string, unknown>();
 
 	constructor(private readonly get: HttpGet, private readonly store: DogDieStore, private readonly key: () => string, private readonly chosen: () => Record<string, number>, private readonly now = () => Date.now()) {}
 
@@ -82,6 +86,7 @@ export class DogDieClient {
 	async forget(): Promise<void> {
 		this.saved = nothing();
 		this.asked.clear();
+		this.told.clear();
 		this.restsUntil = 0;
 		await this.store.remove().catch(() => {});
 	}
@@ -166,6 +171,17 @@ export class DogDieClient {
 		const item = readItems([json])[0];
 		if (!votes || !item) throw new DogDieError('unavailable');
 		return { item, votes };
+	}
+
+	// Where in a show. Only when it is asked for: the votes of a title come without it.
+	async episodes(id: number, topics: readonly number[]): Promise<ToldEpisode[]> {
+		const answers = await Promise.all(topics.slice(0, TOPICS).map(async topic => {
+			const path = `/items/${id}/ratings?topicId=${topic}`;
+			const answer = this.told.get(path) ?? await this.request(path) ?? [];
+			this.told.set(path, answer);
+			return answer;
+		}));
+		return readEpisodes(answers.flat());
 	}
 
 	// All their subjects, to choose from

@@ -7,6 +7,7 @@ import { normalize } from '../domain/search';
 import { ownLanguageName, t, weekdayName } from '../i18n';
 import { MOMENT_LISTS } from '../moment';
 import type SeenAndNotedPlugin from '../main';
+import { renderInterests } from './interests';
 import { statsBlockName } from './statsNames';
 
 const AWARDS_SHOWN = [1, 2, 3, 5, 10];
@@ -89,6 +90,11 @@ export class FeaturesModal extends Modal {
 		contentEl.empty();
 		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('featuresHelp') });
 		this.renderPresets(contentEl);
+		contentEl.createEl('p', { cls: 'seen-and-noted-muted seen-and-noted-interests-title', text: t('interests') });
+		renderInterests(contentEl, settings, (features, interest) => {
+			this.change(features);
+			contentEl.querySelector<HTMLElement>(`[data-interest="${interest}"]`)?.focus({ preventScroll: true });
+		});
 		const search = contentEl.createEl('input', { type: 'search', cls: 'seen-and-noted-add-search', value: this.query, placeholder: t('featuresSearch'), attr: { 'aria-label': t('featuresSearch') } });
 		const nothing = contentEl.createEl('p', { cls: 'seen-and-noted-empty', text: t('featuresNothing') });
 		this.groups = [];

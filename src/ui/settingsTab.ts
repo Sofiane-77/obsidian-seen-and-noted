@@ -164,6 +164,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 			};
 		};
 		const isConnected = plugin.jellyfin.isConnected();
+		const chosen = settings.platforms.length > 0 ? t('chosenPlatforms', { names: plugin.myPlatforms().join(', ') }) : '';
 
 		return [
 			{ items: [{
@@ -181,6 +182,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				{ name: t('apiKey'), desc: `${t('apiKeyDescription')} ${t(settings.secretKeys ? 'keyInDevice' : 'keyInVault')}`, aliases: ['TMDB'], render: key('apiKey', () => plugin.tmdb.checkKey()) },
 				{ name: t('language'), desc: t('languageDescription', { language: defaultLanguage() }), render: text('language', defaultLanguage()) },
 				{ name: t('country'), desc: t('countryDescription'), render: setting => { countrySelect(setting.controlEl, plugin); } },
+				{ name: t('myPlatforms'), desc: `${t('platformsSetting')} ${chosen}`.trim(), aliases: ['streaming', 'Netflix'], render: button(t('choosePlatforms'), () => plugin.choosePlatforms(() => this.refresh())) },
 			] },
 			{ heading: t('settings.display'), items: [
 				// Each feature leads to the window where it is turned on and off
@@ -191,7 +193,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 			] },
 			{ heading: t('settings.alerts'), items: [{
 				name: t('platformAlerts'),
-				desc: `${t('platformAlertsDescription')} ${settings.platforms.length > 0 ? t('chosenPlatforms', { names: plugin.myPlatforms().join(', ') }) : t('noPlatforms')}`,
+				desc: `${t('platformAlertsDescription')} ${chosen ? '' : t('noPlatforms')}`.trim(),
 				render: toggle('platformAlerts'),
 			}, {
 				name: t('keepShows'), desc: t('keepShowsDescription'),

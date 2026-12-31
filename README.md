@@ -103,7 +103,7 @@ The rating scale, the order of the tabs, of the sheet and of the statistics, the
 ## Get started
 
 1. **Install it.** Open [Seen & Noted in the Obsidian directory](https://community.obsidian.md/plugins/seen-and-noted), click "Add to Obsidian", then install it and turn it on. To install it by hand, see below.
-2. **Get a free TMDB key** in the [settings of your TMDB account](https://www.themoviedb.org/settings/api) and paste it in the page that opens. The same page lets you start with the essentials or with everything.
+2. **Get a free TMDB key** in the [settings of your TMDB account](https://www.themoviedb.org/settings/api) and paste it in the page that opens. The same page asks what you like: start with the essentials, add a diary, lists or games or take everything.
 3. **Add a first movie** or [import your history](docs/import.md).
 
 Libraries made with [Movie and TV show tracker](https://github.com/Shreshth-mehra/Obsidian-TV-Tracker) open as they are: the property names are the same. That first page can copy your key and folders.

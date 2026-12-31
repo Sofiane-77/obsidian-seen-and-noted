@@ -33,7 +33,7 @@ import { ShowKeeper } from './showKeeper';
 import { matchTitles, withoutListed, writeMatches, type ImportOptions, type ImportReport, type MatchResult } from './importer';
 import type { ImportedTitle } from './domain/imports';
 import { quoteBlock } from './domain/importPreview';
-import { hasFeature, type Feature } from './domain/features';
+import { hasFeature, NOT_ESSENTIAL, type Feature } from './domain/features';
 import { UserError } from './userError';
 import { withoutRefused, withRefused, type Refused } from './domain/refused';
 import { isPlanDone, NO_PLAN } from './domain/plan';
@@ -73,6 +73,7 @@ import { RefreshModal } from './ui/refreshModal';
 import { HealthModal } from './ui/healthModal';
 import { InsertQuoteModal } from './ui/insertQuote';
 import { ImportModal } from './ui/importModal';
+import { PlatformsModal } from './ui/platformsModal';
 import { PasteListModal } from './ui/shareListModals';
 import { SeenAndNotedSettingTab } from './ui/settingsTab';
 import { RateModal } from './ui/rateModal';
@@ -104,6 +105,8 @@ const NO_VOTES = Object.fromEntries(VOTES_PROPERTIES.map(name => [name, undefine
 
 export default class SeenAndNotedPlugin extends Plugin {
 	settings: SeenAndNotedSettings = { ...DEFAULT_SETTINGS };
+	// Installed today: nothing was saved yet when it started
+	isNew = false;
 	library!: Library;
 	posters!: Posters;
 	tmdb!: TmdbClient;
@@ -138,6 +141,9 @@ export default class SeenAndNotedPlugin extends Plugin {
 		const saved = readSaved(DEFAULT_SETTINGS, await this.loadData().catch(() => undefined) as unknown);
 		this.settings = saved.settings;
 		this.isDamaged = saved.isDamaged;
+		this.isNew = saved.isNew;
+		// Everything at once is a lot for a first day. The first page asks what to add.
+		if (saved.isNew) this.settings.hiddenFeatures = [...NOT_ESSENTIAL];
 		fillKeys(this.settings, this.secrets());
 		this.changes = new Changes(this);
 		const folder = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
@@ -550,6 +556,19 @@ export default class SeenAndNotedPlugin extends Plugin {
 	// Chosen before some names were shown as one
 	myPlatforms(): string[] {
 		return platformNames(this.settings.platforms, this.settings);
+	}
+
+	// True when it is now one of theirs
+	togglePlatform(name: string): boolean {
+		const mine = this.myPlatforms();
+		const isOn = !mine.includes(name);
+		this.settings.platforms = isOn ? [...mine, name] : mine.filter(other => other !== name);
+		void this.saveSettings();
+		return isOn;
+	}
+
+	choosePlatforms(onDone: () => void = () => undefined): void {
+		if (this.hasKey()) new PlatformsModal(this, onDone).open();
 	}
 
 	async openLibrary(): Promise<void> {
@@ -1402,7 +1421,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 
 	async checkPlatforms(isAsked: boolean): Promise<void> {
 		try {
-			if (isAsked && this.settings.platforms.length === 0) throw new UserError(t('noPlatforms'));
+			if (isAsked && this.settings.platforms.length === 0) return this.choosePlatforms();
 			if (!isAsked && !await this.availability.isDue()) return;
 			const found = await this.availability.check(() => this.isUnloaded);
 			if (this.isUnloaded) return;

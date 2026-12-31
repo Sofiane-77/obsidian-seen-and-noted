@@ -45,6 +45,24 @@ export function readVotes(json: unknown): Vote[] | null {
 	return Array.from(votes.values());
 }
 
+// The show can be told without its episode: null
+export interface ToldEpisode { season: number; episode: number | null }
+
+// Where visitors say it happens. Often one person: a place to look at, never the full list.
+export function readEpisodes(json: unknown): ToldEpisode[] {
+	const told = new Map<string, ToldEpisode & { score: number }>();
+	for (const rating of objects(json)) {
+		const [season, episode, yes, no] = [count(rating['index1']), count(rating['index2']), count(rating['yes']), count(rating['no'])];
+		// The others voted against this one
+		if (!season || (typeof rating['voteSum'] === 'number' && rating['voteSum'] < 0)) continue;
+		const key = `${season}-${episode || ''}`;
+		const known = told.get(key) ?? { season, episode: episode || null, score: 0 };
+		known.score += (yes ?? 0) - (no ?? 0);
+		told.set(key, known);
+	}
+	return Array.from(told.values()).filter(({ score }) => score > 0).map(({ season, episode }) => ({ season, episode })).sort((a, b) => a.season - b.season || (a.episode ?? 0) - (b.episode ?? 0));
+}
+
 export function readTopics(json: unknown): Topic[] {
 	return objects(json).flatMap(topic => {
 		const [id, name] = [count(topic['id']), text(topic['name'])];

@@ -39,6 +39,28 @@ const ESSENTIAL: readonly Feature[] = ['viewingStart', 'animeFilter', 'ratings',
 	...STATS_PARTS.filter(name => name !== 'studios' && name !== 'boxOfficeHits').map(statsFeature)];
 export const NOT_ESSENTIAL: readonly Feature[] = FEATURES.filter(feature => !ESSENTIAL.includes(feature));
 
+// What people do with it. Together they are all that the essentials leave out: with none it is the essentials, with all of them it is everything.
+export const INTERESTS = {
+	diary: ['journal', 'monthView', 'dayGrid', 'memories', 'recap', 'viewingNotes', 'company', 'rewatch', 'goal', 'quotes', 'quoteSearch', 'insertQuote', 'watchlistTime', 'littleFacts', 'surprises'],
+	shows: ['episodeNotes', 'episodeDates', 'skipEpisodes', 'episodePages', 'episodeLinks', 'episodeOrders', 'restartShow', 'follow', 'followIdeas', 'calendar', 'networks'],
+	choosing: ['dailyPicks', 'alike', 'refuse', 'plan', 'planPlace', 'similar', 'ageRating', 'releaseDates'],
+	lists: ['lists', 'shareLists', 'savedViews', 'grouping', 'listLayout', 'sortAdded', 'rateQueue', 'health', 'addMany', 'noteMenu', 'titleLinks', 'mentions'],
+	details: ['ownPoster', 'latinTitles', 'tagline', 'otherRatings', 'titleFacts', 'writers', 'awards', 'sourceBook', 'selfRoles', 'saga', 'sagaNumber', 'boxOffice', 'stats.studios', 'stats.boxOfficeHits'],
+	games: ['games', ...FEATURE_GROUPS.games],
+	services: FEATURE_GROUPS.services,
+} as const satisfies Record<string, readonly Feature[]>;
+export type Interest = keyof typeof INTERESTS;
+
+export function hasInterest(hidden: readonly string[], interest: Interest): boolean {
+	return !INTERESTS[interest].some(feature => hidden.includes(feature));
+}
+
+export function setInterest(hidden: readonly string[], interest: Interest, isOn: boolean): string[] {
+	const features: readonly string[] = INTERESTS[interest];
+	const others = hidden.filter(name => !features.includes(name));
+	return isOn ? others : [...others, ...features];
+}
+
 export type Preset = 'essential' | 'all' | 'own';
 export function presetOf(hidden: readonly string[]): Preset {
 	const known = FEATURES.filter(feature => hidden.includes(feature));

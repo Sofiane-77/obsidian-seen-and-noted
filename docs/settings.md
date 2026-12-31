@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-[Features](#features) · [Order](#order) · [Library](#library) · [Ratings](#ratings) · [Posters and banners](#posters-and-banners) · [Colors](#colors) · [Notes](#notes) · [Every day](#every-day)
+[Features](#features) · [Order](#order) · [Your platforms](#your-platforms) · [Library](#library) · [Ratings](#ratings) · [Posters and banners](#posters-and-banners) · [Colors](#colors) · [Notes](#notes) · [Every day](#every-day)
 
 Everything below is in Settings → Seen & Noted, unless said otherwise.
 
@@ -12,6 +12,7 @@ Everything below is in Settings → Seen & Noted, unless said otherwise.
 
 - "Essentials" keeps a small tracker. The first page of a new library offers this choice too.
 - "Everything" turns it all on.
+- Below, short names add what you like to the essentials: a diary, shows episode by episode, lists, games… Choose several, each one turns on what goes with it.
 - "My way" brings back what you chose one by one.
 
 Nothing is removed from your notes and everything comes back when you turn it on again. A widget already in a note keeps working.
@@ -21,6 +22,10 @@ Nothing is removed from your notes and everything comes back when you turn it on
 ## Order
 
 At the end of their group in "Features", arrows change the order of the tabs, of the sheet and of the statistics. Seen & Noted opens on the first tab. This is also where you choose how many awards the sheet names and the language of the quotes.
+
+## Your platforms
+
+"My platforms" lists the streaming platforms of your country. Choose the ones you have: "What to watch" puts forward what is on them and "Tell me when a title can be streamed" uses them too.
 
 ## Library
 
@@ -66,7 +71,7 @@ Some things are better known before watching: the death of an animal, sexual vio
 
 - On the sheet of a title, "+ Content warning" opens the list. Choose from it or write your own words.
 - The sheet then gives their number and a click shows which ones, so the story is not given away. "Show them right away" skips the click.
-- In "What to watch", these titles show the number of warnings or are left out: you choose. When some are left out, it says how many and one click brings them back. "Right now" shows lists from TMDB and does not follow this choice.
+- In "What to watch", these titles show the number of warnings or are left out: you choose. When some are left out, it says how many and one click brings them back. "Right now" follows this choice too.
 - "Your subjects" are the ones offered first. Add any you miss.
 - In the library, `warning:animal` finds them and `-warning:animal` leaves them out.
 
@@ -82,7 +87,7 @@ On [DoesTheDogDie.com](https://www.doesthedogdie.com), visitors vote on more tha
 - Votes are shown with their numbers and sorted: reported, mixed opinions, not enough votes, most say no. A subject is reported from 3 yes when they are at least 60% of the votes. "Most say no" needs 5 votes with 20% of yes at most.
 - The settings show which of their subjects go with each of yours. "More subjects from DoesTheDogDie" adds any other.
 - The wrong title? "Not the right title?" lets you give the address of the right page.
-- For a show, the votes are for the whole show, not for an episode.
+- For a show, the votes are for the whole show. "In which episodes?" under a subject gives the episodes visitors named. It is often the word of one person and some episodes are missing, so an episode that is not named may have it too. These are not kept in your notes.
 - In "What to watch", only the votes already read on a sheet count. Asking for a whole library would use up your key.
 - The search of the library knows the warnings you wrote and the reported ones when they are kept in your notes.
 

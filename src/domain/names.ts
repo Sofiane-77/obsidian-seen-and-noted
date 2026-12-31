@@ -9,7 +9,7 @@ const PLANS = / (?:Standard with Ads|Basic with Ads|with Ads)$/i;
 const SAME: Record<string, string> = {
 	'paramount+': 'Paramount Plus', 'paramount plus premium': 'Paramount Plus', 'paramount plus essential': 'Paramount Plus', 'paramount plus basic': 'Paramount Plus',
 	'peacock premium': 'Peacock', 'peacock premium plus': 'Peacock', 'disney+': 'Disney Plus', 'apple tv+': 'Apple TV', 'apple tv plus': 'Apple TV',
-	'prime video': 'Amazon Prime Video', 'netflix basic': 'Netflix',
+	'anime digital network': 'Animation Digital Network', 'prime video': 'Amazon Prime Video', 'netflix basic': 'Netflix',
 };
 
 // A channel is the same platform, paid through another one

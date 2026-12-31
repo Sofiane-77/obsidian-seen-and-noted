@@ -275,6 +275,17 @@ export class TmdbClient {
 		return (data.results?.[country]?.flatrate ?? []).map(({ provider_name }) => provider_name);
 	}
 
+	// The best known first
+	async countryPlatforms(country: string): Promise<string[]> {
+		type Platform = { provider_name: string; display_priority?: number; display_priorities?: Record<string, number> };
+		const answers = await Promise.all((['movie', 'tv'] as const).map(type => this.fetch<{ results?: Platform[] }>(`/watch/providers/${type}`, { language: 'en-US', ...(country ? { watch_region: country } : {}) })));
+		const places = new Map<string, number>();
+		for (const { provider_name: name, display_priority, display_priorities } of answers.flatMap(({ results }) => results ?? [])) {
+			places.set(name, Math.min(places.get(name) ?? Infinity, display_priorities?.[country] ?? display_priority ?? 999));
+		}
+		return Array.from(places.keys()).sort((a, b) => (places.get(a) ?? 0) - (places.get(b) ?? 0));
+	}
+
 	async releaseDate(id: number, country: string): Promise<string | null> {
 		const data = await this.fetch<{ results?: Parameters<typeof releaseDateIn>[0] }>(`/movie/${id}/release_dates`, {});
 		return releaseDateIn(data.results ?? [], country);

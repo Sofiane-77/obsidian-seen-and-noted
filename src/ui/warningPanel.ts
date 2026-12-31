@@ -1,5 +1,5 @@
 import { type ButtonComponent, FuzzySuggestModal, Modal, Notice, setIcon, Setting } from 'obsidian';
-import { type SubjectVotes, type Topic, type Verdict } from '../domain/dogDie';
+import { type SubjectVotes, type ToldEpisode, type Topic, type Verdict } from '../domain/dogDie';
 import { itemNumber } from '../domain/dogDie';
 import { toLocalDate } from '../domain/dates';
 import type { Media } from '../domain/media';
@@ -18,6 +18,8 @@ type Answer = { kind: 'none' } | { kind: 'loading' } | { kind: 'votes'; votes: T
 export class WarningPanel {
 	private isOpen: boolean;
 	private answer: Answer = { kind: 'none' };
+	// By subject: where it happens, or why it could not be read
+	private readonly places = new Map<string, ToldEpisode[] | 'loading' | { message: string }>();
 
 	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement, private readonly title: WantedTitle, private media: Media | null) {
 		this.isOpen = plugin.settings.warningsOpen;
@@ -39,6 +41,7 @@ export class WarningPanel {
 			return this.render();
 		}
 		this.answer = { kind: 'loading' };
+		this.places.clear();
 		this.render();
 		try {
 			this.answer = { kind: 'votes', votes: await this.plugin.readVotes(this.title, this.media, isAgain) };
@@ -127,6 +130,7 @@ export class WarningPanel {
 					if (name !== subject) detail.createSpan({ text: `${name} · `, attr: { lang: 'en' } });
 					detail.appendText(t('dogDieVotes', { yes, no }));
 				}
+				if (verdict !== 'no') this.renderPlaces(line, subject, about.map(({ id }) => id), votes.id);
 			}
 		}
 		const few = subjects.filter(({ verdict }) => verdict === 'few');
@@ -143,6 +147,30 @@ export class WarningPanel {
 		if (!this.plugin.usesDogDie()) return;
 		this.link(actions, t('dogDieAgain'), () => void this.ask(true), 'again');
 		this.link(actions, t('dogDieWrong'), () => this.choosePage(), 'page');
+	}
+
+	// A show can be watched without the episode where it happens
+	private renderPlaces(parent: HTMLElement, subject: string, topics: number[], id: number): void {
+		if (this.title.type !== 'Series' || topics.length === 0 || !this.plugin.usesDogDie()) return;
+		const name = `episodes ${subject}`;
+		const line = parent.createDiv({ cls: 'seen-and-noted-warnings-votes', attr: { role: 'status' } });
+		const places = this.places.get(subject);
+		// The keyboard stays here while the button turns into its answer
+		if (places === 'loading' || Array.isArray(places)) Object.assign(line, { tabIndex: -1 }).dataset['name'] = name;
+		if (places === 'loading') return line.setText(t('loading'));
+		if (Array.isArray(places)) {
+			const names = places.map(({ season, episode }) => episode === null ? t('season', { number: season }) : t('episodeShort', { season, episode }));
+			return line.setText(names.length > 0 ? t('dogDieEpisodes', { names: names.join(', ') }) : t('dogDieNoEpisodes'));
+		}
+		if (places) line.appendText(`${places.message} `);
+		this.link(line, t(places ? 'dogDieRetry' : 'dogDieWhichEpisodes'), () => {
+			this.places.set(subject, 'loading');
+			this.render();
+			void this.plugin.dogDie.episodes(id, topics).catch((error: unknown) => ({ message: this.plugin.describeError(error) })).then(found => {
+				this.places.set(subject, found);
+				this.render();
+			});
+		}, name);
 	}
 
 	private edit(): void {

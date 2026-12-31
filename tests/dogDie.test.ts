@@ -106,6 +106,19 @@ describe('answers of DoesTheDogDie', () => {
 	});
 });
 
+it('tells in which episodes, once asked', async () => {
+	const rating = (index1: number, index2: number, yes: number, no: number, voteSum = 0) => ({ index1, index2, yes, no, voteSum });
+	const { client, paths } = setup({
+		'/items/11/ratings?topicId=153': [rating(3, 9, 1, 0), rating(1, 4, 1, 0, 2), rating(1, 4, 1, 0), rating(-1, -1, 1, 0), rating(1, 1, 1, 0, -2), rating(5, 1, 0, 1), rating(6, -1, 1, 0)],
+		'/items/11/ratings?topicId=1': [rating(3, 9, 0, 1), rating(3, 10, 1, 0)],
+	});
+	expect(await client.episodes(11, [153])).toEqual([{ season: 1, episode: 4 }, { season: 3, episode: 9 }, { season: 6, episode: null }]);
+	// Two subjects of theirs, and what is known is not asked again
+	expect((await client.episodes(11, [153, 1])).map(({ season, episode }) => [season, episode])).toEqual([[1, 4], [3, 10], [6, null]]);
+	expect(paths).toHaveLength(2);
+	expect(await client.episodes(11, [7])).toEqual([]);
+});
+
 describe('what a note keeps', () => {
 	const checkedOn = new Date(2026, 11, 30, 15, 20).getTime();
 	const SAD = [{ id: 4, name: 'the ending is sad' }];
