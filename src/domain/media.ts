@@ -105,6 +105,8 @@ export interface Media {
 	episodeDays: { date: string; count: number }[];
 	// The day a movie in progress was started
 	started: string | null;
+	// Where it was left, in minutes
+	stoppedAt: number | null;
 	// The day the user means to watch it
 	planned: string | null;
 	// Where: a platform, a cinema, a disc… Empty: not said
@@ -232,6 +234,7 @@ export function parseMedia(path: string, frontmatter: Frontmatter | undefined): 
 		episodesBefore: 0,
 		episodeDays: [],
 		started: parseDate(frontmatter['started']),
+		stoppedAt: Math.round(toNumber(frontmatter['stopped_at']) ?? 0) || null,
 		planned: parseDate(frontmatter['planned']),
 		plannedAt: toText(frontmatter['planned_at']),
 		quotes: readQuotes(frontmatter),

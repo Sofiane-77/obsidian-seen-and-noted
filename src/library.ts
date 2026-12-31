@@ -5,12 +5,13 @@ import { hasFeature } from './domain/features';
 import { DEFAULT_TAG, parseMedia, toTags, toText, type Frontmatter, type Media, type MediaType } from './domain/media';
 import { sanitizeFileName } from './domain/filename';
 import { withShownNames } from './domain/names';
-import { toLocalDate } from './domain/dates';
+import { parseDate, toLocalDate } from './domain/dates';
 import { putBlock, type BlockOptions, type Kept } from './domain/kept';
 import { missingQuote, quoteBlock } from './domain/importPreview';
 import { countEarlier } from './domain/runs';
 import { readNotedVotes, toldBySubject } from './domain/dogDie';
 import { readWarnings } from './domain/warnings';
+import { endStop } from './domain/stopped';
 import { withEstimate } from './domain/watchDates';
 import { PropertyMap, renameKeys, sortKeys } from './domain/propertyMap';
 import { DEFAULT_TAGS, fillFileName, fillTags, fillText, mergeTemplate, noteVariables, quoteVariables, safeProperties, splitTemplate } from './domain/template';
@@ -128,10 +129,15 @@ export class Library extends Events {
 		return hasFeature(this.settings().hiddenFeatures, 'ratings') ? viewings : viewings.map(viewing => ({ ...viewing, rating: null }));
 	}
 
-	// A copied file is new, but keeps the date of its last change
+	// The day written in the note: the dates of a file can change when a vault is copied.
+	// A copied file is new, but keeps the date of its last change.
 	createdAt(media: Pick<Media, 'path'>): number | null {
-		const stat = this.file(media)?.stat;
-		return stat ? Math.min(stat.ctime, stat.mtime) : null;
+		const file = this.file(media);
+		if (!file) return null;
+		const made = Math.min(file.stat.ctime, file.stat.mtime);
+		const added = parseDate(this.properties().value(this.raw(file) ?? {}, 'added'));
+		// The file knows the hour too, when it is still the right one
+		return added === null || added === toLocalDate(new Date(made)) ? made : Date.parse(`${added}T12:00:00`);
 	}
 
 	find(type: MediaType, tmdbId: number): Media | undefined {
@@ -171,7 +177,7 @@ export class Library extends Events {
 	// A new note, not written yet. A template that cannot be used never prevents adding a title.
 	async compose(type: MediaType, tmdbId: number | null, properties: Frontmatter): Promise<{ name: string; content: string; problem: string }> {
 		const { tags, templatePath, listFormat } = this.settings();
-		const safe = safeProperties(properties);
+		const safe: Frontmatter = { ...safeProperties(properties), added: toLocalDate(new Date()) };
 		const variables = noteVariables(safe, type, tmdbId, toLocalDate(new Date()), listFormat);
 		let result = this.properties().write({}, { ...safe, tags: fillTags(tags || DEFAULT_TAGS, variables) });
 		let body = '';
@@ -299,7 +305,9 @@ export class Library extends Events {
 
 	private rawChanges(raw: Frontmatter, changes: Frontmatter | ((current: Frontmatter) => Frontmatter)): Frontmatter {
 		const map = this.properties();
-		return map.write(raw, typeof changes === 'function' ? changes(map.read(raw)) : changes);
+		const current = map.read(raw);
+		const wanted = typeof changes === 'function' ? changes(current) : changes;
+		return map.write(raw, { ...wanted, ...endStop(current, wanted) });
 	}
 
 	// Replaces exact links in the text of the note. Returns the ones that were there.

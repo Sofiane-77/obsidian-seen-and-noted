@@ -122,7 +122,10 @@ export class TmdbClient {
 			dated ? ask('tv', dated.title, { first_air_date_year: dated.year }) : [],
 		]);
 		const found = [...all.filter(isTitle).map(raw => toResult(raw)), ...films.map(raw => toResult(raw, 'Movie')), ...shows.map(raw => toResult(raw, 'Series'))];
-		return Array.from(new Map(found.map(result => [`${result.type}-${result.id}`, result])).values());
+		// The very title first: "M" would come after everything with an M in it
+		const [whole, name] = [normalize(query), normalize(dated?.title ?? '')];
+		const isExact = ({ title, year }: SearchResult) => normalize(title) === whole || (dated !== null && year === dated.year && normalize(title) === name);
+		return Array.from(new Map(found.map(result => [`${result.type}-${result.id}`, result])).values()).sort((a, b) => Number(isExact(b)) - Number(isExact(a)));
 	}
 
 	// "isFull" adds what a sheet shows but a note does not keep

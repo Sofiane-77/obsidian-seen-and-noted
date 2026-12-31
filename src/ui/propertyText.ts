@@ -3,14 +3,14 @@ import { toBritish } from '../domain/british';
 import { toText } from '../domain/media';
 import { PROPERTIES } from '../domain/propertyMap';
 import { readWarnings } from '../domain/warnings';
-import { formatDate, formatNumber, formatRating, isFrench, statusLabel, t, warningLabel } from '../i18n';
+import { formatDate, formatDuration, formatNumber, formatRating, isFrench, statusLabel, t, warningLabel } from '../i18n';
 
 // How a change of a note is told. In the notes and in the settings, the properties keep their real names.
 const LONGEST = 240;
 
 const ENGLISH: Record<string, string> = {
 	original_title: 'Original title', latin_title: 'Title in Latin letters', Rating: 'My rating', favorite: 'Favorite', rewatch: 'To rewatch', watched: 'Watched on',
-	watch_notes: 'Opinions by viewing', started: 'Started on', planned: 'Planned for', planned_at: 'Planned where', quotes: 'Quotes', content_warnings: 'Content warnings', reported_warnings: 'Reported warnings', disputed_warnings: 'Disputed warnings', unlikely_warnings: 'Unlikely warnings', warnings_page: 'Page of the warnings', warnings_checked: 'Warnings checked on', 'TMDB ID': 'TMDB number', imdb_id: 'IMDb number',
+	watch_notes: 'Opinions by viewing', started: 'Started on', stopped_at: 'Stopped at', added: 'Added on', planned: 'Planned for', planned_at: 'Planned where', quotes: 'Quotes', content_warnings: 'Content warnings', reported_warnings: 'Reported warnings', disputed_warnings: 'Disputed warnings', unlikely_warnings: 'Unlikely warnings', warnings_page: 'Page of the warnings', warnings_checked: 'Warnings checked on', 'TMDB ID': 'TMDB number', imdb_id: 'IMDb number',
 	banner: 'Banner', banner_position: 'Banner position', overview: 'Overview', release_date: 'Release date', age_rating: 'Age rating', 'Avg vote': 'TMDB rating',
 	original_language: 'Original language', origin_country: 'Country', trailer: 'Trailer', belongs_to_collection: 'Saga', saga_number: 'Number in the saga',
 	production_company: 'Studios', network: 'Original network', 'Available On': 'Available on', budget: 'Budget', revenue: 'Revenue', 'First Air Date': 'First aired',
@@ -34,6 +34,7 @@ export function propertyLabel(name: string): string {
 }
 
 const oneLine = (name: string, value: unknown): string => {
+	if (name === 'stopped_at' && typeof value === 'number') return formatDuration(value);
 	if (typeof value === 'number' && !NOT_COUNTS.includes(name)) return formatNumber(value, 3);
 	if (value === true) return t('yes');
 	const text = toText(value);

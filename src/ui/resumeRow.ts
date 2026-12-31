@@ -2,7 +2,7 @@ import { setIcon } from 'obsidian';
 import type { Media } from '../domain/media';
 import { episodeCode } from '../domain/schedule';
 import { toLocalDate } from '../domain/dates';
-import { formatDate, t } from '../i18n';
+import { formatDate, formatDuration, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { nextWaiting, type Waiting } from '../schedule';
 import { CUSTOMIZE_ICON, iconButton, openMedia, openMediaMenu, renderPoster, section } from './components';
@@ -119,7 +119,9 @@ export class ResumeRow {
 		strip.scrollLeft = left;
 	}
 
-	private aboutFilm({ started }: Media): string {
+	private aboutFilm(media: Media): string {
+		const { started, stoppedAt } = media;
+		if (stoppedAt !== null && this.plugin.shows('stoppedAt')) return t('change.stopped', { time: formatDuration(stoppedAt) });
 		return started ? t('change.started', { date: formatDate(started) }) : t('movie');
 	}
 
@@ -142,7 +144,7 @@ export class ResumeRow {
 		const { size, count } = progressOf(plugin, media);
 		if (size !== null) poster.createDiv({ cls: 'seen-and-noted-poster-progress', attr: { 'aria-hidden': 'true' } }).style.setProperty('--size', String(size));
 		tile.createDiv({ cls: 'seen-and-noted-card-title', text: media.title, attr: { title: media.title } });
-		const detail = media.type === 'Movie' ? this.aboutFilm(media) : [plugin.settings.resumeParts.includes('episode') ? code : '', count].filter(Boolean).join(' · ');
+		const detail = media.type === 'Movie' ? count || this.aboutFilm(media) : [plugin.settings.resumeParts.includes('episode') ? code : '', count].filter(Boolean).join(' · ');
 		if (detail) tile.createDiv({ cls: 'seen-and-noted-card-line', text: detail, attr: { title: waiting ? `${code} ${waiting.next.name}`.trim() : detail } });
 		tile.addEventListener('click', event => openMedia(plugin, media, event));
 		tile.addEventListener('contextmenu', event => openMediaMenu(plugin, media, event));

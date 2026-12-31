@@ -66,7 +66,7 @@ export class AddModal extends Modal {
 		const search = async () => {
 			const request = ++this.request;
 			this.query = input.value.trim();
-			if (this.query.length < 2) return this.renderIdle(results);
+			if (!this.query) return this.renderIdle(results);
 			if (!results.hasChildNodes()) results.setText(t('searching'));
 			try {
 				const { results: all, isSure } = await this.find(this.query);
@@ -193,7 +193,7 @@ export class AddModal extends Modal {
 		const link = parseShared(text);
 		const title = await this.plugin.tmdb.fromLink(link);
 		if (title) return { results: [title], isSure: true };
-		return { results: link.query.length > 1 ? await this.plugin.tmdb.search(link.query) : [], isSure: false };
+		return { results: link.query ? await this.plugin.tmdb.search(link.query) : [], isSure: false };
 	}
 
 	private choose(result: SearchResult): void {

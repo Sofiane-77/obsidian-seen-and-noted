@@ -24,6 +24,7 @@ export const PROPERTIES: Property[] = [
 	{ name: 'watched', french: 'Vu le', isRequired: true },
 	{ name: 'watch_notes', french: 'Avis par visionnage', isRequired: true },
 	{ name: 'started', french: 'Commencé le', isRequired: true },
+	{ name: 'stopped_at', french: 'Arrêté à (minutes)', isRequired: true },
 	{ name: 'planned', french: 'Prévu le', isRequired: true },
 	{ name: 'planned_at', french: 'Prévu où', isRequired: true },
 	{ name: 'quotes', french: 'Citations', isRequired: true },
@@ -33,6 +34,7 @@ export const PROPERTIES: Property[] = [
 	{ name: 'unlikely_warnings', french: 'Avertissements peu probables', isRequired: true },
 	{ name: 'warnings_page', french: 'Page des avertissements', isRequired: true },
 	{ name: 'warnings_checked', french: 'Avertissements vérifiés le', isRequired: true },
+	{ name: 'added', french: 'Ajouté le' },
 	{ name: 'TMDB ID', french: 'Numéro TMDB', isRequired: true },
 	{ name: 'imdb_id', french: 'Numéro IMDb' },
 	{ name: 'Poster', french: 'Affiche', isRequired: true },
@@ -76,7 +78,7 @@ export const USUAL_ORDER = [
 	'Title', 'aliases', 'Rating', 'Status', 'watched', 'Type', 'TMDB ID', 'tags', 'original_title', 'latin_title', 'Poster', 'banner', 'banner_position', 'Genre', 'Duration', 'First Air Date', 'Avg vote', 'Popularity',
 	'Cast', 'Director', 'Writer', 'original_language', 'origin_country', 'overview', 'trailer', 'budget', 'revenue', 'imdb_id', 'age_rating', 'belongs_to_collection', 'saga_number', 'production_company',
 	'network', 'Available On', 'release_date', 'total_episodes', 'total_seasons', 'episode_runtime', 'last_episode_date', 'in_production', 'episodes_seen', 'seen_episodes', 'skipped_episodes',
-	'episode_dates', 'episode_notes', 'earlier_runs', 'watch_notes', 'started', 'planned', 'planned_at', 'quotes', 'content_warnings', 'reported_warnings', 'disputed_warnings', 'unlikely_warnings', 'warnings_page', 'warnings_checked', 'favorite', 'rewatch',
+	'episode_dates', 'episode_notes', 'earlier_runs', 'watch_notes', 'started', 'stopped_at', 'planned', 'planned_at', 'quotes', 'content_warnings', 'reported_warnings', 'disputed_warnings', 'unlikely_warnings', 'warnings_page', 'warnings_checked', 'favorite', 'rewatch', 'added',
 ];
 const BY_NAME = new Map(PROPERTIES.map(property => [property.name, property]));
 // Obsidian gives these a meaning
@@ -140,6 +142,12 @@ export class PropertyMap {
 	// The name in this note: the chosen one, else the one it was written with
 	private keyIn(raw: Frontmatter, name: string): string | null {
 		return [this.name(name), name, ...(this.options.formerNames[name] ?? [])].find(key => key in raw) ?? null;
+	}
+
+	// One property, without reading the others
+	value(raw: Frontmatter, name: string): unknown {
+		const key = this.keyIn(raw, name);
+		return key === null ? undefined : raw[key];
 	}
 
 	read(raw: Frontmatter): Frontmatter {

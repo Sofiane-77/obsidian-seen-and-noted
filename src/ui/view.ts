@@ -155,6 +155,12 @@ export class LibraryView extends ItemView {
 		if (content instanceof ListsTab) content.show(path);
 	}
 
+	openSaved(name: string): void {
+		this.show('library');
+		this.libraryTab()?.openSaved(name);
+		this.contentEl.scrollTop = 0;
+	}
+
 	search(query: string): void {
 		this.show('library');
 		this.libraryTab()?.search(query);

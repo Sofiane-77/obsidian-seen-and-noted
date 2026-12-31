@@ -8,6 +8,7 @@ import { ageRating } from '../domain/ageRating';
 import { detailsTitle, handProgress, imdbIdOf, networksOf, tmdbProperties, writersOf, type TmdbDetails } from '../domain/properties';
 import type { HomeTitle } from '../domain/jellyfin';
 import { isSeen } from '../domain/stats';
+import { minutesLeft } from '../domain/stopped';
 import { boxOffice, releaseDays } from '../domain/releases';
 import { findMentions } from '../mentions';
 import { platformNames, sagaName } from '../domain/names';
@@ -24,6 +25,7 @@ import { copyTitleLink, CUSTOMIZE_ICON, iconButton, renderPoster, renderTile, se
 import { onSwipe } from './swipe';
 import { posterTint } from '../tint';
 import { AddModal } from './addModal';
+import { acceptPictures, type PictureKind } from './dropPicture';
 import { AwardsModal } from './awardsModal';
 import { EpisodesSection } from './episodes';
 import { ListPicker } from './listModals';
@@ -76,6 +78,8 @@ export class SheetModal extends Modal {
 	private readonly editedQuotes = new Map<string, string>();
 	// Gives the Escape key back to the window
 	private releaseQuote: () => void = () => {};
+	// Where a movie was left, being typed
+	private keepStop: () => void = () => {};
 	// The field for a quote was asked for
 	private isQuoteShown = false;
 	// The same for the date of a new viewing
@@ -133,6 +137,7 @@ export class SheetModal extends Modal {
 
 	onClose(): void {
 		this.drawn.unload();
+		this.keepStop();
 		this.releaseQuote();
 		this.visit++;
 		this.stopReturning();
@@ -233,6 +238,7 @@ export class SheetModal extends Modal {
 		this.detailsShown.clear();
 		this.startsShown.clear();
 		this.typedStart = null;
+		this.keepStop();
 		this.releaseQuote();
 		this.editedQuotes.clear();
 		this.isQuoteShown = false;
@@ -311,6 +317,10 @@ export class SheetModal extends Modal {
 		const visit = this.visit;
 		const { header, text, setBackdrop } = this.renderHeader(media.title, plugin.posters.source(media, 'w500'));
 		void this.loadTint(plugin.posters.source(media, 'w185'), () => plugin.posters.bitmap(media, 'w185'));
+		if (plugin.shows('ownPoster') && header.parentElement) acceptPictures(header.parentElement, [
+			{ element: header, kind: 'poster', label: t('changePoster') },
+			...(plugin.shows('backdrop') ? [{ element: header.parentElement, kind: 'banner' as const, label: t('changeBanner') }] : []),
+		], (kind, file) => void plugin.run(() => this.useOwnPicture(plugin.library.at(media.path) ?? media, kind, file)));
 		const original = text.createDiv();
 		this.renderOriginalTitle(original, media.title, media.originalTitle, media.latinTitle);
 		const tagline = text.createDiv({ cls: 'seen-and-noted-tagline' });
@@ -817,6 +827,7 @@ export class SheetModal extends Modal {
 
 		// A field that is removed does not always say that it lost the focus
 		this.releaseQuote();
+		this.keepStop = () => {};
 		parent.empty();
 		const element = section(parent, t('yourOpinion'));
 		element.addClass('seen-and-noted-opinion');
@@ -830,6 +841,7 @@ export class SheetModal extends Modal {
 		const viewings = parseViewings(plugin.library.frontmatter(media)).reverse();
 		const today = toLocalDate(new Date());
 		if (media.type === 'Movie' && plugin.shows('viewingStart') && (media.started || media.status === 'In Progress')) this.renderMovieStart(element, media, today);
+		if (media.type === 'Movie' && plugin.shows('stoppedAt') && (media.stoppedAt || ['In Progress', 'Paused'].includes(media.status))) this.renderStop(element, media);
 		const estimate = media.isDateEstimated ? media.watched[0] : undefined;
 		const add = new Setting(element).setClass('seen-and-noted-add-viewing').setName(t('viewings')).setDesc(viewings.length > 0 ? '' : estimate ? t('estimatedViewing', { date: formatDate(estimate) }) : t('noViewing'));
 		const showDate = (isShown: boolean) => {
@@ -966,6 +978,32 @@ export class SheetModal extends Modal {
 		});
 		input.addEventListener('keydown', event => { if (event.key === 'Enter' && this.typedStart) set(input.value); });
 		update();
+	}
+
+	// Hours and minutes, like on the player. Saved when the user leaves them.
+	private renderStop(parent: HTMLElement, media: Media): void {
+		const { plugin } = this;
+		const { stoppedAt } = media;
+		const left = minutesLeft(media);
+		const { controlEl } = new Setting(parent).setClass('seen-and-noted-movie-stop').setName(t('stoppedAt')).setDesc(left === null ? '' : t('movieLeft', { time: formatDuration(left) }));
+		const field = (name: string, value: number, max: string, unit: string, label: string) => {
+			const input = controlEl.createEl('input', { type: 'number', value: stoppedAt === null ? '' : String(value), attr: { min: '0', max, inputmode: 'numeric', placeholder: '0', 'aria-label': label, 'data-field': name } });
+			controlEl.createSpan({ cls: 'seen-and-noted-muted', text: unit });
+			return input;
+		};
+		const hours = field('stop-hours', Math.floor((stoppedAt ?? 0) / 60), '9', 'h', t('stopHours'));
+		const minutes = field('stop-minutes', (stoppedAt ?? 0) % 60, '59', 'min', t('stopMinutes'));
+		const save = () => {
+			const typed = Math.max(0, Math.round(Number(hours.value) * 60 + Number(minutes.value))) || null;
+			if (typed !== stoppedAt) void plugin.run(() => plugin.setStop(media, typed));
+		};
+		this.keepStop = save;
+		controlEl.addEventListener('focusout', ({ relatedTarget }) => {
+			// From the hours to the minutes, or redrawn
+			if (relatedTarget === hours || relatedTarget === minutes || !controlEl.isConnected) return;
+			save();
+		});
+		controlEl.addEventListener('keydown', event => { if (event.key === 'Enter') save(); });
 	}
 
 	private renderStart(parent: HTMLElement, media: Media, { date, started }: Viewing, redraw: () => void): void {
@@ -1208,6 +1246,11 @@ export class SheetModal extends Modal {
 		return ({ bannerPosition }) => { slider.value = String(bannerPosition ?? BANNER_POSITION); };
 	}
 
+	private async useOwnPicture(media: Media, kind: PictureKind, file: File): Promise<void> {
+		const data = await file.arrayBuffer();
+		await (kind === 'banner' ? this.plugin.setOwnBanner(media, data) : this.plugin.setOwnPoster(media, data));
+	}
+
 	private renderOwnPicture(line: HTMLElement, media: Media, kind: 'poster' | 'banner'): void {
 		const input = line.createEl('input', { type: 'file', cls: 'is-hidden', attr: { accept: 'image/*' } });
 		const button = line.createEl('button', { text: t('ownPosterChoose'), attr: { type: 'button' } });
@@ -1218,8 +1261,7 @@ export class SheetModal extends Modal {
 			if (!file) return;
 			button.disabled = true;
 			void this.plugin.run(async () => {
-				const data = await file.arrayBuffer();
-				await (kind === 'banner' ? this.plugin.setOwnBanner(media, data) : this.plugin.setOwnPoster(media, data));
+				await this.useOwnPicture(media, kind, file);
 			}).then(() => {
 				button.disabled = false;
 				input.value = '';

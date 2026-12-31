@@ -8,7 +8,7 @@ import type { Media } from '../domain/media';
 import type { TmdbDetails, TmdbSeason } from '../domain/properties';
 import { episodeKey, parseEpisodeNotes, seasonRating, showAverage, type EpisodeNote } from '../domain/episodeNotes';
 import { givable } from '../domain/rating';
-import { formatDate, formatRating, ratingNumber, t } from '../i18n';
+import { formatDate, formatRating, ratingNumber, statusLabel, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { TmdbError } from '../tmdb';
 import { iconButton, section } from './components';
@@ -179,7 +179,13 @@ export class EpisodesSection {
 		const next = (groups && nextInOrder(groups, done)?.episode) ?? (current === null ? null : nextEpisode(this.loaded.get(current) ?? [], done));
 		this.nextHolder?.empty();
 		const line = (this.nextHolder ?? list).createDiv({ cls: 'seen-and-noted-next' });
-		if (next) {
+		// Its status says the opposite of its episodes
+		const isBack = !this.light && this.media.status === 'Watchlist' && countSeen(seen) > 0;
+		if (isBack) {
+			line.createSpan({ text: t('seenButToWatch', { status: statusLabel(this.media.statusText) }) });
+			if (this.plugin.shows('restartShow')) line.createEl('button', { text: t('restartShow'), attr: { type: 'button' } }).addEventListener('click', () => void this.plugin.run(() => this.plugin.restartShow(this.media)));
+		}
+		if (next && !isBack) {
 			const code = `S${next.season}E${next.number}`;
 			line.createSpan({ text: t('nextEpisode', { code, name: next.name }) });
 			if (hasAired(next, today)) {
@@ -190,7 +196,7 @@ export class EpisodesSection {
 			} else if (next.airDate) {
 				line.createSpan({ cls: 'seen-and-noted-muted', text: t('airs', { date: formatDate(next.airDate) }) });
 			}
-		} else if (current === null && countSeen(seen) > 0) {
+		} else if (current === null && countSeen(seen) > 0 && !isBack) {
 			line.createSpan({ text: t('allSeen') });
 			if (!this.light && this.plugin.shows('restartShow')) line.createEl('button', { text: t('restartShow'), attr: { type: 'button' } }).addEventListener('click', () => void this.plugin.run(() => this.plugin.restartShow(this.media)));
 		}

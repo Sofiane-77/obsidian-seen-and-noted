@@ -6,6 +6,7 @@ import { isYes, keepOwn, meaningOf, ownStatus, ratingOf, readQuotes, toList, toN
 import { isTmdbImage } from './poster';
 import { PROPERTIES } from './propertyMap';
 import { linesOf } from './runs';
+import { parseDate } from './dates';
 import { startOf } from './started';
 import { parseViewings, viewingProperties, type Viewing } from './viewings';
 import { joinWarnings, readWarnings } from './warnings';
@@ -19,7 +20,7 @@ export type SeasonSize = { season: number; episodes: number };
 const KNOWN = new Set(PROPERTIES.map(({ name }) => name));
 // Each has its own rule below
 const RULED = new Set([
-	'Title', 'Type', 'Status', 'Rating', 'watched', 'watch_notes', 'favorite', 'rewatch', 'started', 'planned', 'planned_at', 'quotes', 'content_warnings', 'reported_warnings', 'disputed_warnings', 'unlikely_warnings', 'warnings_page', 'warnings_checked', 'aliases', 'tags', 'position',
+	'Title', 'Type', 'Status', 'Rating', 'watched', 'watch_notes', 'favorite', 'rewatch', 'started', 'stopped_at', 'added', 'planned', 'planned_at', 'quotes', 'content_warnings', 'reported_warnings', 'disputed_warnings', 'unlikely_warnings', 'warnings_page', 'warnings_checked', 'aliases', 'tags', 'position',
 	'banner_position', 'episodes_seen', 'seen_episodes', 'skipped_episodes', 'episode_dates', 'episode_notes', 'earlier_runs',
 ]);
 
@@ -152,6 +153,11 @@ export function mergeProperties(kept: Frontmatter, other: Frontmatter, seasons: 
 		if (isEmpty(kept['started'])) changes['started'] = other['started'];
 		else if (!same(kept['started'], other['started'])) differ('started');
 	}
+
+	// In the library since the first of the two
+	const [since, otherSince] = [parseDate(kept['added']), parseDate(other['added'])];
+	if (otherSince && (!since || otherSince < since)) changes['added'] = otherSince;
+	if (isEmpty(kept['stopped_at']) && !isEmpty(other['stopped_at']) && !['Watchlist', ...WATCHED_STATUSES].includes(meaningOf(status))) changes['stopped_at'] = other['stopped_at'];
 
 	const quotes = readQuotes(kept);
 	const allQuotes = union(quotes, readQuotes(other));

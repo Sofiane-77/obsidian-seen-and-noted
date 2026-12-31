@@ -86,12 +86,13 @@ Older notes keep working with their names. A button can convert them and it can 
 
 ## Properties
 
-`watched` is a plain list of dates. For a movie started one day and finished another, it is the day you finished it and `from:` keeps the first one. While the movie is in progress, that first day waits in `started`. These other properties appear only when needed and stay easy to read and edit:
+`watched` is a plain list of dates. For a movie started one day and finished another, it is the day you finished it and `from:` keeps the first one. While the movie is in progress, that first day waits in `started` and `stopped_at` says where you left it, in minutes. These other properties appear only when needed and stay easy to read and edit:
 
 ```yaml
 favorite: true
 rewatch: true
 started: 2026-12-19
+stopped_at: 72
 planned: 2026-12-31
 planned_at: Netflix
 watch_notes:
@@ -123,5 +124,7 @@ earlier_runs:
 banner: "[[Films/Banners/movie-949-banner-own.jpg]]"
 banner_position: 35
 ```
+
+`added` is the day you added the title. New notes have it, so "Date added" stays right when your vault is copied to another device. Without it, the date of the file counts.
 
 Ratings are kept out of 5, whatever your scale: 8.7 out of 10 is written `4.35`.

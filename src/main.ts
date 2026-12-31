@@ -8,6 +8,7 @@ import { countSeen, formatSeen, hasAired, joinEpisodes, parseSeen, readSeen, ski
 import { isKnownStatus, isSameStatus, keepOwn, meaningOf, type OwnStatus, ratingOf, toDates, toText, useOwnStatuses, STOPPED_STATUSES, WATCHED_STATUSES, type Frontmatter, type Media, type MediaType } from './domain/media';
 import { detailsTitle, handProperties, originCountries, newNoteProperties, refreshChanges, tmdbTitle, type ByHand, type TmdbDetails, type UserChoices } from './domain/properties';
 import { normalize } from './domain/search';
+import { TABS } from './domain/order';
 import type { PictureMove } from './ui/movePicturesModal';
 import { NotedTitles } from './noted';
 import { linesOf, onlyNew, parseRun, readRuns } from './domain/runs';
@@ -16,7 +17,7 @@ import { withSeed, NO_ALIKE, type AlikeSeed } from './domain/alike';
 import { titleOfLink } from './domain/titleLink';
 import { episodeKey, episodeNoteProperties, parseEpisodeNotes, type EpisodeNote } from './domain/episodeNotes';
 import { isStartOf, keepRating, parseViewings, viewingProperties, type Viewing } from './domain/viewings';
-import { defaultLanguage, formatDate, formatRating, nameStatuses, statusLabel, t } from './i18n';
+import { defaultLanguage, formatDate, formatDuration, formatRating, nameStatuses, statusLabel, t } from './i18n';
 import { Library, type CreatedNote, type UndoEntry } from './library';
 import { writeInDailyNote, type SeenTitle } from './dailyNote';
 import { Changes } from './changes';
@@ -244,7 +245,16 @@ export default class SeenAndNotedPlugin extends Plugin {
 			},
 		});
 		this.addCommand({ id: 'template', name: t('template'), callback: () => new TemplateModal(this).open() });
-		this.addCommand({ id: 'journal', name: t('openJournal'), checkCallback: isCheck => this.ifShown('journal', isCheck, () => void this.openJournal()) });
+		this.addCommand({ id: 'journal', name: t('openJournal'), checkCallback: isCheck => this.ifShown('journal', isCheck, () => void this.openTab('journal')) });
+		for (const tab of TABS) {
+			if (tab === 'journal') continue;
+			this.addCommand({ id: `open-${tab}`, name: t('openTab', { name: t(tab) }), checkCallback: isCheck => {
+				if (tab !== 'library' && !this.shows(tab)) return false;
+				if (!isCheck) void this.openTab(tab);
+				return true;
+			} });
+		}
+		this.updateViewCommands();
 		this.addCommand({ id: 'rate-seen', name: t('rateSeen'), checkCallback: isCheck => this.ifShown('rateQueue', isCheck, () => this.openRating()) });
 		this.addCommand({ id: 'undo', name: t('undo'), callback: () => void this.undo() });
 
@@ -328,6 +338,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		// The same object: windows already open use it
 		Object.assign(this.settings, settings);
 		this.themes.apply();
+		this.updateViewCommands();
 		this.library.invalidate();
 	}
 
@@ -557,6 +568,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 
 	async saveSettings(): Promise<void> {
 		await this.writeSettings();
+		this.updateViewCommands();
 		this.library.invalidate();
 	}
 
@@ -666,10 +678,25 @@ export default class SeenAndNotedPlugin extends Plugin {
 		new RateModal(this, media).open();
 	}
 
-	async openJournal(): Promise<void> {
+	// A command for each saved view, for a shortcut or the command palette
+	private viewCommands = new Set<string>();
+	private updateViewCommands(): void {
+		const names = this.shows('savedViews') ? this.settings.views.map(({ name }) => name) : [];
+		for (const name of this.viewCommands) if (!names.includes(name)) this.removeCommand(`view-${name}`);
+		for (const name of names) if (!this.viewCommands.has(name)) this.addCommand({ id: `view-${name}`, name: t('openView', { name }), callback: () => void this.openView(name) });
+		this.viewCommands = new Set(names);
+	}
+
+	private async openView(name: string): Promise<void> {
 		await this.openLibrary();
 		const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
-		if (view instanceof LibraryView) view.openTab('journal');
+		if (view instanceof LibraryView) view.openSaved(name);
+	}
+
+	async openTab(name: typeof TABS[number]): Promise<void> {
+		await this.openLibrary();
+		const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
+		if (view instanceof LibraryView) view.openTab(name);
 	}
 
 	async openTonight(source: Source | null = null): Promise<void> {
@@ -941,6 +968,12 @@ export default class SeenAndNotedPlugin extends Plugin {
 		if (date !== null && !isValidDate(date)) return;
 		if (date !== null && date > toLocalDate(new Date())) throw new UserError(t('futureDate'));
 		await this.edit(media, date === null ? t('change.notStarted') : t('change.started', { date: formatDate(date) }), date === null ? NO_START : { started: date });
+	}
+
+	// Null: not known any more
+	async setStop(media: Media, minutes: number | null): Promise<void> {
+		if (minutes !== null && media.runtime && minutes >= media.runtime) throw new UserError(t('stopTooLate', { time: formatDuration(media.runtime) }));
+		await this.edit(media, minutes === null ? t('change.notStopped') : t('change.stopped', { time: formatDuration(minutes) }), { stopped_at: minutes ?? undefined });
 	}
 
 	// Null: no longer planned

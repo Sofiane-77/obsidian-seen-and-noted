@@ -208,6 +208,11 @@ export class LibraryTab {
 		});
 	}
 
+	openSaved(name: string): void {
+		const view = this.plugin.settings.views.find(other => other.name === name);
+		if (view) this.applyView(readView(view));
+	}
+
 	private applyView(view: SavedView | null): void {
 		const { settings } = this.plugin;
 		this.setFilters(view ?? NO_FILTERS);

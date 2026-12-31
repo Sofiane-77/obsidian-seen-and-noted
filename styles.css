@@ -1540,3 +1540,15 @@ button.seen-and-noted-warnings-button { display: inline-flex; align-items: cente
 }
 .is-phone .seen-and-noted-toolbar > .seen-and-noted-count { flex: 1; margin: 0; justify-content: flex-end; white-space: nowrap; }
 .is-phone .seen-and-noted-toolbar > .seen-and-noted-count ~ .dropdown { flex: 1 1 40%; min-width: 0; }
+
+/* Where a movie was left: hours and minutes */
+.setting-item.seen-and-noted-movie-stop > .setting-item-control { flex-wrap: nowrap; justify-content: flex-end; gap: var(--size-4-2); }
+.setting-item.seen-and-noted-movie-stop input[type='number'] { width: 56px; text-align: center; }
+.is-phone .seen-and-noted-opinion .setting-item.seen-and-noted-movie-stop { flex-flow: row nowrap; align-items: center; }
+.is-phone .seen-and-noted-opinion .setting-item.seen-and-noted-movie-stop > .setting-item-control { flex: none; width: auto; }
+
+/* A picture is being dragged: the places that take it show themselves */
+.seen-and-noted-header.is-dropping [data-drop], .seen-and-noted-header.is-dropping[data-drop] { outline: 2px dashed var(--text-muted); outline-offset: -2px; border-radius: var(--radius-m); }
+.seen-and-noted-header.is-dropping .is-over, .seen-and-noted-header.is-dropping.is-over { outline-color: var(--interactive-accent); }
+.seen-and-noted-header.is-dropping [data-drop]::after, .seen-and-noted-header.is-dropping[data-drop]::after { content: attr(data-drop); position: absolute; z-index: 2; inset-inline: 0; top: var(--size-4-2); width: fit-content; max-width: 90%; margin-inline: auto; padding: var(--size-4-1) var(--size-4-2); border-radius: var(--radius-s); background: var(--background-primary); color: var(--text-normal); font-size: var(--font-ui-small); text-align: center; pointer-events: none; }
+.seen-and-noted-header.is-dropping .is-over::after, .seen-and-noted-header.is-dropping.is-over::after { background: var(--interactive-accent); color: var(--text-on-accent); }

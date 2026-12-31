@@ -145,7 +145,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - See from which age a title can be watched and choose what to watch with a child.
 - Open a person to see their filmography, what you have seen and your average rating.
 - Find a Japanese or Korean title in our alphabet: "Shingeki no Kyojin" is on the sheet and the search finds it.
-- Change the poster and the banner: pick another one from TMDB or use your own image, then choose the part of the banner to show.
+- Change the poster and the banner: pick another one from TMDB or use your own image (on a computer, drop it on the sheet), then choose the part of the banner to show.
 - Watch the trailer in Obsidian or in your browser, as you prefer.
 - Read a fact about a title made from your own notes, like "Michael Mann: you saw 2 other titles, rated 4.5 on average".
 - Remove a title from its sheet. Its note goes to the trash and “Undo” brings it back.
@@ -162,6 +162,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Put a heart on the titles you love, whatever their rating, then filter, search or play with them.
 - Rate and comment each viewing and say with whom and where.
 - Started a movie one evening and finished it another? Give the day you started when you add it or later with "+ Start day" under its date. Or switch it to "In progress" when you start: both days are kept.
+- Fell asleep? Write where you stopped a movie: the time left is on its sheet and at the top of the library.
 - Keep every viewing of a title, not only the last one.
 - Rate what you have seen without a rating, one title after the other, with the stars or the keys 1 to 5. The menu of a poster can rate a title too.
 - Keep the lines you like, correct them with the pencil and show one a day in a note.
@@ -235,7 +236,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Copy your settings to another vault, without your keys.
 - Keep what comes next beside your notes, in the sidebar.
 - Browse your library as a grid, with filters by type (anime too), status, genre and streaming platform. “Comedy” and “Comédie” count as one genre, “Netflix Standard with Ads” counts as Netflix. Your notes keep their own words.
-- Save a view: a search with its filters, its sorting and its groups, under a name like "Horror to watch".
+- Save a view: a search with its filters, its sorting and its groups, under a name like "Horror to watch". Each view has its command, for a keyboard shortcut.
 - Group the library by release year, decade, year of viewing, rating, saga or status. Show it as posters or as a compact list.
 - Choose what is written under the posters and whether a click opens the sheet or the note.
 - Show posters, lists, a goal or the calendar in any note and use the poster view in Bases.

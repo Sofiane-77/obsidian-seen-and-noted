@@ -1,5 +1,6 @@
 import { toLocalDate } from '../domain/dates';
 import type { Media } from '../domain/media';
+import { minutesLeft } from '../domain/stopped';
 import { episodeCode, type Release } from '../domain/schedule';
 import { formatDay, formatDuration, formatIn, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
@@ -26,8 +27,12 @@ export function renderRow(parent: HTMLElement, plugin: SeenAndNotedPlugin, media
 }
 
 // How far a show is, with what was chosen for "Continue watching"
-export function progressOf({ settings: { resumeParts } }: SeenAndNotedPlugin, { episodesSeen, episodesTotal, type }: Media): { size: number | null; count: string } {
+export function progressOf(plugin: SeenAndNotedPlugin, { episodesSeen, episodesTotal, type, stoppedAt, runtime }: Media): { size: number | null; count: string } {
+	const { resumeParts } = plugin.settings;
 	const isShow = type === 'Series';
+	// How much of the movie is left
+	const left = isShow || !plugin.shows('stoppedAt') ? null : minutesLeft({ stoppedAt, runtime });
+	if (left !== null && runtime) return { size: resumeParts.includes('bar') ? 1 - left / runtime : null, count: resumeParts.includes('count') ? t('movieLeft', { time: formatDuration(left) }) : '' };
 	return {
 		size: isShow && episodesTotal && resumeParts.includes('bar') ? Math.min(1, episodesSeen / episodesTotal) : null,
 		count: isShow && resumeParts.includes('count') ? `${episodesSeen}${episodesTotal ? ` / ${episodesTotal}` : ''}` : '',

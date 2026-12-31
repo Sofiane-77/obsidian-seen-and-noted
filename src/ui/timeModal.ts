@@ -1,6 +1,7 @@
 import { Modal } from 'obsidian';
 import { episodeCode } from '../domain/schedule';
 import { episodesThatFit, filmsThatFit, TIMES } from '../domain/timeTonight';
+import { minutesLeft } from '../domain/stopped';
 import { formatDuration, formatTime, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { nextWaiting } from '../schedule';
@@ -84,6 +85,15 @@ export class TimeModal extends Modal {
 			const grid = section(list, t('timeShows')).createDiv({ cls: 'seen-and-noted-ideas' });
 			for (const { fit, ...show } of fitting) this.renderItem(grid, show, fit.count === 1 && show.code ? show.code : [t('episodeTotal', { count: fit.count }), show.code && t('timeFrom', { episode: show.code })].filter(Boolean).join(' '), fit.minutes);
 		}
+		// What was begun comes first: only the end is left to watch
+		const resumed = this.plugin.shows('stoppedAt') ? started(this.plugin).flatMap(media => {
+			const left = media.type === 'Movie' ? minutesLeft(media) : null;
+			return left !== null && left <= minutes ? [{ media, left }] : [];
+		}) : [];
+		if (resumed.length > 0) {
+			const grid = section(list, t('timeResumed')).createDiv({ cls: 'seen-and-noted-ideas' });
+			for (const { media, left } of resumed) this.renderItem(grid, { path: media.path, title: media.title, poster: this.plugin.posters.source(media, 'w185') }, t('change.stopped', { time: formatDuration(media.stoppedAt ?? 0) }), left);
+		}
 		const all = filmsThatFit(films, minutes);
 		if (all.length > 0) {
 			const place = section(list, t('timeFilms'));
@@ -95,10 +105,10 @@ export class TimeModal extends Modal {
 				const from = this.shownFilms;
 				this.shownFilms = all.length;
 				this.render(list);
-				list.querySelectorAll<HTMLElement>('.seen-and-noted-idea')[fitting.length + from]?.focus();
+				list.querySelectorAll<HTMLElement>('.seen-and-noted-idea')[fitting.length + resumed.length + from]?.focus();
 			});
 		}
-		if (fitting.length + all.length === 0) list.createDiv({ cls: 'seen-and-noted-empty', text: t(shows === null ? 'loading' : 'timeNothing') });
+		if (fitting.length + resumed.length + all.length === 0) list.createDiv({ cls: 'seen-and-noted-empty', text: t(shows === null ? 'loading' : 'timeNothing') });
 	}
 
 	private renderItem(parent: HTMLElement, { path, title, poster }: { path: string; title: string; poster: string | null }, detail: string, minutes: number): void {
