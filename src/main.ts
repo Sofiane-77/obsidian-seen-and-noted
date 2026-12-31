@@ -1,7 +1,7 @@
 import { backgroundDetails, keptChanges, readKept, tmdbDetails, type KeptDetails } from './modules/screen/domain/keptDetails';
 import { detailsFromNote, episodesBlock, readEpisodes, seasonsToRead, writeEpisodes, type KnownEpisodes } from './modules/screen/domain/noteShow';
 import { isStandIn, pictureUrl } from './modules/screen/domain/poster';
-import { base64ToArrayBuffer, Notice, parseFrontMatterAliases, Plugin, requestUrl, requireApiVersion, TFile, type EventRef, type Menu, type RequestUrlParam } from 'obsidian';
+import { base64ToArrayBuffer, Notice, parseFrontMatterAliases, Plugin, requestUrl, TFile, type EventRef, type Menu, type RequestUrlParam } from 'obsidian';
 import { platformNames } from './modules/screen/domain/names';
 import { findBookNote } from './modules/screen/domain/bookNote';
 import { failedTitles } from './modules/screen/domain/failures';
@@ -66,14 +66,14 @@ import { withoutRefused, withRefused, type Refused } from './modules/screen/doma
 import { isPlanDone, NO_PLAN } from './modules/screen/domain/plan';
 import { endStart, isFinished, NO_START, startOnStatus } from './modules/screen/domain/started';
 import { seasonNews, stillWanted, withoutSkipped, type RefreshPreview, type SeasonNews } from './modules/screen/domain/refreshPreview';
-import { readSaved } from './core/settings/savedSettings';
-import { fillKeys, forgetKeys, toSave, type SecretStore } from './core/settings/secretKeys';
+import type { SecretStore } from './core/settings/secretKeys';
+import { SettingsStore } from './core/settings/settingsStore';
 import { episodeCode } from './modules/screen/domain/schedule';
 import { newsSince, releaseNews } from './modules/screen/domain/releaseNews';
 import { fillGaps, replaceChanges } from './modules/screen/domain/health';
 import { noteFileName } from './modules/screen/domain/filename';
 import { givable, ratingMeaning, useScale } from './modules/screen/domain/rating';
-import { DEFAULT_SETTINGS, type SeenAndNotedSettings } from './modules/screen/settings';
+import { DEFAULT_SETTINGS, SECRET_IDS, type SeenAndNotedSettings } from './modules/screen/settings';
 import { JellyfinClient, JellyfinError, type HttpSend } from './modules/screen/providers/jellyfin';
 import { CLIENT_IDS, type AccountId, type AccountStore } from './modules/screen/providers/account';
 import { AutoSync, isAccount, SERVICES, SERVICE_NAMES, type News, type Service } from './modules/screen/services/autoSync';
@@ -207,25 +207,22 @@ export default class SeenAndNotedPlugin extends Plugin {
 	changes!: Changes;
 	history!: History;
 	offline!: OfflineSheets;
-	// The settings on the disk could not be read: nothing is written over them
-	private isDamaged = false;
-	private damagedNotice: Notice | null = null;
+	private store!: SettingsStore<SeenAndNotedSettings>;
 	private isBusy = false;
 	// Said once until Obsidian is opened again
 	private readonly toldLost = new Set<string>();
 	isUnloaded = false;
 
 	async onload(): Promise<void> {
-		const saved = readSaved(DEFAULT_SETTINGS, await this.loadData().catch(() => undefined) as unknown);
-		this.settings = saved.settings;
-		cleanLists(this.settings);
-		this.isDamaged = saved.isDamaged;
-		this.isNew = saved.isNew;
-		// Everything at once is a lot for a first day. The first page asks what to add.
-		if (saved.isNew) this.settings.hiddenFeatures = [...NOT_ESSENTIAL];
-		fillKeys(this.settings, this.secrets());
-		this.changes = new Changes(this);
 		const folder = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
+		// Everything at once is a lot for a first day. The first page asks what to add.
+		this.store = new SettingsStore(this, { defaults: DEFAULT_SETTINGS, firstSettings: { hiddenFeatures: [...NOT_ESSENTIAL] }, secretIds: SECRET_IDS }, folder, () => this.onSettingsReplaced());
+		await this.store.load();
+		this.settings = this.store.current;
+		this.isNew = this.store.isNew;
+		cleanLists(this.settings);
+		this.register(() => this.store.stop());
+		this.changes = new Changes(this);
 		this.sentPath = `${folder}/exports.json`;
 		this.mergePath = `${folder}/merge.json`;
 		this.history = new History(this, `${folder}/history.json`);
@@ -313,7 +310,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.wikidata = new WikidataClient(get, () => this.language());
 
 		this.themes = new Themes(this);
-		if (this.isDamaged) this.app.workspace.onLayoutReady(() => this.warnDamaged());
+		if (this.store.isDamaged) this.app.workspace.onLayoutReady(() => this.store.warnDamaged());
 		this.themes.start();
 		this.registerView(VIEW_TYPE, leaf => new LibraryView(leaf, this));
 		this.registerView(SIDE_VIEW, leaf => new SideView(leaf, this));
@@ -442,18 +439,13 @@ export default class SeenAndNotedPlugin extends Plugin {
 		}));
 	}
 
-	// Another device changed them, through a sync. Without this, the next save here would erase its changes.
 	async onExternalSettingsChange(): Promise<void> {
-		const data = await this.loadData().catch(() => undefined) as unknown;
-		const { settings, isDamaged } = readSaved(DEFAULT_SETTINGS, data);
-		// Missing or half written: what is known here is better
-		if (isDamaged || data === null) return;
-		this.isDamaged = false;
-		this.damagedNotice?.hide();
-		cleanLists(settings);
-		fillKeys(settings, this.secrets(), this.settings);
-		// The same object: windows already open use it
-		Object.assign(this.settings, settings);
+		await this.store.reload();
+	}
+
+	// Read again from data.json: the screens follow
+	private onSettingsReplaced(): void {
+		cleanLists(this.settings);
 		this.themes.apply();
 		this.updateViewCommands();
 		this.library.invalidate();
@@ -463,7 +455,6 @@ export default class SeenAndNotedPlugin extends Plugin {
 		this.isUnloaded = true;
 		this.changes.hide();
 		this.history.stop();
-		this.damagedNotice?.hide();
 		this.themes.stop();
 		this.library.dispose();
 	}
@@ -491,20 +482,12 @@ export default class SeenAndNotedPlugin extends Plugin {
 		return true;
 	}
 
-	private async writeSettings(): Promise<void> {
-		if (this.isDamaged) return this.warnDamaged();
-		await this.saveData(toSave(this.settings, this.secrets()));
-	}
-
-	// Since Obsidian 1.11.4
 	secrets(): SecretStore | null {
-		return requireApiVersion('1.11.4') ? this.app.secretStorage : null;
+		return this.store.secrets();
 	}
 
-	async moveKeys(isSecret: boolean): Promise<void> {
-		this.settings.secretKeys = isSecret;
-		await this.keepSettings();
-		if (!isSecret && !this.isDamaged) forgetKeys(this.secrets());
+	moveKeys(isSecret: boolean): Promise<void> {
+		return this.store.moveKeys(isSecret);
 	}
 
 	async connectJellyfin(address: string, name: string, password: string): Promise<void> {
@@ -730,46 +713,15 @@ export default class SeenAndNotedPlugin extends Plugin {
 		return id === undefined ? null : pageUrl(jellyfin, id);
 	}
 
-	// Often a sync that has not finished: trying again is enough
-	private warnDamaged(): void {
-		if (this.isUnloaded || this.damagedNotice?.messageEl.isConnected) return;
-		const notice = this.damagedNotice = new Notice(createFragment(fragment => {
-			fragment.append(t('damaged'));
-			const actions = fragment.createDiv({ cls: 'seen-and-noted-notice-actions' });
-			actions.createEl('button', { text: t('tryAgain'), attr: { type: 'button' } }).addEventListener('click', () => {
-				notice.hide();
-				void this.onExternalSettingsChange().then(() => {
-					if (this.isDamaged) this.warnDamaged();
-					else new Notice(t('damagedFixed'));
-				});
-			});
-			actions.createEl('button', { text: t('newSettings'), attr: { type: 'button' } }).addEventListener('click', () => {
-				notice.hide();
-				void this.run(() => this.startAgain());
-			});
-		}), 0);
-	}
-
-	// The damaged file is kept next to the new one: a key can still be read in it
-	private async startAgain(): Promise<void> {
-		const { adapter } = this.app.vault;
-		const folder = this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`;
-		const copy = `${folder}/data-damaged.json`;
-		if (await adapter.exists(`${folder}/data.json`)) await adapter.write(copy, await adapter.read(`${folder}/data.json`));
-		this.isDamaged = false;
-		await this.saveSettings();
-		new Notice(t('damagedKept', { path: copy }), 20_000);
-	}
-
 	async saveSettings(): Promise<void> {
-		await this.writeSettings();
+		await this.store.write();
 		this.updateViewCommands();
 		this.library.invalidate();
 	}
 
 	// For a choice that changes nothing else on screen
 	async keepSettings(): Promise<void> {
-		await this.writeSettings();
+		await this.store.write();
 	}
 
 	language(): string {
@@ -2184,7 +2136,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	private async checkDaily(): Promise<void> {
 		await this.checkPlatforms(false);
 		await this.checkReleases(false);
-		if (!this.isBusy && !this.isDamaged) await this.showKeeper.check(false).catch(error => console.warn('Seen & Noted: shows not updated', error));
+		if (!this.isBusy && !this.store.isDamaged) await this.showKeeper.check(false).catch(error => console.warn('Seen & Noted: shows not updated', error));
 		if (this.settings.autoSync && this.canSearch() && !this.isBusy) await this.checkServices(false);
 	}
 

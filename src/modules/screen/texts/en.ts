@@ -1789,7 +1789,6 @@ export const en = {
 	'tvdb.unavailable': 'TheTVDB is not responding properly. Try again later.',
 	'tvdb.not-found': 'TheTVDB does not have this order.',
 	'tvdb.no-match': 'The episodes of TheTVDB are too different from the ones of TMDB: this order cannot be shown.',
-	'error.unknown': 'Something went wrong: {message}',
 
 	library: 'Library',
 	tonight: 'What to watch',

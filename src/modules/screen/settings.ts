@@ -292,6 +292,13 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	answeredPlugins: string[];
 }
 
+// The names of the keys in the secret storage of Obsidian
+export const SECRET_IDS = {
+	apiKey: 'seen-and-noted-tmdb', omdbKey: 'seen-and-noted-omdb', tvdbKey: 'seen-and-noted-thetvdb', tvdbPinKey: 'seen-and-noted-thetvdb-pin', dogDieKey: 'seen-and-noted-doesthedogdie',
+	jellyfinToken: 'seen-and-noted-jellyfin', stremioToken: 'seen-and-noted-stremio', nuvioToken: 'seen-and-noted-nuvio',
+	traktToken: 'seen-and-noted-trakt', simklToken: 'seen-and-noted-simkl', malToken: 'seen-and-noted-myanimelist', anilistToken: 'seen-and-noted-anilist',
+} as const satisfies Partial<Record<keyof SeenAndNotedSettings, string>>;
+
 export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	apiKey: '',
 	omdbKey: '',

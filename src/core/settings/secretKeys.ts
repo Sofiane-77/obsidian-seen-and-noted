@@ -3,24 +3,11 @@ export interface SecretStore {
 	getSecret(id: string): string | null;
 	setSecret(id: string, secret: string): void;
 }
-export interface Keys {
-	apiKey: string;
-	omdbKey: string;
-	tvdbKey: string;
-	tvdbPinKey: string;
-	dogDieKey: string;
-	jellyfinToken: string;
-	stremioToken: string;
-	nuvioToken: string;
-	traktToken: string;
-	simklToken: string;
-	malToken: string;
-	anilistToken: string;
-	secretKeys: boolean;
-}
+// Which setting is kept under which name. Each module gives its own.
+export type SecretIds = Readonly<Record<string, string>>;
+export interface SecretSettings { secretKeys: boolean }
 
-const IDS = { apiKey: 'seen-and-noted-tmdb', omdbKey: 'seen-and-noted-omdb', tvdbKey: 'seen-and-noted-thetvdb', tvdbPinKey: 'seen-and-noted-thetvdb-pin', dogDieKey: 'seen-and-noted-doesthedogdie', jellyfinToken: 'seen-and-noted-jellyfin', stremioToken: 'seen-and-noted-stremio', nuvioToken: 'seen-and-noted-nuvio', traktToken: 'seen-and-noted-trakt', simklToken: 'seen-and-noted-simkl', malToken: 'seen-and-noted-myanimelist', anilistToken: 'seen-and-noted-anilist' } as const;
-const NAMES = Object.keys(IDS) as (keyof typeof IDS)[];
+const keysOf = (settings: object) => settings as Record<string, string>;
 
 function store(secrets: SecretStore, id: string, value: string): boolean {
 	try {
@@ -32,31 +19,32 @@ function store(secrets: SecretStore, id: string, value: string): boolean {
 }
 
 // What goes in data.json. A key leaves it only once it is surely kept elsewhere.
-export function toSave<T extends Keys>(settings: T, secrets: SecretStore | null): T {
+export function toSave<T extends SecretSettings>(settings: T, secrets: SecretStore | null, ids: SecretIds): T {
 	if (!settings.secretKeys || !secrets) return settings;
 	const saved = { ...settings };
-	for (const name of NAMES) if (store(secrets, IDS[name], settings[name])) saved[name] = '';
+	for (const [name, id] of Object.entries(ids)) if (store(secrets, id, keysOf(settings)[name] ?? '')) keysOf(saved)[name] = '';
 	return saved;
 }
 
 // Puts the keys back in what was just read. "known": the ones this device had until now,
 // when another device has just moved its own out of the shared file.
-export function fillKeys(settings: Keys, secrets: SecretStore | null, known: Partial<Keys> = {}): void {
+export function fillKeys(settings: SecretSettings, secrets: SecretStore | null, ids: SecretIds, known: object = {}): void {
 	if (!settings.secretKeys) return;
-	for (const name of NAMES) {
-		if (settings[name]) continue;
+	const values = keysOf(settings);
+	for (const [name, id] of Object.entries(ids)) {
+		if (values[name]) continue;
 		let kept: string | null = null;
 		try {
-			kept = secrets?.getSecret(IDS[name]) ?? null;
+			kept = secrets?.getSecret(id) ?? null;
 		} catch {
 			// Asked again to the user
 		}
-		settings[name] = kept || known[name] || '';
-		if (!kept && settings[name] && secrets) store(secrets, IDS[name], settings[name]);
+		values[name] = kept || keysOf(known)[name] || '';
+		if (!kept && values[name] && secrets) store(secrets, id, values[name]);
 	}
 }
 
 // Back in data.json: nothing is left behind
-export function forgetKeys(secrets: SecretStore | null): void {
-	if (secrets) for (const name of NAMES) if (secrets.getSecret(IDS[name])) store(secrets, IDS[name], '');
+export function forgetKeys(secrets: SecretStore | null, ids: SecretIds): void {
+	if (secrets) for (const id of Object.values(ids)) if (secrets.getSecret(id)) store(secrets, id, '');
 }

@@ -6,7 +6,7 @@ import { DEFAULT_TAG } from '../src/modules/screen/domain/media';
 import { PROPERTIES } from '../src/modules/screen/domain/propertyMap';
 import { themeVariables } from '../src/modules/screen/domain/theme';
 import { readMerge } from '../src/modules/screen/services/merger';
-import { DEFAULT_SETTINGS } from '../src/modules/screen/settings';
+import { DEFAULT_SETTINGS, SECRET_IDS } from '../src/modules/screen/settings';
 import { THEMES } from '../themes';
 import settings from './fixtures/settings.json';
 import { registered } from './support/obsidian';
@@ -92,9 +92,9 @@ test('the names of the keys in the secret storage', () => {
 	const kept = new Map<string, string>();
 	const secrets = { getSecret: (id: string) => kept.get(id) ?? null, setSecret: (id: string, value: string) => { kept.set(id, value); } };
 	const names = Object.keys(SECRETS);
-	toSave({ ...DEFAULT_SETTINGS, secretKeys: true, ...Object.fromEntries(names.map(name => [name, name])) }, secrets);
+	toSave({ ...DEFAULT_SETTINGS, secretKeys: true, ...Object.fromEntries(names.map(name => [name, name])) }, secrets, SECRET_IDS);
 	expect(Object.fromEntries(Array.from(kept, ([id, name]) => [name, id]))).toEqual(SECRETS);
-	forgetKeys(secrets);
+	forgetKeys(secrets, SECRET_IDS);
 	expect([...kept.values()].filter(Boolean)).toEqual([]);
 });
 

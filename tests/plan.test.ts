@@ -4,6 +4,7 @@ import { likelyDays, littleFacts, longestStreak, watchlistTime } from '../src/mo
 import { isPlanDone, nextDay, nextSaturday, planReleases, plansOf } from '../src/modules/screen/domain/plan';
 import { countChanges, stillWanted, withoutSkipped } from '../src/modules/screen/domain/refreshPreview';
 import { fillKeys, forgetKeys, toSave, type SecretStore } from '../src/core/settings/secretKeys';
+import { SECRET_IDS } from '../src/modules/screen/settings';
 import { media } from './helpers';
 
 const TODAY = '2026-12-27';
@@ -88,28 +89,28 @@ describe('keys out of the vault', () => {
 	const settings = { apiKey: 'abc', omdbKey: '', tvdbKey: '', tvdbPinKey: '', dogDieKey: '', jellyfinToken: '', stremioToken: '', nuvioToken: '', traktToken: '', simklToken: '', malToken: '', anilistToken: '', secretKeys: true };
 	it('leaves data.json only once it is kept', () => {
 		const { store } = make();
-		expect(toSave(settings, store).apiKey).toBe('');
+		expect(toSave(settings, store, SECRET_IDS).apiKey).toBe('');
 		expect(settings.apiKey).toBe('abc');
-		expect(toSave(settings, make(true).store).apiKey).toBe('abc');
-		expect(toSave(settings, null).apiKey).toBe('abc');
-		expect(toSave({ ...settings, secretKeys: false }, store).apiKey).toBe('abc');
+		expect(toSave(settings, make(true).store, SECRET_IDS).apiKey).toBe('abc');
+		expect(toSave(settings, null, SECRET_IDS).apiKey).toBe('abc');
+		expect(toSave({ ...settings, secretKeys: false }, store, SECRET_IDS).apiKey).toBe('abc');
 	});
 	it('comes back at the next start', () => {
 		const { store } = make();
-		const read = toSave(settings, store);
-		fillKeys(read, store);
+		const read = toSave(settings, store, SECRET_IDS);
+		fillKeys(read, store, SECRET_IDS);
 		expect(read.apiKey).toBe('abc');
 	});
 	it('is not lost on a second device that was open', () => {
 		const { kept, store } = make();
 		const read = { apiKey: '', omdbKey: '', tvdbKey: '', tvdbPinKey: '', dogDieKey: '', jellyfinToken: '', stremioToken: '', nuvioToken: '', traktToken: '', simklToken: '', malToken: '', anilistToken: '', secretKeys: true };
-		fillKeys(read, store, settings);
+		fillKeys(read, store, SECRET_IDS, settings);
 		expect([read.apiKey, kept.get('seen-and-noted-tmdb')]).toEqual(['abc', 'abc']);
 	});
 	it('leaves nothing behind when it is turned off', () => {
 		const { kept, store } = make();
-		toSave(settings, store);
-		forgetKeys(store);
+		toSave(settings, store, SECRET_IDS);
+		forgetKeys(store, SECRET_IDS);
 		expect(kept.get('seen-and-noted-tmdb')).toBe('');
 	});
 });

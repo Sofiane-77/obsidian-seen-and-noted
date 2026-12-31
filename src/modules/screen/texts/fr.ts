@@ -1790,7 +1790,6 @@ export const fr: Record<keyof typeof en, string> = {
 	'tvdb.unavailable': 'TheTVDB ne répond pas correctement. Réessaie plus tard.',
 	'tvdb.not-found': 'TheTVDB n’a pas cet ordre.',
 	'tvdb.no-match': 'Les épisodes de TheTVDB sont trop différents de ceux de TMDB : cet ordre ne peut pas être affiché.',
-	'error.unknown': 'Un problème est survenu : {message}',
 
 	library: 'Bibliothèque',
 	tonight: 'Quoi regarder',
