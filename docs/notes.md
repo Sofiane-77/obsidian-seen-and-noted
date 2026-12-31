@@ -177,6 +177,8 @@ Your own properties stay as they are. "My fields" can show them on the sheet: se
 
 `imdb_rating`, `rotten_tomatoes`, `metacritic`, `tagline`, `awards` and `based_on` keep [the essentials of other services](settings.md#what-the-notes-keep). They are missing when nothing is known or when your note already has them under another name.
 
+`season_episodes` is the number of episodes of each season, like `S1 (25), S2 (12), S0 (8)` where `S0` is the specials. `tmdb_banner` is the address of the banner of TMDB; `banner` stays the one you chose. `cast_roles` is there only if you [asked for it](settings.md#what-the-notes-keep).
+
 `seen_without_date` is the number of times you saw a title without knowing the day: "I do not remember when", under "Add a viewing", adds one. The statistics and the journal only count the dates.
 
 `added` is the day you added the title. New notes have it, so "Date added" stays right when your vault is copied to another device. Without it, the date of the file counts.

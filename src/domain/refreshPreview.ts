@@ -26,7 +26,7 @@ export function countChanges(previews: RefreshPreview[]): { name: string; count:
 }
 
 // The daily update of the shows writes nothing else
-const COUNTS: readonly string[] = ['total_episodes', 'total_seasons', 'in_production'];
+const COUNTS: readonly string[] = ['total_episodes', 'total_seasons', 'season_episodes', 'in_production'];
 export const onlyCounts = (changes: Frontmatter): Frontmatter => Object.fromEntries(Object.entries(changes).filter(([name]) => COUNTS.includes(name)));
 
 // Nothing changes any more for a show that has ended. When a note does not say it, better ask.

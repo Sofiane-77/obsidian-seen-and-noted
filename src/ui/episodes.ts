@@ -113,7 +113,7 @@ export class EpisodesSection {
 	private async load(season: number): Promise<Episode[]> {
 		const known = this.loaded.get(season);
 		if (known) return known;
-		const episodes = await this.plugin.tmdb.season(this.details.id, season);
+		const episodes = await this.plugin.season(this.details, season);
 		this.loaded.set(season, episodes);
 		return episodes;
 	}
@@ -243,7 +243,7 @@ export class EpisodesSection {
 		}
 		if (next && !isBack) {
 			const code = `S${next.season}E${next.number}`;
-			line.createSpan({ text: t('nextEpisode', { code, name: next.name }) });
+			line.createSpan({ text: t('nextEpisode', { code, name: next.name }).trim() });
 			if (hasAired(next, today)) {
 				const buttons = line.createDiv({ cls: 'seen-and-noted-next-buttons' });
 				buttons.createEl('button', { cls: 'mod-cta', text: t('markSeen'), attr: { type: 'button', 'aria-label': `${t('markSeen')} ${code}` } })
@@ -428,7 +428,7 @@ export class EpisodesSection {
 
 	private renderPicked(row: HTMLElement, { episode, place }: { episode: Episode; place: number }, seen: SeenEpisodes, done: SeenEpisodes, today: string, isPart: boolean): void {
 		const detail = row.createDiv({ cls: 'seen-and-noted-squares-detail' });
-		this.renderEpisode(detail, { ...episode, name: episode.name || episodeKey(episode) }, place, seen, done, today, isPart);
+		this.renderEpisode(detail, episode, place, seen, done, today, isPart);
 	}
 
 	private openPartMenu(button: HTMLElement, part: Part, seen: SeenEpisodes, done: SeenEpisodes, today: string): void {
@@ -551,7 +551,7 @@ export class EpisodesSection {
 		checkbox.checked = isDone;
 		checkbox.disabled = !canWatch && !checkbox.checked;
 		checkbox.addEventListener('change', () => this.mark([episode], checkbox.checked));
-		label.createSpan({ text: `${place}. ${episode.name}` });
+		label.createSpan({ text: episode.name ? `${place}. ${episode.name}` : t('episodeNamed', { number: place }) });
 		// Its usual number, the one of the note
 		if (isPart) label.createSpan({ cls: 'seen-and-noted-muted seen-and-noted-code', text: episodeKey(episode) });
 		if (isOut) row.createSpan({ cls: 'seen-and-noted-muted', text: t('skipped') });

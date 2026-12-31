@@ -22,12 +22,12 @@ export interface Schedule {
 
 // What comes next in a show, when it is already out
 export async function nextWaiting(plugin: SeenAndNotedPlugin, media: Media, details: TmdbDetails): Promise<Waiting | null> {
-	const { library, tmdb } = plugin;
+	const { library } = plugin;
 	const seasons = usualSeasons(details);
 	const done = joinEpisodes(seenIn(plugin, media, seasons), plugin.skipped(library.frontmatter(media)));
 	const count = await plugin.countAired(details) - countSeen(done);
 	const current = seasons.find(season => (done.get(season.season_number)?.size ?? 0) < (season.episode_count ?? 0));
-	const next = count > 0 && current ? nextEpisode(await tmdb.season(media.tmdbId ?? 0, current.season_number), done) : null;
+	const next = count > 0 && current ? nextEpisode(await plugin.season(details, current.season_number), done) : null;
 	return next && hasAired(next, toLocalDate(new Date())) ? { media, details, next, count } : null;
 }
 

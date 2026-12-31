@@ -1,4 +1,5 @@
-import { backgroundDetails, keptChanges, type KeptDetails } from './domain/keptDetails';
+import { backgroundDetails, keptChanges, readKept, tmdbDetails, type KeptDetails } from './domain/keptDetails';
+import { detailsFromNote, episodesBlock, readEpisodes, seasonsToRead, writeEpisodes, type KnownEpisodes } from './domain/noteShow';
 import { isStandIn, pictureUrl } from './domain/poster';
 import { base64ToArrayBuffer, Notice, parseFrontMatterAliases, Plugin, requestUrl, requireApiVersion, TFile, type EventRef, type Menu, type RequestUrlParam } from 'obsidian';
 import { platformNames } from './domain/names';
@@ -1002,13 +1003,15 @@ export default class SeenAndNotedPlugin extends Plugin {
 		for (const date of choices.watched) daily.push(...await this.writeDaily({ path: file.path, type, tmdbId: id, title, properties }, date));
 		const { vault } = this.app;
 		const content = await vault.read(file);
+		const step = { kind: 'added' as const, path: file.path, mark: markOf(content), daily: daily.map(packEntry) };
+		this.addedNotes.set(file.path, step);
 		this.changes.record(t('added', { title }), async () => {
 			// Written in since then: it is no longer only a mistake to take back
-			if (!this.library.file(file) || await vault.read(file) !== content) return false;
+			if (!this.library.file(file) || markOf(await vault.read(file)) !== step.mark) return false;
 			await this.library.trash(file);
 			for (const entry of daily) await this.library.restore(entry);
 			return true;
-		}, { always: true, name: title, path: file.path, steps: [{ kind: 'added', path: file.path, mark: markOf(content), daily: daily.map(packEntry) }], undone: t('addUndone', { title }) });
+		}, { always: true, name: title, path: file.path, steps: [step], undone: t('addUndone', { title }) });
 		return title;
 	}
 
@@ -1024,7 +1027,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 
 	// The show starts again at its first episode, and what was seen is kept
 	async restartShow(media: Media): Promise<void> {
-		const details = await this.tmdb.details(media.type, media.tmdbId ?? 0, false, true);
+		const details = await this.showDetails(media);
 		const seasons = (details.seasons ?? []).map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 }));
 		await this.edit(media, t('change.restarted'), current => restartProperties(current, seasons));
 	}
@@ -1530,7 +1533,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		const last = seasons.pop();
 		if (!last) return 0;
 		// Only the last season can be partly aired
-		const episodes = await this.tmdb.season(details.id, last.season_number);
+		const episodes = await this.season(details, last.season_number);
 		return seasons.reduce((total, season) => total + (season.episode_count ?? 0), 0) + episodes.filter(episode => hasAired(episode, today)).length;
 	}
 
@@ -1592,7 +1595,12 @@ export default class SeenAndNotedPlugin extends Plugin {
 
 	private async downloadBanner(media: Media): Promise<boolean> {
 		if (!this.posters.isBannerMissing(media)) return false;
-		const path = media.banner || media.tmdbId === null ? '' : (await this.tmdb.details(media.type, media.tmdbId)).backdrop_path;
+		const path = media.banner || media.tmdbId === null ? '' : await this.tmdb.details(media.type, media.tmdbId).then(details => details.backdrop_path, (error: unknown) => {
+			// Gone from TMDB: its picture can still be there, at the address the note kept
+			const { banner } = readKept(this.library.frontmatter(media));
+			if (!banner || !(error instanceof TmdbError && error.code === 'not-found')) throw error;
+			return banner;
+		});
 		// TMDB has none for some titles
 		if (!media.banner && !path) return false;
 		await this.posters.downloadBanner(media, pictureUrl(path ?? '', 'original'));
@@ -1607,6 +1615,29 @@ export default class SeenAndNotedPlugin extends Plugin {
 	}
 
 	private readonly toKeep = new Map<string, Partial<KeptDetails>>();
+	// The notes added since Obsidian is open, and what they contained
+	private readonly addedNotes = new Map<string, { mark: string }>();
+	private writing: Promise<unknown> = Promise.resolve();
+
+	// What the plugin completes by itself in a note that was just added is not a change of the user: the addition can still be undone.
+	private complete<T>({ path }: Pick<Media, 'path'>, write: () => Promise<T>): Promise<T> {
+		const read = async () => {
+			const file = this.library.file({ path });
+			return file ? markOf(await this.app.vault.read(file)) : '';
+		};
+		const next = this.writing.then(async () => {
+			const step = this.addedNotes.get(path);
+			const isUntouched = step !== undefined && await read() === step.mark;
+			const result = await write();
+			if (isUntouched) {
+				step.mark = await read();
+				if (this.shows('history')) await this.history.trim();
+			}
+			return result;
+		});
+		this.writing = next.catch(() => {});
+		return next;
+	}
 
 	// What a sheet has just read elsewhere, when the note does not say it yet. The answers come one by one: written together, a moment later.
 	keepDetails(media: Pick<Media, 'path'>, found: Partial<KeptDetails>): void {
@@ -1616,7 +1647,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 			this.toKeep.delete(media.path);
 			// Deleted or renamed in the meantime
 			if (!this.library.at(media.path)) return;
-			this.library.update(media, note => keptChanges(note, all), true).catch(error => console.warn('Seen & Noted: details not kept', error));
+			this.complete(media, () => this.library.update(media, note => keptChanges(note, all), true)).catch(error => console.warn('Seen & Noted: details not kept', error));
 		}, 2500);
 		this.toKeep.set(media.path, { ...this.toKeep.get(media.path), ...found });
 	}
@@ -1626,13 +1657,98 @@ export default class SeenAndNotedPlugin extends Plugin {
 		if (!this.shows('keepDetails')) return;
 		const [ratings, background] = await Promise.all([this.quickDetails(media.type, details), this.shows('awards') || this.shows('sourceBook') ? this.wikidata.background(media.type, details.id) : null]);
 		this.keepDetails(media, { ...ratings, ...(background ? backgroundDetails(background) : {}) });
+		if (media.type === 'Series') await this.keepEpisodes(media, details).catch(error => console.warn('Seen & Noted: episodes not kept', error));
+	}
+
+	// ---- What the note knows of a show ----
+
+	async showFromNote(media: Media): Promise<TmdbDetails | null> {
+		const file = this.library.file(media);
+		if (!file || media.type !== 'Series') return null;
+		return detailsFromNote(media, this.library.frontmatter(media), readEpisodes(await this.app.vault.cachedRead(file)));
+	}
+
+	// From TMDB, else from the note. isGoneOnly: without a connection, the caller has something better.
+	async showDetails(media: Media, { isFull = false, isGoneOnly = false } = {}): Promise<TmdbDetails> {
+		try {
+			return await this.tmdb.details(media.type, media.tmdbId ?? 0, isFull, true);
+		} catch (error) {
+			const isMissing = error instanceof TmdbError && (!isGoneOnly || error.code === 'not-found');
+			const known = isMissing ? await this.showFromNote(media) : null;
+			if (!known) throw error;
+			return known;
+		}
+	}
+
+	async season(details: TmdbDetails, number: number): Promise<Episode[]> {
+		return details.note_episodes ? details.note_episodes.get(number) ?? [] : this.tmdb.season(details.id, number);
+	}
+
+	private keepsEpisodes(): boolean {
+		return this.shows('keepDetails') && this.settings.keepEpisodes;
+	}
+
+	// The names and dates of the episodes, in the folded block of the note. Only the seasons that can have changed are read again.
+	async keepEpisodes(media: Pick<Media, 'path'>, details: TmdbDetails, isAll = false): Promise<[string, string] | null> {
+		const file = this.library.file(media);
+		if (!file || !this.keepsEpisodes() || details.note_episodes) return null;
+		const recent = toLocalDate(new Date(Date.now() - 30 * 86_400_000));
+		const wanted = seasonsToRead(details.seasons, readEpisodes(await this.app.vault.cachedRead(file)), recent, isAll);
+		if (wanted.length === 0) return null;
+		const found: KnownEpisodes = new Map();
+		for (const season of wanted) found.set(season, await this.tmdb.season(details.id, season));
+		// Turned off or removed in the meantime
+		if (!this.keepsEpisodes()) return null;
+		return this.complete(media, () => this.library.writeEpisodes(media.path, known => {
+			found.forEach((episodes, season) => { if (episodes.length > 0) known.set(season, episodes); });
+			return writeEpisodes(known, t('episodes'), season => season === 0 ? t('specials') : t('season', { number: season }));
+		}));
+	}
+
+	async keepAllEpisodes(): Promise<void> {
+		const items = this.library.all().filter(({ type, tmdbId }) => type === 'Series' && tmdbId !== null);
+		const count = await this.eachNote(items, async media => {
+			try {
+				return await this.keepEpisodes(media, await this.tmdb.details('Series', media.tmdbId ?? 0));
+			} catch (error) {
+				// Its note is all there is
+				if (error instanceof TmdbError && error.code === 'not-found') return null;
+				throw error;
+			}
+		});
+		if (count !== null) new Notice(count > 0 ? t('refreshed', { count }) : t('refreshNothing'));
+	}
+
+	async removeEpisodes(): Promise<void> {
+		const count = await this.eachNote(this.library.all().filter(({ type }) => type === 'Series'), async media => {
+			const file = this.library.file(media);
+			return file && episodesBlock(await this.app.vault.cachedRead(file)) ? this.library.writeEpisodes(media.path, null) : null;
+		});
+		if (count !== null) new Notice(count > 0 ? t('refreshed', { count }) : t('refreshNothing'));
+	}
+
+	// How many notes changed. null: stopped.
+	private async eachNote(items: Media[], change: (media: Media) => Promise<unknown>): Promise<number | null> {
+		return this.exclusive(async progress => {
+			let count = 0;
+			let done = 0;
+			const { failed } = await runPool(items, 4, async media => {
+				try {
+					if (await change(media)) count++;
+				} finally {
+					progress.update(++done, items.length);
+				}
+			}, progress.isCancelled);
+			this.reportFailures(failed);
+			return count;
+		});
 	}
 
 	// Cinemeta only: OMDb counts its answers
 	private async quickDetails(type: MediaType, details: TmdbDetails): Promise<Partial<KeptDetails>> {
 		if (!this.shows('keepDetails')) return {};
 		const imdbId = imdbIdOf(details);
-		return { tagline: details.tagline ?? '', imdb: this.shows('otherRatings') && isImdbId(imdbId) ? await this.cinemeta.imdbRating(type, imdbId) : null };
+		return { ...tmdbDetails(details, this.settings.keepRoles), imdb: this.shows('otherRatings') && isImdbId(imdbId) ? await this.cinemeta.imdbRating(type, imdbId) : null };
 	}
 
 	private async refreshedAndKept(media: Media, details: TmdbDetails): Promise<(current: Frontmatter) => Frontmatter> {
@@ -1646,7 +1762,9 @@ export default class SeenAndNotedPlugin extends Plugin {
 		// What comes without a key says less than a note that already exists
 		if (!this.settings.apiKey) throw new UserError(t('error.missing-key'));
 		const details = await this.tmdb.noteDetails(media.type, media.tmdbId);
-		const entry = await this.library.update(media, await this.refreshedAndKept(media, details), true);
+		let entry = await this.library.update(media, await this.refreshedAndKept(media, details), true);
+		const block = media.type === 'Series' ? await this.keepEpisodes(media, details, true).catch(error => void console.warn('Seen & Noted: episodes not kept', error)) : null;
+		if (block) entry = { ...entry ?? { path: media.path, before: {}, after: {} }, block };
 		if (entry) await this.library.saveUndo([entry]);
 		return entry;
 	}
@@ -1659,6 +1777,9 @@ export default class SeenAndNotedPlugin extends Plugin {
 		const oldName = media.tmdbId === null ? '' : this.library.fileName(media.type, media.tmdbId, this.library.frontmatter(media));
 		const entry = await this.library.update(media, current => replaceChanges(current, media, details, this.language(), this.settings.country));
 		if (!entry) return title;
+		// They are the ones of the wrong show
+		const block = await this.library.writeEpisodes(media.path, null);
+		if (block) entry.block = block;
 
 		const after = this.library.properties().read(entry.after);
 		const poster = toText(after['Poster']);

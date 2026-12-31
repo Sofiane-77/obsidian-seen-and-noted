@@ -19,7 +19,7 @@ const MOVIE: TmdbDetails = {
 
 const SHOW: TmdbDetails = {
 	id: 1396, name: 'Breaking Bad', original_name: 'Breaking Bad', original_language: 'en', origin_country: ['US'], first_air_date: '2008-01-20', last_air_date: '2013-09-29', vote_average: 8.9, popularity: 200,
-	poster_path: '/breaking-bad.jpg', genres: [{ name: 'Drama' }, { name: 'Crime' }], number_of_seasons: 5, number_of_episodes: 62, status: 'Ended',
+	poster_path: '/breaking-bad.jpg', genres: [{ name: 'Drama' }, { name: 'Crime' }], number_of_seasons: 5, number_of_episodes: 62, seasons: [7, 13, 13, 13, 16].map((count, i) => ({ season_number: i + 1, episode_count: count })), status: 'Ended',
 	credits: { cast: [{ id: 1, name: 'Bryan Cranston' }, { id: 2, name: 'Aaron Paul' }], crew: [] },
 	production_companies: [{ name: 'Sony Pictures Television' }],
 };

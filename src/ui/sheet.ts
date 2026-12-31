@@ -1,7 +1,7 @@
 import { renderComments } from './comments';
-import { backgroundDetails, readKept, type KeptDetails } from '../domain/keptDetails';
+import { backgroundDetails, readKept, splitRole, tmdbDetails, type KeptDetails } from '../domain/keptDetails';
 import { isUnnumbered } from '../domain/keyless';
-import { pictureUrl } from '../domain/poster';
+import { pictureUrl, posterUrl } from '../domain/poster';
 import { addJustWatch } from './credits';
 import { Component, MarkdownRenderer, Menu, Modal, Notice, Platform, Scope, setIcon, Setting, type EventRef } from 'obsidian';
 import { FeaturesModal } from './featuresModal';
@@ -440,7 +440,8 @@ export class SheetModal extends Modal {
 		const message = this.contentEl.createDiv();
 
 		let current = media;
-		let usualBanner: string | null = null;
+		// The one of the note at once, before TMDB answers or instead of it
+		let usualBanner: string | null = saved.banner ? posterUrl(saved.banner, 'w1280') : null;
 		const showBanner = () => {
 			this.placeBanner(current.bannerPosition);
 			setBackdrop(plugin.posters.banner(current, 'w1280') ?? usualBanner);
@@ -479,7 +480,7 @@ export class SheetModal extends Modal {
 		message.createDiv({ cls: 'seen-and-noted-muted', text: t('loading') });
 		void plugin.tmdb.details(media.type, media.tmdbId, true).then(details => {
 			if (visit !== this.visit) return;
-			usualBanner = details.backdrop_path ? pictureUrl(details.backdrop_path, 'w1280') : null;
+			usualBanner = details.backdrop_path ? pictureUrl(details.backdrop_path, 'w1280') : usualBanner;
 			showBanner();
 			this.imdbId = imdbIdOf(details) || this.imdbId;
 			// Notes made before this property, until they are updated
@@ -488,7 +489,11 @@ export class SheetModal extends Modal {
 				this.renderOriginalTitle(original, media.title, media.originalTitle, latinTitle(details));
 			}
 			if (details.tagline && plugin.shows('tagline')) tagline.setText(details.tagline);
-			if (details.tagline) plugin.keepDetails(media, { tagline: details.tagline });
+			// An old answer, read without a connection, says nothing new
+			if (plugin.tmdb.keptOn(details) === null) {
+				plugin.keepDetails(media, tmdbDetails(details, plugin.settings.keepRoles));
+				if (media.type === 'Series') void plugin.keepEpisodes(media, details).catch(error => console.warn('Seen & Noted: episodes not kept', error));
+			}
 			const age = this.ageText(details);
 			// The one of the note is the choice of the user, when it says something else
 			if (age && (media.age === null || age.age === media.age)) showFacts(age.text);
@@ -503,7 +508,11 @@ export class SheetModal extends Modal {
 			if (media.type === 'Series') episodes = new EpisodesSection(blocks.episodes, plugin, current, details, () => this.close(), null, this.opened, nextHolder);
 			this.renderOnline(blocks, media.type, details, visit);
 		}).catch(error => {
-			if (visit === this.visit) this.renderOffline(blocks.cast, message, media, error);
+			if (visit !== this.visit) return;
+			this.renderOffline(blocks.cast, message, media, error);
+			if (media.type === 'Series') void plugin.showFromNote(current).then(details => {
+				if (details && visit === this.visit) episodes = new EpisodesSection(blocks.episodes, plugin, current, details, () => this.close(), null, this.opened, nextHolder);
+			});
 		});
 	}
 
@@ -1325,11 +1334,22 @@ export class SheetModal extends Modal {
 
 	private renderOffline(cast: HTMLElement, message: HTMLElement, media: Media, error: unknown): void {
 		message.empty();
-		if (media.cast.length > 0 && this.plugin.shows('cast')) section(cast, t('cast')).createDiv({ cls: 'seen-and-noted-facts', text: media.cast.join(', ') });
+		const roles = readKept(this.plugin.library.frontmatter(media)).roles.map(splitRole);
+		if (this.plugin.shows('cast') && roles.length > 0) {
+			const list = section(cast, t('cast')).createEl('ul', { cls: 'seen-and-noted-roles' });
+			const others = media.cast.filter(name => !roles.some(role => role.name === name)).map(name => ({ name, role: '' }));
+			for (const { name, role } of [...roles, ...others]) {
+				const item = list.createEl('li');
+				item.createSpan({ text: name });
+				if (role) item.createSpan({ cls: 'seen-and-noted-muted', text: role });
+			}
+		} else if (this.plugin.shows('cast') && media.cast.length > 0) section(cast, t('cast')).createDiv({ cls: 'seen-and-noted-facts', text: media.cast.join(', ') });
 		const reason = this.plugin.describeError(error);
 		// The connection is fine when TMDB says that it no longer has the title
 		const isGone = error instanceof TmdbError && error.code === 'not-found';
-		message.createDiv({ cls: 'seen-and-noted-muted seen-and-noted-offline', text: isGone ? reason : t('onlineUnavailable', { reason }) });
+		// Known before reading the rest: this will not come back with the connection
+		if (isGone) this.contentEl.querySelector('[data-block]')?.before(message);
+		message.createDiv({ cls: 'seen-and-noted-muted seen-and-noted-offline', text: isGone ? t('goneFromTmdb') : t('onlineUnavailable', { reason }) });
 	}
 
 	private async pickPicture(media: Media, parent: HTMLElement, kind: 'poster' | 'banner'): Promise<void> {

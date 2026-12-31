@@ -1,3 +1,4 @@
+import { withoutEpisodes } from './noteShow';
 import { UNDATED, undatedTimes } from './timesSeen';
 import { joinCriteria } from './criteria';
 import { readNotedVotes, VOTES_PROPERTIES } from './dogDie';
@@ -225,7 +226,8 @@ export function textsToAdd(kept: string, others: string[]): string[] {
 	const flat = (text: string) => text.replace(/\r\n/g, '\n');
 	let known = flat(bodyOf(kept));
 	return others.flatMap(other => {
-		const body = flat(bodyOf(other));
+		// The list of episodes is written again by itself
+		const body = flat(withoutEpisodes(bodyOf(other)).trim());
 		if (!body || known.includes(body)) return [];
 		known += `\n\n${body}`;
 		return [body];

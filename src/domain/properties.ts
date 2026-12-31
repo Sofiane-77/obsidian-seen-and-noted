@@ -2,6 +2,8 @@ import { isStandIn, pictureUrl } from './poster';
 import { ageRating, type RawAges } from './ageRating';
 import type { RawOrder } from './episodeOrder';
 import { latinTitle } from './latinTitle';
+import type { Episode } from './episodes';
+import { seasonsText } from './noteShow';
 import { DEFAULT_TAG, keepOwn, meaningOf, toList, toText, type Frontmatter, type Media, type MediaType } from './media';
 
 interface Named { name: string }
@@ -61,6 +63,8 @@ export interface TmdbDetails extends RawAges {
 	belongs_to_collection?: (Named & { id: number }) | null;
 	// Not from TMDB as is: its place among the films of the saga, when a note is written
 	saga_number?: number;
+	// Not from TMDB: what the note knows, when TMDB does not answer
+	note_episodes?: Map<number, Episode[]>;
 	production_companies?: Named[];
 	networks?: Named[];
 	created_by?: (Named & { id: number })[];
@@ -123,6 +127,7 @@ export function tmdbProperties(type: MediaType, details: TmdbDetails, language: 
 	const writers = names(writersOf(type, details));
 	const imdbId = imdbIdOf(details);
 	const age = ageRating(details, country);
+	const seasons = isMovie ? '' : seasonsText(details.seasons);
 	const network = isMovie ? '' : networksOf(details).join(', ');
 	return {
 		original_title: details.original_title ?? details.original_name ?? '',
@@ -151,6 +156,7 @@ export function tmdbProperties(type: MediaType, details: TmdbDetails, language: 
 		...(isMovie ? { release_date: details.release_date ?? '' } : {
 			total_episodes: details.number_of_episodes ?? 0,
 			total_seasons: details.number_of_seasons ?? 0,
+			...(seasons ? { season_episodes: seasons } : {}),
 			episode_runtime: details.episode_run_time?.[0] ?? details.last_episode_to_air?.runtime ?? null,
 			last_episode_date: details.last_air_date ?? '',
 			in_production: details.in_production ? 'Yes' : 'No',

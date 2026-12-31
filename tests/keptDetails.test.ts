@@ -12,7 +12,7 @@ describe('details kept in the note', () => {
 		const note = { imdbRating: 8.1, RottenTomatoes: '80%', Metascore: '74/100', Tagline: 'x', Awards: 'Won 2 Oscars', sourceBook: 'Dune' };
 		expect(keptChanges(note, found)).toEqual({});
 		expect(keptChanges(note, found, true)).toEqual({});
-		expect(readKept(note)).toEqual({ imdb: 8.1, rottenTomatoes: 80, metacritic: 74, tagline: 'x', awards: ['Won 2 Oscars'], basedOn: ['Dune'] });
+		expect(readKept(note)).toEqual({ imdb: 8.1, rottenTomatoes: 80, metacritic: 74, tagline: 'x', awards: ['Won 2 Oscars'], basedOn: ['Dune'], banner: '', seasons: '', roles: [] });
 	});
 	it('fills ours when the other one is empty', () => {
 		expect(keptChanges({ scoreImdb: null, 'IMDb Rating': '' }, { imdb: 7 })).toEqual({ imdb_rating: 7 });

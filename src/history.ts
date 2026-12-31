@@ -52,7 +52,7 @@ export class History {
 		await this.plugin.app.vault.adapter.write(this.path, JSON.stringify({ version: 1, items: this.items ?? [] })).catch(error => console.warn('Seen & Noted: the history is not saved', error));
 	}
 
-	// The size was changed
+	// Its size or one of its marks changed
 	async trim(): Promise<void> {
 		this.set(await this.load());
 	}

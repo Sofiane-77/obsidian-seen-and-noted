@@ -1,4 +1,7 @@
 import { toText, type Frontmatter } from './media';
+import { pictureUrl } from './poster';
+import type { TmdbDetails } from './properties';
+import { seasonsText } from './noteShow';
 import type { Background } from '../wikidata';
 import { normalize } from './text';
 
@@ -12,10 +15,16 @@ export interface KeptDetails {
 	awards: string[];
 	// "The Man in the High Castle (Philip K. Dick)"
 	basedOn: string[];
+	// The address of the picture of TMDB
+	banner: string;
+	// "S1 (25), S2 (12)"
+	seasons: string;
+	// "Yuki Kaji: Eren Yeager"
+	roles: string[];
 }
 type Name = keyof KeptDetails;
 
-export const KEPT_PROPERTIES: Record<Name, string> = { imdb: 'imdb_rating', rottenTomatoes: 'rotten_tomatoes', metacritic: 'metacritic', tagline: 'tagline', awards: 'awards', basedOn: 'based_on' };
+export const KEPT_PROPERTIES: Record<Name, string> = { imdb: 'imdb_rating', rottenTomatoes: 'rotten_tomatoes', metacritic: 'metacritic', tagline: 'tagline', awards: 'awards', basedOn: 'based_on', banner: 'tmdb_banner', seasons: 'season_episodes', roles: 'cast_roles' };
 // The names other plugins and templates give them, without spaces nor signs
 const ELSEWHERE: Record<Name, readonly string[]> = {
 	imdb: ['imdbrating', 'imdbscore', 'ratingimdb', 'scoreimdb', 'noteimdb', 'imdbnote'],
@@ -24,17 +33,22 @@ const ELSEWHERE: Record<Name, readonly string[]> = {
 	tagline: ['tagline', 'slogan', 'accroche'],
 	awards: ['awards', 'recompenses'],
 	basedOn: ['basedon', 'sourcebook', 'sourcematerial', 'dapres', 'adaptede'],
+	banner: ['backdrop', 'backdropurl', 'fanart', 'fanarturl'],
+	seasons: [],
+	roles: ['roles', 'castroles', 'characters', 'personnages'],
 };
 const NAMES = Object.keys(KEPT_PROPERTIES) as Name[];
-const AWARDS = 3;
-const BOOKS = 2;
+const MOST: Partial<Record<Name, number>> = { awards: 3, basedOn: 2, roles: 10 };
 
 const plain = (name: string) => normalize(name).replace(/[^\p{L}\p{N}]+/gu, '');
 const isBlank = (value: unknown) => value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
 
+// A picture that is only a name or a file of the vault does not say where the one of TMDB is
+const isAddress = (value: unknown) => /^https:\/\/\S+$/.test(toText(value));
+
 // The property of somebody else that already says it. Ours wins when it is there.
 function foreign(note: Frontmatter, name: Name): string | undefined {
-	return isBlank(note[KEPT_PROPERTIES[name]]) ? Object.keys(note).find(key => ELSEWHERE[name].includes(plain(key)) && !isBlank(note[key])) : undefined;
+	return isBlank(note[KEPT_PROPERTIES[name]]) ? Object.keys(note).find(key => ELSEWHERE[name].includes(plain(key)) && !isBlank(note[key]) && (name !== 'banner' || isAddress(note[key]))) : undefined;
 }
 
 // 8.3, "8.3/10", "83%", "76/100"
@@ -53,6 +67,7 @@ export function readKept(note: Frontmatter): KeptDetails {
 	return {
 		imdb: rating(value('imdb'), 10), rottenTomatoes: rating(value('rottenTomatoes'), 100), metacritic: rating(value('metacritic'), 100),
 		tagline: toText(value('tagline')), awards: texts(value('awards')), basedOn: texts(value('basedOn')),
+		banner: isAddress(value('banner')) ? toText(value('banner')) : '', seasons: toText(value('seasons')), roles: texts(value('roles')),
 	};
 }
 
@@ -60,20 +75,34 @@ const bookText = ({ title, authors }: { title: string; authors: string[] }) => a
 
 export const backgroundDetails = ({ awards, books }: Pick<Background, 'awards' | 'books'>): Partial<KeptDetails> => ({ awards, basedOn: books.map(bookText) });
 
+const rolesOf = ({ credits }: TmdbDetails) => (credits?.cast ?? []).slice(0, 10).flatMap(({ name, character }) => {
+	const role = (character ?? '').replace(/\s*\((voice|voix)\)/gi, '').trim();
+	return role ? `${name}: ${role}` : [];
+});
+export function splitRole(text: string): { name: string; role: string } {
+	const [, name, role = ''] = /^(.+?)\s*:\s+(.+)$/.exec(text) ?? [];
+	return { name: name ?? text, role };
+}
+
+// What TMDB itself says, for the day it no longer has the title
+export const tmdbDetails = (details: TmdbDetails, hasRoles: boolean): Partial<KeptDetails> => ({
+	tagline: details.tagline ?? '', banner: details.backdrop_path ? pictureUrl(details.backdrop_path, 'original') : '', seasons: seasonsText(details.seasons), ...(hasRoles ? { roles: rolesOf(details) } : {}),
+});
+
 const RATINGS: Partial<Record<Name, number>> = { imdb: 0.2, rottenTomatoes: 3, metacritic: 3 };
 
 // What is missing. A rating follows the service when it really moves: a tenth is not worth writing in a note that is only being read.
-// The rest is written once, or again when the user asks for fresh information (isRefresh).
+// So does the number of episodes, which is a fact. The rest is written once, or again when the user asks for fresh information (isRefresh).
 export function keptChanges(note: Frontmatter, found: Partial<KeptDetails>, isRefresh = false): Frontmatter {
 	const changes: Frontmatter = {};
 	for (const name of NAMES) {
 		const property = KEPT_PROPERTIES[name];
 		const value = found[name];
-		const wanted = Array.isArray(value) ? value.slice(0, name === 'awards' ? AWARDS : BOOKS) : value;
+		const wanted = Array.isArray(value) ? value.slice(0, MOST[name]) : value;
 		if (isBlank(wanted) || foreign(note, name)) continue;
 		const known = note[property];
 		const step = RATINGS[name];
-		if (!isBlank(known)) {
+		if (!isBlank(known) && name !== 'seasons') {
 			if (step === undefined ? !isRefresh : typeof known !== 'number' || Math.abs(known - Number(wanted)) < step - 0.001) continue;
 		}
 		if (JSON.stringify(known) !== JSON.stringify(wanted)) changes[property] = wanted;

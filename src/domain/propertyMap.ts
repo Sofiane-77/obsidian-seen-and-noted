@@ -43,10 +43,12 @@ export const PROPERTIES: Property[] = [
 	{ name: 'Poster', french: 'Affiche', isRequired: true },
 	{ name: 'banner', french: 'Bannière', isRequired: true },
 	{ name: 'banner_position', french: 'Cadrage de la bannière', isRequired: true },
+	{ name: 'tmdb_banner', french: 'Bannière TMDB' },
 	{ name: 'Genre', french: 'Genres', list: 'names' },
 	{ name: 'Director', french: 'Réalisateur', list: 'people' },
 	{ name: 'Writer', french: 'Scénariste', list: 'people' },
 	{ name: 'Cast', french: 'Acteurs', list: 'people' },
+	{ name: 'cast_roles', french: 'Rôles' },
 	{ name: 'overview', french: 'Résumé' },
 	{ name: 'tagline', french: 'Accroche' },
 	{ name: 'awards', french: 'Récompenses' },
@@ -72,6 +74,7 @@ export const PROPERTIES: Property[] = [
 	{ name: 'First Air Date', french: 'Première diffusion' },
 	{ name: 'total_seasons', french: 'Saisons' },
 	{ name: 'total_episodes', french: 'Épisodes' },
+	{ name: 'season_episodes', french: 'Épisodes par saison' },
 	{ name: 'episodes_seen', french: 'Épisodes vus', isRequired: true },
 	{ name: 'seen_episodes', french: 'Détail des épisodes vus', isRequired: true },
 	{ name: 'skipped_episodes', french: 'Épisodes passés', isRequired: true },
@@ -84,9 +87,9 @@ export const PROPERTIES: Property[] = [
 ];
 // How a new note is written when the user did not choose. The two of Obsidian can be moved, not renamed.
 export const USUAL_ORDER = [
-	'Title', 'aliases', 'Rating', 'rating_details', 'Status', 'watched', 'Type', 'TMDB ID', 'tags', 'original_title', 'latin_title', 'Poster', 'banner', 'banner_position', 'Genre', 'Duration', 'First Air Date', 'Avg vote', 'imdb_rating', 'rotten_tomatoes', 'metacritic', 'Popularity',
-	'Cast', 'Director', 'Writer', 'original_language', 'origin_country', 'overview', 'tagline', 'awards', 'based_on', 'trailer', 'budget', 'revenue', 'imdb_id', 'age_rating', 'belongs_to_collection', 'saga_number', 'production_company',
-	'network', 'Available On', 'release_date', 'total_episodes', 'total_seasons', 'episode_runtime', 'last_episode_date', 'in_production', 'episodes_seen', 'seen_episodes', 'skipped_episodes',
+	'Title', 'aliases', 'Rating', 'rating_details', 'Status', 'watched', 'Type', 'TMDB ID', 'tags', 'original_title', 'latin_title', 'Poster', 'banner', 'banner_position', 'tmdb_banner', 'Genre', 'Duration', 'First Air Date', 'Avg vote', 'imdb_rating', 'rotten_tomatoes', 'metacritic', 'Popularity',
+	'Cast', 'cast_roles', 'Director', 'Writer', 'original_language', 'origin_country', 'overview', 'tagline', 'awards', 'based_on', 'trailer', 'budget', 'revenue', 'imdb_id', 'age_rating', 'belongs_to_collection', 'saga_number', 'production_company',
+	'network', 'Available On', 'release_date', 'total_episodes', 'total_seasons', 'season_episodes', 'episode_runtime', 'last_episode_date', 'in_production', 'episodes_seen', 'seen_episodes', 'skipped_episodes',
 	'episode_dates', 'episode_notes', 'earlier_runs', 'watch_notes', 'seen_without_date', 'started', 'stopped_at', 'planned', 'planned_at', 'quotes', 'moods', 'content_warnings', 'reported_warnings', 'disputed_warnings', 'unlikely_warnings', 'warnings_page', 'warnings_checked', 'favorite', 'rewatch', 'added',
 ];
 const BY_NAME = new Map(PROPERTIES.map(property => [property.name, property]));

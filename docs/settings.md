@@ -88,10 +88,16 @@ The button beside "Episodes" on the sheet of a show goes from the list to small 
 
 ## What the notes keep
 
-Some of what a sheet shows comes from other services. The essentials are also written in the note, in a few short lines: the IMDb, Rotten Tomatoes and Metacritic ratings, the tagline, three awards and the book it comes from. If a service stops one day, the sheet still shows them.
+Some of what a sheet shows comes from other services. The essentials are also written in the note, in a few short lines: the IMDb, Rotten Tomatoes and Metacritic ratings, the tagline, three awards, the book it comes from, the address of the banner and the number of episodes of each season. If a service stops one day or TMDB removes a title, the sheet still shows them. The episodes of a show can still be ticked, skipped and rated.
+
+Two more are off at first, under "Essentials kept in the note" in "Features":
+
+- **Roles of the actors**: one more line, `Yuki Kaji: Eren Yeager`, for ten actors at most.
+- **Names and dates of the episodes**: a folded block at the end of the note of a show, written when you open its sheet. "All my shows" does it at once and "Remove from my notes" takes only these blocks out. Write your own text outside the block: the plugin writes it again when episodes change.
 
 - They are written when you open, add or update a title, never for the whole library at once unless you update it.
 - A rating is only written again when it has really moved.
+- Only the address of the banner is kept and it can stop working. To be sure to have the image, turn on "Keep banners offline".
 - If your note already has one of them under another name, like `imdbRating` or `Metascore` from another plugin, the sheet uses it and nothing is written twice.
 - "Essentials kept in the note", in "Features", turns this off. The note template lets you rename each line or leave it out.
 

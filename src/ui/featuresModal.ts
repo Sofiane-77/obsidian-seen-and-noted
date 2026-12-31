@@ -219,7 +219,22 @@ export class FeaturesModal extends Modal {
 		if (feature === 'moods') customize(() => new MoodsModal(this.plugin).open());
 		else if (feature === 'ownFields') customize(() => new FieldsModal(this.plugin, () => this.save()).open());
 		else if (feature === 'ratings') customize(() => new CriteriaModal(this.plugin, () => { this.hasChanged = true; }).open()).setName(t('criteria')).setDesc(t('criteriaSetting'));
-		else if (feature === 'keepDetails') customize(() => new TemplateModal(this.plugin).open()).setDesc(t('keepDetailsOption'));
+		else if (feature === 'keepDetails') {
+			customize(() => new TemplateModal(this.plugin).open()).setDesc(t('keepDetailsOption'));
+			new Setting(this.list).setClass('seen-and-noted-option').setName(t('keepRoles')).setDesc(t('keepRolesHelp')).addToggle(toggle => toggle
+				.setValue(settings.keepRoles).onChange(value => { settings.keepRoles = value; this.keep(); }));
+			const all = (row: Setting, name: 'keepEpisodesAll' | 'keepEpisodesRemove', act: () => Promise<void>) => row.addButton(button => button.setButtonText(t(name)).onClick(async () => {
+				button.setDisabled(true);
+				await this.plugin.run(act);
+				button.setDisabled(false);
+			}));
+			new Setting(this.list).setClass('seen-and-noted-option').setName(t('keepEpisodes')).setDesc(t('keepEpisodesHelp')).addToggle(toggle => toggle
+				.setValue(settings.keepEpisodes).onChange(value => { settings.keepEpisodes = value; line.settingEl.toggle(value); this.keep(); }));
+			// The one to remove stays: the blocks are there even when it is off
+			const line = all(new Setting(this.list).setClass('seen-and-noted-option').setDesc(t('keepEpisodesAllHelp')), 'keepEpisodesAll', () => this.plugin.keepAllEpisodes());
+			line.settingEl.toggle(settings.keepEpisodes);
+			all(new Setting(this.list).setClass('seen-and-noted-option').setDesc(t('keepEpisodesRemoveHelp')), 'keepEpisodesRemove', () => this.plugin.removeEpisodes());
+		}
 		else if (feature === 'personPages') {
 			for (const part of PERSON_PARTS) new Setting(this.list).setClass('seen-and-noted-option').setName(t(`personPart.${part}`)).addToggle(toggle => toggle
 				.setValue(settings.personParts.includes(part)).onChange(value => { settings.personParts = PERSON_PARTS.filter(other => other === part ? value : settings.personParts.includes(other)); this.keep(); }));

@@ -168,6 +168,9 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	ownFields: OwnField[];
 	// What the sheet only shows to who asks for it
 	sheetExtras: SheetExtra[];
+	// With the essentials kept in the note
+	keepRoles: boolean;
+	keepEpisodes: boolean;
 	// The note of a person. Empty: a folder in the one of the library
 	personFolder: string;
 	personParts: PersonPart[];
@@ -352,6 +355,8 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	criteriaAverage: 'suggest',
 	ownFields: [],
 	sheetExtras: [],
+	keepRoles: false,
+	keepEpisodes: false,
 	personFolder: '',
 	personParts: [...PERSON_PARTS],
 	personTitles: 'posters',

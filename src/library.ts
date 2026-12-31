@@ -9,6 +9,7 @@ import { parseDate, toLocalDate } from './domain/dates';
 import { putBlock, type BlockOptions, type Kept } from './domain/kept';
 import { missingQuote, quoteBlock } from './domain/importPreview';
 import { countEarlier } from './domain/runs';
+import { episodesBlock, readEpisodes, type KnownEpisodes } from './domain/noteShow';
 import { readNotedVotes, toldBySubject } from './domain/dogDie';
 import { parseCriteria } from './domain/criteria';
 import { ownProperties } from './domain/fields';
@@ -39,6 +40,21 @@ export interface UndoEntry {
 	// The folded block of an import: [before, after]. Empty before: it was added.
 	block?: [string, string];
 }
+// Puts a folded block in a note, in the place of the one it had. The change is what restore() needs.
+function placeBlock(content: string, before: string, after: string): { content: string; change: [string, string] } {
+	const start = content.indexOf(before);
+	if (before && !after) {
+		// Undo finds its place again with the line that follows
+		const [gap = ''] = /^\s*/.exec(content.slice(start + before.length)) ?? [];
+		const rest = content.slice(start + before.length + gap.length);
+		const [next = ''] = /^.*/.exec(rest) ?? [];
+		return { content: content.slice(0, start) + rest, change: [before + gap + next, next] };
+	}
+	if (before) return { content: content.split(before).join(after), change: [before, after] };
+	const added = `${content.endsWith('\n') ? '' : '\n'}\n${after}\n`;
+	return { content: content + added, change: ['', added] };
+}
+
 // mtime tells whether a new note was changed since
 export interface CreatedNote {
 	path: string;
@@ -355,21 +371,25 @@ export class Library extends Events {
 		await this.app.vault.process(file, content => {
 			const block = putBlock(content, kept, heading, options);
 			if (!block) return content;
-			if (block.before && !block.after) {
-				// Undo finds its place again with the line that follows
-				const start = content.indexOf(block.before);
-				const [gap = ''] = /^\s*/.exec(content.slice(start + block.before.length)) ?? [];
-				const rest = content.slice(start + block.before.length + gap.length);
-				const [next = ''] = /^.*/.exec(rest) ?? [];
-				change = [block.before + gap + next, next];
-				return content.slice(0, start) + rest;
-			}
-			if (block.before) {
-				change = [block.before, block.after];
-				return content.split(block.before).join(block.after);
-			}
-			change = ['', `${content.endsWith('\n') ? '' : '\n'}\n${block.after}\n`];
-			return content + change[1];
+			const placed = placeBlock(content, block.before, block.after);
+			change = placed.change;
+			return placed.content;
+		});
+		return change;
+	}
+
+	// The names and dates of the episodes. null: what the note has goes away.
+	async writeEpisodes(path: string, write: ((known: KnownEpisodes) => string) | null): Promise<[string, string] | null> {
+		const file = this.file({ path });
+		if (!file) return null;
+		let change: [string, string] | null = null;
+		await this.app.vault.process(file, content => {
+			const before = episodesBlock(content);
+			const after = write?.(readEpisodes(content)) ?? '';
+			if (before.replace(/\r\n/g, '\n') === after) return content;
+			const placed = placeBlock(content, before, after);
+			change = placed.change;
+			return placed.content;
 		});
 		return change;
 	}

@@ -1,5 +1,6 @@
 import { UNDATED } from './timesSeen';
 import { withoutBlocks } from './kept';
+import { withoutEpisodes } from './noteShow';
 import { newEpisodeDates } from './episodeDates';
 import { parseSeen } from './episodes';
 import { onlyNew } from './runs';
@@ -74,7 +75,7 @@ export function missingQuote(text: string, comment: string): string {
 	const flat = (value: string) => value.replace(/\s+/g, ' ').trim();
 	const paragraphs = (value: string) => value.split(/\n[ \t]*\r?\n/).filter(part => part.trim());
 	// The folded block of an import is not the place where they are read
-	const quotes = (withoutBlocks(text).match(/(?:^>.*(?:\r?\n|$))+/gm) ?? []).map(quote => quote.replace(/^> ?/gm, ''));
+	const quotes = (withoutEpisodes(withoutBlocks(text)).match(/(?:^>.*(?:\r?\n|$))+/gm) ?? []).map(quote => quote.replace(/^> ?/gm, ''));
 	const known = new Set(quotes.flatMap(quote => [quote, ...paragraphs(quote)]).map(flat));
 	return known.has(flat(comment)) ? '' : paragraphs(comment).filter(part => !known.has(flat(part))).join('\n\n');
 }

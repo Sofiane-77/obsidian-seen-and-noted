@@ -1664,3 +1664,8 @@ button.seen-and-noted-squares-name:hover > span:first-child { color: var(--text-
 .seen-and-noted-show-time { margin-bottom: var(--size-4-2); font-size: var(--font-ui-small); }
 .seen-and-noted-times { margin-inline-start: var(--size-4-2); font-size: var(--font-ui-smaller); }
 .modal[class*='seen-and-noted'] .modal-content .setting-item.seen-and-noted-add-viewing .setting-item-description button.seen-and-noted-link { color: var(--text-accent); font-weight: var(--font-medium); }
+
+/* The actors, when only the note is there to tell */
+.seen-and-noted-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: var(--size-4-2) var(--size-4-4); margin: 0; padding: 0; list-style: none; font-size: var(--font-ui-small); }
+.seen-and-noted-roles > li { margin: 0; }
+.seen-and-noted-roles > li > span { display: block; overflow-wrap: anywhere; }

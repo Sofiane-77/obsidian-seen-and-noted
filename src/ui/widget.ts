@@ -122,13 +122,12 @@ export class Widget extends MarkdownRenderChild {
 			containerEl.createEl('p', { cls: 'seen-and-noted-muted', text: media ? t('widgetNoEpisodes', { title }) : title ? t('widgetNoTitle', { title }) : t('widgetWhichShow') });
 			return;
 		}
-		const id = media.tmdbId;
 		const show = this.show = { media, section: null as EpisodesSection | null };
 		const place = containerEl.createDiv();
 		const load = async () => {
 			place.setText(t('loading'));
 			try {
-				const details = await plugin.tmdb.details('Series', id, true);
+				const details = await plugin.showDetails(show.media, { isFull: true });
 				if (this.show !== show || !place.isConnected) return;
 				place.empty();
 				// In the note of the show, its name is already above

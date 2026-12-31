@@ -12,10 +12,10 @@ const LONGEST = 240;
 const ENGLISH: Record<string, string> = {
 	original_title: 'Original title', latin_title: 'Title in Latin letters', Rating: 'My rating', rating_details: 'Rating by criterion', favorite: 'Favorite', rewatch: 'To rewatch', watched: 'Watched on',
 	watch_notes: 'Opinions by viewing', seen_without_date: 'Seen without a date (times)', started: 'Started on', stopped_at: 'Stopped at', added: 'Added on', planned: 'Planned for', planned_at: 'Planned where', quotes: 'Quotes', moods: 'Moods', content_warnings: 'Content warnings', reported_warnings: 'Reported warnings', disputed_warnings: 'Disputed warnings', unlikely_warnings: 'Unlikely warnings', warnings_page: 'Page of the warnings', warnings_checked: 'Warnings checked on', 'TMDB ID': 'TMDB number', imdb_id: 'IMDb number',
-	banner: 'Banner', banner_position: 'Banner position', overview: 'Overview', release_date: 'Release date', age_rating: 'Age rating', 'Avg vote': 'TMDB rating', imdb_rating: 'IMDb rating', rotten_tomatoes: 'Rotten Tomatoes (%)', metacritic: 'Metacritic', tagline: 'Tagline', awards: 'Awards', based_on: 'Based on',
+	tmdb_banner: 'TMDB banner', cast_roles: 'Roles', banner: 'Banner', banner_position: 'Banner position', overview: 'Overview', release_date: 'Release date', age_rating: 'Age rating', 'Avg vote': 'TMDB rating', imdb_rating: 'IMDb rating', rotten_tomatoes: 'Rotten Tomatoes (%)', metacritic: 'Metacritic', tagline: 'Tagline', awards: 'Awards', based_on: 'Based on',
 	original_language: 'Original language', origin_country: 'Country', trailer: 'Trailer', belongs_to_collection: 'Saga', saga_number: 'Number in the saga',
 	production_company: 'Studios', network: 'Original network', 'Available On': 'Available on', budget: 'Budget', revenue: 'Revenue', 'First Air Date': 'First aired',
-	total_seasons: 'Seasons', total_episodes: 'Episodes', episodes_seen: 'Episodes watched', seen_episodes: 'Which episodes', skipped_episodes: 'Skipped episodes',
+	total_seasons: 'Seasons', season_episodes: 'Episodes per season', total_episodes: 'Episodes', episodes_seen: 'Episodes watched', seen_episodes: 'Which episodes', skipped_episodes: 'Skipped episodes',
 	episode_notes: 'Opinions by episode', episode_dates: 'Episode dates', earlier_runs: 'Earlier viewings', episode_runtime: 'Episode length', last_episode_date: 'Last episode',
 	in_production: 'In production',
 };

@@ -47,7 +47,7 @@ export class ResumeRow {
 		const found = await Promise.all(items.map(async (media): Promise<Started | null> => {
 			if (media.type === 'Movie') return { media, waiting: null };
 			try {
-				const waiting = await nextWaiting(plugin, media, await plugin.tmdb.details('Series', media.tmdbId ?? 0, false, true));
+				const waiting = await nextWaiting(plugin, media, await plugin.showDetails(media, { isGoneOnly: true }));
 				return waiting && { media, waiting };
 			} catch {
 				// Offline: how far it is, from the note
