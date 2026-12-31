@@ -33,6 +33,13 @@ export function readSimklCsv(rows: Record<string, string>[]): ImportedTitle[] {
 	}));
 }
 
+// Its numbers on TMDB, when the account was asked for them
+function placeOf(episode: Json, season: number): { season: number; number: number } {
+	const tmdb = isObject(episode['tmdb']) ? episode['tmdb'] : {};
+	const there = { season: toNumber(tmdb['season']) ?? -1, number: toNumber(tmdb['episode']) ?? 0 };
+	return there.season >= 0 && there.number > 0 ? there : { season, number: toNumber(episode['number']) ?? 0 };
+}
+
 export const isSimklJson = (data: unknown): data is Json => isObject(data) && ['shows', 'anime', 'movies'].some(name => toObjects(data[name]).some(item => 'status' in item && (isObject(item['show']) || isObject(item['movie']))));
 
 export function readSimklJson(data: Json): ImportedTitle[] {
@@ -46,7 +53,7 @@ export function readSimklJson(data: Json): ImportedTitle[] {
 		const mapped = Array.isArray(item['mapped_tvdb_seasons']) ? item['mapped_tvdb_seasons'] as unknown[] : [];
 		const onlySeason = mapped.length === 1 ? toNumber(mapped[0]) : null;
 		const episodes = toObjects(item['seasons']).flatMap(season => toObjects(season['episodes']).map(episode => ({
-			season: onlySeason ?? toNumber(season['number']) ?? -1, number: toNumber(episode['number']) ?? 0, ...dated(dayOf(episode['watched_at'])),
+			...placeOf(episode, onlySeason ?? toNumber(season['number']) ?? -1), ...dated(dayOf(episode['watched_at'])),
 		}))).filter(({ season, number }) => season >= 0 && number > 0);
 		const count = toNumber(item['watched_episodes_count']) ?? 0;
 		const memo = isObject(item['memo']) ? toText(item['memo']['text']) : '';

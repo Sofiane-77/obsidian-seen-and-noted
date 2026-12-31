@@ -287,7 +287,9 @@ Your library stays in your vault. There is no telemetry, no advertising and no s
 | Wikiquote | quotes | when you click "Find quotes" | `en.wikiquote.org` and the other languages |
 | YouTube | trailers | when you click a trailer | `www.youtube-nocookie.com` |
 | SensCritique | your public collection | when you import it | `apollo.senscritique.com` |
-| GitHub | a public list that links MyAnimeList to TMDB, nothing about you is sent | when you import an anime list | `raw.githubusercontent.com` |
+| GitHub | a public list that links MyAnimeList to TMDB, nothing about you is sent | when you import an anime list or connect MyAnimeList | `raw.githubusercontent.com` |
+| Trakt | your history, ratings and watchlist, both ways. Comments too | only if you connect it. Comments: when you click | `api.trakt.tv`, `auth.trakt.tv` |
+| Simkl, MyAnimeList | your lists, both ways | only if you connect them | `api.simkl.com`, `api.myanimelist.net` and `myanimelist.net` |
 | Stremio, Nuvio, your Jellyfin server | what you watched | only if you connect them | `link.stremio.com`, `api.strem.io`, `v3-cinemeta.strem.io`, `api.nuvio.tv` or the address of your server |
 
 What is sent to each one and how to turn it off is in [Network use](docs/network.md).

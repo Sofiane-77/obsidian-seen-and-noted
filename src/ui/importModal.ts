@@ -26,7 +26,7 @@ import { renderLogin } from './jellyfinLogin';
 import { renderCodeLogin, type Player } from './codeLogin';
 import { COLUMN_CHOICES, isOtherMedia, type ColumnChoice, type TableColumn } from '../domain/table';
 import { readWorkbook, WORKBOOK_PARTS } from '../domain/workbook';
-import { SERVICES, type Service } from '../autoSync';
+import { isAccount, SERVICES, type Service } from '../autoSync';
 import { OPENED_MINUTES, readPlayer, wasOpened, wasSeen, type PlayerTitle } from '../domain/player';
 
 const EXCEL = /\.(xlsx|xlsm|xls|xlsb)$/i;
@@ -144,7 +144,7 @@ export class ImportModal extends Modal {
 			senscritique: (parent, site) => this.renderSensCritique(parent, site),
 			stremio: parent => this.renderPlayer(parent, 'stremio'), nuvio: parent => this.renderPlayer(parent, 'nuvio'), jellyfin: parent => this.renderJellyfin(parent),
 		};
-		const sites = OWN_EXPORT.filter(({ id }) => !(id in SERVICES) || this.plugin.shows(id as Service));
+		const sites = OWN_EXPORT.filter(({ id }) => !(id in own) || !(id in SERVICES) || this.plugin.shows(id as Service));
 		contentEl.createEl('h4', { text: t('importWhere') });
 		const select = contentEl.createEl('select', { cls: 'dropdown seen-and-noted-site', attr: { 'aria-label': t('importWhere') } });
 		select.createEl('option', { value: '', text: t('importChoose') });
@@ -171,6 +171,14 @@ export class ImportModal extends Modal {
 			if (render) return render(help, site);
 			if (site.url) help.createEl('p').createEl('a', { text: t('openPage', { name: new URL(site.url).hostname.replace(/^www\./, '') }), href: site.url });
 			if (site.more) help.createEl('p').createEl('a', { text: t('openAllData'), href: site.more });
+			// Or without a file
+			const account = ({ trakt: 'trakt', simkl: 'simkl', myanimelist: 'mal' } as const)[site.id as 'trakt'];
+			if (account && this.plugin.shows(account)) {
+				const direct = help.createEl('details', { cls: 'seen-and-noted-direct' });
+				direct.createEl('summary', { text: t('importFromAccount', { name: site.name }) });
+				const place = direct.createDiv();
+				direct.addEventListener('toggle', () => { place.empty(); if (direct.open) this.renderPlayer(place, account); });
+			}
 		};
 		select.addEventListener('change', () => {
 			// What was being read is no longer wanted
@@ -250,7 +258,7 @@ export class ImportModal extends Modal {
 			void (async () => {
 				try {
 					const library = await this.plugin.jellyfin.library({ isCancelled, onProgress: (done, total) => status.setText(t('sensCritiqueProgress', { done, total })) });
-					if (library && !isCancelled()) this.renderLibrary(library, this.plugin.settings.addUnseen.jellyfin, false);
+					if (library && !isCancelled()) this.renderLibrary(library, this.plugin.settings.addUnseen.jellyfin === true, false);
 				} catch (error) {
 					if (isCancelled()) return;
 					if (error instanceof JellyfinError && error.code === 'expired') return login(t('connectAgain', { name: SERVICES.jellyfin }));
@@ -313,6 +321,11 @@ export class ImportModal extends Modal {
 			status.setText(t('jellyfinReading'));
 			void (async () => {
 				try {
+					if (isAccount(player)) {
+						const reading = await plugin[player].library(options);
+						if (reading && !isCancelled()) this.renderFound(reading.titles, () => {});
+						return;
+					}
 					const titles = player === 'stremio' ? (await plugin.stremio.library(options))?.titles : await plugin.nuvio.library(options);
 					if (titles && !isCancelled()) this.renderPlayed(titles, player);
 				} catch (error) {
@@ -327,10 +340,10 @@ export class ImportModal extends Modal {
 		button.focus();
 	}
 
-	private renderPlayed(played: PlayerTitle[], player: Player): void {
+	private renderPlayed(played: PlayerTitle[], player: 'stremio' | 'nuvio'): void {
 		const { settings } = this.plugin;
 		const name = SERVICES[player];
-		const withUnseen = settings.addUnseen[player];
+		const withUnseen = settings.addUnseen[player] !== false;
 		const minutes = settings.openedMinutes;
 		const read = (withUnseen: boolean) => readPlayer(played, { withUnseen, minutes, language: this.plugin.language() });
 		const titles = read(withUnseen);

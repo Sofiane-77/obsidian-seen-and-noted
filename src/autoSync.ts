@@ -1,3 +1,4 @@
+import { ACCOUNT_IDS, type AccountId } from './account';
 import { toLocalDate } from './domain/dates';
 import { hash } from './domain/exportDiff';
 import type { ImportedTitle } from './domain/imports';
@@ -10,14 +11,15 @@ import type SeenAndNotedPlugin from './main';
 import type { Progress } from './main';
 import { PlayerError } from './pairing';
 
-export const SERVICES = { stremio: 'Stremio', nuvio: 'Nuvio', jellyfin: 'Jellyfin' } as const;
+export const SERVICES = { stremio: 'Stremio', nuvio: 'Nuvio', jellyfin: 'Jellyfin', trakt: 'Trakt', simkl: 'Simkl', mal: 'MyAnimeList' } as const;
 export type Service = keyof typeof SERVICES;
+export const isAccount = (service: Service): service is AccountId => (ACCOUNT_IDS as readonly string[]).includes(service);
 export const SERVICE_NAMES = Object.keys(SERVICES) as Service[];
 
 interface Memory {
 	// Day of the last answer
 	date: string;
-	since: number;
+	since: number | string;
 	// The choices these titles were read with
 	choices: string;
 	// What the user was already told, by title
@@ -69,10 +71,11 @@ export class AutoSync {
 		if ((await this.load())[service]) await this.save(service, undefined);
 	}
 
-	private async read(service: Service, options: ReadingOptions, since: number): Promise<{ titles: ImportedTitle[]; newest: number } | null> {
+	private async read(service: Service, options: ReadingOptions, since: number | string): Promise<{ titles: ImportedTitle[]; newest: number | string } | null> {
 		const { plugin } = this;
 		const { addUnseen, openedMinutes } = plugin.settings;
-		const choices = { withUnseen: addUnseen[service], minutes: openedMinutes, language: plugin.language() };
+		const choices = { withUnseen: addUnseen[service] !== false, minutes: openedMinutes, language: plugin.language() };
+		if (isAccount(service)) return plugin[service].library({ ...options, since: String(since || '') });
 		if (service === 'jellyfin') {
 			const library = await plugin.jellyfin.library(options);
 			return library && { titles: readJellyfin(library, { ...choices, favorites: '' }), newest: 0 };
@@ -81,7 +84,7 @@ export class AutoSync {
 			const titles = await plugin.nuvio.library(options);
 			return titles && { titles: readPlayer(titles, choices), newest: 0 };
 		}
-		const reading = await plugin.stremio.library({ ...options, since });
+		const reading = await plugin.stremio.library({ ...options, since: Number(since) || 0 });
 		return reading && { titles: readPlayer(reading.titles, choices), newest: reading.newest };
 	}
 

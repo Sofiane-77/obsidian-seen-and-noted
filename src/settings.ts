@@ -8,6 +8,7 @@ import { PERSON_PARTS, type PersonPart, type PersonTitles } from './domain/perso
 import type { Mood } from './domain/moods';
 import type { Goals } from './domain/goal';
 import { guessCountry } from './domain/countries';
+import type { AccountId } from './account';
 import type { Service } from './autoSync';
 import type { NuvioAccount } from './domain/nuvio';
 import type { PictureChoices } from './domain/pictures';
@@ -70,7 +71,15 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	// Tells once a day what is new on these services. Nothing is added without the user.
 	autoSync: boolean;
 	// Whether what was not watched there goes to the watchlist
-	addUnseen: Record<Service, boolean>;
+	addUnseen: Partial<Record<Service, boolean>>;
+	traktToken: string;
+	simklToken: string;
+	malToken: string;
+	// The number of the app on each site, when the user has their own
+	accountIds: Record<AccountId, string>;
+	// What a change in a note sends by itself
+	autoSend: string[];
+	sendParts: { viewings: boolean; ratings: boolean; statuses: boolean };
 	// A film played for less than this was only opened
 	openedMinutes: number;
 	folder: string;
@@ -265,6 +274,12 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	nuvioToken: '',
 	autoSync: false,
 	addUnseen: { stremio: true, nuvio: true, jellyfin: false },
+	traktToken: '',
+	simklToken: '',
+	malToken: '',
+	accountIds: { trakt: '', simkl: '', mal: '' },
+	autoSend: [],
+	sendParts: { viewings: true, ratings: true, statuses: true },
 	openedMinutes: 5,
 	folder: 'Seen & Noted',
 	posterFolder: '',

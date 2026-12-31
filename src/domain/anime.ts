@@ -66,6 +66,7 @@ export type AnimeStatus = Status;
 type Status = 'watching' | 'completed' | 'paused' | 'dropped' | 'planned';
 // Not on TMDB
 const LEFT_OUT = /^(music|cm|pv)$/i;
+export const isListed = (kind: string) => !LEFT_OUT.test(kind);
 
 export interface Entry { id: number; title: string; kind: string; total: number; seen: number; start: string | null; end: string | null; rating: number | null; status: Status; comment: string; extras: Extra[] }
 

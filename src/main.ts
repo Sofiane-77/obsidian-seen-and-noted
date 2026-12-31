@@ -17,7 +17,7 @@ import { linesOf, onlyNew, parseRun, readRuns } from './domain/runs';
 import { restartProperties, rewatched } from './domain/restart';
 import { withSeed, NO_ALIKE, type AlikeSeed } from './domain/alike';
 import { titleOfLink } from './domain/titleLink';
-import { episodeKey, episodeNoteProperties, parseEpisodeNotes, type EpisodeNote } from './domain/episodeNotes';
+import { episodeKey, episodeNoteProperties, parseEpisodeNotes, seasonRating, type EpisodeNote } from './domain/episodeNotes';
 import { isStartOf, keepRating, parseViewings, viewingProperties, type Viewing } from './domain/viewings';
 import { defaultLanguage, formatDate, formatDuration, formatRating, inEveryLanguage, moodName, nameStatuses, statusLabel, t } from './i18n';
 import { criteriaAverage as averageOfCriteria, criteriaProperty, isSameCriterion, parseCriteria, withCriterionRenamed } from './domain/criteria';
@@ -63,7 +63,14 @@ import { noteFileName } from './domain/filename';
 import { givable, ratingMeaning, useScale } from './domain/rating';
 import { DEFAULT_SETTINGS, type SeenAndNotedSettings } from './settings';
 import { JellyfinClient, JellyfinError, type HttpSend } from './jellyfin';
-import { AutoSync, SERVICES, SERVICE_NAMES, type News, type Service } from './autoSync';
+import { CLIENT_IDS, type AccountId, type AccountStore } from './account';
+import { AutoSync, isAccount, SERVICES, SERVICE_NAMES, type News, type Service } from './autoSync';
+import { MAL_PROTOCOL, MalClient } from './mal';
+import { Sender } from './sender';
+import { SimklClient } from './simkl';
+import { TraktClient } from './trakt';
+import type { Outgoing } from './domain/remote';
+import { SendModal } from './ui/sendModal';
 import { PlayerError, type Pairing } from './pairing';
 import { NuvioClient, readSession } from './nuvio';
 import { StremioClient } from './stremio';
@@ -161,6 +168,10 @@ export default class SeenAndNotedPlugin extends Plugin {
 	jellyfin!: JellyfinClient;
 	stremio!: StremioClient;
 	nuvio!: NuvioClient;
+	trakt!: TraktClient;
+	simkl!: SimklClient;
+	mal!: MalClient;
+	sender!: Sender;
 	autoSync!: AutoSync;
 	readonly showKeeper = new ShowKeeper(this);
 	wikiquote!: WikiquoteClient;
@@ -236,7 +247,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 			remove: async () => { if (await adapter.exists(votesPath)) await adapter.remove(votesPath); },
 		}, () => this.settings.dogDieKey, () => this.settings.dogDiePages);
 		this.sensCritique = new SensCritiqueClient((url, body, headers) => send({ url, method: 'POST', contentType: 'application/json', body, headers }));
-		const sendJson: HttpSend = ({ body, ...request }) => withLimit(send({ ...request, ...(body ? { body, contentType: 'application/json' } : {}) }));
+		const sendJson: HttpSend = ({ body, contentType, ...request }) => withLimit(send({ ...request, ...(body ? { body, contentType: contentType ?? 'application/json' } : {}) }));
 		this.jellyfin = new JellyfinClient(sendJson, () => {
 			const { jellyfin: account, jellyfinToken: token } = this.settings;
 			return account && token ? { account, token } : null;
@@ -250,6 +261,20 @@ export default class SeenAndNotedPlugin extends Plugin {
 			this.settings.nuvioToken = JSON.stringify(session);
 			await this.keepSettings();
 		});
+		this.trakt = new TraktClient(sendJson, this.accountStore('trakt'));
+		this.simkl = new SimklClient(sendJson, this.accountStore('simkl'), this.manifest.version);
+		this.mal = new MalClient(sendJson, this.accountStore('mal'), {
+			list: () => this.animeList.load(), seasons: id => this.seasonsOf(id),
+			seasonRating: ({ type, tmdbId }, season) => {
+				const media = this.library.find(type, tmdbId);
+				const found = media ? seasonRating(parseEpisodeNotes(this.library.frontmatter(media)['episode_notes']), season) : null;
+				return found && !found.isAverage ? Math.round(found.rating * 2) : null;
+			},
+		});
+		this.sender = new Sender(this, `${folder}/accounts.json`);
+		this.registerEvent(this.library.on('changed', () => this.sender.onChange()));
+		this.register(() => this.sender.stop());
+		this.registerObsidianProtocolHandler(MAL_PROTOCOL, values => { this.mal.receive(values); });
 		this.autoSync = new AutoSync(this, `${folder}/sync.json`);
 		this.wikiquote = new WikiquoteClient(get);
 		this.wikidata = new WikidataClient(get, () => this.language());
@@ -544,12 +569,20 @@ export default class SeenAndNotedPlugin extends Plugin {
 	}
 
 	// The access is kept as soon as the code is accepted
-	async pair(player: 'stremio' | 'nuvio'): Promise<Pairing<true>> {
+	async pair(player: Exclude<Service, 'jellyfin'>): Promise<Pairing<true>> {
 		const keep = async () => {
 			await this.autoSync.forget(player);
 			await this.saveSettings();
 			return true as const;
 		};
+		if (isAccount(player)) {
+			const pairing = await this[player].pair();
+			return Object.assign(pairing, { check: this.kept(pairing, async session => {
+				this.settings[`${player}Token`] = JSON.stringify(session);
+				await this.sender.forget(player);
+				await keep();
+			}) });
+		}
 		if (player === 'stremio') {
 			const pairing = await this.stremio.pair();
 			return { ...pairing, check: async () => {
@@ -569,8 +602,73 @@ export default class SeenAndNotedPlugin extends Plugin {
 		} };
 	}
 
+	private kept<T>(pairing: Pairing<T>, keep: (accepted: T) => Promise<void>): () => Promise<true | null> {
+		const check = pairing.check.bind(pairing);
+		return async () => {
+			const accepted = await check();
+			if (!accepted) return null;
+			await keep(accepted);
+			return true;
+		};
+	}
+
+	private accountStore(service: AccountId): AccountStore {
+		return {
+			clientId: () => this.settings.accountIds[service]?.trim() || CLIENT_IDS[service],
+			token: () => this.settings[`${service}Token`],
+			keep: async token => {
+				this.settings[`${service}Token`] = token;
+				await this.keepSettings();
+			},
+		};
+	}
+
+	needsAppId(service: Service): boolean {
+		return isAccount(service) && !this.accountStore(service).clientId();
+	}
+
+	// How many episodes each season has on TMDB
+	async seasonsOf(id: number): Promise<{ season: number; episodes: number }[]> {
+		return ((await this.tmdb.details('Series', id)).seasons ?? []).map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 }));
+	}
+
+	async sendTo(service: AccountId, items: Outgoing[]): Promise<void> {
+		const report = await this.exclusive(progress => this.sender.send(service, items, progress));
+		if (!report) return;
+		const { sent, unknown } = report;
+		new Notice([t('sent', { count: sent, name: SERVICES[service] }), unknown.length > 0 ? t('sentUnknown', { count: unknown.length, titles: shortList(unknown) }) : ''].filter(Boolean).join('\n'), unknown.length > 0 ? 12_000 : undefined);
+	}
+
+	// Too much at once to leave without the user
+	announceSending(service: AccountId, count: number): void {
+		const notice = new Notice(createFragment(fragment => {
+			fragment.createDiv({ text: t('sendWaiting', { count, name: SERVICES[service] }) });
+			fragment.createDiv({ cls: 'seen-and-noted-notice-actions' }).createEl('button', { text: t('see'), attr: { type: 'button' } }).addEventListener('click', () => {
+				notice.hide();
+				new SendModal(this, service).open();
+			});
+		}), 20_000);
+	}
+
+	// In the background, only what the user can do something about is said, once
+	tellLost(error: unknown): void {
+		if (!(error instanceof PlayerError) || !['expired', 'full'].includes(error.code)) return console.warn('Seen & Noted: not sent', error);
+		const text = this.describeError(error);
+		if (this.toldLost.has(text)) return;
+		this.toldLost.add(text);
+		new Notice(text, 10_000);
+	}
+
 	async disconnect(service: Service): Promise<void> {
 		if (service === 'jellyfin') return this.disconnectJellyfin();
+		if (isAccount(service)) {
+			await this[service].disconnect();
+			this.settings[`${service}Token`] = '';
+			this.settings.autoSend = this.settings.autoSend.filter(name => name !== service);
+			await this.saveSettings();
+			await this.sender.forget(service);
+			return this.autoSync.forget(service);
+		}
 		const goodbye = service === 'nuvio' ? this.nuvio.disconnect() : null;
 		if (service === 'nuvio') Object.assign(this.settings, { nuvio: null, nuvioToken: '' });
 		else this.settings.stremioToken = '';

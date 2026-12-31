@@ -20,7 +20,8 @@ import { FeaturesModal } from './featuresModal';
 import { ImportModal } from './importModal';
 import { JellyfinModal } from './jellyfinLogin';
 import { PlayerModal, type Player } from './codeLogin';
-import { SERVICES } from '../autoSync';
+import { isAccount, SERVICE_NAMES, SERVICES } from '../autoSync';
+import { SendModal } from './sendModal';
 import { OPENED_MINUTES } from '../domain/player';
 import { MovePicturesModal, pictureFoldersOf, pictureMoves, type PictureFolders } from './movePicturesModal';
 import { StatusModal } from './statusModal';
@@ -165,8 +166,11 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 		const player = (name: Player) => {
 			const isConnected = plugin[name].isConnected();
 			return {
-				name: SERVICES[name], desc: isConnected ? t('playerConnected', { name: SERVICES[name] }) : t(`${name}Description`), visible: () => plugin.shows(name),
-				render: isConnected ? button(t('jellyfinDisconnect'), () => void plugin.run(() => plugin.disconnect(name)).then(() => this.refresh())) : button(t('jellyfinConnect'), () => new PlayerModal(plugin, name, () => this.refresh()).open()),
+				name: SERVICES[name], desc: isConnected ? `${t('playerConnected', { name: SERVICES[name] })}${isAccount(name) ? ` ${t(settings.autoSend.includes(name) ? 'autoSendOn' : 'autoSendOff')}` : ''}` : t(`${name}Description`), visible: () => plugin.shows(name),
+				render: isConnected ? (setting: Setting) => {
+					if (isAccount(name)) setting.addButton(input => input.setButtonText(t('send')).onClick(() => new SendModal(plugin, name, () => this.refresh()).open()));
+					button(t('jellyfinDisconnect'), () => void plugin.run(() => plugin.disconnect(name)).then(() => this.refresh()))(setting);
+				} : button(t('jellyfinConnect'), () => new PlayerModal(plugin, name, () => this.refresh()).open()),
 			};
 		};
 		const isConnected = plugin.jellyfin.isConnected();
@@ -288,6 +292,9 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				{ name: t('importLibrary'), desc: t('importLibraryDescription'), render: button(t('chooseFiles'), () => new ImportModal(plugin).open()) },
 				{ name: t('export'), render: button(t('chooseExport'), () => new ExportModal(plugin).open()) },
 				{ name: t('settingsCopy'), desc: t('settingsCopyDescription'), render: setting => renderSettingsCopy(setting, plugin, () => this.refresh()) },
+				player('trakt'),
+				player('simkl'),
+				player('mal'),
 				player('stremio'),
 				player('nuvio'),
 				{
@@ -297,7 +304,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				},
 				{
 					name: t('autoSync'), desc: `${t('autoSyncDescription')} ${connected.length > 0 ? t('autoSyncOn', { names: connected.map(name => SERVICES[name]).join(', ') }) : t('autoSyncNone')}`,
-					visible: () => plugin.shows('stremio') || plugin.shows('nuvio') || plugin.shows('jellyfin'),
+					visible: () => SERVICE_NAMES.some(name => plugin.shows(name)),
 					render: setting => {
 						setting.addToggle(input => input.setValue(settings.autoSync).onChange(value => { settings.autoSync = value; void plugin.keepSettings(); }));
 						if (connected.length > 0) setting.addExtraButton(input => input.setIcon('refresh-cw').setTooltip(t('checkServices')).onClick(() => void plugin.checkServices(true)));

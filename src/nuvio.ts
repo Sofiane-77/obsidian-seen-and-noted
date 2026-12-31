@@ -24,7 +24,7 @@ export function readSession(text: string): NuvioSession | null {
 	}
 }
 
-function sessionOf(answer: unknown, refresh = ''): NuvioSession | null {
+export function sessionOf(answer: unknown, refresh = ''): NuvioSession | null {
 	if (!isRecord(answer)) return null;
 	const access = toText(answer['access_token']);
 	const next = toText(answer['refresh_token']) || refresh;

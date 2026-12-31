@@ -3,7 +3,7 @@ export type TabName = typeof TABS[number];
 
 // Ticking an episode is what a show is opened for. A film has none: its sheet starts with the opinion.
 // "about" is what is nice to know, like the awards: the opinion and the overview come first.
-export const SHEET_BLOCKS = ['episodes', 'opinion', 'fields', 'mentions', 'overview', 'about', 'cast', 'saga', 'facts', 'similar'] as const;
+export const SHEET_BLOCKS = ['episodes', 'opinion', 'fields', 'mentions', 'overview', 'about', 'cast', 'saga', 'facts', 'similar', 'comments'] as const;
 // On a phone the seasons fill the screen: the opinion comes before them. The next episode stays above it.
 export const PHONE_SHEET_BLOCKS: readonly SheetBlock[] = ['opinion', 'episodes', ...SHEET_BLOCKS.slice(2)];
 export type SheetBlock = typeof SHEET_BLOCKS[number];

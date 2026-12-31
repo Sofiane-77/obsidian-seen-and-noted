@@ -1,7 +1,7 @@
 import type { HttpRequest, HttpSend } from './jellyfin';
 import type { HttpResponse } from './tmdb';
 
-export type PlayerErrorCode = 'offline' | 'unavailable' | 'expired' | 'code-expired' | 'empty';
+export type PlayerErrorCode = 'offline' | 'unavailable' | 'expired' | 'code-expired' | 'refused' | 'limit' | 'full' | 'empty';
 
 export class PlayerError extends Error {
 	constructor(readonly code: PlayerErrorCode, readonly player: string) {
@@ -11,6 +11,7 @@ export class PlayerError extends Error {
 
 // A code the user accepts on the site of the app: no password goes through Seen & Noted
 export interface Pairing<T> {
+	// Empty: the site sends the user back to Obsidian by itself
 	code: string;
 	link: string;
 	// In milliseconds

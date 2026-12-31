@@ -76,7 +76,25 @@ From Watch Sync, the notes are recognized by their link to Stremio or Nuvio or b
 
 From Jellyfin, movies and episodes come with the date they were last watched. Jellyfin also gives a date to what you tick by hand: when several titles were ticked within a minute, their date is left out. What you have not seen and a list of your favorites are added only if you ask for it. Do it again whenever you like: only what is new is added.
 
-### Anime
+### From your account
+
+Trakt, Simkl and MyAnimeList can be read without a file. Choose the site in the import window, then "Or read my account, without a file".
+
+These sites give a number, the Client ID, to each app. You create yours once, for free, and the window tells you what to write. The secret they may show is not needed.
+
+### Send what you watch
+
+Once connected, "Send" in the settings, under "Import and export", compares your notes with the account. You see how many viewings, episodes, ratings and statuses are missing there before anything leaves. You can leave out a part of them.
+
+- Nothing is removed from the account. What you delete here stays there.
+- A rating that is already there stays the first time. After that, the one you change here replaces it.
+- A movie watched a day apart on both sides is the same viewing.
+- "Send my next changes by themselves" does it a few seconds after each change. It is off until you turn it on. When there is a lot at once, after an import for example, it asks you first.
+- Trakt keeps every viewing of a movie, Simkl the first one. MyAnimeList only has anime, one title per season, without the days. Its number of episodes never goes back.
+
+AniList does not allow trackers to use its service, so its list comes in [with a file](#anime).
+
+## Anime
 
 MyAnimeList and the sites like it have one title per season, TMDB has one per show. Seen & Noted puts them together: the episodes you have seen go to the right season, with the day you started and the day you finished. Movies stay movies.
 

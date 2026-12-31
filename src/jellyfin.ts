@@ -14,7 +14,7 @@ export class JellyfinError extends Error {
 	}
 }
 
-export interface HttpRequest { url: string; method: 'GET' | 'POST'; headers: Record<string, string>; body?: string }
+export interface HttpRequest { url: string; method: 'GET' | 'POST' | 'PATCH'; headers: Record<string, string>; body?: string; contentType?: string }
 export type HttpSend = (request: HttpRequest) => Promise<HttpResponse>;
 type Session = { account: JellyfinAccount; token: string };
 

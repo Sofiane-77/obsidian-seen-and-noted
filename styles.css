@@ -1620,3 +1620,19 @@ button.seen-and-noted-squares-name:hover > span:first-child { color: var(--text-
 .seen-and-noted-field-filters { display: flex; flex-wrap: wrap; gap: var(--size-4-2); }
 .seen-and-noted-field-filters.is-hidden { display: none; }
 .is-mobile .seen-and-noted-window .seen-and-noted-chips button { min-height: 36px; }
+
+/* Accounts and comments */
+.seen-and-noted-app-id ol { display: grid; gap: var(--size-4-2); margin: var(--size-4-3) 0; padding-inline-start: 1.6em; }
+.seen-and-noted-app-id code { user-select: all; overflow-wrap: anywhere; }
+.seen-and-noted-direct { margin-top: var(--size-4-3); }
+.seen-and-noted-direct > summary, .seen-and-noted-sending > summary { cursor: var(--cursor-link); color: var(--link-color); font-size: var(--font-ui-small); }
+.is-mobile .seen-and-noted-direct > summary, .is-mobile .seen-and-noted-sending > summary { padding-block: 10px; }
+.seen-and-noted-direct > div { margin-top: var(--size-4-3); }
+.seen-and-noted-sending { margin: var(--size-4-3) 0; }
+.seen-and-noted-sending ul { max-height: 14em; overflow-y: auto; margin: var(--size-4-2) 0 0; padding-inline-start: 1.4em; font-size: var(--font-ui-small); }
+.seen-and-noted-comments { display: grid; gap: var(--size-4-4); }
+.seen-and-noted-comments:not(:empty) { margin-bottom: var(--size-4-3); }
+.seen-and-noted-comment { display: grid; justify-items: start; gap: var(--size-4-1); }
+.seen-and-noted-comment-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--size-4-2); font-size: var(--font-ui-small); }
+.seen-and-noted-comment p { margin: 0; overflow-wrap: anywhere; }
+.seen-and-noted-comment-link { font-size: var(--font-ui-smaller); }

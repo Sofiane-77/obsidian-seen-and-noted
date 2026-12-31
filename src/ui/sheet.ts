@@ -1,3 +1,4 @@
+import { renderComments } from './comments';
 import { backgroundDetails, readKept, type KeptDetails } from '../domain/keptDetails';
 import { isUnnumbered } from '../domain/keyless';
 import { pictureUrl } from '../domain/poster';
@@ -1208,6 +1209,7 @@ export class SheetModal extends Modal {
 
 	private renderOnline(blocks: Record<SheetBlock, HTMLElement>, type: MediaType, details: TmdbDetails, visit: number): void {
 		this.renderReleases(blocks.facts, type, details);
+		if (!isUnnumbered(details.id)) this.renderComments(blocks.comments, type, details.id);
 		const cast = details.credits?.cast ?? [];
 		// Without a key there is neither a photo nor a page: their names are enough
 		if (cast.length > 0 && cast.every(({ id }) => isUnnumbered(id))) {
@@ -1257,6 +1259,11 @@ export class SheetModal extends Modal {
 				void this.plugin.openAlike({ type, id: details.id, title: detailsTitle(details) });
 			});
 		}
+	}
+
+	private renderComments(parent: HTMLElement, type: MediaType, id: number): void {
+		const { plugin } = this;
+		if (plugin.shows('comments') && plugin.trakt.hasComments()) renderComments(section(parent, t('comments')), plugin, type, id);
 	}
 
 	private renderOffline(cast: HTMLElement, message: HTMLElement, media: Media, error: unknown): void {
