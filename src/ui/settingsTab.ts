@@ -23,6 +23,7 @@ import { StatusModal } from './statusModal';
 import { WarningSettingsModal } from './warningModals';
 import { TemplateModal } from './templateModal';
 import { ThemeModal } from './themeModal';
+import { renderSettingsCopy } from './settingsCopy';
 
 interface Row {
 	name: string;
@@ -196,6 +197,9 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 				desc: `${t('platformAlertsDescription')} ${chosen ? '' : t('noPlatforms')}`.trim(),
 				render: toggle('platformAlerts'),
 			}, {
+				name: t('releaseAlerts'), desc: t('releaseAlertsDescription'),
+				render: toggle('releaseAlerts', () => { if (settings.releaseAlerts) void plugin.checkReleases(true); }),
+			}, {
 				name: t('keepShows'), desc: t('keepShowsDescription'),
 				render: setting => {
 					setting.addToggle(input => input.setValue(settings.keepShows).onChange(async value => {
@@ -274,6 +278,7 @@ export class SeenAndNotedSettingTab extends PluginSettingTab {
 			{ heading: t('settings.transfer'), page: t('settings.transfer.help'), items: [
 				{ name: t('importLibrary'), desc: t('importLibraryDescription'), render: button(t('chooseFiles'), () => new ImportModal(plugin).open()) },
 				{ name: t('export'), render: button(t('chooseExport'), () => new ExportModal(plugin).open()) },
+				{ name: t('settingsCopy'), desc: t('settingsCopyDescription'), render: setting => renderSettingsCopy(setting, plugin, () => this.refresh()) },
 				player('stremio'),
 				player('nuvio'),
 				{

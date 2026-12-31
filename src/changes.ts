@@ -1,6 +1,8 @@
 import { Notice } from 'obsidian';
+import type { Media } from './domain/media';
 import { t } from './i18n';
 import type SeenAndNotedPlugin from './main';
+import { starInput } from './ui/stars';
 
 export interface Change {
 	// “Heat · 4 ★”
@@ -14,10 +16,13 @@ export interface Change {
 	name?: string;
 }
 
-interface Options extends Pick<Change, 'undone' | 'name'> { isQuiet?: boolean; always?: boolean }
+// toRate: just seen, the stars are in the message
+interface Options extends Pick<Change, 'undone' | 'name'> { isQuiet?: boolean; always?: boolean; toRate?: Media | null }
 
 const KEPT = 20;
 const SHOWN = 7000;
+// Time to think of a rating
+const SHOWN_RATING = 12_000;
 
 // The last things done by hand, one by one. Bulk changes have their own file, which outlives Obsidian.
 export class Changes {
@@ -33,23 +38,51 @@ export class Changes {
 	}
 
 	// quiet: the window has its own way back. always: worth a message even without the button.
-	record(label: string, undo: () => Promise<boolean | string>, { isQuiet = false, always = false, undone, name }: Options = {}): void {
+	record(label: string, undo: () => Promise<boolean | string>, { isQuiet = false, always = false, undone, name, toRate = null }: Options = {}): void {
 		const change: Change = { label, at: Date.now(), undo, undone, name };
 		if (this.group) return void this.group.push(change);
 		this.stack.push(change);
 		if (this.stack.length > KEPT) this.stack.shift();
 		if (isQuiet) return;
 		const hasButton = this.plugin.shows('undoNotice');
-		if (!hasButton && !always) return;
+		if (!hasButton && !always && !toRate) return;
 		// Only the last one: ticking ten episodes must not fill the screen
 		this.notice?.hide();
-		this.notice = new Notice(hasButton ? createFragment(fragment => {
+		const notice = this.notice = new Notice(hasButton || toRate ? createFragment(fragment => {
 			const row = fragment.createDiv({ cls: 'seen-and-noted-notice' });
 			row.createSpan({ text: label });
-			row.createEl('button', { text: t('undoButton'), attr: { type: 'button' } })
+			if (hasButton) row.createEl('button', { text: t('undoButton'), attr: { type: 'button' } })
 				.addEventListener('click', () => void this.undo(change));
-		}) : label, SHOWN);
-		if (hasButton) this.notice.messageEl.addClass('seen-and-noted-message');
+		}) : label, toRate ? 0 : SHOWN);
+		if (hasButton || toRate) notice.messageEl.addClass('seen-and-noted-message');
+		if (toRate) this.addStars(notice, toRate);
+	}
+
+	// One click and it is rated. Left alone, it goes away like the others.
+	private addStars(notice: Notice, media: Media): void {
+		const { plugin } = this;
+		const holder = notice.messageEl.createDiv({ cls: 'seen-and-noted-notice-rate' });
+		// A touch between two stars must not close the message
+		holder.addEventListener('click', event => event.stopPropagation());
+		holder.createSpan({ text: t('yourRating') });
+		starInput(holder, plugin, null, rating => {
+			window.clearTimeout(timer);
+			notice.hide();
+			const now = plugin.library.at(media.path);
+			if (rating !== null && now) void plugin.run(() => plugin.setRating(now, rating));
+		});
+		let timer = 0;
+		const wait = () => {
+			window.clearTimeout(timer);
+			timer = window.setTimeout(() => {
+				// Something is being typed
+				if (holder.contains(holder.doc.activeElement)) wait();
+				else notice.hide();
+			}, SHOWN_RATING);
+		};
+		notice.messageEl.addEventListener('pointerenter', () => window.clearTimeout(timer));
+		notice.messageEl.addEventListener('pointerleave', wait);
+		wait();
 	}
 
 	// The changes made by this action are undone together

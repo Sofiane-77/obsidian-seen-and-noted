@@ -42,6 +42,7 @@ import { seasonNews, stillWanted, withoutSkipped, type RefreshPreview, type Seas
 import { readSaved } from './domain/savedSettings';
 import { fillKeys, forgetKeys, toSave, type SecretStore } from './domain/secretKeys';
 import { episodeCode } from './domain/schedule';
+import { newsSince, releaseNews } from './domain/releaseNews';
 import { fillGaps, replaceChanges } from './domain/health';
 import { noteFileName } from './domain/filename';
 import { ratingMeaning, useScale } from './domain/rating';
@@ -94,6 +95,9 @@ export interface Progress {
 
 // A server at home does not answer from elsewhere, and Obsidian would wait for minutes
 const ANSWER_LIMIT = 30_000;
+// The day of the last message about what came out
+const LAST_NEWS = 'seen-and-noted-news';
+const shortList = (names: string[]) => names.slice(0, 4).join(', ') + (names.length > 4 ? '…' : '');
 // An evening
 const COMPANY_LASTS = 12 * 60 * 60 * 1000;
 async function withLimit<T>(answer: Promise<T>): Promise<T> {
@@ -840,8 +844,16 @@ export default class SeenAndNotedPlugin extends Plugin {
 			if (isDone) for (const line of daily) await this.library.restore(line);
 			if (isDone) onUndo(this.library.properties().read(entry.before));
 			return isDone === true;
-		}, { isQuiet });
+		}, { isQuiet, toRate: this.toRate(media, this.library.properties().read(entry.after)) });
 		return entry;
+	}
+
+	// Seen just now and not rated yet. Its sheet has the stars already.
+	// written: the properties that changed, the cache of Obsidian being late
+	private toRate(before: Media, written: Frontmatter): Media | null {
+		if (!this.shows('rateAfter') || this.app.workspace.containerEl.doc.querySelector('.seen-and-noted-sheet')) return null;
+		const isOver = (status: string) => ['Watched', 'Complete'].includes(meaningOf(status, before.type));
+		return isOver(toText(written['Status'])) && !isOver(before.status) && before.rating === null && ratingOf(written) === null ? before : null;
 	}
 
 	async setRating(media: Media, rating: number | null, isQuiet = false): Promise<void> {
@@ -1437,6 +1449,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 	// In the background, a problem stays silent: the next hour tries again
 	private async checkDaily(): Promise<void> {
 		await this.checkPlatforms(false);
+		await this.checkReleases(false);
 		if (!this.isBusy && !this.isDamaged) await this.showKeeper.check(false).catch(error => console.warn('Seen & Noted: shows not updated', error));
 		if (this.settings.autoSync && this.settings.apiKey && !this.isBusy) await this.checkServices(false);
 	}
@@ -1489,18 +1502,60 @@ export default class SeenAndNotedPlugin extends Plugin {
 		}
 	}
 
+	// Once a day on this device. Without a connection, it is asked again an hour later.
+	async checkReleases(isAsked: boolean): Promise<void> {
+		const today = toLocalDate(new Date());
+		const last: unknown = this.app.loadLocalStorage(LAST_NEWS);
+		if (!this.settings.releaseAlerts || !this.settings.apiKey || (!isAsked && last === today)) return;
+		try {
+			const since = newsSince(isAsked ? null : last, today);
+			const { releases: dates, waiting, failed, error } = await releases(this, () => this.isUnloaded, since);
+			if (this.isUnloaded || !this.settings.releaseAlerts) return;
+			const news = releaseNews(dates, waiting, since, today);
+			if (news.length === 0 && failed > 0) throw error;
+			this.app.saveLocalStorage(LAST_NEWS, today);
+			if (news.length > 0) this.tellNews(t('released', { titles: shortList(news.map(({ media, what }) => what ? `${media.title} ${what}` : media.title)) }), news.map(({ media }) => media), 0);
+			else if (isAsked) new Notice(t('noRelease'));
+		} catch (error) {
+			if (isAsked) new Notice(this.describeError(error));
+		}
+	}
+
 	private announce(found: Arrival[]): void {
-		const titles = found.slice(0, 4).map(({ media, platforms }) => `${media.title} (${platforms.join(', ')})`).join(', ') + (found.length > 4 ? '…' : '');
+		this.tellNews(t('arrived', { titles: shortList(found.map(({ media, platforms }) => `${media.title} (${platforms.join(', ')})`)) }), found.map(({ media }) => media), 20_000);
+	}
+
+	// One title leads to its sheet, several to the tab where they are. Time 0: until it is read
+	private tellNews(text: string, items: Media[], time: number): void {
+		const [only] = items;
 		const notice = new Notice(createFragment(fragment => {
 			const row = fragment.createDiv({ cls: 'seen-and-noted-notice' });
-			row.createSpan({ text: t('arrived', { titles }) });
-			if (!this.shows('upcoming')) return;
+			row.createSpan({ text });
+			if (!only || (items.length > 1 && !this.shows('upcoming'))) return;
 			row.createEl('button', { text: t('see'), attr: { type: 'button' } }).addEventListener('click', () => {
 				notice.hide();
-				void this.openUpcoming();
+				if (items.length === 1) this.openSheet({ kind: 'media', path: only.path });
+				else void this.openUpcoming();
 			});
-		}), 20_000);
+		}), time);
 		notice.messageEl.addClass('seen-and-noted-message');
+	}
+
+	// From another vault. What that file does not say stays as it is.
+	async applySettings(changes: Partial<SeenAndNotedSettings>): Promise<void> {
+		const { settings } = this;
+		const names = Object.keys(changes) as (keyof SeenAndNotedSettings)[];
+		const before = structuredClone(Object.fromEntries(names.map(name => [name, settings[name]])));
+		const put = async (values: object) => {
+			Object.assign(settings, structuredClone(values));
+			this.themes.apply();
+			await this.saveSettings();
+		};
+		await put(changes);
+		this.changes.record(t('settingsCopied'), async () => {
+			await put(before);
+			return true;
+		}, { always: true, undone: t('settingsBack') });
 	}
 
 	async openUpcoming(): Promise<void> {

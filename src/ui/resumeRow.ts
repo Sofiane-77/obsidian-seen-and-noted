@@ -11,7 +11,7 @@ const SHOWN = 12;
 interface Started { media: Media; waiting: Waiting | null }
 
 // What was started, the last watched first. From the notes alone: there at once and offline too.
-function started(plugin: SeenAndNotedPlugin): Media[] {
+export function started(plugin: SeenAndNotedPlugin): Media[] {
 	const lastDay = ({ episodeDays, watched, started }: Media) => [episodeDays?.[episodeDays.length - 1]?.date ?? '', watched[watched.length - 1] ?? '', started ?? ''].sort().pop() ?? '';
 	const changedAt = (media: Media) => plugin.library.file(media)?.stat.mtime ?? 0;
 	return plugin.library.all()

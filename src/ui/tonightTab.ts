@@ -16,6 +16,7 @@ import { findTogether, type SharedIdea, type TogetherIdeas } from '../together';
 import { RefreshModal } from './refreshModal';
 import { RefusedModal } from './refusedModal';
 import { openWheel } from './games/games';
+import { TimeModal } from './timeModal';
 
 export type Source = 'watchlist' | 'rewatch' | 'discover' | 'alike' | 'moment';
 const SOURCES = { watchlist: 'fromWatchlist', rewatch: 'toRewatch', discover: 'discover', alike: 'alike', moment: 'moment' } as const satisfies Record<Source, Key>;
@@ -176,7 +177,7 @@ export class TonightTab {
 			if (count > 0 && this.plugin.shows('refuse')) actions.createEl('button', { cls: 'seen-and-noted-link', text: t('refusedCount', { count }), attr: { type: 'button' } }).addEventListener('click', () => new RefusedModal(this.plugin).open());
 		}
 
-		if (this.plugin.shows('wheel') || this.plugin.shows('together')) {
+		if (this.plugin.shows('timeTonight') || this.plugin.shows('wheel') || this.plugin.shows('together')) {
 			// On a phone there is no room for its name
 			const others = createEl('button', { cls: 'seen-and-noted-pick seen-and-noted-other-ways', attr: { type: 'button', 'aria-haspopup': 'menu' } });
 			if (Platform.isPhone) others.setAttribute('aria-label', t('otherWays'));
@@ -279,11 +280,26 @@ export class TonightTab {
 	private openOtherWays(button: HTMLElement): void {
 		const { plugin } = this;
 		const menu = new Menu();
+		if (plugin.shows('timeTonight')) menu.addItem(item => { item.setTitle(t('timeOpen')).setIcon('hourglass').onClick(() => void this.openTime()); });
 		// It turns with what is on the screen and needs two titles
 		if (plugin.shows('wheel')) menu.addItem(item => { item.setTitle(t('wheelWithThese')).setIcon('loader-pinwheel').setDisabled(this.shown.length < 2).onClick(() => openWheel(plugin, this.shown)); });
 		if (plugin.shows('together')) menu.addItem(item => { item.setTitle(t('together')).setIcon('users').onClick(() => plugin.openFriends(() => this.refresh())); });
 		const { left, bottom } = button.getBoundingClientRect();
 		menu.showAtPosition({ x: left, y: bottom }, button.doc);
+	}
+
+	// The movies to watch that suit the platforms, the age and the warnings, whatever list is on screen
+	private async openTime(): Promise<void> {
+		const { plugin, maxAge } = this;
+		await plugin.run(async () => {
+			const mine = plugin.myPlatforms();
+			const home = plugin.usesJellyfin() && plugin.settings.jellyfinTonight ? await plugin.jellyfin.titles().catch(() => null) : null;
+			if (plugin.usesDogDie()) await plugin.dogDie.load();
+			const films = await libraryIdeas(plugin, this.watchlist().filter(({ type }) => type === 'Movie'));
+			new TimeModal(plugin, films.filter(idea => (maxAge === null || isForAge(idea.media?.age, maxAge))
+				&& (mine.length === 0 || idea.providers.some(name => mine.includes(name)) || (home !== null && idea.media && itemOf(home, idea.media) !== undefined))
+				&& (plugin.settings.warningsTonight !== 'hide' || this.warningsOf(idea).count === 0))).open();
+		});
 	}
 
 	private setShown(titles: Media[]): void {

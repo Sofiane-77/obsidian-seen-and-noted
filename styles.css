@@ -1456,3 +1456,27 @@ button.seen-and-noted-warnings-button { display: inline-flex; align-items: cente
 .seen-and-noted-side > .seen-and-noted-chips:first-child { margin-top: 0; }
 .seen-and-noted-side .seen-and-noted-chips button { --icon-size: 14px; gap: var(--size-4-1); }
 .seen-and-noted-side .seen-and-noted-waiting { grid-template-columns: minmax(0, 1fr); }
+
+/* The stars in the message, once a title was marked as seen */
+.seen-and-noted-notice-rate { display: flex; align-items: center; gap: var(--size-4-2); margin-top: var(--size-4-2); }
+.seen-and-noted-notice-rate > span { flex: none; }
+.seen-and-noted-notice-rate .seen-and-noted-star-input > .clickable-icon { display: none; }
+.notice .seen-and-noted-notice-rate .seen-and-noted-star button { color: color-mix(in srgb, currentColor 45%, transparent); }
+.notice .seen-and-noted-notice-rate .seen-and-noted-star button.is-on { color: var(--color-yellow); }
+.notice .seen-and-noted-notice-rate .is-number .seen-and-noted-star button { color: inherit; }
+.is-mobile .seen-and-noted-notice-rate .is-five .seen-and-noted-star, .is-mobile .seen-and-noted-notice-rate .is-five .seen-and-noted-star button { height: 40px; }
+.is-mobile .seen-and-noted-notice-rate .is-five .seen-and-noted-star { width: 34px; }
+.is-mobile .seen-and-noted-notice-rate .is-five .seen-and-noted-star button { width: 50%; --icon-size: 30px; }
+.is-mobile .seen-and-noted-notice-rate .is-five .seen-and-noted-star button svg { top: 5px; }
+
+/* The sheet comes from the side the finger pulled it from */
+@keyframes seen-and-noted-turn { from { opacity: 0.2; transform: translateX(var(--from)); } }
+.seen-and-noted-sheet .modal-content.is-from-right { --from: 48px; animation: seen-and-noted-turn 180ms ease-out; }
+.seen-and-noted-sheet .modal-content.is-from-left { --from: -48px; animation: seen-and-noted-turn 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .seen-and-noted-sheet .modal-content:is(.is-from-right, .is-from-left) { animation: none; } }
+
+.seen-and-noted-time .seen-and-noted-chips { margin-top: 0; }
+/* The times stay under the pointer, whatever is found */
+.modal.seen-and-noted-time { height: min(680px, 85vh); }
+.is-phone .seen-and-noted-time .seen-and-noted-ideas { gap: var(--size-4-1); }
+.is-phone .seen-and-noted-time .seen-and-noted-idea .seen-and-noted-poster { flex-basis: 52px; width: 52px; }

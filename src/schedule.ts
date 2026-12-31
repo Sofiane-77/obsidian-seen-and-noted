@@ -35,8 +35,9 @@ const usualSeasons = (details: TmdbDetails) => (details.seasons ?? []).filter(({
 const seenIn = (plugin: SeenAndNotedPlugin, media: Media, seasons: ReturnType<typeof usualSeasons>) =>
 	readSeen(plugin.library.frontmatter(media), seasons.map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })));
 
+// since: an earlier day, for what came out in the meantime
 // Episodes and films to come, and the episodes already out of the shows being watched
-export async function releases(plugin: SeenAndNotedPlugin, isCancelled: () => boolean): Promise<Schedule> {
+export async function releases(plugin: SeenAndNotedPlugin, isCancelled: () => boolean, since = toLocalDate(new Date())): Promise<Schedule> {
 	const { library, tmdb, settings } = plugin;
 	const today = toLocalDate(new Date());
 	const isDue = isCheckDue(settings.ended.checkedOn, today);
@@ -60,12 +61,12 @@ export async function releases(plugin: SeenAndNotedPlugin, isCancelled: () => bo
 		}
 		if (details.next_episode_to_air) {
 			const episodes = await tmdb.season(id, details.next_episode_to_air.season_number);
-			schedule.releases.push(...groupReleases(media, episodes.filter(({ season, number }) => !done.get(season)?.has(number)), today));
+			schedule.releases.push(...groupReleases(media, episodes.filter(({ season, number }) => !done.get(season)?.has(number)), since));
 		}
 	};
 	const addFilm = async (media: Media, id: number) => {
 		const date = await tmdb.releaseDate(id, settings.country) ?? media.releaseDate;
-		if (date && date >= today) schedule.releases.push({ date, media, episodes: [] });
+		if (date && date >= since) schedule.releases.push({ date, media, episodes: [] });
 	};
 
 	const items = library.all().filter(media => media.tmdbId !== null && (media.type === 'Series'

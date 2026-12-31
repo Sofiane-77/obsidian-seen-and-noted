@@ -191,12 +191,14 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 
 - Get ideas for tonight from your watchlist or from what you like, with the reason, by length and platform.
 - Three titles of your watchlist for tonight, different every day.
+- Say how long you have and see the movies and episodes that fit, with the time they end.
 - Something like…: choose one or more titles, add a genre, a decade, a length or a rating and keep the searches you like.
 - Say “not interested” to an idea and never see it again, unless you take it back.
 - Plan a title for tonight, Saturday or any other day. It waits in “Coming up”, goes in your calendar file and leaves once you have watched it.
 - Know what comes next: episodes waiting for you, new episodes and movie releases in your country.
 - Follow a director or an actor: their next titles are in “Coming up”, one click away from your watchlist. The ones you like the most are suggested.
 - Get told when a title of your watchlist arrives on one of your streaming platforms.
+- Get one message a day when an episode or a movie you are waiting for comes out, if you turn it on.
 - Keep the number of episodes and seasons of your shows up to date in your notes, once a day, if you turn it on.
 - Put the next episodes and releases in your calendar, with a `.ics` file.
 
@@ -227,7 +229,10 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 
 - Pick up where you left off: the next episode of each show in progress is at the top of the library.
 - Select several titles to change their status, add them to a list or remove them together. One click undoes it.
-- Type the start of a name in the search and it offers the director, actor, genre or saga.
+- Type the start of a name in the search and it offers the director, actor, genre or saga. Nothing found? One click looks for the title to add it.
+- Go through the posters with the arrow keys and open one with Enter.
+- Mark a title as seen and rate it at once, in the message that confirms it.
+- Copy your settings to another vault, without your keys.
 - Keep what comes next beside your notes, in the sidebar.
 - Browse your library as a grid, with filters by type (anime too), status, genre and streaming platform. “Comedy” and “Comédie” count as one genre, “Netflix Standard with Ads” counts as Netflix. Your notes keep their own words.
 - Save a view: a search with its filters, its sorting and its groups, under a name like "Horror to watch".

@@ -4,7 +4,7 @@
 
 Type these in the search of the library or after `search:` in a [widget](notes.md#widgets).
 
-No need to know them all: type "nol" and the library offers "Directed by Christopher Nolan". One click writes the search for you.
+No need to know them all: type "nol" and the library offers "Directed by Christopher Nolan". One click writes the search for you. When nothing is found, it offers to add the title you typed or to clear the filters that hide it.
 
 | Search | Finds |
 | --- | --- |

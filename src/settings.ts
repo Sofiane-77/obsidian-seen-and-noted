@@ -88,6 +88,8 @@ export interface SeenAndNotedSettings extends PropertyOptions {
 	mergeChannels: boolean;
 	// Tells when a title of the watchlist arrives on one of them
 	platformAlerts: boolean;
+	// Once a day, tells which episodes and films of the library came out
+	releaseAlerts: boolean;
 	// Once a day, writes the new numbers of episodes and seasons in the notes
 	keepShows: boolean;
 	// What an import finds and has no place here goes in a folded block of the note
@@ -249,6 +251,7 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	platforms: [],
 	mergeChannels: true,
 	platformAlerts: true,
+	releaseAlerts: false,
 	keepShows: false,
 	keepsImported: true,
 	showsImported: false,

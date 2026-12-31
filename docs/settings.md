@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-[Features](#features) · [Order](#order) · [Your platforms](#your-platforms) · [Library](#library) · [Ratings](#ratings) · [Posters and banners](#posters-and-banners) · [Colors](#colors) · [Notes](#notes) · [Watch together](#watch-together) · [Beside your notes](#beside-your-notes) · [Every day](#every-day)
+[Features](#features) · [Order](#order) · [Your platforms](#your-platforms) · [Library](#library) · [Ratings](#ratings) · [Posters and banners](#posters-and-banners) · [Colors](#colors) · [Notes](#notes) · [Watch together](#watch-together) · [Beside your notes](#beside-your-notes) · [Every day](#every-day) · [Another vault](#another-vault)
 
 Everything below is in Settings → Seen & Noted, unless said otherwise.
 
@@ -35,8 +35,10 @@ At the end of their group in "Features", arrows change the order of the tabs, of
 - **Saved views.** Search, filter and sort as you like, then choose "Save this view" in the filters and give it a name. One click brings it all back. Saving under the same name replaces the view.
 - **Anime.** Once your library has some, the filters offer "Anime" next to movies and shows: Japanese animation, movies included. It is worked out from the genre and the language, nothing is added to your notes.
 - **Groups.** In the filters: by release year, decade, year of viewing, rating, saga or status.
-- **Compact list.** The list button shows many more titles on the screen.
+- **Compact list.** The list button shows many more titles on the screen. On a phone, this button is in the "…" menu with the ones for the order, the selection and the check of the library.
 - **Under the posters.** Choose what is written there (title, year, length, ratings, director, genres, last viewing) or keep only the posters.
+- **With the keyboard.** The arrow down goes from the search to the posters, the arrows move between them and Enter opens the sheet.
+- **Rate right after watching.** Mark a title as seen here and the message that confirms it has the stars. Leave it alone and it goes away. Titles already rated are not asked again.
 - **A click on a title opens** its sheet or its note. With Ctrl or Cmd, the click opens the other one.
 - **As you left it.** The search, the filters and the place on the page come back when you open the library again. They are remembered on this device only.
 
@@ -131,7 +133,14 @@ Only Seen & Noted knows them: the "Movie and TV show tracker" plugin does not un
 
 ## Every day
 
-In this group of the settings, two things can happen once a day while Obsidian is open:
+In this group of the settings, three things can happen once a day while Obsidian is open:
 
 - "Tell me when a title can be streamed" looks for titles of your watchlist that arrived on your platforms. Nothing is written in your notes.
+- "Tell me what came out" gives one message a day at most, when an episode of your shows or a movie of your watchlist comes out. If Obsidian was closed for a few days, it covers them too, up to a week. The message stays until you touch it. It is off until you turn it on.
 - "Keep shows up to date" writes the new number of episodes and seasons in the notes of shows that have not ended and writes when a show has ended. It is off until you turn it on. Your ratings, statuses, dates and texts are not touched. A message names the shows that changed and "Undo" puts everything back, until Obsidian is closed.
+
+## Another vault
+
+"Your settings in another vault", under "Import and export", saves your settings in a file of the `Export` folder. Open this file from the same place in the other vault. "Undo" brings back the settings it had.
+
+The file has your features, colors, statuses, platforms, saved views and the rest of your choices. It never has your keys or your accounts. Your folders, the names of your properties, your goals and what you chose for a title are left out too: they belong to one vault.

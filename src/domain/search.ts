@@ -115,3 +115,17 @@ export function parseSearch(query: string): Matcher {
 	}
 	return media => required.every(group => group.some(matches => matches(media))) && !excluded.some(matches => matches(media));
 }
+
+// The words that can be the title of something else: "dune genre:drama" is Dune
+export function plainWords(query: string): string {
+	const words: string[] = [];
+	for (const [, pipe, minus, prefix, quoted, word] of query.matchAll(TOKEN)) {
+		const value = (quoted ?? word ?? '').trim();
+		const field = prefix ? findField(prefix) : undefined;
+		// Several titles at once
+		if (pipe) return '';
+		if (minus || !value || value === '-' || (field && !field.names.includes('title')) || (value.endsWith(':') && findField(value.slice(0, -1)))) continue;
+		words.push(prefix && !field ? `${prefix}:${value}` : value);
+	}
+	return words.join(' ');
+}

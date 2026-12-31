@@ -1,8 +1,8 @@
-import { debounce, Platform, setIcon } from 'obsidian';
+import { debounce, Menu, Platform, setIcon } from 'obsidian';
 import { meaningOf, ownStatus, STATUSES, type Media } from '../domain/media';
 import { isAnime } from '../domain/genres';
 import { toRate } from '../domain/journal';
-import { parseSearch } from '../domain/search';
+import { parseSearch, plainWords } from '../domain/search';
 import { toLocalDate } from '../domain/dates';
 import { sagaName } from '../domain/names';
 import { SORTS, sortMedia, type Sort } from '../domain/sort';
@@ -11,6 +11,7 @@ import { inScale } from '../domain/rating';
 import type SeenAndNotedPlugin from '../main';
 import { GROUPINGS, groupMedia, hasFilters, isSameView, matchesFilters, MORE_FILTERS, NO_FILTERS, RATINGS, RUNTIMES, readFilters, readView, type Group, type Grouping, type LibraryFilters, type SavedView, type TypeFilter } from '../domain/libraryView';
 import { indexNames, searchIdeas, type SearchIndex } from '../domain/searchIdeas';
+import { GRID_KEYS, moveInGrid } from './gridKeys';
 import { iconButton, openMediaMenu, renderCard, renderRow } from './components';
 import { ResumeRow } from './resumeRow';
 import { SelectionBar } from './selectionBar';
@@ -119,6 +120,15 @@ export class LibraryTab {
 			this.selection.stop();
 			this.selectButton.focus({ preventScroll: true });
 		});
+		this.grid.addEventListener('keydown', event => {
+			if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || !GRID_KEYS.includes(event.key)) return;
+			event.preventDefault();
+			// Up from the first row: back to the search
+			if (!this.moveTo(event.key) && event.key === 'ArrowUp') this.searchInput.focus();
+		});
+		this.searchInput.addEventListener('keydown', event => {
+			if (event.key === 'ArrowDown' && this.moveTo(event.key)) event.preventDefault();
+		});
 		this.refresh();
 		const stop = () => { this.wantedTop = 0; };
 		for (const name of ['wheel', 'touchstart', 'pointerdown', 'keydown']) this.page?.addEventListener(name, stop, { passive: true });
@@ -127,6 +137,10 @@ export class LibraryTab {
 
 	destroy(): void {
 		this.resume.destroy();
+	}
+
+	private moveTo(key: string): boolean {
+		return moveInGrid(this.grid, key, place => this.places?.draw(place)) !== null;
 	}
 
 	private pathAt({ target }: MouseEvent): string | null {
@@ -345,6 +359,7 @@ export class LibraryTab {
 		});
 		this.selectButton = button('copy-check', t('selectMany'), () => this.selection.isOn ? this.selection.stop() : this.selection.start());
 		this.healthButton = button('list-checks', t('health'), () => this.plugin.openHealth());
+		if (Platform.isPhone) this.gather(toolbar);
 		this.chips = this.parent.createDiv({ cls: 'seen-and-noted-chips seen-and-noted-filter-chips' });
 		this.parent.append(this.filterPanel);
 		this.clearButton = createEl('button', { cls: 'seen-and-noted-link', text: t('clearFilters'), attr: { type: 'button' } });
@@ -352,6 +367,24 @@ export class LibraryTab {
 			this.clear();
 			this.filterButton.focus();
 		});
+	}
+
+	// On a phone the search, the sorting and the filters stay in sight, the rest is one touch away
+	private gather(toolbar: HTMLElement): void {
+		const buttons = [this.directionButton, this.layoutButton, this.selectButton, this.healthButton];
+		const icons = () => [this.plugin.settings.descending ? 'arrow-up-narrow-wide' : 'arrow-down-wide-narrow', this.plugin.settings.libraryLayout === 'list' ? 'layout-grid' : 'list', 'copy-check', 'list-checks'];
+		createDiv().append(...buttons);
+		const more = iconButton(toolbar, 'more-horizontal', t('moreActions'), () => {
+			const menu = new Menu();
+			buttons.forEach((button, i) => {
+				// Each one follows its feature
+				if (button.style.display === 'none') return;
+				menu.addItem(item => item.setTitle(button.getAttribute('aria-label') ?? '').setIcon(icons()[i] ?? '').onClick(() => button.click()));
+			});
+			const { right, bottom } = more.getBoundingClientRect();
+			menu.showAtPosition({ x: right, y: bottom }, more.doc);
+		});
+		more.setAttribute('aria-haspopup', 'menu');
 	}
 
 	// Closed, the filters in use stay in sight: a title that seems to be missing has its reason
@@ -512,6 +545,7 @@ export class LibraryTab {
 			this.clearGrid();
 			const empty = this.grid.createDiv({ cls: 'seen-and-noted-empty' });
 			empty.createEl('p', { text: all.length > 0 ? t('noResult') : t('emptyLibrary', { folder }) });
+			if (all.length > 0) this.offerMore(empty, all.filter(matches).length);
 			if (all.length === 0) {
 				const buttons = empty.createDiv({ cls: 'seen-and-noted-chips' });
 				buttons.createEl('button', { text: t('welcomeAgain') }).addEventListener('click', () => { this.plugin.settings.hidesWelcome = false; void this.plugin.saveSettings(); });
@@ -555,6 +589,19 @@ export class LibraryTab {
 		this.grid.append(fragment);
 		places.start();
 		this.returnToTop();
+	}
+
+	// Hidden by a filter, or not in the library yet
+	private offerMore(parent: HTMLElement, hidden: number): void {
+		const words = plainWords(this.query);
+		const button = (text: string, icon: string, onClick: () => void) => {
+			const element = parent.createEl('button', { cls: 'mod-cta seen-and-noted-pick', attr: { type: 'button' } });
+			setIcon(element.createSpan(), icon);
+			element.appendText(text);
+			element.addEventListener('click', onClick);
+		};
+		if (hidden > 0) button(t('showHidden', { count: hidden }), 'filter-x', () => { this.clear(); this.searchInput.focus({ preventScroll: true }); });
+		else if (words.length > 1 && this.plugin.shows('searchIdeas')) button(t('addThis', { title: words }), 'plus', () => this.plugin.openAdd(words));
 	}
 
 	private clearGrid(): void {

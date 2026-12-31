@@ -51,6 +51,11 @@ export class NearbyPlaces {
 		for (const place of this.drawings.keys()) this.observer.observe(place);
 	}
 
+	// For the keyboard: a title can only be reached once it is drawn
+	draw(place: Element): void {
+		this.fill(place);
+	}
+
 	stop(): void {
 		this.observer?.disconnect();
 	}

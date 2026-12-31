@@ -21,6 +21,7 @@ import { isImdbId, OmdbError } from '../omdb';
 import { TmdbError, toResult, type SearchResult } from '../tmdb';
 import { renderAddForm } from './addForm';
 import { copyTitleLink, iconButton, renderPoster, renderTile, section, typeLabel } from './components';
+import { onSwipe } from './swipe';
 import { posterTint } from '../tint';
 import { AddModal } from './addModal';
 import { AwardsModal } from './awardsModal';
@@ -112,6 +113,14 @@ export class SheetModal extends Modal {
 				if (this.pager?.isShown()) this.turn(step);
 			});
 		}
+		if (this.around.length > 1) onSwipe(this.contentEl, step => {
+			if (!this.plugin.shows('swipe') || !this.pager?.isShown() || !this.neighbour(step)) return;
+			this.turn(step);
+			this.contentEl.removeClasses(['is-from-left', 'is-from-right']);
+			// Read again, so that the same movement can start twice in a row
+			void this.contentEl.offsetWidth;
+			this.contentEl.addClass(step === 1 ? 'is-from-right' : 'is-from-left');
+		});
 		// Already said by the title of the page
 		this.bar = createDiv({ cls: 'seen-and-noted-sheet-bar', attr: { 'aria-hidden': 'true' } });
 		this.contentEl.before(this.bar);

@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-The plugin contacts TMDB (`api.themoviedb.org` and `image.tmdb.org`), with your own free API key. Once you have chosen your platforms, it checks your watchlist there once a day; this can be turned off. If you turn on "Keep shows up to date", it also asks for the shows that have not ended, once a day. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming platforms come from JustWatch.
+The plugin contacts TMDB (`api.themoviedb.org` and `image.tmdb.org`), with your own free API key. Once you have chosen your platforms, it checks your watchlist there once a day; this can be turned off. If you turn on "Keep shows up to date", it also asks for the shows that have not ended, once a day. If you turn on "Tell me what came out", it asks once a day for the dates of your shows and of the movies of your watchlist. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Streaming platforms come from JustWatch.
 
 Links to `www.themoviedb.org`, `www.imdb.com` and other sites open in your browser, only when you click them. The plugin itself asks them for nothing.
 
