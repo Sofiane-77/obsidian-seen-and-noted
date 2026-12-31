@@ -20,6 +20,21 @@ export interface Schedule {
 	error: unknown;
 }
 
+// What comes next in a show, when it is already out
+export async function nextWaiting(plugin: SeenAndNotedPlugin, media: Media, details: TmdbDetails): Promise<Waiting | null> {
+	const { library, tmdb } = plugin;
+	const seasons = usualSeasons(details);
+	const done = joinEpisodes(seenIn(plugin, media, seasons), plugin.skipped(library.frontmatter(media)));
+	const count = await plugin.countAired(details) - countSeen(done);
+	const current = seasons.find(season => (done.get(season.season_number)?.size ?? 0) < (season.episode_count ?? 0));
+	const next = count > 0 && current ? nextEpisode(await tmdb.season(media.tmdbId ?? 0, current.season_number), done) : null;
+	return next && hasAired(next, toLocalDate(new Date())) ? { media, details, next, count } : null;
+}
+
+const usualSeasons = (details: TmdbDetails) => (details.seasons ?? []).filter(({ season_number }) => season_number > 0).sort((a, b) => a.season_number - b.season_number);
+const seenIn = (plugin: SeenAndNotedPlugin, media: Media, seasons: ReturnType<typeof usualSeasons>) =>
+	readSeen(plugin.library.frontmatter(media), seasons.map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })));
+
 // Episodes and films to come, and the episodes already out of the shows being watched
 export async function releases(plugin: SeenAndNotedPlugin, isCancelled: () => boolean): Promise<Schedule> {
 	const { library, tmdb, settings } = plugin;
@@ -35,16 +50,13 @@ export async function releases(plugin: SeenAndNotedPlugin, isCancelled: () => bo
 			if (details.in_production === false && !details.next_episode_to_air) return;
 			back.push(id);
 		}
-		const seasons = (details.seasons ?? []).filter(({ season_number }) => season_number > 0).sort((a, b) => a.season_number - b.season_number);
-		const seen = readSeen(library.frontmatter(media), seasons.map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })));
+		const seen = seenIn(plugin, media, usualSeasons(details));
 
 		// During a break, only what comes out is announced
 		const done = joinEpisodes(seen, plugin.skipped(library.frontmatter(media)));
 		if (countSeen(seen) > 0 && media.status !== 'Paused') {
-			const count = await plugin.countAired(details) - countSeen(done);
-			const current = seasons.find(season => (done.get(season.season_number)?.size ?? 0) < (season.episode_count ?? 0));
-			const next = count > 0 && current ? nextEpisode(await tmdb.season(id, current.season_number), done) : null;
-			if (next && hasAired(next, today)) schedule.waiting.push({ media, details, next, count });
+			const waiting = await nextWaiting(plugin, media, details);
+			if (waiting) schedule.waiting.push(waiting);
 		}
 		if (details.next_episode_to_air) {
 			const episodes = await tmdb.season(id, details.next_episode_to_air.season_number);

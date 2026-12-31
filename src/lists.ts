@@ -150,6 +150,22 @@ export class Lists {
 		if (item) await this.change(path, items => items.some(({ link }) => this.target(link, path) === media.path) ? null : [...items, item]);
 	}
 
+	// Returns the ones that were not in it yet
+	async addAll(path: string, titles: Media[]): Promise<Media[]> {
+		let added: Media[] = [];
+		await this.change(path, items => {
+			const known = new Set(items.map(({ link }) => this.target(link, path)));
+			added = titles.filter(media => !known.has(media.path));
+			return added.length > 0 ? [...items, ...added.flatMap(media => this.newItem(media, path) ?? [])] : null;
+		});
+		return added;
+	}
+
+	async removeAll(path: string, titles: Media[]): Promise<void> {
+		const paths = new Set(titles.map(media => media.path));
+		await this.change(path, items => items.filter(({ link }) => !paths.has(this.target(link, path))));
+	}
+
 	// Before a title of the list, or at the end
 	async insert(path: string, media: Media, before: Pick<Media, 'path'> | null): Promise<void> {
 		const item = this.newItem(media, path);

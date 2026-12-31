@@ -6,11 +6,14 @@ import { parseSearch } from '../domain/search';
 import { toLocalDate } from '../domain/dates';
 import { sagaName } from '../domain/names';
 import { SORTS, sortMedia, type Sort } from '../domain/sort';
-import { formatDate, formatRating, statusLabel, t } from '../i18n';
+import { formatDate, formatDuration, formatRating, statusLabel, t } from '../i18n';
 import { inScale } from '../domain/rating';
 import type SeenAndNotedPlugin from '../main';
-import { GROUPINGS, groupMedia, hasFilters, isSameView, NO_FILTERS, readFilters, readView, type Group, type Grouping, type LibraryFilters, type SavedView, type TypeFilter } from '../domain/libraryView';
-import { iconButton, renderCard, renderRow } from './components';
+import { GROUPINGS, groupMedia, hasFilters, isSameView, matchesFilters, MORE_FILTERS, NO_FILTERS, RATINGS, RUNTIMES, readFilters, readView, type Group, type Grouping, type LibraryFilters, type SavedView, type TypeFilter } from '../domain/libraryView';
+import { indexNames, searchIdeas, type SearchIndex } from '../domain/searchIdeas';
+import { iconButton, openMediaMenu, renderCard, renderRow } from './components';
+import { ResumeRow } from './resumeRow';
+import { SelectionBar } from './selectionBar';
 import { NearbyPlaces } from './nearby';
 import { ViewNameModal } from './viewNameModal';
 
@@ -20,6 +23,21 @@ const rankOf = (status: string) => ((STATUSES as readonly string[]).indexOf(mean
 const MEMORY = 'seen-and-noted-library';
 const inOrder = (statuses: string[]) => statuses.sort((a, b) => rankOf(a) - rankOf(b));
 
+const SELECTS = ['status', 'genre', 'provider', ...MORE_FILTERS] as const;
+type SelectName = typeof SELECTS[number];
+const ALL_NAMES = { status: 'allStatuses', genre: 'allGenres', provider: 'allProviders', year: 'allYears', runtime: 'anyLength', rating: 'allRatings', person: 'withAnyone' } as const;
+// How a filter reads, in its list and once it is chosen
+function filterLabel(name: SelectName, value: string): string {
+	switch (name) {
+		case 'status': return statusLabel(value);
+		case 'year': return value.endsWith('s') ? t('decadeOf', { year: value.slice(0, -1) }) : value;
+		case 'runtime': return t(value.startsWith('<') ? 'lessThan' : 'moreThan', { time: formatDuration(Number(value.slice(1))) });
+		case 'rating': return value === 'none' ? t('groupNone.rating') : value.startsWith('<') ? t('lessThan', { time: formatRating(Number(value.slice(1))) }) : value === '5' ? formatRating(5) : t('orMore', { value: formatRating(Number(value)) });
+		case 'person': return t('watchedWith', { name: value });
+		default: return value;
+	}
+}
+
 const TYPE_NAMES = { Movie: 'movies', Series: 'shows', Anime: 'animes' } as const;
 
 export class LibraryTab {
@@ -28,13 +46,24 @@ export class LibraryTab {
 	private status = '';
 	private genre = '';
 	private provider = '';
+	private year = '';
+	private runtime = '';
+	private rating = '';
+	private person = '';
+	private readonly resume: ResumeRow;
+	private readonly selection: SelectionBar;
+	// The titles shown, in their order
+	private around: string[] = [];
+	private ideas!: HTMLElement;
+	private index: { items: Media[]; names: SearchIndex } | null = null;
+	private selectButton!: HTMLElement;
 	private readonly grid: HTMLElement;
 	private places: NearbyPlaces | null = null;
 	// What is in the grid and where
 	private arrangement = '';
 	private readonly counter: HTMLElement;
 	private readonly unrated: HTMLButtonElement;
-	private filters!: Record<'status' | 'genre' | 'provider', HTMLSelectElement>;
+	private filters!: Record<SelectName, HTMLSelectElement>;
 	private typeSelect!: HTMLSelectElement;
 	private searchInput!: HTMLInputElement;
 
@@ -60,20 +89,66 @@ export class LibraryTab {
 		this.page = parent.closest<HTMLElement>('.seen-and-noted');
 		this.renderToolbar();
 		this.recall();
+		this.resume = new ResumeRow(plugin, parent.createDiv({ cls: 'seen-and-noted-resume-holder' }));
+		const selection = parent.createDiv();
 		const line = parent.createDiv({ cls: 'seen-and-noted-count' });
 		this.counter = line.createSpan({ attr: { 'aria-live': 'polite' } });
 		this.unrated = line.createEl('button', { cls: 'seen-and-noted-link', attr: { type: 'button' } });
 		this.unrated.addEventListener('click', () => this.plugin.openRating());
 		this.grid = parent.createDiv({ cls: 'seen-and-noted-grid' });
+		this.selection = new SelectionBar(plugin, selection, () => this.around, () => this.paintSelected());
+		// Before the title itself: while some are being chosen, a click is not a visit
+		this.grid.addEventListener('click', event => {
+			const path = this.selection.isOn ? this.pathAt(event) : null;
+			if (path === null) return;
+			event.preventDefault();
+			event.stopPropagation();
+			this.selection.toggle(path, event.shiftKey);
+		}, { capture: true });
+		this.grid.addEventListener('contextmenu', event => {
+			const media = this.plugin.shows('selectMany') ? this.plugin.library.at(this.pathAt(event) ?? '') : undefined;
+			if (!media) return;
+			event.preventDefault();
+			event.stopPropagation();
+			if (this.selection.isOn) this.selection.toggle(media.path, false);
+			else openMediaMenu(this.plugin, media, event, () => this.selection.start(media.path));
+		}, { capture: true });
+		parent.addEventListener('keydown', event => {
+			if (event.key !== 'Escape' || !this.selection.isOn) return;
+			event.stopPropagation();
+			this.selection.stop();
+			this.selectButton.focus({ preventScroll: true });
+		});
 		this.refresh();
 		const stop = () => { this.wantedTop = 0; };
 		for (const name of ['wheel', 'touchstart', 'pointerdown', 'keydown']) this.page?.addEventListener(name, stop, { passive: true });
 		this.page?.addEventListener('scroll', debounce(() => this.remember(), 400, true), { passive: true });
 	}
 
+	destroy(): void {
+		this.resume.destroy();
+	}
+
+	private pathAt({ target }: MouseEvent): string | null {
+		return (target as Element | null)?.closest<HTMLElement>('[data-path]')?.dataset['path'] ?? null;
+	}
+
+	private paintSelected(place: HTMLElement = this.grid): void {
+		const { isOn } = this.selection;
+		this.grid.toggleClass('is-selecting', isOn);
+		this.selectButton.toggleClass('is-active', isOn);
+		this.selectButton.setAttribute('aria-pressed', String(isOn));
+		for (const card of Array.from(place.querySelectorAll<HTMLElement>('[data-path]'))) {
+			const isSelected = this.selection.has(card.dataset['path'] ?? '');
+			card.toggleClass('is-selected', isSelected);
+			if (isOn) card.setAttribute('aria-pressed', String(isSelected));
+			else card.removeAttribute('aria-pressed');
+		}
+	}
+
 	private filtersNow(): LibraryFilters {
-		const { query, type, status, genre, provider, onlyFavorites, onlyRewatch } = this;
-		return { query, type, status, genre, provider, favorites: onlyFavorites, rewatch: onlyRewatch };
+		const { query, type, status, genre, provider, onlyFavorites, onlyRewatch, year, runtime, rating, person } = this;
+		return { query, type, status, genre, provider, year, runtime, rating, person, favorites: onlyFavorites, rewatch: onlyRewatch };
 	}
 
 	private viewNow(): Omit<SavedView, 'name'> {
@@ -81,8 +156,9 @@ export class LibraryTab {
 		return { ...this.filtersNow(), sort, descending, group: libraryGroup };
 	}
 
-	private setFilters({ query, type, status, genre, provider, favorites, rewatch }: LibraryFilters): void {
-		Object.assign(this, { query, type, status, genre, provider, onlyFavorites: favorites, onlyRewatch: rewatch });
+	private setFilters({ favorites, rewatch, ...others }: LibraryFilters): void {
+		const { query, type } = others;
+		Object.assign(this, { ...others, onlyFavorites: favorites, onlyRewatch: rewatch });
 		this.searchInput.value = query;
 		this.typeSelect.value = type;
 	}
@@ -175,8 +251,9 @@ export class LibraryTab {
 	}
 
 	// A name to start from
-	private nameOf({ query, type, status, genre, provider, favorites, rewatch }: LibraryFilters): string {
-		return [type && t(type === 'Movie' ? 'movies' : 'shows'), genre, status && statusLabel(status), provider, favorites && t('favorites'), rewatch && t('toRewatch'), query.trim()].filter(Boolean).join(' · ');
+	private nameOf(filters: LibraryFilters): string {
+		const { query, type, genre, favorites, rewatch } = filters;
+		return [type && t(TYPE_NAMES[type]), genre, ...SELECTS.filter(name => name !== 'genre' && filters[name]).map(name => filterLabel(name, filters[name])), favorites && t('favorites'), rewatch && t('toRewatch'), query.trim()].filter(Boolean).join(' · ');
 	}
 
 	focusSearch(): void {
@@ -194,7 +271,7 @@ export class LibraryTab {
 	private clear(): void {
 		this.type = '';
 		this.onlyFavorites = false; this.onlyRewatch = false;
-		this.status = this.genre = this.provider = '';
+		for (const name of SELECTS) this[name] = '';
 		this.typeSelect.value = '';
 		this.refresh();
 	}
@@ -204,7 +281,7 @@ export class LibraryTab {
 		const toolbar = this.parent.createDiv({ cls: 'seen-and-noted-toolbar seen-and-noted-library-bar' });
 
 		const search = toolbar.createEl('input', { type: 'search', cls: 'seen-and-noted-search', placeholder: t(Platform.isPhone ? 'searchShort' : 'search'), attr: { 'aria-label': t('search') } });
-		const update = debounce(() => { this.query = search.value; this.renderGrid(); }, 120, true);
+		const update = debounce(() => { this.query = search.value; this.renderGrid(); this.renderSearchIdeas(); }, 120, true);
 		search.addEventListener('input', update);
 		this.searchInput = search;
 		const add = toolbar.createEl('button', { cls: 'mod-cta seen-and-noted-pick', attr: { type: 'button', 'aria-label': t('add') } });
@@ -220,6 +297,7 @@ export class LibraryTab {
 			this.renderFilters();
 		});
 
+		this.ideas = this.parent.createDiv({ cls: 'seen-and-noted-chips seen-and-noted-search-ideas is-hidden' });
 		this.viewBar = this.parent.createDiv({ cls: 'seen-and-noted-chips seen-and-noted-views' });
 		const select = (parent: HTMLElement, options: [string, string][], value: string, label: string, onChange: (value: string) => void) => {
 			const element = parent.createEl('select', { cls: 'dropdown', attr: { 'aria-label': label } });
@@ -229,11 +307,7 @@ export class LibraryTab {
 			return element;
 		};
 		this.typeSelect = select(this.filterPanel, [], '', t('allTypes'), value => this.type = value as TypeFilter);
-		this.filters = {
-			status: select(this.filterPanel, [], '', t('allStatuses'), value => this.status = value),
-			genre: select(this.filterPanel, [], '', t('allGenres'), value => this.genre = value),
-			provider: select(this.filterPanel, [], '', t('allProviders'), value => this.provider = value),
-		};
+		this.filters = Object.fromEntries(SELECTS.map(name => [name, select(this.filterPanel, [], '', t(ALL_NAMES[name]), value => this[name] = value)])) as typeof this.filters;
 		this.heartButton = this.filterPanel.createEl('button', { cls: 'seen-and-noted-pick', attr: { type: 'button' } });
 		setIcon(this.heartButton.createSpan(), 'heart');
 		this.heartButton.appendText(t('favorites'));
@@ -269,6 +343,7 @@ export class LibraryTab {
 			void this.plugin.keepSettings();
 			this.renderGrid();
 		});
+		this.selectButton = button('copy-check', t('selectMany'), () => this.selection.isOn ? this.selection.stop() : this.selection.start());
 		this.healthButton = button('list-checks', t('health'), () => this.plugin.openHealth());
 		this.chips = this.parent.createDiv({ cls: 'seen-and-noted-chips seen-and-noted-filter-chips' });
 		this.parent.append(this.filterPanel);
@@ -295,9 +370,9 @@ export class LibraryTab {
 		this.renderViews();
 		const active: { name: string; remove: () => void }[] = [];
 		if (this.type) active.push({ name: t(TYPE_NAMES[this.type]), remove: () => { this.type = ''; this.typeSelect.value = ''; } });
-		for (const name of ['status', 'genre', 'provider'] as const) {
+		for (const name of SELECTS) {
 			const value = this[name];
-			if (value) active.push({ name: name === 'status' ? statusLabel(value) : value, remove: () => { this[name] = ''; this.filters[name].value = ''; } });
+			if (value) active.push({ name: filterLabel(name, value), remove: () => { this[name] = ''; this.filters[name].value = ''; } });
 		}
 		if (this.onlyFavorites) active.push({ name: t('favorites'), remove: () => { this.onlyFavorites = false; } });
 		if (this.onlyRewatch) active.push({ name: t('toRewatch'), remove: () => { this.onlyRewatch = false; } });
@@ -336,6 +411,10 @@ export class LibraryTab {
 
 	refresh(): void {
 		this.healthButton.toggle(this.plugin.shows('health'));
+		this.selectButton.toggle(this.plugin.shows('selectMany'));
+		if (!this.plugin.shows('moreFilters')) for (const name of MORE_FILTERS) this[name] = '';
+		if (!this.plugin.shows('ratings')) this.rating = '';
+		if (!this.plugin.shows('company')) this.person = '';
 		if (!this.plugin.shows('heart')) this.onlyFavorites = false;
 		if (!this.plugin.shows('rewatch')) this.onlyRewatch = false;
 		if (!this.plugin.shows('animeFilter') && this.type === 'Anime') this.type = '';
@@ -349,20 +428,51 @@ export class LibraryTab {
 		this.unrated.setText(t('toRate', { count }));
 		const collator = new Intl.Collator();
 		const unique = (values: string[]) => Array.from(new Set(values.filter(Boolean))).sort((a, b) => collator.compare(a, b));
-		const fill = (name: 'status' | 'genre' | 'provider', all: string, values: string[], label = (value: string) => value) => {
+		const fill = (name: SelectName, values: readonly string[]) => {
 			// Keep the current choice even when its last title is gone, so the filter stays visible
 			const options = this[name] && !values.includes(this[name]) ? [...values, this[name]] : values;
 			const select = this.filters[name];
 			select.empty();
-			select.createEl('option', { value: '', text: all });
-			options.forEach(value => select.createEl('option', { value, text: label(value) }));
+			select.createEl('option', { value: '', text: t(ALL_NAMES[name]) });
+			options.forEach(value => select.createEl('option', { value, text: filterLabel(name, value) }));
 			select.value = this[name];
 			select.toggleClass('is-hidden', options.length === 0);
 		};
-		fill('status', t('allStatuses'), inOrder(unique(items.map(media => media.statusText))), statusLabel);
-		fill('genre', t('allGenres'), unique(items.flatMap(media => media.genres)));
-		fill('provider', t('allProviders'), unique(items.flatMap(media => media.providers)));
+		fill('status', inOrder(unique(items.map(media => media.statusText))));
+		fill('genre', unique(items.flatMap(media => media.genres)));
+		fill('provider', unique(items.flatMap(media => media.providers)));
+		const hasMore = this.plugin.shows('moreFilters');
+		const years = hasMore ? Array.from(new Set(items.flatMap(({ year }) => year ?? []))).sort((a, b) => b - a) : [];
+		fill('year', [...new Set(years.map(year => `${Math.floor(year / 10) * 10}s`)), ...years.map(String)]);
+		fill('runtime', hasMore ? RUNTIMES.filter(runtime => items.some(media => matchesFilters(media, { ...NO_FILTERS, runtime }))) : []);
+		fill('rating', hasMore && this.plugin.shows('ratings') ? RATINGS : []);
+		fill('person', hasMore && this.plugin.shows('company') ? unique(items.flatMap(({ company }) => company.flatMap(({ people }) => people))) : []);
 		this.renderGrid();
+		this.renderSearchIdeas();
+	}
+
+	// What is being typed can be a person, a genre or a saga: no need to know the words of the search
+	private renderSearchIdeas(): void {
+		const { ideas: parent, plugin, query } = this;
+		let found: ReturnType<typeof searchIdeas> = [];
+		if (query.trim() && plugin.shows('searchIdeas')) {
+			const items = plugin.library.all();
+			if (this.index?.items !== items) this.index = { items, names: indexNames(items) };
+			found = searchIdeas(query, this.index.names, field => t(`searchWord.${field}`));
+		}
+		parent.empty();
+		parent.toggleClass('is-hidden', found.length === 0);
+		for (const { field, name, count, query: wanted } of found) {
+			const button = parent.createEl('button', { cls: 'seen-and-noted-pick', attr: { type: 'button' } });
+			button.createSpan({ text: t(`searchIdea.${field}`, { name: field === 'saga' ? sagaName(name) : name }) });
+			button.createSpan({ cls: 'seen-and-noted-muted', text: String(count) });
+			button.addEventListener('click', () => {
+				this.query = this.searchInput.value = wanted;
+				this.renderGrid();
+				this.renderSearchIdeas();
+				if (!Platform.isMobile) this.searchInput.focus();
+			});
+		}
 	}
 
 	private fillSelect(select: HTMLSelectElement, options: [string, string][], value: string): void {
@@ -383,23 +493,22 @@ export class LibraryTab {
 		this.remember();
 		const all = this.plugin.library.all();
 		const matches = parseSearch(this.query);
+		const filters = this.filtersNow();
+		// Looking for something else: the results come first
+		void this.resume.refresh(!hasFilters(filters));
 		const { descending, posterWidth, folder } = this.plugin.settings;
 		const sort = this.canSort(this.plugin.settings.sort) ? this.plugin.settings.sort : 'watched';
 		const isByDate = sort === 'added';
 		const addedAt = (media: Media) => this.plugin.library.createdAt(media);
 		const items = sortMedia(all.filter(media =>
-			(!this.onlyFavorites || media.isFavorite) &&
-			(!this.onlyRewatch || media.isRewatch) &&
-			(!this.type || (this.type === 'Anime' ? isAnime(media) : media.type === this.type)) &&
-			(!this.status || media.statusText === this.status) &&
-			(!this.genre || media.genres.includes(this.genre)) &&
-			(!this.provider || media.providers.includes(this.provider)) &&
-			matches(media)
+			matchesFilters(media, filters) && matches(media)
 		), sort, descending, addedAt);
 
 		this.counter.setText(items.length === all.length ? t('count', { count: all.length }) : t('countFiltered', { count: items.length, total: all.length }));
 		this.grid.style.setProperty('--seen-and-noted-poster-width', `${posterWidth}px`);
 		if (items.length === 0) {
+			this.around = [];
+			this.selection.refresh();
 			this.clearGrid();
 			const empty = this.grid.createDiv({ cls: 'seen-and-noted-empty' });
 			empty.createEl('p', { text: all.length > 0 ? t('noResult') : t('emptyLibrary', { folder }) });
@@ -414,13 +523,15 @@ export class LibraryTab {
 		// Oldest first when the titles are sorted that way
 		const isUp = !descending && (by === 'rating' ? sort === 'rating' : by === 'watched' ? sort === 'watched' : sort === 'release');
 		const groups: Group[] = by ? groupMedia(items, by, isUp) : [{ value: null, items }];
-		const around = groups.flatMap(group => group.items.map(({ path }) => path));
+		const around = this.around = groups.flatMap(group => group.items.map(({ path }) => path));
+		this.selection.refresh();
 		const isList = this.plugin.shows('listLayout') && this.plugin.settings.libraryLayout === 'list';
 		const draw = (media: Media) => (place: HTMLElement) => {
 			const added = isByDate ? addedAt(media) : null;
 			const date = added === null ? undefined : t('addedOn', { date: formatDate(toLocalDate(new Date(added))) });
 			if (isList) renderRow(place, this.plugin, media, date, around);
 			else renderCard(place, this.plugin, media, null, date, around);
+			if (this.selection.isOn) this.paintSelected(place);
 		};
 		const arrangement = JSON.stringify([by, isList, this.plugin.settings.cardInfo, groups.map(({ value, items }) => [value, items.map(({ path }) => path)])]);
 		if (this.places && arrangement === this.arrangement) {

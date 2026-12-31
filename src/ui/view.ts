@@ -37,7 +37,7 @@ export class LibraryView extends ItemView {
 	async onOpen(): Promise<void> {
 		this.contentEl.empty();
 		this.contentEl.addClass('seen-and-noted');
-		const welcome = new Welcome(this.plugin, this.contentEl.createDiv({ cls: 'seen-and-noted-welcome' }));
+		const first = this.contentEl.createDiv({ cls: 'seen-and-noted-welcome' });
 		this.row = this.contentEl.createDiv({ cls: 'seen-and-noted-tabs-row' });
 		this.bar = this.row.createDiv({ cls: 'seen-and-noted-tabs', attr: { role: 'tablist' } });
 		for (const name of TABS) {
@@ -46,6 +46,8 @@ export class LibraryView extends ItemView {
 			button.addEventListener('click', () => this.show(name));
 			this.tabs.set(name, { button, panel: this.contentEl.createDiv({ attr: { role: 'tabpanel', 'aria-labelledby': `seen-and-noted-tab-${name}` } }), content: null });
 		}
+		const welcome = new Welcome(this.plugin, first, createDiv());
+		this.tabs.get('library')?.panel.append(welcome.offer);
 		const more = this.row.createEl('button', { cls: 'seen-and-noted-more-tabs', text: t('moreTabs'), attr: { type: 'button', 'aria-label': t('allTabs'), 'aria-haspopup': 'menu' } });
 		setIcon(more.createSpan(), 'chevron-down');
 		more.addEventListener('click', () => this.openTabMenu(more));
@@ -105,8 +107,13 @@ export class LibraryView extends ItemView {
 		bar.toggleClass('has-after', bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 1);
 	}
 
+	onPaneMenu(menu: Menu, source: string): void {
+		super.onPaneMenu(menu, source);
+		if (this.plugin.shows('sidebar')) menu.addItem(item => { item.setSection('action').setTitle(t('openSidebar')).setIcon('panel-right').onClick(() => void this.plugin.openSidebar()); });
+	}
+
 	async onClose(): Promise<void> {
-		for (const { content } of this.tabs.values()) if (content instanceof TonightTab || content instanceof UpcomingTab || content instanceof ListsTab || content instanceof JournalTab) content.destroy();
+		for (const { content } of this.tabs.values()) if (content instanceof LibraryTab || content instanceof TonightTab || content instanceof UpcomingTab || content instanceof ListsTab || content instanceof JournalTab) content.destroy();
 	}
 
 	private isHidden(name: TabName): boolean {

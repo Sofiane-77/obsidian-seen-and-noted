@@ -4,6 +4,8 @@
 
 Type these in the search of the library or after `search:` in a [widget](notes.md#widgets).
 
+No need to know them all: type "nol" and the library offers "Directed by Christopher Nolan". One click writes the search for you.
+
 | Search | Finds |
 | --- | --- |
 | `nolan` | the word in titles, genres, people, studios and sagas |

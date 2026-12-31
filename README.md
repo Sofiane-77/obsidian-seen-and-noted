@@ -225,6 +225,10 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 <details>
 <summary><b>Library and notes</b></summary>
 
+- Pick up where you left off: the next episode of each show in progress is at the top of the library.
+- Select several titles to change their status, add them to a list or remove them together. One click undoes it.
+- Type the start of a name in the search and it offers the director, actor, genre or saga.
+- Keep what comes next beside your notes, in the sidebar.
 - Browse your library as a grid, with filters by type (anime too), status, genre and streaming platform. “Comedy” and “Comédie” count as one genre, “Netflix Standard with Ads” counts as Netflix. Your notes keep their own words.
 - Save a view: a search with its filters, its sorting and its groups, under a name like "Horror to watch".
 - Group the library by release year, decade, year of viewing, rating, saga or status. Show it as posters or as a compact list.

@@ -83,6 +83,7 @@ import { SheetModal, type Page } from './ui/sheet';
 import { RecapModal } from './ui/recapModal';
 import type { Source } from './ui/tonightTab';
 import { TemplateModal } from './ui/templateModal';
+import { SideView, SIDE_VIEW } from './ui/sideView';
 import { LibraryView, VIEW_TYPE } from './ui/view';
 import { Widget, WidgetPicker } from './ui/widget';
 
@@ -216,9 +217,11 @@ export default class SeenAndNotedPlugin extends Plugin {
 		if (this.isDamaged) this.app.workspace.onLayoutReady(() => this.warnDamaged());
 		this.themes.start();
 		this.registerView(VIEW_TYPE, leaf => new LibraryView(leaf, this));
+		this.registerView(SIDE_VIEW, leaf => new SideView(leaf, this));
 		this.addSettingTab(new SeenAndNotedSettingTab(this));
 		this.addRibbonIcon('clapperboard', t('open'), () => void this.openLibrary());
 		this.addCommand({ id: 'open', name: t('open'), callback: () => void this.openLibrary() });
+		this.addCommand({ id: 'open-sidebar', name: t('openSidebar'), checkCallback: isCheck => this.ifShown('sidebar', isCheck, () => void this.openSidebar()) });
 		this.addCommand({ id: 'add', name: t('add'), callback: () => this.openAdd() });
 		this.addCommand({ id: 'add-by-hand', name: t('byHand'), checkCallback: isCheck => this.ifShown('byHand', isCheck, () => new AddModal(this, '', null, false, true).open()) });
 		this.addCommand({ id: 'fill-dates', name: t('guessDates'), callback: () => new GuessDatesModal(this).open() });
@@ -610,6 +613,10 @@ export default class SeenAndNotedPlugin extends Plugin {
 		const leaf = workspace.getLeavesOfType(VIEW_TYPE)[0] ?? workspace.getLeaf('tab');
 		await leaf.setViewState({ type: VIEW_TYPE, active: true });
 		await workspace.revealLeaf(leaf);
+	}
+
+	async openSidebar(): Promise<void> {
+		await this.app.workspace.ensureSideLeaf(SIDE_VIEW, 'right', { active: true, reveal: true });
 	}
 
 	// The lines already sent to other sites
@@ -1265,6 +1272,20 @@ export default class SeenAndNotedPlugin extends Plugin {
 		});
 	}
 
+	// By hand, on the titles chosen in the library: one button takes it all back
+	async changeMany(items: Media[], label: (count: number) => string, change: (media: Media) => Promise<unknown>): Promise<void> {
+		await this.exclusive(({ update, isCancelled }) => this.changes.together(label, async () => {
+			const failed: { item: Media; error: unknown }[] = [];
+			let done = 0;
+			for (const item of items) {
+				if (isCancelled()) break;
+				await change(item).catch((error: unknown) => { failed.push({ item, error }); });
+				update(++done, items.length);
+			}
+			this.reportFailures(failed);
+		}));
+	}
+
 	refreshed(media: Media, details: TmdbDetails, skipped = this.settings.refreshSkipped): (current: Frontmatter) => Frontmatter {
 		const options = { language: this.language(), country: this.settings.country, translateTitle: this.settings.translateTitles };
 		return current => withoutSkipped(refreshChanges(current, media.type, details, options), skipped);
@@ -1482,7 +1503,7 @@ export default class SeenAndNotedPlugin extends Plugin {
 		notice.messageEl.addClass('seen-and-noted-message');
 	}
 
-	private async openUpcoming(): Promise<void> {
+	async openUpcoming(): Promise<void> {
 		await this.openLibrary();
 		const view = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
 		if (view instanceof LibraryView) view.openTab('upcoming');

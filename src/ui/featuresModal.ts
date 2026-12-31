@@ -131,7 +131,7 @@ export class FeaturesModal extends Modal {
 			if (group === 'tabs') {
 				this.renderOrder('tabOrder', TABS, name => name === 'library' || hasFeature(hidden, name), (name: TabName) => t(name), order => settings.tabOrder = order);
 			} else if (group === 'sheet') {
-				this.renderOrder('sheetOrder', Platform.isPhone ? PHONE_SHEET_BLOCKS : SHEET_BLOCKS, name => name === 'opinion' || name === 'episodes' || (name === 'facts' ? hasFeature(hidden, 'releaseDates') || hasFeature(hidden, 'boxOffice') : hasFeature(hidden, name)), (name: SheetBlock) => t(`block.${name}`), order => settings.sheetOrder = order);
+				this.renderOrder('sheetOrder', Platform.isPhone ? PHONE_SHEET_BLOCKS : SHEET_BLOCKS, name => name === 'opinion' || name === 'episodes' || (name === 'facts' ? hasFeature(hidden, 'releaseDates') || hasFeature(hidden, 'boxOffice') : name === 'about' ? (['networks', 'awards', 'sourceBook', 'titleFacts'] as const).some(feature => hasFeature(hidden, feature)) : hasFeature(hidden, name)), (name: SheetBlock) => t(`block.${name}`), order => settings.sheetOrder = order);
 			} else if (group === 'figures') {
 				this.renderOrder('statsOrder', STATS_BLOCKS, name => stats.includes(name), statsBlockName, order => settings.statsOrder = order, (row, name) => this.addStatsSwitch(row, name));
 			}

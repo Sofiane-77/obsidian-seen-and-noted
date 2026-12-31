@@ -119,7 +119,7 @@ export function typeLabel(title: Pick<SearchResult, 'type'>): string {
 }
 
 export function renderCard(parent: Node, plugin: SeenAndNotedPlugin, media: Media, rank: number | null = null, date: string = lastEvent(media), around: string[] = []): void {
-	const card = parent.createEl('button', { cls: 'seen-and-noted-card', attr: { type: 'button' } });
+	const card = parent.createEl('button', { cls: 'seen-and-noted-card', attr: { type: 'button', 'data-path': media.path } });
 	const poster = renderPoster(card, plugin.posters.source(media, 'w342'), media.title);
 	card.toggleClass('has-motion', plugin.shows('cardMotion'));
 	if (rank !== null) poster.createDiv({ cls: 'seen-and-noted-poster-rank', text: String(rank) });
@@ -158,7 +158,7 @@ export function renderCard(parent: Node, plugin: SeenAndNotedPlugin, media: Medi
 
 // The same title on one line, for the compact list
 export function renderRow(parent: Node, plugin: SeenAndNotedPlugin, media: Media, date: string = lastEvent(media), around: string[] = []): void {
-	const row = parent.createEl('button', { cls: 'seen-and-noted-row', attr: { type: 'button' } });
+	const row = parent.createEl('button', { cls: 'seen-and-noted-row', attr: { type: 'button', 'data-path': media.path } });
 	renderPoster(row, plugin.posters.source(media, 'w185'), '');
 	const title = row.createDiv({ cls: 'seen-and-noted-row-title' });
 	title.createSpan({ cls: 'seen-and-noted-card-title', text: media.title, attr: { title: media.title } });
@@ -190,7 +190,7 @@ export function lastEvent(media: Media): string {
 	return media.statusText === 'Watched' ? '' : statusLabel(media.statusText);
 }
 
-export function openMediaMenu(plugin: SeenAndNotedPlugin, media: Media, event: MouseEvent): void {
+export function openMediaMenu(plugin: SeenAndNotedPlugin, media: Media, event: MouseEvent, onSelect?: () => void): void {
 	event.preventDefault();
 	const menu = new Menu();
 	for (const status of menuStatuses(plugin.settings.hiddenStatuses, media)) {
@@ -198,6 +198,7 @@ export function openMediaMenu(plugin: SeenAndNotedPlugin, media: Media, event: M
 			.onClick(() => void plugin.run(() => plugin.setStatus(media, status, toLocalDate(new Date())))));
 	}
 	menu.addSeparator();
+	if (onSelect) menu.addItem(item => item.setTitle(t('selectOne')).setIcon('copy-check').onClick(onSelect));
 	if (plugin.settings.clickOpens === 'note') menu.addItem(item => item.setTitle(t('openSheet')).setIcon('clapperboard').onClick(() => plugin.openSheet({ kind: 'media', path: media.path })));
 	menu.addItem(item => item.setTitle(t('openNote')).setIcon('file-text').onClick(() => void plugin.openNote(media, true)));
 	if (plugin.shows('heart')) menu.addItem(item => item.setTitle(t(media.isFavorite ? 'favoriteRemove' : 'favoriteAdd')).setIcon('heart').onClick(() => void plugin.run(() => plugin.setFavorite(media, !media.isFavorite))));

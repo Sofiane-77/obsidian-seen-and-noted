@@ -1,14 +1,12 @@
 import { addDogDie, addJustWatch } from './credits';
-import { Platform, setIcon } from 'obsidian';
+import { Menu, Platform, setIcon } from 'obsidian';
 import { findAlike } from '../alike';
 import { ALIKE_WISHES, isEmptySearch, NO_ALIKE, withoutWish } from '../domain/alike';
 import { isForAge } from '../domain/ageRating';
 import { itemOf } from '../domain/jellyfin';
-import { toLocalDate } from '../domain/dates';
 import type { Media } from '../domain/media';
-import { rate, tasteOf } from '../domain/taste';
-import { tonightPicks, withShown } from '../domain/tonight';
-import { ageLabel, formatAgo, formatDate, formatDuration, formatRating, type Key, ratingNumber, t } from '../i18n';
+import { dailyPicks, libraryIdeas } from '../evening';
+import { ageLabel, formatDate, formatDuration, formatRating, type Key, ratingNumber, t } from '../i18n';
 import type SeenAndNotedPlugin from '../main';
 import { hasTaste, type Idea } from '../suggestions';
 import { AlikeBar } from './alikeBar';
@@ -22,9 +20,6 @@ import { openWheel } from './games/games';
 export type Source = 'watchlist' | 'rewatch' | 'discover' | 'alike' | 'moment';
 const SOURCES = { watchlist: 'fromWatchlist', rewatch: 'toRewatch', discover: 'discover', alike: 'alike', moment: 'moment' } as const satisfies Record<Source, Key>;
 const SHOWN = 12;
-// Days in the watchlist worth a word
-const LONG_WAIT = 60;
-const DAY = 86_400_000;
 const AGES = [0, 6, 8, 10, 12, 14, 16];
 
 const isWantedByAll = (idea: Idea) => 'isWantedByAll' in idea && idea.isWantedByAll === true;
@@ -38,7 +33,6 @@ export class TonightTab {
 	// Left out for their warnings, and asked for this time
 	private showsWarned = false;
 	private shown: Media[] = [];
-	private wheel: HTMLElement | null = null;
 	private pickButton: HTMLButtonElement | null = null;
 	private readonly toolbar: HTMLElement;
 	private readonly alikeBar: AlikeBar;
@@ -114,7 +108,6 @@ export class TonightTab {
 	private renderToolbar(): void {
 		const { settings, library } = this.plugin;
 		this.toolbar.empty();
-		this.wheel = null;
 		const tabs = this.toolbar.createDiv({ cls: 'seen-and-noted-segments' });
 		for (const source of Object.keys(SOURCES) as Source[]) {
 			if ((source === 'moment' || source === 'alike') && !this.plugin.shows(source)) continue;
@@ -183,10 +176,14 @@ export class TonightTab {
 			if (count > 0 && this.plugin.shows('refuse')) actions.createEl('button', { cls: 'seen-and-noted-link', text: t('refusedCount', { count }), attr: { type: 'button' } }).addEventListener('click', () => new RefusedModal(this.plugin).open());
 		}
 
-		if (this.plugin.shows('wheel')) {
-			this.wheel = createEl('button', { text: t('wheelWithThese'), attr: { type: 'button' } });
-			pick.after(this.wheel);
-			this.wheel.addEventListener('click', () => openWheel(this.plugin, this.shown));
+		if (this.plugin.shows('wheel') || this.plugin.shows('together')) {
+			// On a phone there is no room for its name
+			const others = createEl('button', { cls: 'seen-and-noted-pick seen-and-noted-other-ways', attr: { type: 'button', 'aria-haspopup': 'menu' } });
+			if (Platform.isPhone) others.setAttribute('aria-label', t('otherWays'));
+			else others.appendText(t('otherWays'));
+			setIcon(others.createSpan(), Platform.isPhone ? 'more-horizontal' : 'chevron-down');
+			pick.after(others);
+			others.addEventListener('click', () => this.openOtherWays(others));
 		}
 		this.setShown([]);
 
@@ -219,9 +216,9 @@ export class TonightTab {
 		const friends = isShown ? await plugin.friends.all() : [];
 		const focused = people.contains(people.doc.activeElement) ? (people.doc.activeElement as HTMLElement).dataset['path'] : undefined;
 		people.empty();
-		// Nobody to choose from with an empty library
-		people.toggleClass('is-hidden', !isShown || (friends.length === 0 && plugin.library.all().length === 0));
-		if (friends.length > 0) people.createSpan({ cls: 'seen-and-noted-muted', text: t('watchWith') });
+		people.toggleClass('is-hidden', friends.length === 0);
+		if (friends.length === 0) return;
+		people.createSpan({ cls: 'seen-and-noted-muted', text: t('watchWith') });
 		for (const { path, name } of friends) {
 			const isOn = plugin.isWith(path);
 			const chip = people.createEl('button', { cls: isOn ? 'is-active' : '', text: name, attr: { type: 'button', 'aria-pressed': String(isOn), 'data-path': path } });
@@ -231,7 +228,7 @@ export class TonightTab {
 			});
 			if (path === focused) chip.focus({ preventScroll: true });
 		}
-		const more = people.createEl('button', { cls: 'seen-and-noted-link', text: t(friends.length > 0 ? 'watchWithOthers' : 'together'), attr: { type: 'button' } });
+		const more = people.createEl('button', { cls: 'seen-and-noted-link', text: t('watchWithOthers'), attr: { type: 'button' } });
 		more.addEventListener('click', () => plugin.openFriends(() => this.refresh()));
 	}
 
@@ -278,10 +275,19 @@ export class TonightTab {
 		}
 	}
 
-	// The wheel turns with what is on the screen, and needs two titles
+	// What is used now and then: the first title stays in sight
+	private openOtherWays(button: HTMLElement): void {
+		const { plugin } = this;
+		const menu = new Menu();
+		// It turns with what is on the screen and needs two titles
+		if (plugin.shows('wheel')) menu.addItem(item => { item.setTitle(t('wheelWithThese')).setIcon('loader-pinwheel').setDisabled(this.shown.length < 2).onClick(() => openWheel(plugin, this.shown)); });
+		if (plugin.shows('together')) menu.addItem(item => { item.setTitle(t('together')).setIcon('users').onClick(() => plugin.openFriends(() => this.refresh())); });
+		const { left, bottom } = button.getBoundingClientRect();
+		menu.showAtPosition({ x: left, y: bottom }, button.doc);
+	}
+
 	private setShown(titles: Media[]): void {
 		this.shown = titles;
-		this.wheel?.toggle(titles.length > 1);
 		if (this.pickButton) this.pickButton.disabled = titles.length === 0;
 	}
 
@@ -318,9 +324,9 @@ export class TonightTab {
 			((mine.length === 0 && home === null && !homeProblem) || idea.providers.some(name => mine.includes(name)) || isHome(idea));
 		try {
 			if (this.source === 'watchlist') {
-				ideas = await this.fromLibrary(this.watchlist());
+				ideas = await libraryIdeas(this.plugin, this.watchlist());
 			} else if (this.source === 'rewatch') {
-				ideas = await this.fromLibrary(this.rewatch());
+				ideas = await libraryIdeas(this.plugin, this.rewatch());
 			} else if (this.source === 'alike') {
 				const key = JSON.stringify([search, mine, this.maxAge, home !== null, homeProblem]);
 				if (this.alikeFound?.key !== key) {
@@ -363,7 +369,7 @@ export class TonightTab {
 		const isWarned = (idea: Idea) => (warnings.get(idea)?.count ?? 0) > 0;
 		const warned = warningsTonight === 'hide' ? found.filter(isWarned).length : 0;
 		const all = warned > 0 && !this.showsWarned ? found.filter(idea => !isWarned(idea)) : found;
-		const picks = !shared && this.source === 'watchlist' && this.plugin.shows('dailyPicks') ? this.dailyPicks(all) : [];
+		const picks = !shared && this.source === 'watchlist' && this.plugin.shows('dailyPicks') ? dailyPicks(this.plugin, all, this.maxRuntime === 0 && this.maxAge === null) : [];
 		const wanted = shared ? all.filter(isWantedByAll).slice(0, SHOWN) : [];
 		const matching = [...picks, ...wanted, ...all.filter(idea => !isWantedByAll(idea) && !picks.some(({ media }) => media === idea.media)).slice(0, SHOWN - picks.length)];
 
@@ -424,24 +430,6 @@ export class TonightTab {
 		const known = media ?? (page.kind === 'title' ? this.plugin.library.find(page.type, page.id) : undefined);
 		const title = known ?? (page.kind === 'title' ? { type: page.type, tmdbId: page.id } : null);
 		return title ? this.plugin.warningsOf(known, title) : { count: 0, isFromSite: false };
-	}
-
-	// Three of the watchlist, others tomorrow
-	private dailyPicks(ideas: Idea[]): Idea[] {
-		const { settings, library } = this.plugin;
-		const today = toLocalDate(new Date());
-		const items = ideas.flatMap(idea => idea.media ? [{
-			idea, id: idea.media.path, score: idea.score, runtime: idea.runtime, genres: idea.media.genres, planned: idea.media.planned,
-			waited: Math.floor((Date.now() - (library.createdAt(idea.media) ?? Date.now())) / DAY),
-		}] : []);
-		const picks = tonightPicks(items, today, settings.tonightShown);
-		// A look at the short films only is not the choice of the day
-		const isUsual = this.maxRuntime === 0 && this.maxAge === null;
-		if (picks.length > 0 && isUsual && !settings.tonightShown.some(({ date }) => date === today)) {
-			settings.tonightShown = withShown(settings.tonightShown, today, picks.map(({ id }) => id));
-			void this.plugin.keepSettings();
-		}
-		return picks.map(({ idea, waited }) => waited < LONG_WAIT ? idea : { ...idea, reasons: [...idea.reasons.slice(0, 1), { kind: 'waiting' as const, name: formatAgo(waited) }] });
 	}
 
 	// The scene behind the three of the evening. Offline, the poster is enough.
@@ -507,22 +495,5 @@ export class TonightTab {
 		cards.forEach(other => other.toggleClass('is-picked', other === card));
 		card?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 		card?.focus({ preventScroll: true });
-	}
-
-	// Notes are enough for the watchlist: this works offline
-	private async fromLibrary(items: Media[]): Promise<Idea[]> {
-		if (items.length === 0) return [];
-		const key = await this.plugin.suggestions.genreKey();
-		const taste = tasteOf(this.plugin.library.all(), key);
-		return items.map(media => ({
-			media,
-			page: { kind: 'media' as const, path: media.path },
-			title: media.title,
-			year: media.year ? String(media.year) : '',
-			poster: this.plugin.posters.source(media, 'w185'),
-			runtime: media.runtime,
-			providers: media.providers,
-			...rate({ ...media, similarTo: [] }, taste, key),
-		})).sort((a, b) => b.score - a.score);
 	}
 }

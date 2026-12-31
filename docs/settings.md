@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-[Features](#features) · [Order](#order) · [Your platforms](#your-platforms) · [Library](#library) · [Ratings](#ratings) · [Posters and banners](#posters-and-banners) · [Colors](#colors) · [Notes](#notes) · [Watch together](#watch-together) · [Every day](#every-day)
+[Features](#features) · [Order](#order) · [Your platforms](#your-platforms) · [Library](#library) · [Ratings](#ratings) · [Posters and banners](#posters-and-banners) · [Colors](#colors) · [Notes](#notes) · [Watch together](#watch-together) · [Beside your notes](#beside-your-notes) · [Every day](#every-day)
 
 Everything below is in Settings → Seen & Noted, unless said otherwise.
 
@@ -29,6 +29,9 @@ At the end of their group in "Features", arrows change the order of the tabs, of
 
 ## Library
 
+- **Continue watching.** The next episode of the shows in progress is at the top, with a button to mark it as seen. Movies you started are there too. The row leaves room for the results when you search or filter.
+- **Several titles at once.** The select button lets you choose titles. "Select" in the menu of a poster (right click or long press) does it too. With Shift, a click takes all the ones in between. Change their status, add them to your favorites or to a list or remove them. One "Undo" puts everything back. Titles marked as watched together get no viewing date: that is a catch-up, not an evening.
+- **Filters.** By type, status, genre, platform, release year or decade, length, rating and the person you watched with.
 - **Saved views.** Search, filter and sort as you like, then choose "Save this view" in the filters and give it a name. One click brings it all back. Saving under the same name replaces the view.
 - **Anime.** Once your library has some, the filters offer "Anime" next to movies and shows: Japanese animation, movies included. It is worked out from the genre and the language, nothing is added to your notes.
 - **Groups.** In the filters: by release year, decade, year of viewing, rating, saga or status.
@@ -97,7 +100,7 @@ No vote does not mean there is nothing in it. Votes can be wrong too. What is se
 
 ## Watch together
 
-"Watch together" is in "What to watch". It finds something for you and the people with you, from the lists you send to each other.
+"Watch together" is in "What to watch", under "Other ways to choose" (the "…" button on a phone). It finds something for you and the people with you, from the lists you send to each other.
 
 1. Under "Send my list", see what they will get, then copy it into a message or make a file. Leave out what you have seen, your ratings and your tastes if you prefer. You can also take lines out.
 2. They do the same. "Add someone" reads their text or their file. A simple list of titles works too.
@@ -108,6 +111,10 @@ No vote does not mean there is nothing in it. Votes can be wrong too. What is se
 - When you note a viewing that evening, their names are filled in. You can change them.
 
 The list of each person is a note in the "Friends" folder, with `seen-and-noted: friend` in its properties. Nothing is sent by Seen & Noted and no server is involved. The list does not change by itself: ask for a new one from time to time, then choose "Update". If you share a synced folder, their note can be there and is read as it is.
+
+## Beside your notes
+
+A panel in the sidebar shows your next episodes, what you planned and the ideas for tonight while you write. Open it with "Show what’s next beside your notes", in the menu of the library or in the command palette. It stays there until you close it.
 
 ## Your own statuses
 

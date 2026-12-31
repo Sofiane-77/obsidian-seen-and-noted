@@ -314,12 +314,8 @@ export class SheetModal extends Modal {
 		showFacts(media.age === null ? '' : ageLabel(media.age));
 		const otherRatings = text.createDiv({ cls: 'seen-and-noted-facts' });
 		const directors = text.createDiv({ cls: 'seen-and-noted-facts', text: media.directors.join(', ') });
-		const network = text.createDiv({ cls: 'seen-and-noted-facts' });
-		this.renderNetworks(network, media.networks);
-		void this.renderBackground(text.createDiv(), media.type, media.tmdbId, media.title);
 		if (media.providers.length > 0 && plugin.shows('whereToWatch')) addJustWatch(text.createDiv({ cls: 'seen-and-noted-facts', text: `${t('whereToWatch')} ${media.providers.join(', ')}` }));
 
-		renderTitleFact(text, plugin, media);
 		const actions = text.createDiv({ cls: 'seen-and-noted-actions' });
 		let showHeart = (_media: Media) => {};
 		let showRewatch = (_media: Media) => {};
@@ -375,6 +371,7 @@ export class SheetModal extends Modal {
 		}
 		this.renderOpinion(opinion, media);
 		this.renderOverview(blocks.overview, media.overview);
+		const network = this.renderAbout(blocks.about, media.type, media.tmdbId, media, media.networks);
 		void this.renderMentions(blocks.mentions.createDiv(), media);
 		void this.renderImported(blocks.mentions.createDiv(), media);
 		const message = this.contentEl.createDiv();
@@ -545,11 +542,8 @@ export class SheetModal extends Modal {
 		if (media && plugin.usesDogDie()) new WarningPanel(plugin, text.createDiv(), wantedTitle(media), null);
 		void this.renderOtherRatings(text.createDiv({ cls: 'seen-and-noted-facts' }), type, details);
 		this.renderDirectors(text.createDiv({ cls: 'seen-and-noted-facts' }), type, details);
-		if (type === 'Series') this.renderNetworks(text.createDiv({ cls: 'seen-and-noted-facts' }), networksOf(details));
-		void this.renderBackground(text.createDiv(), type, id, detailsTitle(details));
 		if (properties['Available On'] && plugin.shows('whereToWatch')) addJustWatch(text.createDiv({ cls: 'seen-and-noted-facts', text: `${t('whereToWatch')} ${platformNames(toList(properties['Available On']), plugin.settings).join(', ')}` }));
 
-		if (media) renderTitleFact(text, plugin, media);
 		const actions = text.createDiv({ cls: 'seen-and-noted-actions' });
 		void this.renderHome(actions, { type, tmdbId: id, imdbId: imdbIdOf(details) });
 		const form = this.contentEl.createDiv();
@@ -582,6 +576,7 @@ export class SheetModal extends Modal {
 
 		const blocks = this.renderBlocks();
 		this.renderOverview(blocks.overview, details.overview ?? '');
+		if (media) this.renderAbout(blocks.about, type, id, media, networksOf(details));
 		this.renderOnline(blocks, type, details, visit);
 	}
 
@@ -590,6 +585,16 @@ export class SheetModal extends Modal {
 		const blocks: Partial<Record<SheetBlock, HTMLElement>> = {};
 		for (const name of inOrder(Platform.isPhone ? PHONE_SHEET_BLOCKS : SHEET_BLOCKS, this.plugin.settings.sheetOrder)) blocks[name] = this.contentEl.createDiv({ attr: { 'data-block': name } });
 		return blocks as Record<SheetBlock, HTMLElement>;
+	}
+
+	// Nice to know, under what is needed to decide. Returns the line of the channel, which can come later.
+	private renderAbout(parent: HTMLElement, type: MediaType, id: number | null, media: Media, networks: string[]): HTMLElement {
+		const about = parent.createDiv({ cls: 'seen-and-noted-about' });
+		const network = about.createDiv({ cls: 'seen-and-noted-facts' });
+		if (type === 'Series') this.renderNetworks(network, networks);
+		void this.renderBackground(about.createDiv(), type, id, media.title);
+		renderTitleFact(about, this.plugin, media);
+		return network;
 	}
 
 	private renderOverview(parent: HTMLElement, text: string): void {

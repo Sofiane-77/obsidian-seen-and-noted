@@ -1041,12 +1041,7 @@ button.seen-and-noted-customize { display: inline-flex; align-items: center; gap
 .seen-and-noted-interests { margin-top: var(--size-4-2); }
 .seen-and-noted-welcome-presets button span { color: var(--text-muted); font-size: var(--font-ui-small); }
 .seen-and-noted-welcome-found { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--size-4-2); margin-bottom: var(--size-4-2); padding: var(--size-4-3); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); }
-.seen-and-noted-welcome-found > :is(span, .seen-and-noted-welcome-offer) { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
-.seen-and-noted-welcome.is-offer { max-width: none; margin: 0 0 var(--size-4-3); }
-.is-offer .seen-and-noted-welcome-found { padding: var(--size-4-2) var(--size-4-3); }
-.is-offer .seen-and-noted-welcome-found span { display: block; }
-.is-offer .seen-and-noted-welcome-offer { flex-basis: 240px; }
-.is-offer .seen-and-noted-welcome-start { align-items: center; gap: var(--size-4-3); }
+.seen-and-noted-welcome-found > span { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
 .seen-and-noted-welcome-found button:disabled { opacity: 0.5; cursor: not-allowed; }
 .seen-and-noted-welcome li p.seen-and-noted-welcome-found-help { margin: 0 0 var(--size-4-4); }
 .seen-and-noted-welcome-start { display: flex; flex-wrap: wrap; gap: var(--size-4-2); }
@@ -1416,3 +1411,48 @@ button.seen-and-noted-warnings-button { display: inline-flex; align-items: cente
 .seen-and-noted-warnings-list .seen-and-noted-warnings-state { margin-top: var(--size-4-2); }
 .seen-and-noted-warnings-actions { display: flex; flex-wrap: wrap; gap: var(--size-4-1) var(--size-4-3); margin-top: var(--size-4-1); }
 .seen-and-noted-dogdie { margin-top: var(--size-4-1); }
+
+/* What was started, at the top of the library */
+.seen-and-noted-resume-holder .seen-and-noted-section { margin-top: var(--size-4-3); }
+.seen-and-noted-resume { display: flex; gap: var(--size-4-2); padding: 3px 3px var(--size-4-2); overflow-x: auto; }
+.seen-and-noted-resume .seen-and-noted-release { flex: 0 0 min(270px, 84%); min-width: 0; padding: var(--size-4-1) var(--size-4-2) var(--size-4-1) var(--size-4-1); border-radius: var(--radius-m); background: var(--background-secondary); }
+.seen-and-noted-resume .seen-and-noted-result-text > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Several titles at once: the bar stays in sight while choosing */
+.seen-and-noted-selection { position: sticky; z-index: 2; top: 0; margin: var(--size-4-3) 0; padding: var(--size-4-2) var(--size-4-3); border: 1px solid var(--interactive-accent, var(--background-modifier-border)); border-radius: var(--radius-m); background: var(--background-primary); }
+.is-phone .seen-and-noted-selection { padding: var(--size-4-1) var(--size-4-2) var(--size-4-2); }
+.is-phone .seen-and-noted-selection > .seen-and-noted-chips { flex-wrap: nowrap; margin-top: var(--size-4-1); }
+.is-phone .seen-and-noted-selection > .seen-and-noted-chips > button { flex: 1 1 auto; padding-inline: var(--size-4-2); }
+.is-phone .seen-and-noted-selection > .seen-and-noted-chips > button > span { display: none; }
+.seen-and-noted-selection-head { display: flex; align-items: center; gap: var(--size-4-1) var(--size-4-3); }
+.seen-and-noted-selection-head > .clickable-icon { margin-inline-start: auto; }
+.seen-and-noted-selection > .seen-and-noted-chips { margin: var(--size-4-2) 0 0; }
+.seen-and-noted-selection button { --icon-size: 14px; gap: var(--size-4-1); }
+.seen-and-noted-selection button:disabled { opacity: 0.5; cursor: not-allowed; }
+.is-selecting .seen-and-noted-card .seen-and-noted-poster::after { content: ''; position: absolute; bottom: var(--size-4-1); inset-inline-end: var(--size-4-1); width: 22px; height: 22px; border: 2px solid white; border-radius: 50%; background: rgb(0 0 0 / 45%); }
+.is-selecting .seen-and-noted-card.is-selected .seen-and-noted-poster { outline: 3px solid var(--interactive-accent, var(--text-normal)); outline-offset: -3px; }
+.is-selecting .seen-and-noted-card.is-selected .seen-and-noted-poster::after { border-color: var(--interactive-accent, var(--text-normal)); background: var(--interactive-accent, var(--text-normal)); }
+.is-selecting .seen-and-noted-card.is-selected .seen-and-noted-poster::before { content: ''; position: absolute; z-index: 1; bottom: 11px; inset-inline-end: 12px; width: 6px; height: 11px; border: solid var(--text-on-accent, white); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.is-selecting button.seen-and-noted-row.is-selected { background: var(--background-modifier-active-hover, var(--background-modifier-hover)); box-shadow: inset 3px 0 0 var(--interactive-accent, var(--text-normal)); }
+.seen-and-noted-toolbar .clickable-icon.is-active { color: var(--interactive-accent, var(--text-normal)); }
+
+/* Suggestions under the search */
+.seen-and-noted-search-ideas { margin: var(--size-4-2) 0 0; }
+.is-phone .seen-and-noted-search-ideas { flex-wrap: nowrap; overflow-x: auto; }
+.is-phone .seen-and-noted-search-ideas button { flex: none; max-width: 80%; }
+.seen-and-noted-search-ideas button { gap: var(--size-4-2); max-width: 100%; }
+.seen-and-noted-search-ideas button > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+
+/* Titles of another plugin: one line, in the library only */
+.seen-and-noted-offer { display: flex; align-items: center; gap: var(--size-4-1) var(--size-4-3); margin-bottom: var(--size-4-3); color: var(--text-muted); font-size: var(--font-ui-small); }
+.seen-and-noted-offer > .clickable-icon { margin-inline-start: auto; }
+.seen-and-noted-offer > button { flex: none; }
+
+.seen-and-noted-about { max-width: 75ch; }
+.seen-and-noted-about .seen-and-noted-facts { margin-top: var(--size-4-1); }
+.is-phone .seen-and-noted-toolbar .seen-and-noted-tonight-actions > button.seen-and-noted-other-ways { flex: 0 0 auto; }
+
+/* Beside the notes */
+.seen-and-noted-side > .seen-and-noted-chips:first-child { margin-top: 0; }
+.seen-and-noted-side .seen-and-noted-chips button { --icon-size: 14px; gap: var(--size-4-1); }
+.seen-and-noted-side .seen-and-noted-waiting { grid-template-columns: minmax(0, 1fr); }

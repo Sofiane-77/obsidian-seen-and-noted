@@ -7,6 +7,7 @@ import { TmdbError } from '../tmdb';
 import type { PluginSource } from '../domain/pluginImports';
 import { findPluginSources } from '../pluginSources';
 import { ImportModal } from './importModal';
+import { iconButton } from './components';
 import { renderInterests } from './interests';
 
 const KEY_PAGE = 'https://www.themoviedb.org/settings/api';
@@ -21,7 +22,7 @@ export class Welcome {
 	private sources: Pick<PluginSource, 'name' | 'count'>[] = [];
 	private lookedFor: '' | 'welcome' | 'library' = '';
 
-	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement) {
+	constructor(private readonly plugin: SeenAndNotedPlugin, private readonly parent: HTMLElement, readonly offer: HTMLElement) {
 		void plugin.readTrackerSettings().then(tracker => {
 			this.tracker = tracker?.apiKey ? tracker : null;
 			this.refresh();
@@ -38,11 +39,12 @@ export class Welcome {
 		const place = isShown ? isEmpty ? 'welcome' : '' : settings.apiKey ? 'library' : '';
 		if (place !== this.lookedFor) this.look(place);
 		const offered = place === 'library' ? this.sources.filter(({ name }) => !settings.answeredPlugins.includes(name)) : [];
-		parent.toggleClass('is-offer', !isShown);
+		parent.toggleClass('is-hidden', !isShown);
 		const state = isShown ? JSON.stringify([isEmpty, settings.apiKey !== '', this.isChangingKey, settings.hiddenFeatures, settings.folder, this.tracker !== null, this.sources]) : JSON.stringify(offered);
 		if (state === this.drawn) return;
 		this.drawn = state;
 		parent.empty();
+		this.offer.empty();
 		if (!isShown) return this.renderOffer(offered);
 		const hasKey = settings.apiKey !== '';
 		parent.createEl('h2', { text: t(isEmpty ? 'welcome' : 'welcomeKeyMissing') });
@@ -73,16 +75,16 @@ export class Welcome {
 	}
 
 	private renderOffer(sources: Welcome['sources']): void {
-		const { plugin, parent } = this;
-		for (const { name, count } of sources) {
-			const line = parent.createDiv({ cls: 'seen-and-noted-welcome-found' });
-			const text = line.createDiv({ cls: 'seen-and-noted-welcome-offer' });
-			text.createSpan({ text: t('offerFound', { count, name }) });
-			text.createSpan({ cls: 'seen-and-noted-muted', text: t('offerHelp') });
-			const buttons = line.createDiv({ cls: 'seen-and-noted-welcome-start' });
-			buttons.createEl('button', { text: t('welcomeFoundImport', { count }), attr: { type: 'button' } }).addEventListener('click', () => new ImportModal(plugin, null, name).open());
-			buttons.createEl('button', { cls: 'seen-and-noted-link', text: t('offerRefuse'), attr: { type: 'button' } }).addEventListener('click', () => void plugin.answerPlugins([name]));
-		}
+		const { plugin, offer } = this;
+		const [first] = sources;
+		if (!first) return;
+		// Only one message, however many there are: the import window tells them apart
+		const isOnlyOne = sources.length === 1;
+		const count = sources.reduce((total, source) => total + source.count, 0);
+		const line = offer.createDiv({ cls: 'seen-and-noted-offer' });
+		line.createSpan({ text: isOnlyOne ? t('offerFound', { count, name: first.name }) : t('offerFoundMany', { count, plugins: sources.length }), attr: isOnlyOne ? {} : { 'aria-label': sources.map(({ name }) => name).join(', ') } });
+		line.createEl('button', { cls: 'seen-and-noted-link', text: t('welcomeFoundImport', { count }), attr: { type: 'button' } }).addEventListener('click', () => new ImportModal(plugin, null, isOnlyOne ? first.name : null).open());
+		iconButton(line, 'x', t('offerRefuse'), () => void plugin.answerPlugins(sources.map(({ name }) => name)));
 	}
 
 	private addStep(parent: HTMLElement, name: string, isDone: boolean): HTMLElement {

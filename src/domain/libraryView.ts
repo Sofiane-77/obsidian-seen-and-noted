@@ -1,11 +1,17 @@
+import { isAnime } from './genres';
 import type { Media, MediaType } from './media';
 import { closestRating, inScale } from './rating';
 import { SORTS, type Sort } from './sort';
 
 // What the library shows: kept from one day to the next, or under a name
 export type TypeFilter = MediaType | 'Anime' | '';
-export interface LibraryFilters { query: string; type: TypeFilter; status: string; genre: string; provider: string; favorites: boolean; rewatch: boolean }
-export const NO_FILTERS: Readonly<LibraryFilters> = { query: '', type: '', status: '', genre: '', provider: '', favorites: false, rewatch: false };
+export interface LibraryFilters { query: string; type: TypeFilter; status: string; genre: string; provider: string; favorites: boolean; rewatch: boolean; year: string; runtime: string; rating: string; person: string }
+export const NO_FILTERS: Readonly<LibraryFilters> = { query: '', type: '', status: '', genre: '', provider: '', favorites: false, rewatch: false, year: '', runtime: '', rating: '', person: '' };
+// The ones that can be turned off
+export const MORE_FILTERS = ['year', 'runtime', 'rating', 'person'] as const;
+// Minutes, and stars whatever the scale
+export const RUNTIMES = ['<30', '<60', '<90', '<120', '<150', '>120', '>150'] as const;
+export const RATINGS = ['5', '4', '3', '<3', 'none'] as const;
 
 export const GROUPINGS = ['', 'release', 'decade', 'watched', 'rating', 'saga', 'status'] as const;
 export type Grouping = typeof GROUPINGS[number];
@@ -20,6 +26,7 @@ export function readFilters(value: unknown): LibraryFilters {
 	return {
 		query: text('query'), type: type === 'Movie' || type === 'Series' || type === 'Anime' ? type : '', status: text('status'), genre: text('genre'), provider: text('provider'),
 		favorites: saved['favorites'] === true, rewatch: saved['rewatch'] === true,
+		year: text('year'), runtime: text('runtime'), rating: text('rating'), person: text('person'),
 	};
 }
 
@@ -34,7 +41,20 @@ export const hasFilters = (filters: LibraryFilters) => (Object.keys(NO_FILTERS) 
 
 export function isSameView(a: Omit<SavedView, 'name'>, b: Omit<SavedView, 'name'>): boolean {
 	return a.sort === b.sort && a.descending === b.descending && a.group === b.group && a.query.trim() === b.query.trim() &&
-		(['type', 'status', 'genre', 'provider', 'favorites', 'rewatch'] as const).every(name => a[name] === b[name]);
+		(['type', 'status', 'genre', 'provider', 'favorites', 'rewatch', ...MORE_FILTERS] as const).every(name => a[name] === b[name]);
+}
+
+const isUnder = (value: number | null, limit: string) => value !== null && (limit.startsWith('<') ? value < Number(limit.slice(1)) : value > Number(limit.slice(1)));
+
+// All but the search. The years are "2014" or "2010s".
+export function matchesFilters(media: Media, { type, status, genre, provider, favorites, rewatch, year, runtime, rating, person }: LibraryFilters): boolean {
+	return (!favorites || media.isFavorite) && (!rewatch || media.isRewatch) &&
+		(!type || (type === 'Anime' ? isAnime(media) : media.type === type)) &&
+		(!status || media.statusText === status) && (!genre || media.genres.includes(genre)) && (!provider || media.providers.includes(provider)) &&
+		(!year || (year.endsWith('s') ? media.year !== null && Math.floor(media.year / 10) * 10 === parseInt(year) : media.year === Number(year))) &&
+		(!runtime || isUnder(media.runtime, runtime)) &&
+		(!rating || (rating === 'none' ? media.rating === null : rating.startsWith('<') ? isUnder(media.rating, rating) : (media.rating ?? 0) >= Number(rating))) &&
+		(!person || media.company.some(({ people }) => people.includes(person)));
 }
 
 const VALUES: Record<Exclude<Grouping, ''>, (media: Media) => string | number | null> = {
