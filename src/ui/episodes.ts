@@ -164,7 +164,7 @@ export class EpisodesSection {
 		this.notes = this.plugin.shows('episodeNotes') && !this.light ? parseEpisodeNotes(this.plugin.library.frontmatter(this.media)['episode_notes']) : new Map<string, EpisodeNote>();
 		if (!this.plugin.shows('ratings')) this.notes = new Map(Array.from(this.notes, ([key, note]) => [key, { ...note, rating: null }]));
 		this.dates = currentDates(this.plugin.library.frontmatter(this.media));
-		this.pages = this.plugin.shows('episodePages') ? this.plugin.episodePages.all(this.details.id) : new Map<string, unknown>();
+		this.pages = this.plugin.shows('episodePages') || this.plugin.shows('seasonPages') ? this.plugin.episodePages.all(this.details.id) : new Map<string, unknown>();
 		// A field being typed in survives the update caused by the previous one
 		const active = this.element.contains(activeDocument.activeElement) ? activeDocument.activeElement as HTMLElement : null;
 		const field = active?.dataset['field'];
@@ -395,6 +395,7 @@ export class EpisodesSection {
 				if (!this.editing.delete(key)) this.editing.add(key);
 				void this.start();
 			}); });
+			if (season !== null && !this.light && this.plugin.shows('seasonPages')) menu.addItem(item => { item.setIcon('file-text').setTitle(t(this.hasSeasonPage(season) ? 'openSeasonNote' : 'createSeasonNote')).onClick(() => this.openSeasonPage(season, episodes)); });
 			const { left, bottom } = button.getBoundingClientRect();
 			menu.showAtPosition({ x: left, y: bottom }, button.doc);
 		});
@@ -441,6 +442,17 @@ export class EpisodesSection {
 		if (element.open && part.known) this.renderEpisodes(body, part.known, seen, done, today, part);
 	}
 
+	private hasSeasonPage(season: number): boolean {
+		return this.pages.has(pageKey({ show: this.details.id, season, number: null }));
+	}
+
+	private openSeasonPage(season: number, episodes: Episode[]): void {
+		void this.plugin.run(async () => {
+			await this.plugin.episodePages.openSeason(this.media, { season, name: season === 0 ? t('specials') : t('season', { number: season }), episodes });
+			this.onLeave();
+		});
+	}
+
 	private renderEpisodes(body: HTMLElement, episodes: Episode[], seen: SeenEpisodes, done: SeenEpisodes, today: string, { key: partKey, season }: Part): void {
 		const isSeen = ({ season, number }: Episode) => seen.get(season)?.has(number) ?? false;
 		const aired = episodes.filter(episode => hasAired(episode, today));
@@ -457,6 +469,11 @@ export class EpisodesSection {
 				if ((seen.get(season)?.size ?? 0) > 0 || this.notes.has(key)) this.renderRating(actions, key, season === 0 ? t('specials') : t('season', { number: season }));
 				this.renderEditor(body, season, null, true);
 			}
+		}
+		if (season !== null && !this.light && this.plugin.shows('seasonPages')) {
+			const place = body.querySelector<HTMLElement>('.seen-and-noted-season-actions') ?? body.createDiv({ cls: 'seen-and-noted-season-actions' });
+			const hasPage = this.hasSeasonPage(season);
+			iconButton(place, hasPage ? 'file-text' : 'file-plus', t(hasPage ? 'openSeasonNote' : 'createSeasonNote'), () => this.openSeasonPage(season, episodes)).toggleClass('has-page', hasPage);
 		}
 		const around = this.shortened === partKey ? episodesAround(episodes.length, episodes.findIndex(({ season, number }) => !done.get(season)?.has(number))) : null;
 		episodes.forEach((episode, i) => {

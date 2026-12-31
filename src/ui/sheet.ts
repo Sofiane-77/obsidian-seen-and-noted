@@ -915,9 +915,14 @@ export class SheetModal extends Modal {
 		};
 		// The date of today, always there, would look like the one of a viewing
 		if (this.isDateShown) {
-			const input = add.controlEl.createEl('input', { type: 'date', value: today, attr: { max: today, 'aria-label': t('viewingDate'), 'data-field': 'date' } });
-			const save = () => void plugin.run(() => plugin.addViewing(media, input.value)).then(isAdded => { if (isAdded && input.isConnected) showDate(false); });
-			input.addEventListener('keydown', event => { if (event.key === 'Enter') save(); });
+			// Begun one evening and finished another: both days are asked together
+			const hasStart = media.type === 'Movie' && plugin.shows('viewingStart');
+			if (hasStart) add.settingEl.addClass('has-start');
+			const day = (label: string) => hasStart ? add.controlEl.createEl('label', { cls: 'seen-and-noted-viewing-day', text: label }) : add.controlEl;
+			const start = hasStart ? day(t('startedOn')).createEl('input', { type: 'date', value: media.started ?? '', attr: { max: today, 'data-field': 'date-start' } }) : null;
+			const input = day(t('finishedOn')).createEl('input', { type: 'date', value: today, attr: { max: today, 'aria-label': t(hasStart ? 'finishedOn' : 'viewingDate'), 'data-field': 'date' } });
+			const save = () => void plugin.run(() => plugin.addViewing(media, input.value, start?.value ?? '')).then(isAdded => { if (isAdded && input.isConnected) showDate(false); });
+			for (const field of [start, input]) field?.addEventListener('keydown', event => { if (event.key === 'Enter') save(); });
 			add.addButton(button => button.setButtonText(t('save')).setCta().onClick(save));
 			add.addExtraButton(button => button.setIcon('x').setTooltip(t('stopEditing')).onClick(() => showDate(false)));
 		} else {

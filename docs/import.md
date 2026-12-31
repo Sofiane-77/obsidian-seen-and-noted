@@ -80,7 +80,7 @@ From Jellyfin, movies and episodes come with the date they were last watched. Je
 
 Trakt, Simkl and MyAnimeList can be read without a file. Choose the site in the import window, then "Or read my account, without a file".
 
-These sites give a number, the Client ID, to each app. You create yours once, for free, and the window tells you what to write. The secret they may show is not needed.
+These sites give a number, the Client ID, to each app. You create yours once, for free. The window tells you what to write. The secret they may show is not needed.
 
 ### Send what you watch
 

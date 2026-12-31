@@ -166,7 +166,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Give each rating a word (3 = "Time pass"). Change the words in the settings.
 - Put a heart on the titles you love, whatever their rating, then filter, search or play with them.
 - Rate and comment each viewing and say with whom and where.
-- Started a movie one evening and finished it another? Give the day you started when you add it or later with "+ Start day" under its date. Or switch it to "In progress" when you start: both days are kept.
+- Started a movie one evening and finished it another? Give both days when you add it. The day you started can also be written later with "+ Start day" under its date. Or switch it to "In progress" when you start: both days are kept.
 - Fell asleep? Write where you stopped a movie: the time left is on its sheet and at the top of the library.
 - Keep every viewing of a title, not only the last one.
 - Rate what you have seen without a rating, one title after the other, with the stars or the keys 1 to 5. The menu of a poster can rate a title too.
@@ -187,7 +187,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Keep the day you watched each episode, for your marathons and a fairer year in review. Several episodes ticked at once get no date: that is a catch-up, not a day of viewing.
 - See a show by story arc, in the order of the DVDs or without seasons, when TMDB has such an order. What you have seen stays the same.
 - Skip an episode, like a filler, without counting it as seen.
-- Make a note for an episode and link it from any other note.
+- Make a note for an episode or for a whole season and link it from any other note.
 - Watch a show again from the start without losing the dates, ratings and comments of the first time (`earlier_runs` in the note).
 
 </details>

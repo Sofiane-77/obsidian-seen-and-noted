@@ -1636,3 +1636,9 @@ button.seen-and-noted-squares-name:hover > span:first-child { color: var(--text-
 .seen-and-noted-comment-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--size-4-2); font-size: var(--font-ui-small); }
 .seen-and-noted-comment p { margin: 0; overflow-wrap: anywhere; }
 .seen-and-noted-comment-link { font-size: var(--font-ui-smaller); }
+
+.seen-and-noted-add-viewing.has-start > .setting-item-control { flex-wrap: wrap; align-items: flex-end; }
+.seen-and-noted-viewing-day { display: grid; text-align: start; gap: var(--size-2-1); color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.is-phone .seen-and-noted-add-viewing.has-start > .setting-item-control > .seen-and-noted-viewing-day { flex: 1 1 40%; min-width: 0; }
+.is-phone .seen-and-noted-add-viewing.has-start .seen-and-noted-viewing-day input[type='date'] { width: 100%; min-width: 0; }
+.is-phone .seen-and-noted-opinion .seen-and-noted-add-viewing.has-start > .setting-item-control > button.mod-cta { flex: 1 1 0; width: auto; }

@@ -8,7 +8,7 @@ export const FEATURE_GROUPS = {
 	finding: ['searchIdeas', 'moreFilters', 'animeFilter', 'savedViews', 'grouping', 'sortAdded', 'rememberLibrary'],
 	choosing: ['moods', 'moment', 'dailyPicks', 'alike', 'timeTonight', 'together', 'refuse', 'plan', 'planPlace', 'monthView', 'follow', 'followIdeas', 'calendar'],
 	adding: ['keyless', 'quickAdd', 'addIdeas', 'byHand', 'addMany', 'noted', 'share'],
-	sheet: ['neighbours', 'swipe', 'backdrop', 'posterTint', 'ownPoster', 'latinTitles', 'tagline', 'otherRatings', 'keepDetails', 'titleFacts', 'ageRating', 'writers', 'networks', 'awards', 'sourceBook', 'whereToWatch', 'trailer', 'overview', 'viewingNotes', 'viewingStart', 'stoppedAt', 'company', 'quotes', 'quoteSearch', 'episodeGrid', 'episodeNotes', 'episodeDates', 'skipEpisodes', 'episodePages', 'episodeLinks', 'episodeOrders', 'restartShow', 'ownFields', 'mentions', 'cast', 'personPages', 'selfRoles', 'saga', 'sagaNumber', 'releaseDates', 'boxOffice', 'similar', 'comments'],
+	sheet: ['neighbours', 'swipe', 'backdrop', 'posterTint', 'ownPoster', 'latinTitles', 'tagline', 'otherRatings', 'keepDetails', 'titleFacts', 'ageRating', 'writers', 'networks', 'awards', 'sourceBook', 'whereToWatch', 'trailer', 'overview', 'viewingNotes', 'viewingStart', 'stoppedAt', 'company', 'quotes', 'quoteSearch', 'episodeGrid', 'episodeNotes', 'episodeDates', 'skipEpisodes', 'episodePages', 'seasonPages', 'episodeLinks', 'episodeOrders', 'restartShow', 'ownFields', 'mentions', 'cast', 'personPages', 'selfRoles', 'saga', 'sagaNumber', 'releaseDates', 'boxOffice', 'similar', 'comments'],
 	figures: ['goal', 'watchlistTime', 'memories', 'dayGrid', 'rankings', 'littleFacts', 'surprises', 'recap'],
 	games: ['bingo', 'wheel', 'lastOne', 'guess', 'link', 'higher', 'timeline', 'who', 'favorite', 'duel', 'blindRank', 'rerate', 'tierList', 'grid'],
 	services: ['trakt', 'simkl', 'mal', 'stremio', 'nuvio', 'jellyfin'],
@@ -43,7 +43,7 @@ export const NOT_ESSENTIAL: readonly Feature[] = FEATURES.filter(feature => !ESS
 // What people do with it. Together they are all that the essentials leave out: with none it is the essentials, with all of them it is everything.
 export const INTERESTS = {
 	diary: ['journal', 'monthView', 'dayGrid', 'memories', 'recap', 'viewingNotes', 'company', 'rewatch', 'goal', 'quotes', 'quoteSearch', 'insertQuote', 'watchlistTime', 'littleFacts', 'surprises'],
-	shows: ['episodeGrid', 'episodeNotes', 'episodeDates', 'skipEpisodes', 'episodePages', 'episodeLinks', 'episodeOrders', 'restartShow', 'follow', 'followIdeas', 'calendar', 'networks'],
+	shows: ['episodeGrid', 'episodeNotes', 'episodeDates', 'skipEpisodes', 'episodePages', 'seasonPages', 'episodeLinks', 'episodeOrders', 'restartShow', 'follow', 'followIdeas', 'calendar', 'networks'],
 	choosing: ['dailyPicks', 'alike', 'together', 'refuse', 'plan', 'planPlace', 'similar', 'ageRating', 'releaseDates'],
 	lists: ['lists', 'shareLists', 'savedViews', 'grouping', 'listLayout', 'sortAdded', 'rateQueue', 'health', 'addMany', 'noteMenu', 'titleLinks', 'mentions'],
 	details: ['ownFields', 'personPages', 'ownPoster', 'latinTitles', 'tagline', 'otherRatings', 'titleFacts', 'writers', 'awards', 'sourceBook', 'selfRoles', 'saga', 'sagaNumber', 'boxOffice', 'comments', 'stats.studios', 'stats.boxOfficeHits'],

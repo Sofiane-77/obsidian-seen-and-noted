@@ -71,9 +71,13 @@ url: https://www.themoviedb.org/tv/60622/season/1/episode/3
 ---
 ```
 
-You can rename and move it. What you have seen and your ratings stay in the note of the show.
+A season can have its note too, with the same icon next to "Rate" when the season is open (for example `Episodes/Fargo/Fargo S1.md`). It has `seen-and-noted: season`, the show, the number of episodes and the first day it aired. Below, you write what you want.
+
+You can rename and move these notes. What you have seen and your ratings stay in the note of the show.
 
 TMDB offers other orders for some shows: "Episode order", above the episodes, changes how they are shown. The note keeps the usual numbers of TMDB, so you can change your mind at any time.
+
+The notes of episodes, the notes of seasons and the links can each be turned off in "Customize".
 
 ## People
 

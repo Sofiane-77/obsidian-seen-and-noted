@@ -1215,28 +1215,30 @@ export default class SeenAndNotedPlugin extends Plugin {
 		}, { seenOn: () => isFirst ? seenOn : null });
 	}
 
-	async addViewing(media: Media, date: string): Promise<void> {
+	async addViewing(media: Media, date: string, started = ''): Promise<void> {
 		if (!isValidDate(date)) return;
+		if (started > date) throw new UserError(t('startTooLate', { date: formatDate(date) }));
 		const today = toLocalDate(new Date());
 		if (date > today) throw new UserError(t('futureDate'));
 		let isNew = true;
 		await this.edit(media, t('change.viewingAdded', { date: formatDate(date) }), current => {
 			isNew = !toDates(current['watched']).includes(date);
-			if (isNew) return this.viewingAdded(media, current, date);
+			if (isNew) return this.viewingAdded(media, current, date, started);
 			return isPlanDone(parseDate(current['planned']), date, today) ? NO_PLAN : {};
 		}, { seenOn: () => isNew ? date : null });
 	}
 
 	// The movie in progress is finished with this viewing, unless it is an older one
-	private viewingAdded(media: Media, current: Frontmatter, date: string): Frontmatter {
+	private viewingAdded(media: Media, current: Frontmatter, date: string, started = ''): Frontmatter {
 		const today = toLocalDate(new Date());
 		const viewings = parseViewings(current);
 		const plan = isPlanDone(parseDate(current['planned']), date, today) ? NO_PLAN : null;
 		const isMovie = media.type === 'Movie';
-		const start = isMovie ? endStart(current, date) : null;
+		const known = isMovie ? endStart(current, date) : null;
+		const start = isStartOf(started, date) ? { started } : known;
 		return {
 			...plan,
-			...(start ? NO_START : {}),
+			...(known ? NO_START : {}),
 			...viewingProperties([...(this.shows('viewingNotes') ? keepRating(viewings, date, ratingOf(current)) : viewings), { date, ...start, rating: null, comment: '', place: plan ? this.plannedPlace(current) : '', people: this.companyOn(date) }], current),
 			...(isMovie && (media.status === 'Watchlist' || start) ? { Status: keepOwn(toText(current['Status']), 'Watched') } : {}),
 			...rewatched(current, date, today),
