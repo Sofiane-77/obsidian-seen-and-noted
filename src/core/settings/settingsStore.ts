@@ -49,6 +49,7 @@ export class SettingsStore<T extends SecretSettings = SecretSettings> {
 	}
 
 	private async readAgain(): Promise<void> {
+		const here = structuredClone(this.current) as unknown as Record<string, unknown>;
 		const data = await this.read();
 		const { settings, isDamaged } = readSaved(this.options.defaults, data);
 		// Missing or half written: what is known here is better
@@ -56,8 +57,14 @@ export class SettingsStore<T extends SecretSettings = SecretSettings> {
 		this.isDamaged = false;
 		this.notice?.hide();
 		fillKeys(settings, this.secrets(), this.options.secretIds, this.current);
+		// Changed here while the file was read: just chosen, what was read before must not take it back
+		const current = this.current as unknown as Record<string, unknown>;
+		const chosen = Object.keys(current).filter(key => JSON.stringify(current[key]) !== JSON.stringify(here[key]));
+		for (const key of chosen) delete (settings as unknown as Record<string, unknown>)[key];
 		Object.assign(this.current, settings);
 		this.replaced();
+		// The file gets both
+		if (chosen.length > 0) await this.write();
 	}
 
 	async write(): Promise<void> {
