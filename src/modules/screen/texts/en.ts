@@ -2,8 +2,8 @@ import { hostEn } from '../../../core/i18n/hostTexts';
 
 export const en = {
 	...hostEn,
-	moduleName: 'Movies and series',
-	moduleDescription: 'Your library of movies, series and anime.',
+	moduleName: 'Movies and TV shows',
+	moduleDescription: 'Your library of movies, TV shows and anime.',
 	viewOff: 'This view of Seen & Noted is turned off.',
 	open: 'Open library',
 	add: 'Add a movie or show',

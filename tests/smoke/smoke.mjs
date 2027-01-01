@@ -160,7 +160,7 @@ async function walk(page, isMobile) {
 		};
 		const press = async () => {
 			await openTab();
-			await page.evaluate(() => Array.from(app.setting.activeTab.containerEl.querySelectorAll('.setting-item')).find(item => /^(Movies and series|Films et séries)$/.test(item.querySelector('.setting-item-name')?.textContent)).querySelector('.checkbox-container').click());
+			await page.evaluate(() => Array.from(app.setting.activeTab.containerEl.querySelectorAll('.setting-item')).find(item => /^(Movies and TV shows|Films et séries)$/.test(item.querySelector('.setting-item-name')?.textContent)).querySelector('.checkbox-container').click());
 		};
 		const rows = () => page.evaluate(() => Array.from(app.setting.activeTab.containerEl.querySelectorAll('.setting-item:not(.setting-item-heading) > .setting-item-info > .setting-item-name')).map(name => name.textContent));
 		await openTab();

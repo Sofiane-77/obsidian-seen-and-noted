@@ -90,7 +90,7 @@ export const hostFr: Record<keyof typeof hostEn, string> = {
 	modules: 'Modules',
 	moduleKept: 'Le désactiver n’efface rien : tes fichiers et tes réglages restent là.',
 	moduleWaiting: 'Ce qui était en train de s’écrire ou de s’envoyer se termine. Il démarre juste après.',
-	moduleStuck: '{name} termine encore ce qui s’écrivait ou s’envoyait. Redémarrez Obsidian si cela dure.',
+	moduleStuck: '{name} termine encore ce qui s’écrivait ou s’envoyait. Redémarre Obsidian si cela dure.',
 	moduleFailed: '« {name} » n’a pas pu démarrer. Désactive-le puis réactive-le pour réessayer. Raison : {message}',
 	more: 'Autres réglages',
 };

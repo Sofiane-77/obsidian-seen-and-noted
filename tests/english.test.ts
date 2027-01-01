@@ -13,7 +13,7 @@ describe('the two kinds of English', () => {
 		expect(texts.filter(text => /\b((?<!short )films?|cinemas?|colours?|favourites?|(recogn|custom|organ)ise[sd]?|grey|at the weekend)\b|1 January/i.test(text))).toEqual([]);
 	});
 	it('has no American word in the British texts', () => {
-		expect(texts.map(toBritish).filter(text => /\b(movies?(?! and TV)|theaters?|colors?|favorites?|(recogn|custom|organ)ize[sd]?|gray|over the weekend)\b|January 1/i.test(text))).toEqual([]);
+		expect(texts.map(toBritish).filter(text => /\b(movies?(?! and TV show tracker)|theaters?|colors?|favorites?|(recogn|custom|organ)ize[sd]?|gray|over the weekend)\b|January 1/i.test(text))).toEqual([]);
 	});
 	it('follows the language of Obsidian', () => {
 		language = 'en';
@@ -22,6 +22,9 @@ describe('the two kinds of English', () => {
 		expect([t('add'), t('colors'), t('moment.cinema'), t('filmCount', { count: 2 }), formatDate('2026-12-27')]).toEqual(['Add a film or show', 'Colours', 'In cinemas', '2 films', '27 Dec 2026']);
 		language = 'fr';
 		expect(t('add')).toBe('Ajouter un film ou une série');
+	});
+	it('names the module in each language', () => {
+		expect(['en', 'en-GB', 'fr'].map(name => { language = name; return t('moduleName'); })).toEqual(['Movies and TV shows', 'Films and TV shows', 'Films et séries']);
 	});
 	it('leaves the name of the other plugin alone', () => {
 		expect(toBritish(en.importSettings)).toBe('Settings of “Movie and TV show tracker”');
