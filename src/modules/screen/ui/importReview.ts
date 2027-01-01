@@ -35,7 +35,7 @@ export async function readNotes(plugin: ScreenModule, { matches }: MatchResult):
 	const texts = new Map<string, string>();
 	await runPool(Array.from(matches.values()).filter(({ title }) => title.comment || title.text || title.extras.length > 0), 8, async match => {
 		const known = noteOf(plugin, match);
-		const file = known && plugin.library.file(known);
+		const file = known && plugin.library.notes.file(known);
 		if (file) texts.set(file.path, await plugin.app.vault.cachedRead(file));
 	});
 	return texts;
@@ -142,7 +142,7 @@ export function renderReview(parent: HTMLElement, plugin: ScreenModule, { matche
 		const conflicts = known ? conflictsIn(plugin, match, writesComments, text) : [];
 		const kept = keptIn(plugin, match.title, writesComments, text);
 		const hasKept = conflicts.length > 0 || (kept !== null && putBlock(text ?? '', kept, '') !== null);
-		return { key, match, conflicts, name: known?.title ?? nameOf(match.title), preview: previewImport(known ? plugin.library.frontmatter(known) : null, match.type, match.title, writesComments, text, newLists, hasKept) };
+		return { key, match, conflicts, name: known?.title ?? nameOf(match.title), preview: previewImport(known ? plugin.library.notes.frontmatter(known) : null, match.type, match.title, writesComments, text, newLists, hasKept) };
 	}).sort((a, b) => a.name.localeCompare(b.name));
 	const useful = lines.filter(({ preview }) => preview.kind !== 'same');
 	const update = () => onChange(useful.filter(({ key }) => !refused.has(key)).length);

@@ -35,7 +35,7 @@ const USES: Record<string, (plugin: SeenAndNoted) => Promise<unknown>> = {
 	doesthedogdie: plugin => plugin.dogDie.load(),
 	exports: plugin => plugin.sent.write({}),
 	merge: plugin => readMerge(plugin),
-	undo: plugin => plugin.library.saveUndo([entry]),
+	undo: plugin => plugin.library.notes.saveUndo([entry]),
 };
 
 describe.each(Object.keys(USES))('a damaged %s.json', name => {

@@ -2,7 +2,7 @@ import type { Change } from './changes';
 import { kept, markOf, readHistory, unpackEntry, withRenamed, type HistoryItem, type Step } from '../domain/history';
 import { isRefused } from '../domain/refused';
 import type { JsonFile } from './jsonFile';
-import type { UndoEntry } from '../library';
+import type { UndoEntry } from './noteStore';
 import type { ScreenModule } from '../module';
 import { readMerge, undoMerge } from './merger';
 
@@ -118,7 +118,7 @@ export class History {
 	}
 
 	private async restoreAll(entries: UndoEntry[] = []): Promise<void> {
-		for (const entry of entries) await this.plugin.library.restore(unpackEntry(entry));
+		for (const entry of entries) await this.plugin.library.notes.restore(unpackEntry(entry));
 	}
 
 	private async undoStep(step: PastStep): Promise<boolean> {
@@ -127,7 +127,7 @@ export class History {
 		switch (step.kind) {
 			case 'note': {
 				const entry = unpackEntry(step.entry);
-				const isDone = await library.restore(entry) === true;
+				const isDone = await library.notes.restore(entry) === true;
 				if (!isDone) return false;
 				await this.restoreAll(step.daily);
 				await plugin.pictures.settlePictures(entry);
@@ -136,11 +136,11 @@ export class History {
 			case 'added': {
 				const file = vault.getFileByPath(step.path);
 				if (!file || markOf(await vault.read(file)) !== step.mark) return false;
-				await library.trash(file);
+				await library.notes.trash(file);
 				await this.restoreAll(step.daily);
 				return true;
 			}
-			case 'deleted': return library.bringBack(step.path, step.content, { ctime: step.ctime, mtime: step.mtime });
+			case 'deleted': return library.notes.bringBack(step.path, step.content, { ctime: step.ctime, mtime: step.mtime });
 			case 'refused': {
 				if (!isRefused(plugin.settings.refused, step.type, step.id)) return false;
 				await plugin.takeBack(step.type, step.id);
@@ -159,7 +159,7 @@ export class History {
 		const { library, settings, app: { vault } } = this.plugin;
 		return !state && steps.some(step => {
 			switch (step.kind) {
-				case 'note': return library.canRestore(unpackEntry(step.entry));
+				case 'note': return library.notes.canRestore(unpackEntry(step.entry));
 				case 'added': return vault.getFileByPath(step.path) !== null;
 				case 'deleted': return vault.getAbstractFileByPath(step.path) === null;
 				case 'refused': return isRefused(settings.refused, step.type, step.id);

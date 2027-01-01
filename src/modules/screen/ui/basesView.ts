@@ -104,7 +104,7 @@ export async function createBase(plugin: ScreenModule): Promise<void> {
 	const existing = app.vault.getAbstractFileByPath(path);
 	if (existing) new Notice(t('baseExists'));
 	const file = existing ?? await (async () => {
-		await library.ensureFolder(folder);
+		await library.notes.ensureFolder(folder);
 		const map = library.properties();
 		const id = (name: string) => `note.${map.name(name)}`;
 		// In a formula, a name with a space needs brackets

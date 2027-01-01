@@ -2,7 +2,7 @@ import { TFile } from 'obsidian';
 import { type Media } from '../domain/media';
 import { t } from '../i18n';
 import { packEntry } from '../domain/history';
-import { type UndoEntry } from '../library';
+import { type UndoEntry } from './noteStore';
 import { dogDieKey, type TitleVotes, wantedTitle, type WantedTitle } from '../providers/dogDie';
 import { isNoteOld, readNotedVotes, type SubjectVotes, toldBySubject, VOTES_PROPERTIES, votesBySubject, writeVotes } from '../domain/dogDie';
 import type { ScreenModule } from '../module';
@@ -24,7 +24,7 @@ export class WarningVotes {
 
 	private notedVotes(title: WantedTitle, media: Media | null): TitleVotes | null {
 		if (!media || !this.plugin.settings.warnings || !this.plugin.settings.dogDieNotes) return null;
-		const noted = readNotedVotes(this.plugin.library.frontmatter(media));
+		const noted = readNotedVotes(this.plugin.library.notes.frontmatter(media));
 		const page = this.plugin.settings.dogDiePages[dogDieKey(title)];
 		// Another page was chosen since
 		if (!noted || (page !== undefined && page !== noted.id)) return null;
@@ -60,25 +60,25 @@ export class WarningVotes {
 			// Gone from their site: what was read stays
 			if (!votes && noted && !isRefused) return noted;
 			// The votes are shown even if the note cannot be written
-			await this.plugin.track(this.plugin.library.update(media, votes ? writeVotes(votes.id, votes.checkedOn, this.subjectsOf(votes)) : NO_VOTES, true)).catch(error => console.warn('Seen & Noted: votes not written', error));
+			await this.plugin.library.notes.update(media, votes ? writeVotes(votes.id, votes.checkedOn, this.subjectsOf(votes)) : NO_VOTES, true).catch(error => console.warn('Seen & Noted: votes not written', error));
 		}
 		return votes;
 	}
 
 	notesWithVotes(): Media[] {
-		return this.plugin.library.all().filter(media => VOTES_PROPERTIES.some(name => name in this.plugin.library.frontmatter(media)));
+		return this.plugin.library.all().filter(media => VOTES_PROPERTIES.some(name => name in this.plugin.library.notes.frontmatter(media)));
 	}
 
 	async removeVotes(): Promise<void> {
 		const entries: { entry: UndoEntry; file: TFile | null }[] = [];
 		for (const media of this.notesWithVotes()) {
-			const entry = await this.plugin.library.update(media, NO_VOTES);
-			if (entry) entries.push({ entry, file: this.plugin.library.file(media) });
+			const entry = await this.plugin.library.notes.update(media, NO_VOTES);
+			if (entry) entries.push({ entry, file: this.plugin.library.notes.file(media) });
 		}
 		if (entries.length === 0) return;
 		this.plugin.changes.record(t('dogDieNotesRemoved', { count: entries.length }), async () => {
 			let isDone = false;
-			for (const { entry, file } of entries) isDone = await this.plugin.library.restore({ ...entry, path: file?.path ?? entry.path }) === true || isDone;
+			for (const { entry, file } of entries) isDone = await this.plugin.library.notes.restore({ ...entry, path: file?.path ?? entry.path }) === true || isDone;
 			return isDone;
 		}, { always: true, steps: entries.map(({ entry }) => ({ kind: 'note', entry: packEntry(entry) })) });
 	}

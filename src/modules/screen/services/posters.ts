@@ -105,7 +105,7 @@ export class Posters {
 	async saveOwn(media: Pick<Media, 'type' | 'tmdbId'>, data: ArrayBuffer, kind: 'poster' | 'banner' = 'poster'): Promise<string> {
 		const { data: saved, extension } = await toPicture(data, MAX_WIDTH[kind]);
 		const folder = kind === 'banner' ? this.bannerFolder() : this.folder();
-		await this.library.ensureFolder(folder);
+		await this.library.notes.ensureFolder(folder);
 		const name = `${folder}/${media.tmdbId === null ? kind : mediaKey(media.type, media.tmdbId)}${media.tmdbId !== null && kind === 'banner' ? '-banner' : ''}-own`;
 		let path = normalizePath(`${name}.${extension}`);
 		for (let i = 2; await this.app.vault.adapter.exists(path); i++) path = normalizePath(`${name}-${i}.${extension}`);
@@ -157,7 +157,7 @@ export class Posters {
 
 	// A name already taken stays where it is
 	async move(file: TFile, folder: string): Promise<boolean> {
-		await this.library.ensureFolder(folder);
+		await this.library.notes.ensureFolder(folder);
 		const path = normalizePath(`${folder}/${file.name}`);
 		if (await this.app.vault.adapter.exists(path)) return false;
 		const { metadataCache, vault, fileManager } = this.app;
@@ -168,7 +168,7 @@ export class Posters {
 		// Obsidian can ask before it updates links: only for the ones that are not in the properties of a title
 		await (isLinkedElsewhere ? fileManager.renameFile(file, path) : vault.rename(file, path));
 		for (const { media, poster, banner } of titles) {
-			await this.library.update(media, { ...(poster ? { Poster: `[[${path}]]` } : {}), ...(banner ? { banner: `[[${path}]]` } : {}) });
+			await this.library.notes.update(media, { ...(poster ? { Poster: `[[${path}]]` } : {}), ...(banner ? { banner: `[[${path}]]` } : {}) });
 		}
 		return true;
 	}
@@ -176,7 +176,7 @@ export class Posters {
 	private async save(url: string, folder: string, path: string): Promise<void> {
 		const response = await this.request({ url, throw: false });
 		if (response.status !== 200 || !isImage(response.arrayBuffer)) throw new Error(`Picture not available (${response.status})`);
-		await this.library.ensureFolder(folder);
+		await this.library.notes.ensureFolder(folder);
 		await this.app.vault.createBinary(path, response.arrayBuffer);
 	}
 }

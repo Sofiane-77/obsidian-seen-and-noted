@@ -95,6 +95,12 @@ describe('who may import whom', () => {
 		]);
 	});
 
+	// Kinds of notes and their sources are not their business
+	test('what writes a note knows no kind of note', () => {
+		const files = ['domain/frontmatter.ts', 'domain/propertyMap.ts', 'services/noteStore.ts'];
+		expect(files.filter(file => /Movie|Series|TMDB/.test(readFileSync(`${SRC}modules/screen/${file}`, 'utf8')))).toEqual([]);
+	});
+
 	test('every window of a module is closed with it', () => {
 		const free = files.filter(file => partOf(file).startsWith('modules/') && /extends (Modal|SuggestModal|FuzzySuggestModal)\b/.test(readFileSync(SRC + file, 'utf8')));
 		expect(free).toEqual([]);

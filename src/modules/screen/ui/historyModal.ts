@@ -60,7 +60,7 @@ export class HistoryModal extends ModuleModal {
 			};
 		});
 		// An import and an update of many notes have their own way back
-		const bulk = await library.bulk();
+		const bulk = await library.notes.bulk();
 		if (bulk) {
 			const only = bulk.paths.length === 1 ? library.at(bulk.paths[0] ?? '') : undefined;
 			lines.push({ at: bulk.at, label: only ? `${only.title} · ${t('historyUpdated')}` : t('historyBulk', { count: bulk.paths.length }), path: only?.path, canUndo: true, undo: () => plugin.undoBulk() });

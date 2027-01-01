@@ -15,7 +15,7 @@ interface Started { media: Media; waiting: Waiting | null }
 // What was started, the last watched first. From the notes alone: there at once and offline too.
 export function started(plugin: ScreenModule): Media[] {
 	const lastDay = ({ episodeDays, watched, started }: Media) => [episodeDays?.[episodeDays.length - 1]?.date ?? '', watched[watched.length - 1] ?? '', started ?? ''].sort().pop() ?? '';
-	const changedAt = (media: Media) => plugin.library.file(media)?.stat.mtime ?? 0;
+	const changedAt = (media: Media) => plugin.library.notes.file(media)?.stat.mtime ?? 0;
 	return plugin.library.all()
 		.filter(({ status, type, tmdbId, foundOn, episodesSeen, episodesTotal }) => status === 'In Progress' && (type === 'Movie' || ((tmdbId !== null || foundOn !== '') && !(episodesTotal && episodesSeen >= episodesTotal))))
 		.sort((a, b) => lastDay(b).localeCompare(lastDay(a)) || changedAt(b) - changedAt(a)).slice(0, SHOWN);

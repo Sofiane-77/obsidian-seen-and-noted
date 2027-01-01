@@ -7,7 +7,8 @@ import { ratingOf, type MediaType } from '../domain/media';
 import { toText, type Frontmatter } from '../domain/frontmatter';
 import { noteVariables, safeProperties } from '../domain/template';
 import { ratingNumber, t } from '../i18n';
-import type { Library, UndoEntry } from '../library';
+import type { Library } from '../library';
+import type { UndoEntry } from './noteStore';
 import type { SeenAndNotedSettings } from '../settings';
 
 // Only what is used here: the types of moment are not found by every tool
@@ -65,7 +66,7 @@ export interface SeenTitle {
 // Writes the title in the daily note of that day. Only the note of today is created when it is missing.
 // Returns what was added, to undo it.
 export async function writeInDailyNote(app: App, library: Library, settings: SeenAndNotedSettings, seen: SeenTitle, date: string): Promise<UndoEntry | null> {
-	const file = library.file(seen);
+	const file = library.notes.file(seen);
 	if (!file) return null;
 	const { folder, format, template } = await readOptions(app);
 	const path = normalizePath(`${folder}/${dateOf(date, 'YYYY-MM-DD').format(format)}.md`);
@@ -74,7 +75,7 @@ export async function writeInDailyNote(app: App, library: Library, settings: See
 		if (date !== toLocalDate(new Date())) return null;
 		const name = path.split('/').pop() ?? path;
 		const parent = path.slice(0, -name.length - 1);
-		if (parent) await library.ensureFolder(parent);
+		if (parent) await library.notes.ensureFolder(parent);
 		note = await app.vault.create(path, await newContent(app, template, name.replace(/\.md$/, '')));
 	}
 	if (!(note instanceof TFile)) return null;

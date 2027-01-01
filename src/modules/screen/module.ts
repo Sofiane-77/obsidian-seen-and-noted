@@ -34,7 +34,8 @@ import { markOf, packEntry } from './domain/history';
 import { HelpModal } from './ui/helpModal';
 import { cleanLanguage } from './domain/languages';
 import { HistoryModal } from './ui/historyModal';
-import { Library, type CreatedNote, type UndoEntry } from './library';
+import { Library } from './library';
+import { type CreatedNote, type UndoEntry } from './services/noteStore';
 import { writeInDailyNote, type SeenTitle } from './services/dailyNote';
 import { DailyReader, type DailyFound } from './services/dailyReader';
 import { formatEpisodes, isViewingKnown, missingFrom } from './domain/dailyRead';
@@ -244,7 +245,7 @@ export class ScreenModule extends MediaModule {
 		this.sent = this.file('exports');
 		this.mergeLog = this.file('merge', value => isObject(value) && Number(value['at']) > 0 && Array.isArray(value['removed']) && Array.isArray(value['changed']));
 		this.history = new History(this, this.file('history', value => isObject(value) && Array.isArray(value['items'])));
-		this.library = new Library(this.app, () => this.settings, `${folder}/undo.json`, this.sayUnreadable);
+		this.library = new Library(this.app, () => this.settings, `${folder}/undo.json`, this.sayUnreadable, work => this.track(work));
 		this.lists = new Lists(this.app, this.library, () => this.settings);
 		this.friends = new Friends(this.app, this);
 		this.episodePages = new EpisodePages(this.app, this.library, () => this.settings);
@@ -308,7 +309,7 @@ export class ScreenModule extends MediaModule {
 			list: () => this.animeList.load(site), seasons: id => this.seasonsOf(id),
 			seasonRating: ({ type, tmdbId }, season) => {
 				const media = this.library.find(type, tmdbId);
-				const found = media ? seasonRating(parseEpisodeNotes(this.library.frontmatter(media)['episode_notes']), season) : null;
+				const found = media ? seasonRating(parseEpisodeNotes(this.library.notes.frontmatter(media)['episode_notes']), season) : null;
 				return found && !found.isAverage ? Math.round(found.rating * 2) : null;
 			},
 		});
@@ -738,9 +739,9 @@ export class ScreenModule extends MediaModule {
 		this.addedNotes.set(file.path, step);
 		this.changes.record(t('added', { title }), async () => {
 			// Written in since then: it is no longer only a mistake to take back
-			if (!this.library.file(file) || markOf(await vault.read(file)) !== step.mark) return false;
-			await this.library.trash(file);
-			for (const entry of daily) await this.library.restore(entry);
+			if (!this.library.notes.file(file) || markOf(await vault.read(file)) !== step.mark) return false;
+			await this.library.notes.trash(file);
+			for (const entry of daily) await this.library.notes.restore(entry);
 			return true;
 		}, { always: true, name: title, path: file.path, steps: [step], undone: t('addUndone', { title }) });
 		return title;
@@ -748,12 +749,12 @@ export class ScreenModule extends MediaModule {
 
 	// The note goes where Obsidian puts what is deleted. Undoing writes it again as it was.
 	async deleteTitle(media: Media): Promise<void> {
-		const file = this.library.file(media);
+		const file = this.library.notes.file(media);
 		if (!file) return;
 		const content = await this.app.vault.read(file);
 		const { path, stat: { ctime, mtime } } = file;
-		await this.library.trash(file);
-		this.changes.record(t('deleted', { title: media.title }), () => this.library.bringBack(path, content, { ctime, mtime }), { always: true, name: media.title, path, steps: [{ kind: 'deleted', path, content, ctime, mtime }], undone: t('deleteUndone', { title: media.title }) });
+		await this.library.notes.trash(file);
+		this.changes.record(t('deleted', { title: media.title }), () => this.library.notes.bringBack(path, content, { ctime, mtime }), { always: true, name: media.title, path, steps: [{ kind: 'deleted', path, content, ctime, mtime }], undone: t('deleteUndone', { title: media.title }) });
 	}
 
 	// The show starts again at its first episode, and what was seen is kept
@@ -790,15 +791,15 @@ export class ScreenModule extends MediaModule {
 	}
 
 	private async editNow(media: Media, what: string, changes: Frontmatter | ((current: Frontmatter) => Frontmatter), { isQuiet = false, seenOn = () => null, onUndo = () => {} }: EditOptions): Promise<UndoEntry | null> {
-		const entry = await this.library.update(media, changes);
+		const entry = await this.library.notes.update(media, changes);
 		if (!entry) return null;
-		const file = this.library.file(media);
+		const file = this.library.notes.file(media);
 		const day = seenOn();
-		const daily = day ? await this.writeDaily({ ...media, properties: this.library.frontmatter(media) }, day) : [];
+		const daily = day ? await this.writeDaily({ ...media, properties: this.library.notes.frontmatter(media) }, day) : [];
 		this.changes.record(`${media.title} · ${what}`, async () => {
 			// The note may have been renamed since
-			const isDone = await this.library.restore({ ...entry, path: file?.path ?? entry.path });
-			if (isDone) for (const line of daily) await this.library.restore(line);
+			const isDone = await this.library.notes.restore({ ...entry, path: file?.path ?? entry.path });
+			if (isDone) for (const line of daily) await this.library.notes.restore(line);
 			if (isDone) onUndo(this.library.properties().read(entry.before));
 			return isDone === true;
 		}, { isQuiet, path: media.path, steps: [{ kind: 'note', entry: packEntry(entry), daily: daily.map(packEntry) }], toRate: this.toRate(media, this.library.properties().read(entry.after)) });
@@ -1003,7 +1004,7 @@ export class ScreenModule extends MediaModule {
 	async moveViewing(media: Media, from: string, to: string): Promise<void> {
 		if (!isValidDate(to) || from === to) return;
 		if (to > toLocalDate(new Date())) throw new UserError(t('futureDate'));
-		const known = parseViewings(this.library.frontmatter(media));
+		const known = parseViewings(this.library.notes.frontmatter(media));
 		// Only the day of the note was known: this is the first real date
 		if (!known.some(({ date }) => date === from)) return this.addViewing(media, to);
 		if (known.some(({ date }) => date === to)) throw new UserError(t('dateTaken', { title: media.title, date: formatDate(to) }));
@@ -1149,7 +1150,7 @@ export class ScreenModule extends MediaModule {
 	private complete<T>({ path }: Pick<Media, 'path'>, write: () => Promise<T>): Promise<T> {
 		if (this.stopped.aborted) return Promise.reject(new StoppedError());
 		const read = async () => {
-			const file = this.library.file({ path });
+			const file = this.library.notes.file({ path });
 			return file ? markOf(await this.app.vault.read(file)) : '';
 		};
 		const next = this.track(this.writing.then(async () => {
@@ -1178,7 +1179,7 @@ export class ScreenModule extends MediaModule {
 			this.toKeep.delete(media.path);
 			// Deleted or renamed in the meantime
 			if (!this.library.at(media.path)) return;
-				this.complete(media, () => this.library.update(media, note => keptChanges(note, all), true)).catch(error => console.warn('Seen & Noted: details not kept', error));
+				this.complete(media, () => this.library.notes.update(media, note => keptChanges(note, all), true)).catch(error => console.warn('Seen & Noted: details not kept', error));
 			}, 2500);
 			this.keeping.add(timer);
 		}
@@ -1196,9 +1197,9 @@ export class ScreenModule extends MediaModule {
 	// ---- What the note knows of a show ----
 
 	async showFromNote(media: Media): Promise<TmdbDetails | null> {
-		const file = this.library.file(media);
+		const file = this.library.notes.file(media);
 		if (!file || media.type !== 'Series') return null;
-		return detailsFromNote(media, this.library.frontmatter(media), readEpisodes(await this.app.vault.cachedRead(file)));
+		return detailsFromNote(media, this.library.notes.frontmatter(media), readEpisodes(await this.app.vault.cachedRead(file)));
 	}
 
 	// A show that TMDB does not have: from the site where it was found, else from its note
@@ -1212,9 +1213,9 @@ export class ScreenModule extends MediaModule {
 	// New episodes of a show that TMDB does not have
 	private async keepProgress(media: Media, details: TmdbDetails): Promise<void> {
 		if (media.type !== 'Series') return;
-		const current = this.library.frontmatter(media);
+		const current = this.library.notes.frontmatter(media);
 		const changes = Object.fromEntries(Object.entries(showProgress(details)).filter(([name, value]) => toText(current[name]) !== toText(value)));
-		if (Object.keys(changes).length > 0) await this.complete(media, () => this.library.update(media, changes, true));
+		if (Object.keys(changes).length > 0) await this.complete(media, () => this.library.notes.update(media, changes, true));
 		await this.keepEpisodes(media, details);
 	}
 
@@ -1262,7 +1263,7 @@ export class ScreenModule extends MediaModule {
 
 	// The names and dates of the episodes, in the folded block of the note. Only the seasons that can have changed are read again.
 	async keepEpisodes(media: Pick<Media, 'path'>, details: TmdbDetails, isAll = false): Promise<[string, string] | null> {
-		const file = this.library.file(media);
+		const file = this.library.notes.file(media);
 		if (!file || !this.keepsEpisodes() || (details.note_episodes && !details.found_on)) return null;
 		const recent = toLocalDate(new Date(Date.now() - 30 * 86_400_000));
 		const wanted = seasonsToRead(details.seasons, readEpisodes(await this.app.vault.cachedRead(file)), recent, isAll);
@@ -1293,7 +1294,7 @@ export class ScreenModule extends MediaModule {
 
 	async removeEpisodes(): Promise<void> {
 		const count = await this.eachNote(this.library.all().filter(({ type }) => type === 'Series'), async media => {
-			const file = this.library.file(media);
+			const file = this.library.notes.file(media);
 			return file && episodesBlock(await this.app.vault.cachedRead(file)) ? this.library.writeEpisodes(media.path, null) : null;
 		});
 		if (count !== null) new Notice(count > 0 ? t('refreshed', { count }) : t('refreshNothing'));
@@ -1341,10 +1342,10 @@ export class ScreenModule extends MediaModule {
 		const details = await this.tmdb.noteDetails(media.type, media.tmdbId);
 		const changes = await this.refreshedAndKept(media, details);
 		this.dropIfStopped();
-		let entry = await this.library.update(media, changes, true);
+		let entry = await this.library.notes.update(media, changes, true);
 		const block = media.type === 'Series' ? await this.keepEpisodes(media, details, true).catch(error => void console.warn('Seen & Noted: episodes not kept', error)) : null;
 		if (block) entry = { ...entry ?? { path: media.path, before: {}, after: {} }, block };
-		if (entry) await this.library.saveUndo([entry]);
+		if (entry) await this.library.notes.saveUndo([entry]);
 		return entry;
 	}
 
@@ -1353,8 +1354,8 @@ export class ScreenModule extends MediaModule {
 		if (this.library.find(media.type, id)) throw new UserError(t('error.exists'));
 		const details = await this.tmdb.noteDetails(media.type, id);
 		const title = detailsTitle(details);
-		const oldName = media.tmdbId === null ? '' : this.library.fileName(media.type, media.tmdbId, this.library.frontmatter(media));
-		const entry = await this.library.update(media, current => replaceChanges(current, media, details, this.language(), this.settings.country));
+		const oldName = media.tmdbId === null ? '' : this.library.fileName(media.type, media.tmdbId, this.library.notes.frontmatter(media));
+		const entry = await this.library.notes.update(media, current => replaceChanges(current, media, details, this.language(), this.settings.country));
 		if (!entry) return title;
 		// They are the ones of the wrong show
 		const block = await this.library.writeEpisodes(media.path, null);
@@ -1363,16 +1364,16 @@ export class ScreenModule extends MediaModule {
 		const after = this.library.properties().read(entry.after);
 		const poster = toText(after['Poster']);
 		const pairs: [string, string][] = [[media.poster, poster], [media.trailer, toText(after['trailer'])]];
-		entry.links = await this.library.replaceLinks(media.path, pairs.filter(([before, after]) => /^https:/.test(before) && after));
+		entry.links = await this.library.notes.replaceLinks(media.path, pairs.filter(([before, after]) => /^https:/.test(before) && after));
 		// Only the names made by the plugin
 		const name = media.path.split('/').pop() ?? '';
 		const oldNumber = media.tmdbId === null ? null : noteFileName('', media.type, media.tmdbId).slice('Untitled'.length);
 		if (oldNumber !== null && (name === `${oldName}.md` || name.endsWith(`${oldNumber}.md`))) {
 			const newName = this.library.fileName(media.type, id, tmdbTitle(media.type, details, this.language(), this.settings.country));
 			const newPath = `${media.path.slice(0, -name.length)}${newName}.md`;
-			if (await this.library.rename(media.path, newPath)) Object.assign(entry, { path: newPath, oldPath: media.path });
+			if (await this.library.notes.rename(media.path, newPath)) Object.assign(entry, { path: newPath, oldPath: media.path });
 		}
-		await this.library.saveUndo([entry]);
+		await this.library.notes.saveUndo([entry]);
 		if (this.settings.offlinePosters && poster) {
 			await this.posters.download({ ...media, path: entry.path, tmdbId: id, poster }).catch(error => console.warn('Seen & Noted: poster not saved', error));
 		}
@@ -1381,7 +1382,7 @@ export class ScreenModule extends MediaModule {
 	}
 
 	async convertNotes(): Promise<number | null> {
-		return this.bulkRunner.bulkEntries(this.library.all(), 4, media => this.library.convert(media));
+		return this.bulkRunner.bulkEntries(this.library.all(), 4, media => this.library.notes.convert(media));
 	}
 
 	// Notes made before Seen & Noted kept the country, or by another plugin
@@ -1428,7 +1429,7 @@ export class ScreenModule extends MediaModule {
 			let done = 0;
 			const { failed } = await runPool(items, 4, async media => {
 				try {
-					const preview = this.library.preview(media, this.refreshed(media, await this.tmdb.noteDetails(media.type, media.tmdbId ?? 0), []));
+					const preview = this.library.notes.preview(media, this.refreshed(media, await this.tmdb.noteDetails(media.type, media.tmdbId ?? 0), []));
 					if (Object.keys(preview.after).length > 0) previews.push({ media, ...preview });
 				} finally {
 					progress.update(++done, items.length);
@@ -1477,7 +1478,7 @@ export class ScreenModule extends MediaModule {
 	async keepSeasons(media: Media, details: TmdbDetails): Promise<void> {
 		if (!this.shows('offlineSheets')) return;
 		const seasons = (details.seasons ?? []).map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })).filter(({ season }) => season > 0).sort((a, b) => a.season - b.season);
-		const seen = readSeen(this.library.frontmatter(media), seasons);
+		const seen = readSeen(this.library.notes.frontmatter(media), seasons);
 		const current = seasons.find(({ season, episodes }) => (seen.get(season)?.size ?? 0) < episodes);
 		if (current) await this.tmdb.season(details.id, current.season);
 		await this.countAired(details);
@@ -1516,14 +1517,14 @@ export class ScreenModule extends MediaModule {
 	}
 
 	private async writeImport(found: MatchResult, options: ImportOptions, progress: Progress): Promise<ImportReport | null> {
-		if (!await this.bulkRunner.canBeUndone(this.library.undoFile)) return null;
+		if (!await this.bulkRunner.canBeUndone(this.library.notes.undoFile)) return null;
 		const entries: UndoEntry[] = [];
 		const created: CreatedNote[] = [];
 		try {
 			return await writeMatches(this, found, options, progress, entries, created);
 		} finally {
 			// Even when it stops halfway
-			if (!await this.library.saveUndo(entries, created, options.isMore)) this.bulkRunner.sayNoWayBack();
+			if (!await this.library.notes.saveUndo(entries, created, options.isMore)) this.bulkRunner.sayNoWayBack();
 		}
 	}
 
@@ -1555,7 +1556,7 @@ export class ScreenModule extends MediaModule {
 
 	async undo(): Promise<void> {
 		const last = this.changes.last() ?? await this.history.last();
-		const bulk = await this.library.bulkDate();
+		const bulk = await this.library.notes.bulkDate();
 		// Kept in a file: still there after Obsidian was closed
 		const merge = await readMerge(this);
 		if (last && last.at > bulk && last.at >= (merge?.at ?? 0)) return this.changes.undo(last);
@@ -1571,7 +1572,7 @@ export class ScreenModule extends MediaModule {
 
 	// The last import or update of many notes
 	async undoBulk(): Promise<void> {
-		const count = await this.bulkRunner.exclusive(({ update, isCancelled }) => this.library.undo(update, isCancelled));
+		const count = await this.bulkRunner.exclusive(({ update, isCancelled }) => this.library.notes.undo(update, isCancelled));
 		if (count !== null) new Notice(count > 0 ? t('undone', { count }) : t('nothingToUndo'));
 	}
 

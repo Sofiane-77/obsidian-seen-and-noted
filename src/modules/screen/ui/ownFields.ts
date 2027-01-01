@@ -18,7 +18,7 @@ export function renderOwnFields(parent: HTMLElement, plugin: ScreenModule, media
 	parent.empty();
 	const fields = fieldsOf(plugin, media);
 	if (fields.length === 0) return;
-	const properties = plugin.library.frontmatter(media);
+	const properties = plugin.library.notes.frontmatter(media);
 	const element = section(parent, t('block.fields'));
 	element.addClass('seen-and-noted-fields');
 	const rows = element.createDiv({ cls: 'seen-and-noted-columns-2' });

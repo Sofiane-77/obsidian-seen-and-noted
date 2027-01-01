@@ -18,7 +18,7 @@ export class EpisodePages {
 	all(show: number): Map<string, TFile> {
 		const pages = new Map<string, TFile>();
 		for (const file of this.app.vault.getMarkdownFiles()) {
-			const id = parsePage(this.library.raw(file));
+			const id = parsePage(this.library.notes.raw(file));
 			if (id?.show === show) pages.set(pageKey(id), file);
 		}
 		return pages;
@@ -54,12 +54,12 @@ export class EpisodePages {
 		const { vault, fileManager } = this.app;
 		const root = normalizePath(`${this.settings().folder || '/'}/${t('episodeFolder')}`);
 		const folder = `${root}/${sanitizeFileName(media.title, 100)}`;
-		await this.library.ensureFolder(root);
-		await this.library.ensureFolder(folder);
+		await this.library.notes.ensureFolder(root);
+		await this.library.notes.ensureFolder(folder);
 		let path = `${folder}/${name}.md`;
 		// Two shows can share a name
 		for (let i = 0; await vault.adapter.exists(path); i++) path = `${folder}/${name} (${i === 0 ? `TMDB-TV${show}` : i + 1}).md`;
-		const note = this.library.file(media);
+		const note = this.library.notes.file(media);
 		const link = note ? fileManager.generateMarkdownLink(note, path, '', media.title.replace(/[[\]|]/g, '')) : media.title;
 		return vault.create(path, `---\n${stringifyYaml(properties(link)).trimEnd()}\n---\n${body}`);
 	}

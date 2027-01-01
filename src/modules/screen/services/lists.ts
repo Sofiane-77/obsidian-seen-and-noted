@@ -34,7 +34,7 @@ export class Lists {
 	constructor(private readonly app: App, private readonly library: Library, private readonly settings: () => SeenAndNotedSettings) {}
 
 	private properties(file: TFile): Record<string, unknown> {
-		return this.library.raw(file) ?? {};
+		return this.library.notes.raw(file) ?? {};
 	}
 
 	isList(file: unknown): file is TFile {
@@ -103,7 +103,7 @@ export class Lists {
 	private async write(name: string, isRanked: boolean, makeItems: (path: string) => NewItem[], extra = ''): Promise<string> {
 		const folder = this.folder();
 		const path = this.freePath(folder, name);
-		await this.library.ensureFolder(folder);
+		await this.library.notes.ensureFolder(folder);
 		const items = makeItems(path);
 		await this.app.vault.create(path, writeItems(`---\n${PROPERTY}: list\nranked: ${isRanked}\n${extra}---\n`, items, isRanked));
 		return path;
@@ -134,7 +134,7 @@ export class Lists {
 	}
 
 	private newItem(media: Pick<Media, 'path' | 'title'>, path: string): NewItem | null {
-		const file = this.library.file(media);
+		const file = this.library.notes.file(media);
 		return file && { text: this.app.fileManager.generateMarkdownLink(file, path, '', media.title.replace(/[[\]|]/g, '')), below: [] };
 	}
 

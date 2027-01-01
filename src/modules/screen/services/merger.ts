@@ -4,7 +4,7 @@ import type { Frontmatter } from '../domain/frontmatter';
 import { packEntry, unpackEntry } from '../domain/history';
 import { mergeAll, needsSeasons, textsToAdd, weight, type Merged, type SeasonSize } from '../domain/merge';
 import { t } from '../i18n';
-import type { UndoEntry } from '../library';
+import type { UndoEntry } from './noteStore';
 import type { ScreenModule } from '../module';
 
 // The last merge, to undo it even after Obsidian was closed. The files moved since are only known while it is open.
@@ -27,10 +27,10 @@ export interface MergePlan extends Merged {
 	seasons: SeasonSize[];
 }
 
-const properties = (plugin: ScreenModule, media: Media): Frontmatter => plugin.library.properties().readOnly(plugin.library.raw(fileOf(plugin, media)) ?? {});
+const properties = (plugin: ScreenModule, media: Media): Frontmatter => plugin.library.properties().readOnly(plugin.library.notes.raw(fileOf(plugin, media)) ?? {});
 
 function fileOf(plugin: ScreenModule, media: Media): TFile {
-	const file = plugin.library.file(media);
+	const file = plugin.library.notes.file(media);
 	if (!file) throw new Error(`Note not found: ${media.path}`);
 	return file;
 }
@@ -91,7 +91,7 @@ export async function undoMerge(plugin: ScreenModule, log: MergeLog): Promise<bo
 	const { app: { vault }, library, mergeLog } = plugin;
 	const steps = log.changed.map(step => ({ ...step, file: vault.getFileByPath(step.file?.path ?? step.path) }));
 	if (!steps[0]?.file) return false;
-	for (const { path, content, dates } of log.removed) await library.bringBack(path, content, dates);
+	for (const { path, content, dates } of log.removed) await library.notes.bringBack(path, content, dates);
 	for (const { file, before, after, entries } of steps.reverse()) {
 		if (!file) continue;
 		// Nothing else was written there since then: exactly as it was
@@ -100,7 +100,7 @@ export async function undoMerge(plugin: ScreenModule, log: MergeLog): Promise<bo
 			isSame = content === after || after === '';
 			return isSame ? before : content;
 		});
-		if (!isSame) for (const entry of [...entries].reverse()) await library.restore({ ...entry, path: file.path });
+		if (!isSame) for (const entry of [...entries].reverse()) await library.notes.restore({ ...entry, path: file.path });
 	}
 	// An older merge undone from its message leaves the file of the last one
 	if ((await readMerge(plugin))?.at === log.at) await mergeLog.remove();
@@ -130,7 +130,7 @@ export async function applyMerge(plugin: ScreenModule, { kept, others, seasons }
 	try {
 		await change(target, async () => {
 			const map = library.properties();
-			const entry = await library.update(kept, current => mergeAll(map.readOnly(current), gone.map(({ properties }) => properties), seasons).changes);
+			const entry = await library.notes.update(kept, current => mergeAll(map.readOnly(current), gone.map(({ properties }) => properties), seasons).changes);
 			const added = texts.map(text => `\n\n${text}`).join('');
 			if (added) await vault.process(target, content => `${content.trimEnd()}${added}\n`);
 			return [...entry ? [entry] : [], ...added ? [{ path: target.path, before: {}, after: {}, added }] : []];
@@ -138,7 +138,7 @@ export async function applyMerge(plugin: ScreenModule, { kept, others, seasons }
 		for (const [file, pairs] of links) {
 			if (pairs.length === 0) continue;
 			await change(file, async () => {
-				const entry: UndoEntry = { path: file.path, before: {}, after: {}, links: await library.replaceLinks(file.path, pairs) };
+				const entry: UndoEntry = { path: file.path, before: {}, after: {}, links: await library.notes.replaceLinks(file.path, pairs) };
 				await fileManager.processFrontMatter(file, (raw: Frontmatter) => {
 					for (const [name, value] of Object.entries(raw)) {
 						const next = replaceIn(value, pairs);
@@ -152,7 +152,7 @@ export async function applyMerge(plugin: ScreenModule, { kept, others, seasons }
 				return [entry];
 			});
 		}
-		for (const { file } of gone) await library.trash(file);
+		for (const { file } of gone) await library.notes.trash(file);
 	} catch (error) {
 		// Stopped halfway: better nothing than a half
 		await undoMerge(plugin, log);

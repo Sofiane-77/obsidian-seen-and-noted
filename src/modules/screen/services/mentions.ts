@@ -10,7 +10,7 @@ const MOST_NOTES = 40;
 // What the user wrote about a title in their other notes, the last changed first
 export async function findMentions(plugin: ScreenModule, media: Pick<Media, 'path'>): Promise<NoteMention[]> {
 	const { app: { metadataCache, vault }, library, lists } = plugin;
-	const isOther = (file: TFile): boolean => lists.isList(file) || parsePage(library.raw(file)) !== null;
+	const isOther = (file: TFile): boolean => lists.isList(file) || parsePage(library.notes.raw(file)) !== null;
 	const titles = new Set(library.all().map(({ path }) => path));
 	const files = Object.entries(metadataCache.resolvedLinks).flatMap(([path, links]) => {
 		if (!links[media.path] || titles.has(path)) return [];

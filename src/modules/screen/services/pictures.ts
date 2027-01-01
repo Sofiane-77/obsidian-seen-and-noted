@@ -5,7 +5,7 @@ import { type Media } from '../domain/media';
 import { toText } from '../domain/frontmatter';
 import type { PictureMove } from '../ui/movePicturesModal';
 import { t } from '../i18n';
-import { type UndoEntry } from '../library';
+import { type UndoEntry } from './noteStore';
 import { runPool } from '../../../core/pool';
 import { TmdbError } from '../providers/tmdb';
 import type { ScreenModule } from '../module';
@@ -75,7 +75,7 @@ export class Pictures {
 		if (!this.plugin.posters.isBannerMissing(media)) return false;
 		const path = media.banner || media.tmdbId === null ? '' : await this.plugin.tmdb.details(media.type, media.tmdbId).then(details => details.backdrop_path, (error: unknown) => {
 			// Gone from TMDB: its picture can still be there, at the address the note kept
-			const { banner } = readKept(this.plugin.library.frontmatter(media));
+			const { banner } = readKept(this.plugin.library.notes.frontmatter(media));
 			if (!banner || !(error instanceof TmdbError && error.code === 'not-found')) throw error;
 			return banner;
 		});
@@ -92,7 +92,7 @@ export class Pictures {
 			return;
 		}
 		await this.plugin.bulkRunner.exclusive(async progress => {
-			await this.plugin.library.ensureFolder(this.plugin.posters.folder());
+			await this.plugin.library.notes.ensureFolder(this.plugin.posters.folder());
 			let count = 0;
 			const { done, failed } = await runPool(items, 4, async media => {
 				try {
@@ -136,7 +136,7 @@ export class Pictures {
 			return;
 		}
 		await this.plugin.bulkRunner.exclusive(async progress => {
-			await this.plugin.library.ensureFolder(this.plugin.posters.bannerFolder());
+			await this.plugin.library.notes.ensureFolder(this.plugin.posters.bannerFolder());
 			let count = 0;
 			let saved = 0;
 			const { failed } = await runPool(items, 4, async media => {

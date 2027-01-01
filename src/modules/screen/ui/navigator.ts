@@ -88,7 +88,7 @@ export class Navigator {
 	}
 
 	async openNote(media: Media, inNewTab: boolean): Promise<void> {
-		const file = this.plugin.library.file(media);
+		const file = this.plugin.library.notes.file(media);
 		if (file) await this.plugin.app.workspace.getLeaf(inNewTab ? 'tab' : false).openFile(file);
 	}
 

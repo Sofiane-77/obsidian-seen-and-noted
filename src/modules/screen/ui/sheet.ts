@@ -352,7 +352,7 @@ export class SheetModal extends ModuleModal {
 		], (kind, file) => void plugin.run(() => this.useOwnPicture(plugin.library.at(media.path) ?? media, kind, file)));
 		const original = text.createDiv();
 		this.renderOriginalTitle(original, media.title, media.originalTitle, media.latinTitle);
-		const saved = readKept(plugin.library.frontmatter(media));
+		const saved = readKept(plugin.library.notes.frontmatter(media));
 		const tagline = text.createDiv({ cls: 'seen-and-noted-tagline', text: plugin.shows('tagline') ? saved.tagline : '' });
 		this.imdbId = media.imdbId;
 		const facts = text.createDiv();
@@ -607,7 +607,7 @@ export class SheetModal extends ModuleModal {
 
 	// Everything the window shows about a title
 	private stateOf(media: Media): string {
-		return JSON.stringify([media, this.plugin.library.frontmatter(media)['watch_notes'], this.plugin.library.frontmatter(media)['seen_episodes'], this.plugin.library.frontmatter(media)['skipped_episodes'], this.plugin.library.frontmatter(media)['episode_notes'], this.plugin.library.frontmatter(media)['episode_dates'], this.plugin.library.frontmatter(media)['earlier_runs'], this.plugin.library.frontmatter(media)['rating_details'], this.plugin.library.frontmatter(media)[UNDATED], fieldsOf(this.plugin, media).map(({ name }) => this.plugin.library.frontmatter(media)[name])]);
+		return JSON.stringify([media, this.plugin.library.notes.frontmatter(media)['watch_notes'], this.plugin.library.notes.frontmatter(media)['seen_episodes'], this.plugin.library.notes.frontmatter(media)['skipped_episodes'], this.plugin.library.notes.frontmatter(media)['episode_notes'], this.plugin.library.notes.frontmatter(media)['episode_dates'], this.plugin.library.notes.frontmatter(media)['earlier_runs'], this.plugin.library.notes.frontmatter(media)['rating_details'], this.plugin.library.notes.frontmatter(media)[UNDATED], fieldsOf(this.plugin, media).map(({ name }) => this.plugin.library.notes.frontmatter(media)[name])]);
 	}
 
 	private async showPreview(type: MediaType, id: number): Promise<void> {
@@ -743,7 +743,7 @@ export class SheetModal extends ModuleModal {
 	// What an import kept for the user, if they want to see it here
 	private async renderImported(parent: HTMLElement, media: Media): Promise<void> {
 		const { plugin, visit } = this;
-		const file = plugin.settings.showsImported ? plugin.library.file(media) : null;
+		const file = plugin.settings.showsImported ? plugin.library.notes.file(media) : null;
 		if (!file) return;
 		const blocks = readBlocks(await plugin.app.vault.cachedRead(file));
 		if (visit !== this.visit) return;
@@ -855,7 +855,7 @@ export class SheetModal extends ModuleModal {
 				: { imdb: await plugin.cinemeta.imdbRating(type, imdbId), rottenTomatoes: null, metacritic: null };
 			if (visit !== this.visit) return;
 			// No answer for one of them: the one of the note stays
-			const saved = media ? readKept(plugin.library.frontmatter(media)) : null;
+			const saved = media ? readKept(plugin.library.notes.frontmatter(media)) : null;
 			this.paintRatings(parent, { imdb: imdb ?? saved?.imdb ?? null, imdbVotes, rottenTomatoes: rottenTomatoes ?? saved?.rottenTomatoes ?? null, metacritic: metacritic ?? saved?.metacritic ?? null }, imdbId);
 			if (media) plugin.keepDetails(media, { imdb, rottenTomatoes, metacritic });
 		} catch (error) {
@@ -879,7 +879,7 @@ export class SheetModal extends ModuleModal {
 		const { plugin, visit } = this;
 		const { title, path } = media;
 		// Empty: this title is not in the library
-		const saved = path ? readKept(plugin.library.frontmatter(media)) : null;
+		const saved = path ? readKept(plugin.library.notes.frontmatter(media)) : null;
 		if (saved) this.paintBackground(parent, saved);
 		if (id === null || (!plugin.shows('awards') && !plugin.shows('sourceBook'))) return;
 		const background = await plugin.wikidata.background(type, id);
@@ -970,7 +970,7 @@ export class SheetModal extends ModuleModal {
 		if (plugin.shows('ratings')) starInput(new Setting(element).setName(t('rating')).controlEl, plugin, media.rating, value => void plugin.run(() => plugin.setRating(media, value)), true, undefined, 'rating');
 		if (plugin.shows('ratings') && plugin.settings.usesCriteria) this.renderCriteria(element, media, () => this.renderOpinion(parent, plugin.library.at(media.path) ?? media));
 
-		const note = plugin.library.frontmatter(media);
+		const note = plugin.library.notes.frontmatter(media);
 		const viewings = parseViewings(note).reverse();
 		const today = toLocalDate(new Date());
 		if (media.type === 'Movie' && plugin.shows('viewingStart') && (media.started || media.status === 'In Progress')) this.renderMovieStart(element, media, today);
@@ -1103,7 +1103,7 @@ export class SheetModal extends ModuleModal {
 	// Folded: what was given. Open: one line of stars for each criterion.
 	private renderCriteria(parent: HTMLElement, media: Media, redraw: () => void): void {
 		const { plugin } = this;
-		const given = parseCriteria(plugin.library.frontmatter(media)['rating_details']);
+		const given = parseCriteria(plugin.library.notes.frontmatter(media)['rating_details']);
 		const names = criteriaOf(plugin.settings.criteria, given);
 		if (names.length === 0) return;
 		const ratingOf = (name: string) => given.find(one => isSameCriterion(one.name, name))?.rating ?? null;
@@ -1353,7 +1353,7 @@ export class SheetModal extends ModuleModal {
 	}
 
 	private renderKeptCast(cast: HTMLElement, media: Media): void {
-		const roles = readKept(this.plugin.library.frontmatter(media)).roles.map(splitRole);
+		const roles = readKept(this.plugin.library.notes.frontmatter(media)).roles.map(splitRole);
 		if (this.plugin.shows('cast') && roles.length > 0) {
 			const list = section(cast, t('cast')).createEl('ul', { cls: 'seen-and-noted-roles' });
 			const others = media.cast.filter(name => !roles.some(role => role.name === name)).map(name => ({ name, role: '' }));

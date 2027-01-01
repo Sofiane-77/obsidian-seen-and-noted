@@ -3,7 +3,7 @@ import { failedTitles } from '../domain/failures';
 import { type Media } from '../domain/media';
 import { type Frontmatter } from '../domain/frontmatter';
 import { t } from '../i18n';
-import { type UndoEntry } from '../library';
+import { type UndoEntry } from './noteStore';
 import { JsonFile } from './jsonFile';
 import { runPool } from '../../../core/pool';
 import { StoppedError } from '../../../core/http';
@@ -26,12 +26,12 @@ export class BulkRunner {
 
 	// Changes many notes, with progress and undo. Returns the number of changed notes.
 	async bulk(items: Media[], size: number, changesFor: (media: Media) => Promise<Frontmatter | ((current: Frontmatter) => Frontmatter)>, onDone: (entries: UndoEntry[]) => void = () => {}): Promise<number | null> {
-		return this.bulkEntries(items, size, async media => this.plugin.library.update(media, await changesFor(media), true), onDone);
+		return this.bulkEntries(items, size, async media => this.plugin.library.notes.update(media, await changesFor(media), true), onDone);
 	}
 
 	async bulkEntries(items: Media[], size: number, change: (media: Media) => Promise<UndoEntry | null>, onDone: (entries: UndoEntry[]) => void = () => {}): Promise<number | null> {
 		return this.exclusive(async progress => {
-			if (!await this.canBeUndone(this.plugin.library.undoFile)) return null;
+			if (!await this.canBeUndone(this.plugin.library.notes.undoFile)) return null;
 			const entries: UndoEntry[] = [];
 			let done = 0;
 			const { failed } = await runPool(items, size, async media => {
@@ -42,7 +42,7 @@ export class BulkRunner {
 					progress.update(++done, items.length);
 				}
 			}, progress.isCancelled);
-			if (!await this.plugin.library.saveUndo(entries)) this.sayNoWayBack();
+			if (!await this.plugin.library.notes.saveUndo(entries)) this.sayNoWayBack();
 			this.reportFailures(failed);
 			onDone(entries);
 			return entries.length;

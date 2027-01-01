@@ -75,7 +75,7 @@ export class FieldsModal extends ModuleModal {
 			row.addExtraButton(button => button.setIcon('x').setTooltip(t('fieldRemove', { name })).onClick(() => this.save(fields.filter(other => other !== field))));
 		});
 		new Setting(contentEl).setClass('seen-and-noted-own-status-add').addButton(button => button.setButtonText(t('fieldAdd')).onClick(() => edit({ name: '', label: '', kind: 'text', options: [], type: '' }, null)));
-		const notes = library.all().map(media => library.frontmatter(media));
+		const notes = library.all().map(media => library.notes.frontmatter(media));
 		const found = foundFields(notes, settings.propertyNames, settings.formerNames).filter(({ name }) => !fields.some(field => field.name.toLowerCase() === name.toLowerCase()) && !this.renamed.has(name));
 		if (found.length > 0) new Setting(contentEl).setHeading().setName(t('fieldsFound')).setDesc(t('fieldsFoundHelp'));
 		for (const { name, count, kind, options } of found.slice(0, PROPOSED)) {

@@ -19,7 +19,7 @@ interface Days { from: string; to: string }
 // The shows with seen episodes that no day is known for. The most to fill in first.
 export function undatedShows(plugin: ScreenModule, items: Media[] = plugin.library.all()): UndatedShow[] {
 	return items.filter(({ type, episodesSeen }) => type === 'Series' && episodesSeen > 0).flatMap((media): UndatedShow[] => {
-		const note = plugin.library.frontmatter(media);
+		const note = plugin.library.notes.frontmatter(media);
 		const seasons = undatedSeasons(note, readSeen(note, readSeasons(note['season_episodes'])));
 		return seasons.length > 0 ? [{ media, seasons, count: seasons.reduce((count, { numbers }) => count + numbers.length, 0) }] : [];
 	}).sort((a, b) => b.count - a.count || a.media.title.localeCompare(b.media.title));

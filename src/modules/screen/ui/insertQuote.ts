@@ -30,7 +30,7 @@ export class InsertQuoteModal extends ModuleFuzzyModal<Item> {
 	onChooseItem({ media, quote }: Item): void {
 		const { plugin, editor, sourcePath } = this;
 		const { quoteStyle } = plugin.settings;
-		const file = plugin.library.file(media);
+		const file = plugin.library.notes.file(media);
 		const name = media.title.replace(/[[\]|]/g, '');
 		const link = file && file.path !== sourcePath ? plugin.app.fileManager.generateMarkdownLink(file, sourcePath, '', name) : media.title;
 		const text = formatQuote(quote, media.year ? `${link}, ${media.year}` : link, quoteStyle, [t('quoteOpen'), t('quoteClose')]);

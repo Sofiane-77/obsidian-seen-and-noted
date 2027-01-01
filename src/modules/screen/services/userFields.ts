@@ -64,7 +64,7 @@ export class UserFields {
 	}
 
 	async renameCriterion(from: string, to: string): Promise<void> {
-		const titles = this.plugin.library.all().filter(media => parseCriteria(this.plugin.library.frontmatter(media)['rating_details']).some(({ name }) => isSameCriterion(name, from)));
+		const titles = this.plugin.library.all().filter(media => parseCriteria(this.plugin.library.notes.frontmatter(media)['rating_details']).some(({ name }) => isSameCriterion(name, from)));
 		await this.changeWithSetting(titles, `${from} → ${to}`, () => current => ({ rating_details: withCriterionRenamed(current['rating_details'], from, to) }),
 			{ kind: 'setting', what: 'criterion', from, to }, () => { this.plugin.settings.criteria = this.plugin.settings.criteria.map(name => name === from ? to : name); });
 	}
@@ -101,7 +101,7 @@ export class UserFields {
 	async importedFields(): Promise<ImportedField[]> {
 		const { vault, metadataCache } = this.plugin.app;
 		const files = this.plugin.library.all().flatMap(media => {
-			const file = this.plugin.library.file(media);
+			const file = this.plugin.library.notes.file(media);
 			return file && metadataCache.getFileCache(file)?.sections?.some(({ type }) => type === 'callout') ? [file] : [];
 		});
 		const notes: { path: string; blocks: ReturnType<typeof readBlocks> }[] = [];
@@ -119,7 +119,7 @@ export class UserFields {
 	// What the user already wrote is never replaced. isNew: the sheet gets the field too
 	async fillField(field: OwnField, found: ImportedField, isNew: boolean): Promise<void> {
 		const { name, label } = field;
-		await this.plugin.library.asPartOfImport(() => this.changeWithSetting(this.fillable(field, found), label || name, ({ path }) => current => isEmptyValue(current[name]) ? { [name]: this.valueFor(field, found.values.get(path) ?? '') } : {},
+		await this.plugin.library.notes.asPartOfImport(() => this.changeWithSetting(this.fillable(field, found), label || name, ({ path }) => current => isEmptyValue(current[name]) ? { [name]: this.valueFor(field, found.values.get(path) ?? '') } : {},
 			isNew ? { kind: 'setting', what: 'field', from: '', to: name } : null, () => { this.plugin.settings.ownFields = [...this.plugin.settings.ownFields, field]; }));
 	}
 
@@ -132,7 +132,7 @@ export class UserFields {
 	async addPriority(): Promise<void> {
 		const { ownFields, propertyNames, formerNames } = this.plugin.settings;
 		const levels = (['high', 'medium', 'low'] as const).map(level => t(`priority.${level}`));
-		const known = foundFields(this.plugin.library.all().map(media => this.plugin.library.frontmatter(media)), propertyNames, formerNames).find(isPriority);
+		const known = foundFields(this.plugin.library.all().map(media => this.plugin.library.notes.frontmatter(media)), propertyNames, formerNames).find(isPriority);
 		const words = known ? known.options.filter(word => !levels.some(level => priorityWord(levels, word) === level)) : [];
 		const field = priorityField(t('extra.priority'), known && words.length > 0 ? known.options : levels, known?.name);
 		if (!ownFields.some(isPriority)) this.plugin.settings.ownFields = [field, ...ownFields];

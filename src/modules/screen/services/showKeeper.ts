@@ -3,7 +3,7 @@ import { toLocalDate } from '../domain/dates';
 import { isRunning, onlyCounts } from '../domain/refreshPreview';
 import { t } from '../i18n';
 import { packEntry } from '../domain/history';
-import type { UndoEntry } from '../library';
+import type { UndoEntry } from './noteStore';
 import type { ScreenModule } from '../module';
 import { runPool } from '../../../core/pool';
 import { TmdbError } from '../providers/tmdb';
@@ -38,7 +38,7 @@ export class ShowKeeper {
 		const { app, library, settings, tmdb } = this.plugin;
 		const today = toLocalDate(new Date());
 		const isStopped = () => this.plugin.stopped.aborted || !settings.keepShows;
-		const items = library.all().filter(media => isRunning(media, library.frontmatter(media)));
+		const items = library.all().filter(media => isRunning(media, library.notes.frontmatter(media)));
 		const entries: UndoEntry[] = [];
 		// Without a connection or a valid key, the other shows would fail too
 		let fatal: TmdbError | null = null;
@@ -47,7 +47,7 @@ export class ShowKeeper {
 				const details = await tmdb.details('Series', media.tmdbId ?? 0);
 				if (isStopped()) return;
 				const changes = this.plugin.refreshed(media, details);
-				const entry = await library.update(media, current => onlyCounts(changes(current)), true);
+				const entry = await library.notes.update(media, current => onlyCounts(changes(current)), true);
 				if (entry) entries.push(entry);
 			} catch (error) {
 				if (error instanceof TmdbError && ['offline', 'invalid-key', 'missing-key'].includes(error.code)) fatal ??= error;
@@ -71,7 +71,7 @@ export class ShowKeeper {
 		const names = titles.slice(0, NAMED).join(', ') + (titles.length > NAMED ? '…' : '');
 		changes.record(t('showsKept', { names }), async () => {
 			let isDone = false;
-			for (const entry of entries) if (await library.restore(entry)) isDone = true;
+			for (const entry of entries) if (await library.notes.restore(entry)) isDone = true;
 			return isDone;
 		}, { always: true, steps: entries.map(entry => ({ kind: 'note', entry: packEntry(entry) })), undone: t('undone', { count: entries.length }) });
 		this.plugin.announceSeasons(entries);

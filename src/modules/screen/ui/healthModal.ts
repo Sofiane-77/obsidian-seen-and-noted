@@ -215,7 +215,7 @@ export class HealthModal extends ModuleModal {
 				button.setText(t('healthTrashConfirm'));
 				return;
 			}
-			void this.plugin.run(() => this.plugin.library.trash(media));
+			void this.plugin.run(() => this.plugin.library.notes.trash(media));
 		});
 	}
 

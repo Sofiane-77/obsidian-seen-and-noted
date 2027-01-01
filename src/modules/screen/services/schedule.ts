@@ -24,7 +24,7 @@ export interface Schedule {
 export async function nextWaiting(plugin: ScreenModule, media: Media, details: TmdbDetails): Promise<Waiting | null> {
 	const { library } = plugin;
 	const seasons = usualSeasons(details);
-	const done = joinEpisodes(seenIn(plugin, media, seasons), plugin.skipped(library.frontmatter(media)));
+	const done = joinEpisodes(seenIn(plugin, media, seasons), plugin.skipped(library.notes.frontmatter(media)));
 	const count = await plugin.countAired(details) - countSeen(done);
 	const current = seasons.find(season => (done.get(season.season_number)?.size ?? 0) < (season.episode_count ?? 0));
 	const next = count > 0 && current ? nextEpisode(await plugin.season(details, current.season_number), done) : null;
@@ -33,7 +33,7 @@ export async function nextWaiting(plugin: ScreenModule, media: Media, details: T
 
 const usualSeasons = (details: TmdbDetails) => (details.seasons ?? []).filter(({ season_number }) => season_number > 0).sort((a, b) => a.season_number - b.season_number);
 const seenIn = (plugin: ScreenModule, media: Media, seasons: ReturnType<typeof usualSeasons>) =>
-	readSeen(plugin.library.frontmatter(media), seasons.map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })));
+	readSeen(plugin.library.notes.frontmatter(media), seasons.map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })));
 
 // since: an earlier day, for what came out in the meantime
 // Episodes and films to come, and the episodes already out of the shows being watched
@@ -42,7 +42,7 @@ export async function releases(plugin: ScreenModule, isCancelled: () => boolean,
 	const today = toLocalDate(new Date());
 	const isDue = isCheckDue(settings.ended.checkedOn, today);
 	const back: number[] = [];
-	const isEnded = (media: Media) => media.status === 'Complete' && library.frontmatter(media)['in_production'] === 'No';
+	const isEnded = (media: Media) => media.status === 'Complete' && library.notes.frontmatter(media)['in_production'] === 'No';
 	const schedule: Schedule = { waiting: [], releases: [], failed: 0, error: null };
 
 	const addShow = async (media: Media, id: number | null) => {
@@ -55,7 +55,7 @@ export async function releases(plugin: ScreenModule, isCancelled: () => boolean,
 		const seen = seenIn(plugin, media, usualSeasons(details));
 
 		// During a break, only what comes out is announced
-		const done = joinEpisodes(seen, plugin.skipped(library.frontmatter(media)));
+		const done = joinEpisodes(seen, plugin.skipped(library.notes.frontmatter(media)));
 		if (countSeen(seen) > 0 && media.status !== 'Paused') {
 			const waiting = await nextWaiting(plugin, media, details);
 			if (waiting) schedule.waiting.push(waiting);

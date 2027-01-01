@@ -78,7 +78,7 @@ export class CalendarModal extends ModuleModal {
 	private async write(text: string): Promise<string> {
 		const { app, library, settings } = this.plugin;
 		const folder = normalizePath(`${settings.folder || '/'}/Export`);
-		await library.ensureFolder(folder);
+		await library.notes.ensureFolder(folder);
 		const path = `${folder}/${t('calendarFile')}.ics`;
 		const file = app.vault.getAbstractFileByPath(path);
 		if (file instanceof TFile) await app.vault.modify(file, text);

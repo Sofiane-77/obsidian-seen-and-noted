@@ -41,7 +41,7 @@ let notes: object[] = [];
 const plugin = () => ({
 	tmdb: { candidates, findByImdb: () => Promise.resolve(null), findByTvdb: () => Promise.resolve(null) }, elsewhere: { search, onTmdb, details, sources: () => ['tvmaze'] },
 	shows: () => true, language: () => 'en-US', settings: { apiKey: 'k', verified: [], country: 'FR' }, keepSettings: () => Promise.resolve(),
-	library: { all: () => notes, find: () => undefined, file: () => null, create },
+	library: { all: () => notes, find: () => undefined, notes: { file: () => null }, create },
 	unlinkedNote: () => undefined, lists: { find: () => Promise.resolve(undefined) },
 	airedEpisodes: () => Promise.resolve([]), episodeChanges: (_: unknown, seen: unknown[]) => Promise.resolve(() => ({ episodes_seen: seen.length })),
 }) as unknown as ScreenModule;

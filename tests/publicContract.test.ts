@@ -102,7 +102,7 @@ test('the files next to the settings', async () => {
 	const vault = new FakeVault({ 'Films/Heat.md': '---\nTitle: Heat\nType: Movie\nTMDB ID: 949\nStatus: Watchlist\ntags: [tvtracker]\n---\n' });
 	const plugin = await startPlugin(vault, { folder: 'Films', apiKey: 'a-key', platforms: ['Netflix'] });
 	// Each one is only read when it is needed
-	await plugin.library.bulkDate();
+	await plugin.library.notes.bulkDate();
 	await readMerge(plugin);
 	await plugin.availability.isDue();
 	await plugin.dogDie.forget();
@@ -117,7 +117,7 @@ test('the copy of a file that cannot be read', async () => {
 	for (const name of FILES.filter(name => name !== 'data')) vault.setFile(`${FOLDER}/${name}.json`, '{');
 	const plugin = await startPlugin(vault, { folder: 'Films', apiKey: 'a-key', platforms: ['Netflix'] });
 	// Each one is only read when it is needed
-	await plugin.library.bulkDate();
+	await plugin.library.notes.bulkDate();
 	await readMerge(plugin);
 	await plugin.availability.isDue();
 	await plugin.sent.read();

@@ -9,6 +9,7 @@ import type { Library } from '../library';
 import type { SeenAndNotedSettings } from '../settings';
 import type { Accounts } from './accounts';
 import type { JsonFile } from './jsonFile';
+import type { NoteStore } from './noteStore';
 import type { Progress } from './bulkRunner';
 
 // What each account has, as far as we know. A file of the plugin, next to the one of the daily check.
@@ -19,7 +20,7 @@ export interface SendReport { sent: number; unknown: string[] }
 
 // All that sending to an account may touch. The client of each one is read when it is needed.
 export interface SenderNeeds extends Pick<ScreenModule, AccountId | 'seasonsOf' | 'stopped' | 'track'> {
-	library: Pick<Library, 'all' | 'find' | 'frontmatter'>;
+	library: Pick<Library, 'all' | 'find'> & { notes: Pick<NoteStore, 'frontmatter'> };
 	accounts: Pick<Accounts, 'uses' | 'announceSending' | 'tellLost'>;
 	settings: Pick<SeenAndNotedSettings, 'autoSend' | 'sendParts'>;
 }
@@ -81,7 +82,7 @@ export class Sender {
 		const client = plugin[service];
 		const items: Outgoing[] = [], same: LocalTitle[] = [];
 		for (const media of plugin.library.all()) {
-			const title = localTitle(media, plugin.library.frontmatter(media));
+			const title = localTitle(media, plugin.library.notes.frontmatter(media));
 			if (!title || (client instanceof AnimeAccountClient && (await client.partsOf(title)).length === 0)) continue;
 			const item = whatToSend(title, known[remoteKey(title)] ?? known[title.imdbId], client.rules);
 			const wanted: Outgoing | null = item && {

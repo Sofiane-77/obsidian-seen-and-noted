@@ -24,7 +24,7 @@ export class RefreshModal extends ModuleModal {
 		const { settings } = plugin;
 		contentEl.empty();
 		const all = plugin.library.all().filter(media => media.tmdbId !== null);
-		const running = all.filter(media => isRunning(media, plugin.library.frontmatter(media)));
+		const running = all.filter(media => isRunning(media, plugin.library.notes.frontmatter(media)));
 		const items = onlyRunning ? running : all;
 		contentEl.createEl('p', { text: t('refreshDescription', { language: plugin.language(), count: items.length }) });
 		if (running.length > 0 && running.length < all.length) {

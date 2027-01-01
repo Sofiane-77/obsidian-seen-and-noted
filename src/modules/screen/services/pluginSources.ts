@@ -23,7 +23,7 @@ export async function findPluginSources({ app, library }: ScreenModule, withText
 	const calendar = await readJson(`${folder}/reel-calendar/data.json`);
 	const days = new Set(isObject(calendar) ? toObjects(calendar['viewings']).map(({ filePath }) => filePath) : []);
 	const notes = (await Promise.all(app.vault.getMarkdownFiles().map(async (file): Promise<Note[]> => {
-		const properties = library.raw(file);
+		const properties = library.notes.raw(file);
 		if (!properties || parseMedia(file.path, properties)) return [];
 		return [{ path: file.path, properties, ...(withText && (isFromPlugin(properties) || properties['type'] === 'season' || days.has(file.path) || isWatchSync({ path: file.path, properties }, watchSync)) ? { text: await app.vault.cachedRead(file) } : {}) }];
 	}))).flat();

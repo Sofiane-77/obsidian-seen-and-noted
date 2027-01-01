@@ -42,7 +42,7 @@ export class Friends {
 	}
 
 	private isFriend(file: TFile): boolean {
-		return this.plugin.library.raw(file)?.[PROPERTY] === 'friend';
+		return this.plugin.library.notes.raw(file)?.[PROPERTY] === 'friend';
 	}
 
 	// A list from elsewhere has names only. One without a sure match stays by its name: it is still known in the library.
@@ -69,7 +69,7 @@ export class Friends {
 		}
 		if (!sanitizeFileName(friend.name).trim()) throw new UserError(t('friendNameMissing'));
 		const folder = normalizePath(`${this.plugin.settings.folder || '/'}/${t('friendFolder')}`);
-		await this.plugin.library.ensureFolder(folder);
+		await this.plugin.library.notes.ensureFolder(folder);
 		let path = '';
 		for (let i = 1; !path || vault.getAbstractFileByPath(path); i++) path = normalizePath(`${folder}/${sanitizeFileName(friend.name)}${i > 1 ? ` ${i}` : ''}.md`);
 		return (await vault.create(path, text)).path;

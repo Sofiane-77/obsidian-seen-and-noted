@@ -106,7 +106,7 @@ export class AutoSync {
 		for (const [key, match] of found.matches) {
 			const { type, title } = match;
 			const known = noteOf(plugin, match);
-			if (previewImport(known ? plugin.library.frontmatter(known) : null, type, title, false).kind === 'same') found.matches.delete(key);
+			if (previewImport(known ? plugin.library.notes.frontmatter(known) : null, type, title, false).kind === 'same') found.matches.delete(key);
 		}
 		const settle = async () => {
 			// Everything has just been read: what is gone is forgotten

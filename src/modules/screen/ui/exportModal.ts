@@ -44,7 +44,7 @@ export class ExportModal extends ModuleModal {
 		const listsOf = new Map<string, string[]>();
 		for (const { name, entries } of lists) for (const { media } of entries) if (media) listsOf.set(media.path, [...(listsOf.get(media.path) ?? []), name]);
 		const titles: LibraryTitle[] = plugin.library.all().map(media => {
-			const current = plugin.library.frontmatter(media);
+			const current = plugin.library.notes.frontmatter(media);
 			// With the ratings, even hidden: they are still in the notes
 			return { media: { ...media, rating: ratingOf(current) }, viewings: parseViewings(current), seen: media.type === 'Series' ? everSeen(current) : new Map(), lists: listsOf.get(media.path) ?? [], raw: current };
 		});
@@ -167,7 +167,7 @@ export class ExportModal extends ModuleModal {
 		const day = toLocalDate(new Date());
 		let folder = `${parent}/${day}`;
 		for (let i = 2; await app.vault.adapter.exists(folder); i++) folder = `${parent}/${day} (${i})`;
-		await library.ensureFolder(folder);
+		await library.notes.ensureFolder(folder);
 		const paths: string[] = [];
 		for (const [name, text] of files) paths.push((await app.vault.create(`${folder}/${name}.csv`, text)).path);
 		return paths;

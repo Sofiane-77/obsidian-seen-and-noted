@@ -124,7 +124,7 @@ export class DailyReader {
 					if ((episodes.length > 0 || line.rating !== null) && !result.unknown.some(({ name }) => name === line.target)) result.unknown.push({ name: line.target, date, path: file.path, isUnclear });
 					continue;
 				}
-				const current = library.frontmatter(media);
+				const current = library.notes.frontmatter(media);
 				if (media.type === 'Movie' ? !line.isSeen : media.tmdbId === null) continue;
 				const isKnown = media.type === 'Movie' && isViewingKnown(current, date);
 				// The lines written by the plugin have their own words, which are not a comment

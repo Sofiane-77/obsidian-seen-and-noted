@@ -19,7 +19,7 @@ export class PersonPages {
 
 	// Which person a note is about
 	idOf(file: TFile): number | null {
-		return parsePerson(this.library.raw(file));
+		return parsePerson(this.library.notes.raw(file));
 	}
 
 	// Its note wherever it is, else one the user wrote with the same full name. A single word can be anything.
@@ -44,14 +44,14 @@ export class PersonPages {
 		const folder = this.folder();
 		// Each level of a folder written by hand
 		const steps = folder.split('/').filter(Boolean);
-		for (let i = 1; i <= steps.length; i++) await this.library.ensureFolder(steps.slice(0, i).join('/'));
+		for (let i = 1; i <= steps.length; i++) await this.library.notes.ensureFolder(steps.slice(0, i).join('/'));
 		const name = sanitizeFileName(person.name);
 		let path = normalizePath(`${folder}/${name}.md`);
 		for (let i = 0; await vault.adapter.exists(path); i++) path = normalizePath(`${folder}/${name} (${i === 0 ? person.id : `${person.id} ${i + 1}`}).md`);
 		const seen = new Map(person.credits.map(credit => [`${credit.type}-${credit.id}`, credit]));
 		const links = Array.from(seen.values()).flatMap(credit => {
 			const media = this.library.find(credit.type, credit.id);
-			const file = media && this.library.file(media);
+			const file = media && this.library.notes.file(media);
 			if (!media || !file) return [];
 			return [{ year: media.year ?? 0, text: `${fileManager.generateMarkdownLink(file, path, '', media.title.replace(/[[\]|]/g, ''))}${media.year ? ` (${media.year})` : ''}` }];
 		}).sort((a, b) => b.year - a.year).map(({ text }) => text);

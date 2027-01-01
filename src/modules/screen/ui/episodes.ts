@@ -108,7 +108,7 @@ export class EpisodesSection {
 	}
 
 	private seen() {
-		return readSeen(this.plugin.library.frontmatter(this.media), this.seasons.map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })));
+		return readSeen(this.plugin.library.notes.frontmatter(this.media), this.seasons.map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })));
 	}
 
 	// The pages of episodes carry the number of TMDB
@@ -126,7 +126,7 @@ export class EpisodesSection {
 
 	// Seen or skipped
 	private done(): SeenEpisodes {
-		return joinEpisodes(this.seen(), this.plugin.skipped(this.plugin.library.frontmatter(this.media)));
+		return joinEpisodes(this.seen(), this.plugin.skipped(this.plugin.library.notes.frontmatter(this.media)));
 	}
 
 	// Empty: the seasons
@@ -202,9 +202,9 @@ export class EpisodesSection {
 		const done = this.done();
 		const skippedCount = countSeen(done) - countSeen(seen);
 		const today = toLocalDate(new Date());
-		this.notes = this.plugin.shows('episodeNotes') && !this.light ? parseEpisodeNotes(this.plugin.library.frontmatter(this.media)['episode_notes']) : new Map<string, EpisodeNote>();
+		this.notes = this.plugin.shows('episodeNotes') && !this.light ? parseEpisodeNotes(this.plugin.library.notes.frontmatter(this.media)['episode_notes']) : new Map<string, EpisodeNote>();
 		if (!this.plugin.shows('ratings')) this.notes = new Map(Array.from(this.notes, ([key, note]) => [key, { ...note, rating: null }]));
-		this.dates = currentDates(this.plugin.library.frontmatter(this.media));
+		this.dates = currentDates(this.plugin.library.notes.frontmatter(this.media));
 		this.pages = (this.plugin.shows('episodePages') || this.plugin.shows('seasonPages')) && this.isOnTmdb ? this.plugin.episodePages.all(this.details.id) : new Map<string, unknown>();
 		// A field being typed in survives the update caused by the previous one
 		const active = this.element.contains(activeDocument.activeElement) ? activeDocument.activeElement as HTMLElement : null;
@@ -289,7 +289,7 @@ export class EpisodesSection {
 
 	// Seen before, from the first to the last time
 	private renderRuns(parent: HTMLElement): void {
-		readRuns(this.plugin.library.frontmatter(this.media)).forEach(({ from, to, episodes, rating }, i) => {
+		readRuns(this.plugin.library.notes.frontmatter(this.media)).forEach(({ from, to, episodes, rating }, i) => {
 			const line = parent.createDiv({ cls: 'seen-and-noted-next seen-and-noted-run' });
 			const when = from === null ? '' : to === null || from === to ? formatDate(from) : t('runDates', { from: formatDate(from), to: formatDate(to) });
 			line.createSpan({ cls: 'seen-and-noted-muted', text: [t('runBefore'), when, t('runEpisodes', { count: countSeen(episodes) })].filter(Boolean).join(' · ') });
@@ -679,7 +679,7 @@ export class EpisodesSection {
 	private async markUntil(until: Episode): Promise<void> {
 		await this.plugin.run(async () => {
 			const today = toLocalDate(new Date());
-			const skipped = this.plugin.skipped(this.plugin.library.frontmatter(this.media));
+			const skipped = this.plugin.skipped(this.plugin.library.notes.frontmatter(this.media));
 			const isWanted = (episode: Episode) => hasAired(episode, today) && !(skipped.get(episode.season)?.has(episode.number) && !(episode.season === until.season && episode.number === until.number));
 			const groups = this.groups.get(this.orderId());
 			if (groups) return this.plugin.setEpisodes(this.media, this.details, untilInOrder(groups, until).filter(isWanted), true);

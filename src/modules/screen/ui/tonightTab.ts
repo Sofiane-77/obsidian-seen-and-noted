@@ -496,7 +496,7 @@ export class TonightTab {
 	private async addBackdrop(card: HTMLElement, { media }: Idea): Promise<void> {
 		if (!media || !this.plugin.shows('backdrop')) return;
 		let banner = this.plugin.posters.banner(media, 'w780');
-		const kept = banner ? '' : readKept(this.plugin.library.frontmatter(media)).banner;
+		const kept = banner ? '' : readKept(this.plugin.library.notes.frontmatter(media)).banner;
 		if (kept) banner = posterUrl(kept, 'w780');
 		if (!banner && media.tmdbId !== null) {
 			const details = await this.plugin.tmdb.details(media.type, media.tmdbId, false, true).catch(() => null);

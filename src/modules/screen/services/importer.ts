@@ -14,7 +14,7 @@ import { episodeNoteProperties, type EpisodeNote } from '../domain/episodeNotes'
 import { mediaKey, STOPPED_STATUSES, type Media, type MediaType } from '../domain/media';
 import { type Frontmatter } from '../domain/frontmatter';
 import { viewingProperties } from '../domain/viewings';
-import type { CreatedNote, UndoEntry } from '../library';
+import type { CreatedNote, UndoEntry } from './noteStore';
 import type { ScreenModule } from '../module';
 import type { Progress } from './bulkRunner';
 import { runPool } from '../../../core/pool';
@@ -212,7 +212,7 @@ async function createLists(plugin: ScreenModule, matches: Map<string, Match>, ou
 		try {
 			const path = await plugin.lists.createShared(name, false, items.sort((a, b) => a.position - b.position)
 				.map(({ media, match: { type, id, title } }) => ({ type, id, title: nameOf(title), year: String(title.year ?? ''), comment: '', media })));
-			const file = plugin.library.file({ path });
+			const file = plugin.library.notes.file({ path });
 			if (file) created.push({ path, mtime: file.stat.mtime });
 		} catch (error) {
 			// The titles are imported: a name already taken must not stop anything
@@ -443,14 +443,14 @@ export async function writeMatches(plugin: ScreenModule, { matches, outside = ne
 			if (existing) {
 				paths.set(key, existing);
 				const withEpisodes = episodes.length > 0 ? await plugin.episodeChanges(await detailsOf(plugin, match), episodes, true) : () => ({});
-				const entry = await library.update(existing, current => {
+				const entry = await library.notes.update(existing, current => {
 					const changes = importChanges(current, type, title);
 					const all = { ...changes, ...withEpisodes({ ...current, ...changes }) };
 					return changes['Status'] ? { ...all, ...stopped } : all;
 				}, true);
 				const quoted = comment ? await library.appendQuote(existing.path, comment) : '';
 				if (lost.length > 0) report.lostEpisodes.push({ path: existing.path, title: existing.title, names: lost });
-				const file = library.file(existing);
+				const file = library.notes.file(existing);
 				const kept = file && (settings.keepsImported || comment) ? keptIn(plugin, title, options.writesComments === true, await plugin.app.vault.read(file)) : null;
 				const block = kept && await library.writeKept(existing.path, kept, keptHeading(kept), { quoted: comment, answers: options.answers?.get(key) });
 				if (!entry && !quoted && !block) {

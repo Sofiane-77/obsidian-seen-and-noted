@@ -93,7 +93,7 @@ class SendModal extends ModuleModal {
 		buttonLine(contentEl)
 			.addButton(button => button.setButtonText(t('friendFile')).onClick(() => void plugin.run(async () => {
 				const folder = normalizePath(`${settings.folder || '/'}/Export`);
-				await plugin.library.ensureFolder(folder);
+				await plugin.library.notes.ensureFolder(folder);
 				const name = sanitizeFileName(`Seen and Noted ${settings.myName} ${toLocalDate(new Date())}`.replace(/\s+/g, ' '));
 				// Not a note: it would be one of the people to watch with
 				const path = `${folder}/${name}.txt`;

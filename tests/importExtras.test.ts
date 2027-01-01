@@ -194,7 +194,7 @@ it('a title only in a list is not added, and the list links to it', async () => 
 	const own = { path: 'Heat.md', title: 'Heat', type: 'Movie' };
 	const plugin = {
 		settings: {}, tmdb: {}, language: () => 'en-US',
-		library: { find: (_type: string, id: number) => id === 949 ? own : undefined, update: async () => null, file: () => ({ path: 'Best.md', stat: { mtime: 1 } }) },
+		library: { find: (_type: string, id: number) => id === 949 ? own : undefined, notes: { update: async () => null, file: () => ({ path: 'Best.md', stat: { mtime: 1 } }) } },
 		lists: { find: async () => undefined, createShared: async (...args: unknown[]) => { made.push(args); return 'Best.md'; } },
 	} as unknown as ScreenModule;
 	const match = (id: number, title: string, position: number): [string, Match] => [`movie-${id}`, { type: 'Movie', id, title: newTitle({ type: 'Movie', title, year: 1990, isOnlyListed: true, lists: [{ name: 'Best', position }] }) }];

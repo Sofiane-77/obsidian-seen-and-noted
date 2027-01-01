@@ -23,7 +23,7 @@ const CHOICES = {
 async function save(plugin: ScreenModule): Promise<void> {
 	const { app, library, settings } = plugin;
 	const folder = normalizePath(`${settings.folder || '/'}/Export`);
-	await library.ensureFolder(folder);
+	await library.notes.ensureFolder(folder);
 	const path = `${folder}/Seen and Noted ${t('settingsFile')} ${toLocalDate(new Date())}.json`;
 	await app.vault.adapter.write(path, writeSettingsFile(settings, DEFAULT_SETTINGS));
 	new Notice(t('friendFileDone', { path }), 10_000);
