@@ -1,0 +1,5499 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`as installed, every way of writing gives the same files 1`] = `
+{
+  "0 start": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watchlist
+Rating: 0
+Director: Michael Mann
+stopped_at: 40
+tags:
+  - tvtracker
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched: [2020-05-01]
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran␍
+Type: Movie␍
+TMDB ID: 11645␍
+Statut: Watched␍
+Note: 4␍
+mine: kept␍
+Genre: Drama, War␍
+tags:␍
+  - tvtracker␍
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+  },
+  "1 import": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Title: Film 680
+aliases:
+  - Original 680
+Rating: 0
+Status: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+original_language: ""
+origin_country: ""
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched: [2020-05-01]
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran␍
+Type: Movie␍
+TMDB ID: 11645␍
+Statut: Watched␍
+Note: 4␍
+mine: kept␍
+Genre: Drama, War␍
+tags:␍
+  - tvtracker␍
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Title: Show 70523
+aliases:
+  - Original 70523
+Rating: 5
+Status: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre: Crime, Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: ""
+original_language: ""
+origin_country: ""
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S1Eundefined
+added: 2027-01-15
+---
+",
+    "undo.json": "{"date":"2027-01-15T12:00:00.500Z","entries":[{"path":"Films/Heat.md","before":{"Rating":0,"Status":"Watchlist","stopped_at":40},"after":{"watched":["2024-03-02"],"watch_notes":["2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"],"Rating":4.5,"Status":"Watched","favorite":true},"added":"\\n> A line about it\\n","block":["","\\n> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd\\n> What I wrote there\\n"],"removed":["stopped_at"]}],"created":[{"path":"Films/Film 680 (TMDB-M680).md","mtime":0},{"path":"Films/Show 70523 (TMDB-TV70523).md","mtime":0}]}",
+  },
+  "10 episodes seen and kept": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Title: Film 680
+aliases:
+  - Original 680
+Rating: 0
+Status: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+original_language: ""
+origin_country: ""
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Title: Show 70523
+aliases:
+  - Original 70523
+Rating: 5
+Status: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre: Crime, Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: ""
+original_language: ""
+origin_country: ""
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S2E1
+added: 2027-01-15
+episode_dates:
+  - 2027-01-15 · S2E1
+---
+
+> [!episodes|seen-and-noted]- Episodes
+> **Season 1**
+>
+> - S1E1 · 2018-01-01 · Part 1.1
+> - S1E2 · 2018-01-01 · Part 1.2
+>
+> **Season 2**
+>
+> - S2E1 · 2018-01-01 · Part 2.1
+> - S2E2 · 2018-01-01 · Part 2.2
+",
+  },
+  "11 title replaced": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 550 (TMDB-M550).md": "---
+Title: Film 550
+Type: Movie
+TMDB ID: 550
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p550.jpg
+tags:
+  - tvtracker
+aliases:
+  - Original 550
+original_title: Original 550
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+original_language: ""
+origin_country: ""
+overview: About 550
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+release_date: 1995-12-15
+---
+![](https://image.tmdb.org/t/p/original/p550.jpg)
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Title: Film 680
+aliases:
+  - Original 680
+Rating: 0
+Status: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+original_language: ""
+origin_country: ""
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Title: Show 70523
+aliases:
+  - Original 70523
+Rating: 5
+Status: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre: Crime, Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: ""
+original_language: ""
+origin_country: ""
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S2E1
+added: 2027-01-15
+episode_dates:
+  - 2027-01-15 · S2E1
+---
+
+> [!episodes|seen-and-noted]- Episodes
+> **Season 1**
+>
+> - S1E1 · 2018-01-01 · Part 1.1
+> - S1E2 · 2018-01-01 · Part 1.2
+>
+> **Season 2**
+>
+> - S2E1 · 2018-01-01 · Part 2.1
+> - S2E2 · 2018-01-01 · Part 2.2
+",
+    "undo.json": "{"date":"2027-01-15T12:00:06.000Z","entries":[{"path":"Films/Film 550 (TMDB-M550).md","before":{"Title":"Old film","TMDB ID":603,"Poster":"https://image.tmdb.org/t/p/original/p603.jpg"},"after":{"Title":"Film 550","TMDB ID":550,"aliases":["Original 550"],"original_title":"Original 550","Poster":"https://image.tmdb.org/t/p/original/p550.jpg","Genre":"Crime, Drama","Duration":"170 minutes","Avg vote":7.5,"Popularity":12,"Cast":"Al Pacino","Director":"Someone","original_language":"","origin_country":"","overview":"About 550","trailer":"","budget":0,"revenue":0,"belongs_to_collection":"","production_company":"Studio","Available On":"","release_date":"1995-12-15"},"links":[["https://image.tmdb.org/t/p/original/p603.jpg","https://image.tmdb.org/t/p/original/p550.jpg"]],"oldPath":"Films/Old film (TMDB-M603).md"}],"created":[]}",
+  },
+  "12 replacement undone": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Title: Film 680
+aliases:
+  - Original 680
+Rating: 0
+Status: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+original_language: ""
+origin_country: ""
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Title: Show 70523
+aliases:
+  - Original 70523
+Rating: 5
+Status: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre: Crime, Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: ""
+original_language: ""
+origin_country: ""
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S2E1
+added: 2027-01-15
+episode_dates:
+  - 2027-01-15 · S2E1
+---
+
+> [!episodes|seen-and-noted]- Episodes
+> **Season 1**
+>
+> - S1E1 · 2018-01-01 · Part 1.1
+> - S1E2 · 2018-01-01 · Part 1.2
+>
+> **Season 2**
+>
+> - S2E1 · 2018-01-01 · Part 2.1
+> - S2E2 · 2018-01-01 · Part 2.2
+",
+  },
+  "13 merged": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Title: Film 680
+aliases:
+  - Original 680
+Rating: 0
+Status: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+original_language: ""
+origin_country: ""
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+watched:
+  - 2020-05-01
+Rating: 2
+Status: Watchlist
+aliases:
+  - Ran
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |
+
+Another text
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Title: Show 70523
+aliases:
+  - Original 70523
+Rating: 5
+Status: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre: Crime, Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: ""
+original_language: ""
+origin_country: ""
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S2E1
+added: 2027-01-15
+episode_dates:
+  - 2027-01-15 · S2E1
+---
+
+> [!episodes|seen-and-noted]- Episodes
+> **Season 1**
+>
+> - S1E1 · 2018-01-01 · Part 1.1
+> - S1E2 · 2018-01-01 · Part 1.2
+>
+> **Season 2**
+>
+> - S2E1 · 2018-01-01 · Part 2.1
+> - S2E2 · 2018-01-01 · Part 2.2
+",
+  },
+  "14 merge undone": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Title: Film 680
+aliases:
+  - Original 680
+Rating: 0
+Status: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+original_language: ""
+origin_country: ""
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Title: Show 70523
+aliases:
+  - Original 70523
+Rating: 5
+Status: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre: Crime, Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: ""
+original_language: ""
+origin_country: ""
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S2E1
+added: 2027-01-15
+episode_dates:
+  - 2027-01-15 · S2E1
+---
+
+> [!episodes|seen-and-noted]- Episodes
+> **Season 1**
+>
+> - S1E1 · 2018-01-01 · Part 1.1
+> - S1E2 · 2018-01-01 · Part 1.2
+>
+> **Season 2**
+>
+> - S2E1 · 2018-01-01 · Part 2.1
+> - S2E2 · 2018-01-01 · Part 2.2
+",
+  },
+  "15 deleted": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Title: Film 680
+aliases:
+  - Original 680
+Rating: 0
+Status: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+original_language: ""
+origin_country: ""
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Title: Show 70523
+aliases:
+  - Original 70523
+Rating: 5
+Status: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre: Crime, Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: ""
+original_language: ""
+origin_country: ""
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S2E1
+added: 2027-01-15
+episode_dates:
+  - 2027-01-15 · S2E1
+---
+
+> [!episodes|seen-and-noted]- Episodes
+> **Season 1**
+>
+> - S1E1 · 2018-01-01 · Part 1.1
+> - S1E2 · 2018-01-01 · Part 1.2
+>
+> **Season 2**
+>
+> - S2E1 · 2018-01-01 · Part 2.1
+> - S2E2 · 2018-01-01 · Part 2.2
+",
+  },
+  "16 brought back": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Title: Film 680
+aliases:
+  - Original 680
+Rating: 0
+Status: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+original_language: ""
+origin_country: ""
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Title: Show 70523
+aliases:
+  - Original 70523
+Rating: 5
+Status: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre: Crime, Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: ""
+original_language: ""
+origin_country: ""
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S2E1
+added: 2027-01-15
+episode_dates:
+  - 2027-01-15 · S2E1
+---
+
+> [!episodes|seen-and-noted]- Episodes
+> **Season 1**
+>
+> - S1E1 · 2018-01-01 · Part 1.1
+> - S1E2 · 2018-01-01 · Part 1.2
+>
+> **Season 2**
+>
+> - S2E1 · 2018-01-01 · Part 2.1
+> - S2E2 · 2018-01-01 · Part 2.2
+",
+  },
+  "2 import undone": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watchlist
+Rating: 0
+Director: Michael Mann
+tags:
+  - tvtracker
+stopped_at: 40
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched: [2020-05-01]
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran␍
+Type: Movie␍
+TMDB ID: 11645␍
+Statut: Watched␍
+Note: 4␍
+mine: kept␍
+Genre: Drama, War␍
+tags:␍
+  - tvtracker␍
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+  },
+  "3 imported again": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Title: Film 680
+aliases:
+  - Original 680
+Rating: 0
+Status: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+original_language: ""
+origin_country: ""
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched: [2020-05-01]
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran␍
+Type: Movie␍
+TMDB ID: 11645␍
+Statut: Watched␍
+Note: 4␍
+mine: kept␍
+Genre: Drama, War␍
+tags:␍
+  - tvtracker␍
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Title: Show 70523
+aliases:
+  - Original 70523
+Rating: 5
+Status: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre: Crime, Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: ""
+original_language: ""
+origin_country: ""
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S1Eundefined
+added: 2027-01-15
+---
+",
+    "undo.json": "{"date":"2027-01-15T12:00:01.500Z","entries":[{"path":"Films/Heat.md","before":{"Rating":0,"Status":"Watchlist","stopped_at":40},"after":{"watched":["2024-03-02"],"watch_notes":["2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"],"Rating":4.5,"Status":"Watched","favorite":true},"added":"\\n> A line about it\\n","block":["","\\n> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd\\n> What I wrote there\\n"],"removed":["stopped_at"]}],"created":[{"path":"Films/Film 680 (TMDB-M680).md","mtime":0},{"path":"Films/Show 70523 (TMDB-TV70523).md","mtime":0}]}",
+  },
+  "4 gaps filled": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Title: Film 680
+aliases:
+  - Original 680
+Rating: 0
+Status: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+original_language: ""
+origin_country: ""
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+original_title: Original 949
+Poster: https://image.tmdb.org/t/p/original/p949.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+overview: About 949
+budget: 0
+revenue: 0
+production_company: Studio
+release_date: 1995-12-15
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+original_title: Original 603
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+overview: About 603
+budget: 0
+revenue: 0
+production_company: Studio
+release_date: 1995-12-15
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+original_title: Original 11645
+Poster: https://image.tmdb.org/t/p/original/p11645.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+overview: About 11645
+budget: 0
+revenue: 0
+production_company: Studio
+release_date: 1995-12-15
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+original_title: Original 11645
+Poster: https://image.tmdb.org/t/p/original/p11645.jpg
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+overview: About 11645
+budget: 0
+revenue: 0
+production_company: Studio
+release_date: 1995-12-15
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Title: Show 70523
+aliases:
+  - Original 70523
+Rating: 5
+Status: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre: Crime, Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: ""
+original_language: ""
+origin_country: ""
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S1Eundefined
+added: 2027-01-15
+---
+",
+    "undo.json": "{"date":"2027-01-15T12:00:02.000Z","entries":[{"path":"Films/Heat.md","before":{},"after":{"original_title":"Original 949","Poster":"https://image.tmdb.org/t/p/original/p949.jpg","Genre":"Crime, Drama","Duration":"170 minutes","Avg vote":7.5,"Popularity":12,"Cast":"Al Pacino","overview":"About 949","budget":0,"revenue":0,"production_company":"Studio","release_date":"1995-12-15"}},{"path":"Films/Ran.md","before":{},"after":{"original_title":"Original 11645","Poster":"https://image.tmdb.org/t/p/original/p11645.jpg","Duration":"170 minutes","Avg vote":7.5,"Popularity":12,"Cast":"Al Pacino","Director":"Someone","overview":"About 11645","budget":0,"revenue":0,"production_company":"Studio","release_date":"1995-12-15"}},{"path":"Films/Ran bis.md","before":{},"after":{"original_title":"Original 11645","Poster":"https://image.tmdb.org/t/p/original/p11645.jpg","Genre":"Crime, Drama","Duration":"170 minutes","Avg vote":7.5,"Popularity":12,"Cast":"Al Pacino","Director":"Someone","overview":"About 11645","budget":0,"revenue":0,"production_company":"Studio","release_date":"1995-12-15"}},{"path":"Films/Old film (TMDB-M603).md","before":{},"after":{"original_title":"Original 603","Genre":"Crime, Drama","Duration":"170 minutes","Avg vote":7.5,"Popularity":12,"Cast":"Al Pacino","Director":"Someone","overview":"About 603","budget":0,"revenue":0,"production_company":"Studio","release_date":"1995-12-15"}}],"created":[]}",
+  },
+  "5 filling undone": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Title: Film 680
+aliases:
+  - Original 680
+Rating: 0
+Status: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+original_language: ""
+origin_country: ""
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Title: Show 70523
+aliases:
+  - Original 70523
+Rating: 5
+Status: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre: Crime, Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: ""
+original_language: ""
+origin_country: ""
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S1Eundefined
+added: 2027-01-15
+---
+",
+  },
+  "6 converted": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Title: Film 680
+aliases:
+  - Original 680
+Rating: 0
+Status: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+original_language: ""
+origin_country: ""
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Title: Show 70523
+aliases:
+  - Original 70523
+Rating: 5
+Status: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre: Crime, Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: ""
+original_language: ""
+origin_country: ""
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S1Eundefined
+added: 2027-01-15
+---
+",
+  },
+  "7 conversion undone": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Title: Film 680
+aliases:
+  - Original 680
+Rating: 0
+Status: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+original_language: ""
+origin_country: ""
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Title: Show 70523
+aliases:
+  - Original 70523
+Rating: 5
+Status: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre: Crime, Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: ""
+original_language: ""
+origin_country: ""
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S1Eundefined
+added: 2027-01-15
+---
+",
+  },
+  "8 edited by hand": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Title: Film 680
+aliases:
+  - Original 680
+Rating: 0
+Status: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+original_language: ""
+origin_country: ""
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 3
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+  - 2027-01-12
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+rating_details:
+  - Story · 4/5
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Title: Show 70523
+aliases:
+  - Original 70523
+Rating: 5
+Status: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre: Crime, Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: ""
+original_language: ""
+origin_country: ""
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S1Eundefined
+added: 2027-01-15
+---
+",
+  },
+  "9 edits undone": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Title: Film 680
+aliases:
+  - Original 680
+Rating: 0
+Status: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre: Crime, Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: Someone
+original_language: ""
+origin_country: ""
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Title: Show 70523
+aliases:
+  - Original 70523
+Rating: 5
+Status: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre: Crime, Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Popularity: 12
+Cast: Al Pacino
+Director: ""
+original_language: ""
+origin_country: ""
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company: Studio
+Available On: ""
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S1Eundefined
+added: 2027-01-15
+---
+",
+  },
+}
+`;
+
+exports[`with other choices, every way of writing gives the same files 1`] = `
+{
+  "0 start": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watchlist
+Rating: 0
+Director: Michael Mann
+stopped_at: 40
+tags:
+  - tvtracker
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched: [2020-05-01]
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran␍
+Type: Movie␍
+TMDB ID: 11645␍
+Statut: Watched␍
+Note: 4␍
+mine: kept␍
+Genre: Drama, War␍
+tags:␍
+  - tvtracker␍
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+  },
+  "1 import": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Statut: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+original_language: ""
+origin_country: []
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+Note: 0
+Titre: Film 680
+aliases:
+  - Original 680
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched: [2020-05-01]
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran␍
+Type: Movie␍
+TMDB ID: 11645␍
+Statut: Watched␍
+Note: 4␍
+mine: kept␍
+Genre: Drama, War␍
+tags:␍
+  - tvtracker␍
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Statut: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre:
+  - Crime
+  - Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Director: []
+original_language: ""
+origin_country: []
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S1Eundefined
+added: 2027-01-15
+Note: 5
+Titre: Show 70523
+aliases:
+  - Original 70523
+---
+",
+    "undo.json": "{"date":"2027-01-15T12:00:00.500Z","entries":[{"path":"Films/Heat.md","before":{"Rating":0,"Status":"Watchlist","stopped_at":40},"after":{"watched":["2024-03-02"],"watch_notes":["2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"],"Rating":4.5,"Status":"Watched","favorite":true},"added":"\\n> A line about it\\n","block":["","\\n> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd\\n> What I wrote there\\n"],"removed":["stopped_at"]}],"created":[{"path":"Films/Film 680 (TMDB-M680).md","mtime":0},{"path":"Films/Show 70523 (TMDB-TV70523).md","mtime":0}]}",
+  },
+  "10 episodes seen and kept": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Statut: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+original_language: ""
+origin_country: []
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+Note: 0
+Titre: Film 680
+aliases:
+  - Original 680
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Statut: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre:
+  - Crime
+  - Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Director: []
+original_language: ""
+origin_country: []
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S2E1
+added: 2027-01-15
+Note: 5
+Titre: Show 70523
+aliases:
+  - Original 70523
+episode_dates:
+  - 2027-01-15 · S2E1
+---
+
+> [!episodes|seen-and-noted]- Episodes
+> **Season 1**
+>
+> - S1E1 · 2018-01-01 · Part 1.1
+> - S1E2 · 2018-01-01 · Part 1.2
+>
+> **Season 2**
+>
+> - S2E1 · 2018-01-01 · Part 2.1
+> - S2E2 · 2018-01-01 · Part 2.2
+",
+  },
+  "11 title replaced": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 550 (TMDB-M550).md": "---
+Title: Film 550
+Type: Movie
+TMDB ID: 550
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p550.jpg
+tags:
+  - tvtracker
+aliases:
+  - Original 550
+original_title: Original 550
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+original_language: ""
+origin_country: []
+overview: About 550
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+release_date: 1995-12-15
+---
+![](https://image.tmdb.org/t/p/original/p550.jpg)
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Statut: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+original_language: ""
+origin_country: []
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+Note: 0
+Titre: Film 680
+aliases:
+  - Original 680
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Statut: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre:
+  - Crime
+  - Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Director: []
+original_language: ""
+origin_country: []
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S2E1
+added: 2027-01-15
+Note: 5
+Titre: Show 70523
+aliases:
+  - Original 70523
+episode_dates:
+  - 2027-01-15 · S2E1
+---
+
+> [!episodes|seen-and-noted]- Episodes
+> **Season 1**
+>
+> - S1E1 · 2018-01-01 · Part 1.1
+> - S1E2 · 2018-01-01 · Part 1.2
+>
+> **Season 2**
+>
+> - S2E1 · 2018-01-01 · Part 2.1
+> - S2E2 · 2018-01-01 · Part 2.2
+",
+    "undo.json": "{"date":"2027-01-15T12:00:06.000Z","entries":[{"path":"Films/Film 550 (TMDB-M550).md","before":{"Title":"Old film","TMDB ID":603,"Poster":"https://image.tmdb.org/t/p/original/p603.jpg"},"after":{"Title":"Film 550","TMDB ID":550,"aliases":["Original 550"],"original_title":"Original 550","Poster":"https://image.tmdb.org/t/p/original/p550.jpg","Genre":["Crime","Drama"],"Duration":"170 minutes","Avg vote":7.5,"Director":["[[Someone]]"],"original_language":"","origin_country":[],"overview":"About 550","trailer":"","budget":0,"revenue":0,"belongs_to_collection":"","production_company":["Studio"],"Available On":[],"release_date":"1995-12-15"},"links":[["https://image.tmdb.org/t/p/original/p603.jpg","https://image.tmdb.org/t/p/original/p550.jpg"]],"oldPath":"Films/Old film (TMDB-M603).md"}],"created":[]}",
+  },
+  "12 replacement undone": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Statut: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+original_language: ""
+origin_country: []
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+Note: 0
+Titre: Film 680
+aliases:
+  - Original 680
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Statut: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre:
+  - Crime
+  - Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Director: []
+original_language: ""
+origin_country: []
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S2E1
+added: 2027-01-15
+Note: 5
+Titre: Show 70523
+aliases:
+  - Original 70523
+episode_dates:
+  - 2027-01-15 · S2E1
+---
+
+> [!episodes|seen-and-noted]- Episodes
+> **Season 1**
+>
+> - S1E1 · 2018-01-01 · Part 1.1
+> - S1E2 · 2018-01-01 · Part 1.2
+>
+> **Season 2**
+>
+> - S2E1 · 2018-01-01 · Part 2.1
+> - S2E2 · 2018-01-01 · Part 2.2
+",
+  },
+  "13 merged": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Statut: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+original_language: ""
+origin_country: []
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+Note: 0
+Titre: Film 680
+aliases:
+  - Original 680
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+watched:
+  - 2020-05-01
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |
+
+Another text
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Statut: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre:
+  - Crime
+  - Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Director: []
+original_language: ""
+origin_country: []
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S2E1
+added: 2027-01-15
+Note: 5
+Titre: Show 70523
+aliases:
+  - Original 70523
+episode_dates:
+  - 2027-01-15 · S2E1
+---
+
+> [!episodes|seen-and-noted]- Episodes
+> **Season 1**
+>
+> - S1E1 · 2018-01-01 · Part 1.1
+> - S1E2 · 2018-01-01 · Part 1.2
+>
+> **Season 2**
+>
+> - S2E1 · 2018-01-01 · Part 2.1
+> - S2E2 · 2018-01-01 · Part 2.2
+",
+  },
+  "14 merge undone": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Statut: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+original_language: ""
+origin_country: []
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+Note: 0
+Titre: Film 680
+aliases:
+  - Original 680
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Statut: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre:
+  - Crime
+  - Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Director: []
+original_language: ""
+origin_country: []
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S2E1
+added: 2027-01-15
+Note: 5
+Titre: Show 70523
+aliases:
+  - Original 70523
+episode_dates:
+  - 2027-01-15 · S2E1
+---
+
+> [!episodes|seen-and-noted]- Episodes
+> **Season 1**
+>
+> - S1E1 · 2018-01-01 · Part 1.1
+> - S1E2 · 2018-01-01 · Part 1.2
+>
+> **Season 2**
+>
+> - S2E1 · 2018-01-01 · Part 2.1
+> - S2E2 · 2018-01-01 · Part 2.2
+",
+  },
+  "15 deleted": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Statut: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+original_language: ""
+origin_country: []
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+Note: 0
+Titre: Film 680
+aliases:
+  - Original 680
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Statut: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre:
+  - Crime
+  - Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Director: []
+original_language: ""
+origin_country: []
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S2E1
+added: 2027-01-15
+Note: 5
+Titre: Show 70523
+aliases:
+  - Original 70523
+episode_dates:
+  - 2027-01-15 · S2E1
+---
+
+> [!episodes|seen-and-noted]- Episodes
+> **Season 1**
+>
+> - S1E1 · 2018-01-01 · Part 1.1
+> - S1E2 · 2018-01-01 · Part 1.2
+>
+> **Season 2**
+>
+> - S2E1 · 2018-01-01 · Part 2.1
+> - S2E2 · 2018-01-01 · Part 2.2
+",
+  },
+  "16 brought back": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Statut: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+original_language: ""
+origin_country: []
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+Note: 0
+Titre: Film 680
+aliases:
+  - Original 680
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Statut: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre:
+  - Crime
+  - Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Director: []
+original_language: ""
+origin_country: []
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S2E1
+added: 2027-01-15
+Note: 5
+Titre: Show 70523
+aliases:
+  - Original 70523
+episode_dates:
+  - 2027-01-15 · S2E1
+---
+
+> [!episodes|seen-and-noted]- Episodes
+> **Season 1**
+>
+> - S1E1 · 2018-01-01 · Part 1.1
+> - S1E2 · 2018-01-01 · Part 1.2
+>
+> **Season 2**
+>
+> - S2E1 · 2018-01-01 · Part 2.1
+> - S2E2 · 2018-01-01 · Part 2.2
+",
+  },
+  "2 import undone": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watchlist
+Rating: 0
+Director: Michael Mann
+tags:
+  - tvtracker
+stopped_at: 40
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched: [2020-05-01]
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran␍
+Type: Movie␍
+TMDB ID: 11645␍
+Statut: Watched␍
+Note: 4␍
+mine: kept␍
+Genre: Drama, War␍
+tags:␍
+  - tvtracker␍
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+  },
+  "3 imported again": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Statut: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+original_language: ""
+origin_country: []
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+Note: 0
+Titre: Film 680
+aliases:
+  - Original 680
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched: [2020-05-01]
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran␍
+Type: Movie␍
+TMDB ID: 11645␍
+Statut: Watched␍
+Note: 4␍
+mine: kept␍
+Genre: Drama, War␍
+tags:␍
+  - tvtracker␍
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Statut: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre:
+  - Crime
+  - Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Director: []
+original_language: ""
+origin_country: []
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S1Eundefined
+added: 2027-01-15
+Note: 5
+Titre: Show 70523
+aliases:
+  - Original 70523
+---
+",
+    "undo.json": "{"date":"2027-01-15T12:00:01.500Z","entries":[{"path":"Films/Heat.md","before":{"Rating":0,"Status":"Watchlist","stopped_at":40},"after":{"watched":["2024-03-02"],"watch_notes":["2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"],"Rating":4.5,"Status":"Watched","favorite":true},"added":"\\n> A line about it\\n","block":["","\\n> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd\\n> What I wrote there\\n"],"removed":["stopped_at"]}],"created":[{"path":"Films/Film 680 (TMDB-M680).md","mtime":0},{"path":"Films/Show 70523 (TMDB-TV70523).md","mtime":0}]}",
+  },
+  "4 gaps filled": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Statut: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+original_language: ""
+origin_country: []
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+Note: 0
+Titre: Film 680
+aliases:
+  - Original 680
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+original_title: Original 949
+Poster: https://image.tmdb.org/t/p/original/p949.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+overview: About 949
+budget: 0
+revenue: 0
+production_company:
+  - Studio
+release_date: 1995-12-15
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+original_title: Original 603
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+overview: About 603
+budget: 0
+revenue: 0
+production_company:
+  - Studio
+release_date: 1995-12-15
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+original_title: Original 11645
+Poster: https://image.tmdb.org/t/p/original/p11645.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+overview: About 11645
+budget: 0
+revenue: 0
+production_company:
+  - Studio
+release_date: 1995-12-15
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+original_title: Original 11645
+Poster: https://image.tmdb.org/t/p/original/p11645.jpg
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+overview: About 11645
+budget: 0
+revenue: 0
+production_company:
+  - Studio
+release_date: 1995-12-15
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Statut: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre:
+  - Crime
+  - Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Director: []
+original_language: ""
+origin_country: []
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S1Eundefined
+added: 2027-01-15
+Note: 5
+Titre: Show 70523
+aliases:
+  - Original 70523
+---
+",
+    "undo.json": "{"date":"2027-01-15T12:00:02.000Z","entries":[{"path":"Films/Heat.md","before":{},"after":{"original_title":"Original 949","Poster":"https://image.tmdb.org/t/p/original/p949.jpg","Genre":["Crime","Drama"],"Duration":"170 minutes","Avg vote":7.5,"overview":"About 949","budget":0,"revenue":0,"production_company":["Studio"],"release_date":"1995-12-15"}},{"path":"Films/Ran.md","before":{},"after":{"original_title":"Original 11645","Poster":"https://image.tmdb.org/t/p/original/p11645.jpg","Duration":"170 minutes","Avg vote":7.5,"Director":["[[Someone]]"],"overview":"About 11645","budget":0,"revenue":0,"production_company":["Studio"],"release_date":"1995-12-15"}},{"path":"Films/Ran bis.md","before":{},"after":{"original_title":"Original 11645","Poster":"https://image.tmdb.org/t/p/original/p11645.jpg","Genre":["Crime","Drama"],"Duration":"170 minutes","Avg vote":7.5,"Director":["[[Someone]]"],"overview":"About 11645","budget":0,"revenue":0,"production_company":["Studio"],"release_date":"1995-12-15"}},{"path":"Films/Old film (TMDB-M603).md","before":{},"after":{"original_title":"Original 603","Genre":["Crime","Drama"],"Duration":"170 minutes","Avg vote":7.5,"Director":["[[Someone]]"],"overview":"About 603","budget":0,"revenue":0,"production_company":["Studio"],"release_date":"1995-12-15"}}],"created":[]}",
+  },
+  "5 filling undone": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Statut: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+original_language: ""
+origin_country: []
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+Note: 0
+Titre: Film 680
+aliases:
+  - Original 680
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Statut: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre:
+  - Crime
+  - Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Director: []
+original_language: ""
+origin_country: []
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S1Eundefined
+added: 2027-01-15
+Note: 5
+Titre: Show 70523
+aliases:
+  - Original 70523
+---
+",
+  },
+  "6 converted": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Statut: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+original_language: ""
+origin_country: []
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+Note: 0
+Titre: Film 680
+aliases:
+  - Original 680
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Statut: Watched
+watched:
+  - 2024-03-02
+Type: Movie
+TMDB ID: 949
+tags:
+  - tvtracker
+Director:
+  - "[[Michael Mann]]"
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+Note: 4.5
+Titre: Heat
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Statut: Watched
+Type: Movie
+TMDB ID: 603
+tags:
+  - tvtracker
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+Note: 1
+Titre: Old film
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Statut: Watchlist
+watched:
+  - 2020-05-01
+Type: Movie
+TMDB ID: 11645
+tags:
+  - tvtracker
+Note: 2
+Titre: Ran
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Statut: Watched
+Type: Movie
+TMDB ID: 11645
+tags:
+  - tvtracker
+Genre:
+  - Drama
+  - War
+Note: 4
+Titre: Ran
+mine: kept
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Statut: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre:
+  - Crime
+  - Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Director: []
+original_language: ""
+origin_country: []
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S1Eundefined
+added: 2027-01-15
+Note: 5
+Titre: Show 70523
+aliases:
+  - Original 70523
+---
+",
+    "undo.json": "{"date":"2027-01-15T12:00:03.000Z","entries":[{"path":"Films/Heat.md","before":{"Director":"Michael Mann"},"after":{"Director":["[[Michael Mann]]"]},"names":[["Title","Titre"],["Status","Statut"],["Rating","Note"]],"order":["Titre","Type","TMDB ID","Statut","Note","Director","tags","watched","watch_notes","favorite"]},{"path":"Films/Ran.md","before":{"Genre":"Drama, War"},"after":{"Genre":["Drama","War"]},"names":[],"order":["Titre","Type","TMDB ID","Statut","Note","mine","Genre","tags"]},{"path":"Films/Ran bis.md","before":{},"after":{},"names":[["Title","Titre"],["Status","Statut"],["Rating","Note"]],"order":["Titre","Type","TMDB ID","Statut","Note","watched","tags"]},{"path":"Films/Old film (TMDB-M603).md","before":{},"after":{},"names":[["Title","Titre"],["Status","Statut"],["Rating","Note"]],"order":["Titre","Type","TMDB ID","Statut","Note","Poster","tags"]}],"created":[]}",
+  },
+  "7 conversion undone": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Statut: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+original_language: ""
+origin_country: []
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+Note: 0
+Titre: Film 680
+aliases:
+  - Original 680
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Statut: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre:
+  - Crime
+  - Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Director: []
+original_language: ""
+origin_country: []
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S1Eundefined
+added: 2027-01-15
+Note: 5
+Titre: Show 70523
+aliases:
+  - Original 70523
+---
+",
+  },
+  "8 edited by hand": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Statut: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+original_language: ""
+origin_country: []
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+Note: 0
+Titre: Film 680
+aliases:
+  - Original 680
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 3
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+  - 2027-01-12
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+rating_details:
+  - Story · 4/5
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Statut: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre:
+  - Crime
+  - Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Director: []
+original_language: ""
+origin_country: []
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S1Eundefined
+added: 2027-01-15
+Note: 5
+Titre: Show 70523
+aliases:
+  - Original 70523
+---
+",
+  },
+  "9 edits undone": {
+    "Best.md": "---
+seen-and-noted: list
+ranked: true
+---
+1. [[Ran bis]]
+2. [[Heat]]
+",
+    "Films/Film 680 (TMDB-M680).md": "---
+Statut: Watched
+watched:
+  - 2023-01-05
+Type: Movie
+TMDB ID: 680
+tags:
+  - tvtracker
+  - Movie
+original_title: Original 680
+Poster: https://image.tmdb.org/t/p/original/p680.jpg
+Genre:
+  - Crime
+  - Drama
+Duration: 170 minutes
+Avg vote: 7.5
+Director:
+  - "[[Someone]]"
+original_language: ""
+origin_country: []
+overview: About 680
+trailer: ""
+budget: 0
+revenue: 0
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+release_date: 1995-12-15
+watch_notes:
+  - 2023-01-05 · 3/5
+planned: 2027-02-01
+planned_at: Home
+added: 2027-01-15
+Note: 0
+Titre: Film 680
+aliases:
+  - Original 680
+---
+
+> Loud
+
+> [!imported|Letterboxd|.6ha4]- Imported from Letterboxd
+> Kept words
+",
+    "Films/Heat.md": "---
+Title: Heat
+Type: Movie
+TMDB ID: 949
+Status: Watched
+Rating: 4.5
+Director: Michael Mann
+tags:
+  - tvtracker
+watched:
+  - 2024-03-02
+watch_notes:
+  - "2024-03-02 · 4.5/5 · with: Sam · at: Cinema · Again"
+favorite: true
+---
+# My notes
+
+Seen with [[Alex]].
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+> A line about it
+
+> [!imported|Letterboxd|.dbgv]- Imported from Letterboxd
+> What I wrote there
+",
+    "Films/Old film (TMDB-M603).md": "---
+Title: Old film
+Type: Movie
+TMDB ID: 603
+Status: Watched
+Rating: 1
+Poster: https://image.tmdb.org/t/p/original/p603.jpg
+tags:
+  - tvtracker
+---
+![](https://image.tmdb.org/t/p/original/p603.jpg)
+",
+    "Films/Ran bis.md": "---
+Title: Ran
+Type: Movie
+TMDB ID: 11645
+Status: Watchlist
+Rating: 2
+watched:
+  - 2020-05-01
+tags:
+  - tvtracker
+---
+Another text
+",
+    "Films/Ran.md": "---␍
+Titre: Ran
+Type: Movie
+TMDB ID: 11645
+Statut: Watched
+Note: 4
+mine: kept
+Genre: Drama, War
+tags:
+  - tvtracker
+---␍
+# My notes␍
+␍
+Seen with [[Alex]].␍
+␍
+| a | b |␍
+|---|---|␍
+| 1 | 2 |␍
+",
+    "Films/Show 70523 (TMDB-TV70523).md": "---
+Statut: In Progress
+watched: []
+Type: Series
+TMDB ID: 70523
+tags:
+  - tvtracker
+  - Series
+original_title: Original 70523
+Poster: https://image.tmdb.org/t/p/original/p70523.jpg
+Genre:
+  - Crime
+  - Drama
+First Air Date: 2017-12-01
+Avg vote: 7.5
+Director: []
+original_language: ""
+origin_country: []
+overview: About 70523
+trailer: ""
+belongs_to_collection: ""
+production_company:
+  - Studio
+Available On: []
+total_episodes: 4
+total_seasons: 2
+season_episodes: S1 (2), S2 (2)
+episode_runtime:
+last_episode_date: ""
+in_production: No
+episodes_seen: 1
+seen_episodes:
+  - S1Eundefined
+added: 2027-01-15
+Note: 5
+Titre: Show 70523
+aliases:
+  - Original 70523
+---
+",
+  },
+}
+`;

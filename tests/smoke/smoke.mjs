@@ -299,6 +299,28 @@ async function walk(page, isMobile) {
 		await page.evaluate(id => app.plugins.enablePlugin(id), ID);
 		await loaded(page);
 	});
+	// Last: Obsidian remembers that windows and its settings were opened
+	await check('every window of the commands opens', async () => {
+		// Without a key some only say that one is needed. Those that write or send are left out.
+		const names = ['add', 'add-by-hand', 'add-many', 'paste-list', 'calendar', 'check-library', 'duel', 'export', 'fill-dates', 'fill-episode-dates', 'help', 'history', 'import', 'month-in-review', 'year-in-review', 'rate-seen', 'refresh', 'template', 'together', 'check-platforms', 'download-banners', 'download-posters', 'open-sidebar'];
+		const isOpen = () => page.evaluate(() => !!document.querySelector('.modal-container'));
+		let opened = 0;
+		for (const name of names) {
+			if (!await run(page, name)) continue;
+			await wait(250);
+			if (await isOpen()) opened++;
+			// Closed as a person would: a window taken out of the page leaves Obsidian believing it is there
+			await page.evaluate(() => app.setting.close());
+			for (let i = 0; i < 6 && await isOpen(); i++) {
+				await page.keyboard.press('Escape');
+				await wait(200);
+			}
+			if (await isOpen()) throw new Error(`The window of ${name} stays open`);
+		}
+		await page.evaluate(() => document.querySelectorAll('.notice').forEach(notice => notice.remove()));
+		if (opened < 10) throw new Error(`Only ${opened} windows`);
+		return `${opened} windows`;
+	});
 	if (!isMobile) await check('how long onload takes', async () => {
 		const times = await page.evaluate(async id => {
 			const plugin = app.plugins.plugins[id], times = [];

@@ -24,5 +24,6 @@ export function makeVault(path, root) {
 	writeFileSync(join(folder, 'data.json'), JSON.stringify({ folder: 'Films', country: 'US', hidesWelcome: true }));
 	// Obsidian can read its own file while it writes it the first time
 	writeFileSync(join(path, '.obsidian/app.json'), '{}');
+	writeFileSync(join(path, '.obsidian/appearance.json'), '{}');
 	writeFileSync(join(path, '.obsidian/community-plugins.json'), '["seen-and-noted"]');
 }
