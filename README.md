@@ -322,7 +322,7 @@ On your device, the plugin also uses:
 
 ## Contributing
 
-Found a bug or missing something? [Open an issue](https://github.com/Sofiane-77/obsidian-seen-and-noted/issues). To work on the code: `npm install`, then `npm run dev` to rebuild on change or `npm run build` to check, test and build.
+Found a bug or missing something? [Open an issue](https://github.com/Sofiane-77/obsidian-seen-and-noted/issues). To work on the code, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 

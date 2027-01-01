@@ -1,0 +1,82 @@
+# Contributing
+
+## Working on the code
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Rebuilds on change |
+| `npm run check` | Types only |
+| `npm run test` | Unit tests |
+| `npm run lint` | ESLint |
+| `npm run build` | Types then tests then `main.js` |
+| `npm run smoke` | Opens the built plugin in a real Obsidian on a demo vault. Desktop and simulated mobile, English and French |
+
+Run the smoke test after a change to the start, the stop, the views or the writing of files. `OBSIDIAN_ASAR` picks another Obsidian version.
+
+## Layout
+
+```
+src/main.ts           the host: the only file that knows which modules exist
+src/core/             what has no word of any kind of media: start and stop, settings, themes, HTTP
+src/modules/screen/   movies, series and anime
+    module.ts         builds the module and links its parts
+    sites.ts          the connections to the sites, and how each may be asked
+    commands.ts       commands, menus, links, code blocks
+    watch.ts          what changes in the vault
+    domain/           rules, with neither Obsidian nor interface
+    providers/        one client for each site, given its way of sending
+    services/         one for each kind of work
+    ui/               views and windows
+    texts/            en.ts and fr.ts
+```
+
+`tests/architecture.test.ts` keeps the frontiers:
+
+- The core knows no module and a module knows no other module.
+- Only `main.ts` imports modules and nobody imports `main.ts`.
+- A domain only imports itself and the core.
+- A service does not load the interface. When it has to draw or open something, it is given a function or it goes through `plugin.navigator`.
+- No import cycle, types aside.
+- Every window closes with its module.
+- What writes a note knows no kind of note.
+
+## Decisions and why
+
+**The start of the plugin is apart from what it does.** `core/` loads the settings and the colors and starts the module. `modules/screen/` is all the rest. A failure at the start of one does not take the other with it, so the settings always open.
+
+**A module is an Obsidian `Component`.** All it registers leaves with it, which is what lets it be turned off without reloading. Views, commands, ribbon icons, code blocks and links can only be registered by a `Plugin`, so each module holds an empty one, the `Registrar` in `core/module.ts`. Only public methods are used. If Obsidian offers better, only that file changes.
+
+**Never two instances of a module.** The next one waits until the old one has finished writing and sending. There is no time limit, else a viewing could be sent twice. Requests for information are given up at the stop and sends are limited to 30 seconds. After a minute, a message says to restart Obsidian.
+
+**An open Bases view keeps the old instance.** It says so and the tab is opened again at the next start.
+
+**The notes are the only source of truth.** No database next to them: `Library` reads the cache of Obsidian.
+
+**One way to write a note**, `services/noteStore.ts`. It changes only the properties asked and says how to take the change back. Restoring leaves alone what was changed since. It knows no kind of note.
+
+**Settings in one `data.json`.** The `screen` module keeps its keys at the root, which spared a migration of every install. Only `SettingsStore` writes the file and unknown keys are kept, so going back a version loses nothing. A copy of the settings to another vault does not turn modules on or off.
+
+## Conventions
+
+- A change of the user goes through `titles.edit`, which records its way back. A change of many notes goes through `bulkRunner`, which refuses to start when its way back cannot be kept.
+- A file of the plugin goes through `JsonFile`: what cannot be read is copied before anything is written over it.
+- Work that can still write after a stop goes through `track`. The note store and `JsonFile` do it themselves.
+- A request for information goes through `gated`. A send to an account does not: its answer must not be lost.
+- A sensitive service declares what it asks of the module (`Pick<ScreenModule, …>`).
+- Every word on screen is in both `texts/en.ts` and `texts/fr.ts`.
+- `tests/goldenNotes.test.ts` records every file after each way of writing. Update its snapshot only when a change of what is written is wanted.
+
+## What must not change
+
+`tests/publicContract.test.ts` holds it: the plugin id, view types, command ids, protocols, the ribbon icon and its title, file names, storage keys, secret ids and the names of note properties. People also style the `seen-and-noted-*` classes.
+
+## Known limits
+
+- **JSON files are not written atomically.** The adapter of Obsidian cannot rename over a file. A cut in the middle is seen at the next read and the file is copied. Notes are not concerned. To revisit at the first real report.
+- **Undo of a change of many notes**: if the disk refuses the file, the way back only lasts until Obsidian closes.
+- **An invalid entry** in an otherwise readable history is dropped without a word.
+- **Two devices saving at once**: the last file wins.
+- **The smoke tests use the mobile mode of Obsidian on a computer.** They do not cover Android WebView or iOS, memory, speed, the keyboard, sync or going to the background.
+- **Views receive the whole module.** Finer injection would cost more than it gives.
+- `module.ts` still holds small answers about the module besides building it. `sheet.ts` is large.
+- The domain reads four choices through global functions (`useScale`, `useOwnStatuses`, `useOwnWords`, `nameStatuses`). To be passed in if one of those files moves to the core.
