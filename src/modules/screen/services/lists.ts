@@ -87,25 +87,25 @@ export class Lists {
 	}
 
 	async create(name: string, isRanked: boolean, titles: Pick<Media, 'path' | 'title'>[] = [], extra = ''): Promise<string> {
-		return this.write(name, isRanked, path => titles.flatMap(media => this.newItem(media, path) ?? []), extra);
+		return this.write(name, isRanked, path => titles.flatMap(media => this.newItem(media, path) ?? []), extra, true);
 	}
 
 	// A link to the note of each title, or to TMDB when there is none
-	async createShared(name: string, isRanked: boolean, titles: (SharedItem & { media: Pick<Media, 'path' | 'title'> | null })[]): Promise<string> {
+	async createShared(name: string, isRanked: boolean, titles: (SharedItem & { media: Pick<Media, 'path' | 'title'> | null })[], isByHand = true): Promise<string> {
 		return this.write(name, isRanked, path => titles.flatMap(({ media, type, id, title, year, comment }) => {
 			const note = media && this.newItem(media, path)?.text;
 			const label = toPlainText(title) || t('untitled');
 			const text = note ?? (type && id !== null ? `[${year ? `${label} (${year})` : label}](${titleUrl(type, id)})` : '');
 			return text ? [{ text: [text, toPlainText(comment)].filter(Boolean).join(' '), below: [] }] : [];
-		}));
+		}), '', isByHand);
 	}
 
-	private async write(name: string, isRanked: boolean, makeItems: (path: string) => NewItem[], extra = ''): Promise<string> {
+	private async write(name: string, isRanked: boolean, makeItems: (path: string) => NewItem[], extra: string, isByHand: boolean): Promise<string> {
 		const folder = this.folder();
 		const path = this.freePath(folder, name);
 		await this.library.notes.ensureFolder(folder);
 		const items = makeItems(path);
-		await this.library.notes.create(path, writeItems(`---\n${PROPERTY}: list\nranked: ${isRanked}\n${extra}---\n`, items, isRanked));
+		await this.library.notes.create(path, writeItems(`---\n${PROPERTY}: list\nranked: ${isRanked}\n${extra}---\n`, items, isRanked), isByHand);
 		return path;
 	}
 

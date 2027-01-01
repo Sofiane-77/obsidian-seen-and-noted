@@ -176,3 +176,21 @@ test('an import undone keeps the new note the user has written in, and takes the
 	expect(vault.paths).toContain(written);
 	expect(vault.paths).not.toContain(untouched);
 });
+
+test.each([['at once', false], ['after Obsidian was closed', true]])('a change of a property of the user is taken back whole, %s', async (_, isClosed) => {
+	const before: OwnField = { name: 'lent', label: 'Lent to', kind: 'text', options: [], type: '' };
+	let plugin = await start({ ownFields: [before] });
+	await plugin.userFields.changeField(before, { ...before, name: 'loaned', label: 'Loaned to', kind: 'choice', options: ['Ann'], type: 'Movie' });
+	if (isClosed) plugin = await reopen(plugin);
+	await plugin.undoing.undo();
+	expect(plugin.settings.ownFields).toEqual([before]);
+});
+
+test('a part of a property of the user changed again since is left as it is', async () => {
+	const before: OwnField = { name: 'lent', label: 'Lent to', kind: 'text', options: [], type: '' };
+	const plugin = await start({ ownFields: [before] });
+	await plugin.userFields.changeField(before, { ...before, label: 'Loaned to', kind: 'list' });
+	plugin.settings.ownFields = plugin.settings.ownFields.map(field => ({ ...field, label: 'Borrowed by' }));
+	await plugin.undoing.undo();
+	expect(plugin.settings.ownFields).toEqual([{ ...before, label: 'Borrowed by' }]);
+});

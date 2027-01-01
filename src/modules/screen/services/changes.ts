@@ -21,7 +21,8 @@ export interface Change {
 }
 
 // toRate: just seen, the stars are in the message
-interface Options extends Pick<Change, 'undone' | 'name' | 'path' | 'steps'> { isQuiet?: boolean; always?: boolean; toRate?: Media | null }
+// inBatch: made by the operation on several titles, undone with it
+interface Options extends Pick<Change, 'undone' | 'name' | 'path' | 'steps'> { isQuiet?: boolean; always?: boolean; toRate?: Media | null; inBatch?: boolean }
 
 const KEPT = 20;
 const SHOWN = 7000;
@@ -52,9 +53,9 @@ export class Changes {
 	}
 
 	// quiet: the window has its own way back. always: worth a message even without the button.
-	record(label: string, undo: () => Promise<boolean | string>, { isQuiet = false, always = false, undone, name, path, steps, toRate = null }: Options = {}): void {
+	record(label: string, undo: () => Promise<boolean | string>, { isQuiet = false, always = false, undone, name, path, steps, toRate = null, inBatch = false }: Options = {}): void {
 		const change: Change = { id: `${Date.now().toString(36)}-${++this.count}`, label, at: Date.now(), undo, undone, name, path, steps };
-		if (this.group) return void this.group.push(change);
+		if (this.group && inBatch) return void this.group.push(change);
 		this.stack.push(change);
 		void this.plugin.track(this.plugin.history.add(change));
 		if (this.stack.length > KEPT) this.stack.shift();
@@ -114,7 +115,7 @@ export class Changes {
 		const text = label(total);
 		this.record(text, async () => {
 			let count = 0;
-			for (const change of group.reverse()) if (await change.undo() !== false) count++;
+			for (const change of [...group].reverse()) if (await change.undo() !== false) count++;
 			return count === total || (count > 0 && t('undoneSome', { count, total }));
 		}, { always: true, name: text, steps: group.every(({ steps }) => steps !== undefined) ? group.flatMap(({ steps }) => steps ?? []) : undefined });
 	}
@@ -125,10 +126,15 @@ export class Changes {
 		const known = this.find(change.id);
 		// From its message, clicked twice. One of the history is no longer here.
 		if (known ? known !== change : !history.isWaiting(change.id)) return;
-		if (known) this.stack.splice(this.stack.indexOf(known), 1);
+		const place = known ? this.stack.indexOf(known) : -1;
+		if (known) this.stack.splice(place, 1);
 		this.hide();
 		await this.plugin.run(async () => {
-			const isDone = await change.undo();
+			const isDone = await change.undo().catch((error: unknown) => {
+				// Not taken back: it can be asked again
+				if (known) this.stack.splice(place, 0, known);
+				throw error;
+			});
 			history.mark(change.id, isDone === false ? 'late' : 'undone');
 			this.notice = new Notice(typeof isDone === 'string' ? isDone : isDone ? change.undone ?? t('undoneOne', { name: change.label }) : t('undoTooLate', { name: change.name ?? change.label }));
 		});

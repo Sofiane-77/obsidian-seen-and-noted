@@ -114,7 +114,8 @@ export async function undoMerge(plugin: MergerNeeds, log: MergeLog): Promise<boo
 	return true;
 }
 
-// The kept note receives everything, the links follow and the other notes go to the trash. One change to undo.
+// The kept note receives everything, the links follow and the other notes go to the trash. One change to undo, with
+// its own way back: it is never part of an operation that is running meanwhile.
 export async function applyMerge(plugin: MergerNeeds, { kept, others, seasons }: MergePlan): Promise<void> {
 	const { app: { vault, fileManager }, library, lists } = plugin;
 	if (!await plugin.bulkRunner.canBeUndone(plugin.mergeLog)) return;
@@ -143,7 +144,7 @@ export async function applyMerge(plugin: MergerNeeds, { kept, others, seasons }:
 	try {
 		await change(target, async () => {
 			const map = library.properties();
-			const entry = await library.notes.update(kept, current => mergeAll(map.readOnly(current), gone.map(({ properties }) => properties), seasons).changes);
+			const entry = await library.notes.update(kept, current => mergeAll(map.readOnly(current), gone.map(({ properties }) => properties), seasons).changes, false, true);
 			const added = texts.map(text => `\n\n${text}`).join('');
 			if (added) await vault.process(target, content => `${content.trimEnd()}${added}\n`);
 			return [...entry ? [entry] : [], ...added ? [{ path: target.path, before: {}, after: {}, added }] : []];
@@ -151,7 +152,7 @@ export async function applyMerge(plugin: MergerNeeds, { kept, others, seasons }:
 		for (const [file, pairs] of links) {
 			if (pairs.length === 0) continue;
 			await change(file, async () => {
-				const entry: UndoEntry = { path: file.path, before: {}, after: {}, links: await library.notes.replaceLinks(file.path, pairs) };
+				const entry: UndoEntry = { path: file.path, before: {}, after: {}, links: await library.notes.replaceLinks(file.path, pairs, true) };
 				await fileManager.processFrontMatter(file, (raw: Frontmatter) => {
 					for (const [name, value] of Object.entries(raw)) {
 						const next = replaceIn(value, pairs);
@@ -165,7 +166,7 @@ export async function applyMerge(plugin: MergerNeeds, { kept, others, seasons }:
 				return [entry];
 			});
 		}
-		for (const { file } of gone) await library.notes.trash(file);
+		for (const { file } of gone) await library.notes.trash(file, true);
 	} catch (error) {
 		// Stopped halfway: better nothing than a half
 		await undoMerge(plugin, log);

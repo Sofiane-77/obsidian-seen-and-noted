@@ -81,7 +81,7 @@ export class Titles {
 		const [date] = choices.watched;
 		const comment = choices.comment?.trim() ?? '';
 		if (date && (choices.started || choices.people?.length || choices.place || comment)) Object.assign(properties, viewingProperties([{ date, started: choices.started, rating: null, comment, people: choices.people, place: choices.place }], properties));
-		const { file, problem } = await this.plugin.library.create(type, id, properties, comment && !date ? quoteBlock(comment) : '');
+		const { file, problem } = await this.plugin.library.create(type, id, properties, comment && !date ? quoteBlock(comment) : '', true);
 		if (problem) new Notice(problem, 10000);
 		if (id === null) {
 			// Chosen by the user: not a title to check
@@ -103,7 +103,7 @@ export class Titles {
 		this.plugin.changes.record(t('added', { title }), async () => {
 			// Written in since then: it is no longer only a mistake to take back
 			if (!this.plugin.library.notes.file(file) || markOf(await vault.read(file)) !== step.mark) return false;
-			await this.plugin.library.notes.trash(file);
+			await this.plugin.library.notes.trash(file, true);
 			for (const entry of daily) await this.plugin.library.notes.restore(entry);
 			return true;
 		}, { always: true, name: title, path: file.path, steps: [step], undone: t('addUndone', { title }) });
@@ -116,8 +116,8 @@ export class Titles {
 		if (!file) return;
 		const content = await this.plugin.app.vault.read(file);
 		const { path, stat: { ctime, mtime } } = file;
-		await this.plugin.library.notes.trash(file);
-		this.plugin.changes.record(t('deleted', { title: media.title }), () => this.plugin.library.notes.bringBack(path, content, { ctime, mtime }), { always: true, name: media.title, path, steps: [{ kind: 'deleted', path, content, ctime, mtime }], undone: t('deleteUndone', { title: media.title }) });
+		await this.plugin.library.notes.trash(file, !media.inBatch);
+		this.plugin.changes.record(t('deleted', { title: media.title }), () => this.plugin.library.notes.bringBack(path, content, { ctime, mtime }), { always: true, name: media.title, path, steps: [{ kind: 'deleted', path, content, ctime, mtime }], inBatch: media.inBatch, undone: t('deleteUndone', { title: media.title }) });
 	}
 
 	// The viewing is saved: a problem with the daily note must not look like a failure
@@ -138,7 +138,7 @@ export class Titles {
 	}
 
 	private async editNow(media: Media, what: string, changes: Frontmatter | ((current: Frontmatter) => Frontmatter), { isQuiet = false, seenOn = () => null, onUndo = () => {} }: EditOptions): Promise<UndoEntry | null> {
-		const entry = await this.plugin.library.notes.update(media, changes);
+		const entry = await this.plugin.library.notes.update(media, changes, false, !media.inBatch);
 		if (!entry) return null;
 		const file = this.plugin.library.notes.file(media);
 		const day = seenOn();
@@ -149,7 +149,7 @@ export class Titles {
 			if (isDone) for (const line of daily) await this.plugin.library.notes.restore(line);
 			if (isDone) onUndo(this.plugin.library.properties().read(entry.before));
 			return isDone === true;
-		}, { isQuiet, path: media.path, steps: [{ kind: 'note', entry: packEntry(entry), daily: daily.map(packEntry) }], toRate: this.toRate(media, this.plugin.library.properties().read(entry.after)) });
+		}, { isQuiet, inBatch: media.inBatch, path: media.path, steps: [{ kind: 'note', entry: packEntry(entry), daily: daily.map(packEntry) }], toRate: this.toRate(media, this.plugin.library.properties().read(entry.after)) });
 		return entry;
 	}
 
@@ -238,7 +238,7 @@ export class Titles {
 			// Oldest first: the rating of a title is the one of its last viewing
 			for (const item of [...items].sort((a, b) => a.date.localeCompare(b.date))) {
 				if (isCancelled()) break;
-				await this.addOneFromDaily(item).catch((error: unknown) => { failed.push({ item: item.media, error }); });
+				await this.addOneFromDaily({ ...item, media: { ...item.media, inBatch: true } }).catch((error: unknown) => { failed.push({ item: item.media, error }); });
 				update(++done, items.length);
 			}
 			this.plugin.bulkRunner.reportFailures(failed);

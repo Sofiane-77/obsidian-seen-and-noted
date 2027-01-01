@@ -166,7 +166,7 @@ export class Library extends Events {
 		return { name, content: `---\n${stringifyYaml(result).trimEnd()}\n---\n${body}`, problem };
 	}
 
-	async create(type: MediaType, tmdbId: number | null, properties: Frontmatter, text = ''): Promise<{ file: TFile; problem: string }> {
+	async create(type: MediaType, tmdbId: number | null, properties: Frontmatter, text = '', isByHand = false): Promise<{ file: TFile; problem: string }> {
 		const folder = normalizePath(this.settings().folder || '/');
 		await this.notes.ensureFolder(folder);
 		const { name, content, problem } = await this.compose(type, tmdbId, properties);
@@ -176,7 +176,7 @@ export class Library extends Events {
 		let free = path;
 		if (tmdbId === null) for (let i = 2; await adapter.exists(free); i++) free = normalizePath(`${folder}/${name} ${i}.md`);
 		else if (await adapter.exists(path)) free = normalizePath(`${folder}/${name} (TMDB-${type === 'Movie' ? 'M' : 'TV'}${tmdbId}).md`);
-				return { file: await this.notes.create(free, text ? `${content.trimEnd()}\n\n${text}\n` : content), problem };
+				return { file: await this.notes.create(free, text ? `${content.trimEnd()}\n\n${text}\n` : content, isByHand), problem };
 	}
 
 	// Remembers the old name when notes use it, so nothing disappears
@@ -208,12 +208,12 @@ export class Library extends Events {
 	}
 
 	// The names and dates of the episodes. null: what the note has goes away.
-	async writeEpisodes(path: string, write: ((known: KnownEpisodes) => string) | null): Promise<[string, string] | null> {
+	async writeEpisodes(path: string, write: ((known: KnownEpisodes) => string) | null, isByHand = false): Promise<[string, string] | null> {
 		return this.notes.writeBlock(path, content => {
 			const before = episodesBlock(content);
 			const after = write?.(readEpisodes(content)) ?? '';
 			return before.replace(/\r\n/g, '\n') === after ? null : { before, after };
-		});
+		}, isByHand);
 	}
 
 }

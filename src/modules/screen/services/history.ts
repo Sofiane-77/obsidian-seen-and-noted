@@ -144,7 +144,7 @@ export class History {
 			case 'added': {
 				const file = vault.getFileByPath(step.path);
 				if (!file || markOf(await vault.read(file)) !== step.mark) return false;
-				await library.notes.trash(file);
+				await library.notes.trash(file, true);
 				await this.restoreAll(step.daily);
 				return true;
 			}

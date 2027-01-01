@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { notices } from './support/obsidian';
 import { FOLDER, startPlugin, type SeenAndNoted, stopPlugin } from './support/plugin';
 import { FakeVault } from './support/vault';
@@ -107,4 +107,27 @@ test('an unreadable file does not prevent a change', async () => {
 	const plugin = await start();
 	await plugin.titles.setRating(heat(plugin), 4);
 	expect(await states(plugin)).toEqual([['Heat · 4 ★', undefined]]);
+});
+
+test('an undo that failed can be asked again, without the history', async () => {
+	const plugin = await startPlugin(vault, { folder: 'Films', hiddenFeatures: ['history'] });
+	await plugin.titles.setRating(heat(plugin), 4, true);
+	const refused = vi.spyOn(vault.app.fileManager, 'processFrontMatter').mockRejectedValue(new Error('Locked'));
+	await plugin.changes.undo();
+	refused.mockRestore();
+	await plugin.undoing.undo();
+	expect(vault.properties(HEAT)['Rating']).toBe(0);
+});
+
+test('titles changed at once: an undo that failed halfway is finished the next time', async () => {
+	vault = new FakeVault({ [HEAT]: NOTE, 'Films/Ran.md': NOTE.replace('Heat', 'Ran').replace('949', '11645') });
+	const plugin = await startPlugin(vault, { folder: 'Films', hiddenFeatures: ['history'] });
+	await plugin.bulkRunner.changeMany([heat(plugin), heat(plugin, 'Films/Ran.md')], count => `${count}`, media => plugin.titles.setRating(media, 3, true));
+	const real = vault.app.fileManager.processFrontMatter.bind(vault.app.fileManager);
+	let writes = 0;
+	const refused = vi.spyOn(vault.app.fileManager, 'processFrontMatter').mockImplementation((file, change) => ++writes === 2 ? Promise.reject(new Error('Locked')) : real(file, change));
+	await plugin.changes.undo();
+	refused.mockRestore();
+	await plugin.changes.undo();
+	expect([vault.properties(HEAT)['Rating'], vault.properties('Films/Ran.md')['Rating']]).toEqual([0, 0]);
 });

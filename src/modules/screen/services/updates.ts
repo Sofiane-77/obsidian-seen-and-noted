@@ -36,11 +36,11 @@ export class Updates {
 		const details = await this.plugin.tmdb.noteDetails(media.type, media.tmdbId);
 		const changes = await this.refreshedAndKept(media, details);
 		this.plugin.dropIfStopped();
-		return this.plugin.library.notes.journaled(() => this.writeRefresh(media, details, changes), { ifFree: true });
+		return this.plugin.library.notes.journaled(isByHand => this.writeRefresh(media, details, changes, isByHand), { ifFree: true });
 	}
 
-	private async writeRefresh(media: Media, details: TmdbDetails, changes: (current: Frontmatter) => Frontmatter): Promise<UndoEntry | null> {
-		let entry = await this.plugin.library.notes.update(media, changes, true);
+	private async writeRefresh(media: Media, details: TmdbDetails, changes: (current: Frontmatter) => Frontmatter, isByHand: boolean): Promise<UndoEntry | null> {
+		let entry = await this.plugin.library.notes.update(media, changes, true, isByHand);
 		const block = media.type === 'Series' ? await this.plugin.details.keepEpisodes(media, details, true).catch(error => void console.warn('Seen & Noted: episodes not kept', error)) : null;
 		if (block) entry = { ...entry ?? { path: media.path, before: {}, after: {} }, block };
 		if (entry) await this.plugin.library.notes.saveUndo([entry]);
@@ -53,7 +53,7 @@ export class Updates {
 		const details = await this.plugin.tmdb.noteDetails(media.type, id);
 		const title = detailsTitle(details);
 		const oldName = media.tmdbId === null ? '' : this.plugin.library.fileName(media.type, media.tmdbId, this.plugin.library.notes.frontmatter(media));
-		const replaced = await this.plugin.library.notes.journaled(() => this.writeReplacement(media, id, details, oldName), { ifFree: true });
+		const replaced = await this.plugin.library.notes.journaled(isByHand => this.writeReplacement(media, id, details, oldName, isByHand), { ifFree: true });
 		if (!replaced) return title;
 		const { entry, after, poster } = replaced;
 		if (this.plugin.settings.offlinePosters && poster) {
@@ -64,24 +64,24 @@ export class Updates {
 	}
 
 	// The note and the way back. Null: nothing changed
-	private async writeReplacement(media: Media, id: number, details: TmdbDetails, oldName: string): Promise<{ entry: UndoEntry; after: Frontmatter; poster: string } | null> {
-		const entry = await this.plugin.library.notes.update(media, current => replaceChanges(current, media, details, this.plugin.language(), this.plugin.settings.country));
+	private async writeReplacement(media: Media, id: number, details: TmdbDetails, oldName: string, isByHand: boolean): Promise<{ entry: UndoEntry; after: Frontmatter; poster: string } | null> {
+		const entry = await this.plugin.library.notes.update(media, current => replaceChanges(current, media, details, this.plugin.language(), this.plugin.settings.country), false, isByHand);
 		if (!entry) return null;
 		// They are the ones of the wrong show
-		const block = await this.plugin.library.writeEpisodes(media.path, null);
+		const block = await this.plugin.library.writeEpisodes(media.path, null, isByHand);
 		if (block) entry.block = block;
 
 		const after = this.plugin.library.properties().read(entry.after);
 		const poster = toText(after['Poster']);
 		const pairs: [string, string][] = [[media.poster, poster], [media.trailer, toText(after['trailer'])]];
-		entry.links = await this.plugin.library.notes.replaceLinks(media.path, pairs.filter(([before, after]) => /^https:/.test(before) && after));
+		entry.links = await this.plugin.library.notes.replaceLinks(media.path, pairs.filter(([before, after]) => /^https:/.test(before) && after), isByHand);
 		// Only the names made by the plugin
 		const name = media.path.split('/').pop() ?? '';
 		const oldNumber = media.tmdbId === null ? null : noteFileName('', media.type, media.tmdbId).slice('Untitled'.length);
 		if (oldNumber !== null && (name === `${oldName}.md` || name.endsWith(`${oldNumber}.md`))) {
 			const newName = this.plugin.library.fileName(media.type, id, tmdbTitle(media.type, details, this.plugin.language(), this.plugin.settings.country));
 			const newPath = `${media.path.slice(0, -name.length)}${newName}.md`;
-			if (await this.plugin.library.notes.rename(media.path, newPath)) Object.assign(entry, { path: newPath, oldPath: media.path });
+			if (await this.plugin.library.notes.rename(media.path, newPath, isByHand)) Object.assign(entry, { path: newPath, oldPath: media.path });
 		}
 		await this.plugin.library.notes.saveUndo([entry]);
 		return { entry, after, poster };

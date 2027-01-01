@@ -1,5 +1,6 @@
 // Obsidian closed in the middle of an operation on notes, then opened again: « Undo » brings everything back.
 // By hand like smoke.mjs, with the same OBSIDIAN and OBSIDIAN_ASAR: npm run smoke:interrupted
+// While titles are changed at once, one of them gets a rating by hand: it must stay.
 // One Obsidian for each way of closing and each operation. A part of them: node tests/smoke/interrupted.mjs kill merge
 import { spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -19,6 +20,9 @@ const ID = 'seen-and-noted';
 const HOWS = ['kill', 'reload', 'mobile'];
 const OPERATIONS = ['bulk', 'group', 'delete', 'import', 'merge'];
 const AT_ONCE = 5;
+// Where a rating is given by hand while the operation runs
+const BY_HAND = ['bulk', 'group', 'import'];
+const RATED = 'Films/Heat.md', RATING = 1.5;
 
 const wait = time => new Promise(resolve => { setTimeout(resolve, time); });
 async function until(what, check, time = 30_000) {
@@ -133,6 +137,11 @@ async function trial(how, operation) {
 		}
 		await start(page, operation);
 		await until('ten notes changed', async () => changed(before, read(vault)) >= 10, 60_000);
+		const isRated = BY_HAND.includes(operation);
+		if (isRated) {
+			await page.evaluate(([id, path, rating]) => { const plugin = app.plugins.plugins[id].module; return plugin.titles.setRating(plugin.library.at(path), rating, true); }, [ID, RATED, RATING]);
+			await wait(300);
+		}
 		if (how === 'kill') {
 			app.kill('SIGKILL');
 			await wait(6000);
@@ -150,8 +159,11 @@ async function trial(how, operation) {
 		const cut = changed(before, read(vault));
 		await page.evaluate(id => app.plugins.plugins[id].module.undoing.undo(), ID);
 		await wait(2500);
-		const left = changed(before, read(vault));
-		return { isGood: cut > 0 && left === 0, text: `changed when opened again: ${cut}, left after Undo: ${left}` };
+		const now = read(vault);
+		const left = changed(before, now);
+		// The rating given by hand is the only difference that may stay
+		const isKept = !isRated || now[join(RATED)].includes(`["Rating",${RATING}]`);
+		return { isGood: cut > 0 && left === (isRated ? 1 : 0) && isKept, text: `changed when opened again: ${cut}, left after Undo: ${left}${isRated ? `, rating given by hand ${isKept ? 'kept' : 'LOST'}` : ''}` };
 	} catch (error) {
 		return { isGood: false, text: String(error.message).split('\n')[0] };
 	} finally {

@@ -1,3 +1,4 @@
+import type { OwnField } from './fields';
 import type { MediaType } from './media';
 import type { Frontmatter } from './frontmatter';
 
@@ -17,7 +18,8 @@ export function unpackEntry<T extends Changed>({ removed, ...entry }: Packed<T>)
 }
 
 // A field or a criterion of the settings, with its notes. from: '' when it was not there
-export interface SettingStep { kind: 'setting'; what: 'field' | 'criterion'; from: string; to: string; options?: string[]; renames?: [string, string][] }
+// before, after: a field as it was and as it was made, to take back all that was changed
+export interface SettingStep { kind: 'setting'; what: 'field' | 'criterion'; from: string; to: string; options?: string[]; renames?: [string, string][]; before?: OwnField; after?: OwnField }
 
 export type Step<T extends Changed = Changed & { path: string }> =
 	// daily: the lines written in the daily note with it

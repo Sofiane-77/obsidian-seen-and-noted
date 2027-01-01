@@ -48,6 +48,9 @@ export function menuStatuses(hidden: string[], { type, statusText: current }: Pi
 export const DEFAULT_TAG = 'tvtracker';
 
 export interface Media {
+	// One of the titles an operation on several is changing: what is written for it is part of that operation.
+	// A title without this mark is being changed by hand.
+	inBatch?: boolean;
 	path: string;
 	type: MediaType;
 	tmdbId: number | null;

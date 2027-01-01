@@ -94,10 +94,11 @@ export class NoteStore {
 	// An operation on several notes: the way back of each write is noted before it. Obsidian closed in the middle,
 	// what was noted becomes the last change of many notes. Once over, the caller has kept the way back itself.
 	// ifFree: a small operation does not wait for a long one.
-	journaled<T>(action: () => Promise<T>, { isMore = false, ifFree = false } = {}): Promise<T> {
-		if (ifFree && this.operations > 0) return action();
+	journaled<T>(action: (isByHand: boolean) => Promise<T>, { isMore = false, ifFree = false } = {}): Promise<T> {
+		// Another operation is running: this one is not noted in its journal
+		if (ifFree && this.operations > 0) return action(true);
 		this.operations++;
-		const result = this.turn.then(() => this.journaledNow(action, isMore)).finally(() => this.operations--);
+		const result = this.turn.then(() => this.journaledNow(() => action(false), isMore)).finally(() => this.operations--);
 		this.turn = result.catch(() => {});
 		return this.track(result);
 	}
@@ -149,29 +150,29 @@ export class NoteStore {
 		await this.journal.remove();
 	}
 
-	// Before the write it takes back
-	private async ahead(line: { entry: UndoEntry } | { created: CreatedNote }): Promise<void> {
-		if (!this.session) return;
+	// Before the write it takes back. isByHand: not a write of the operation, « Undo » of it leaves it alone.
+	private async ahead(line: { entry: UndoEntry } | { created: CreatedNote }, isByHand: boolean): Promise<void> {
+		if (!this.session || isByHand) return;
 		await this.journal.add(line).catch(error => console.warn('Seen & Noted: the way back is not noted ahead', error));
 	}
 
 	// change: fills the entry with what it does to the properties. It runs a first time on a copy, to note it ahead.
-	private async changeProperties(file: TFile, path: string, change: (frontmatter: Frontmatter, entry: UndoEntry) => void): Promise<UndoEntry> {
-		if (this.session) {
+	private async changeProperties(file: TFile, path: string, change: (frontmatter: Frontmatter, entry: UndoEntry) => void, isByHand = false): Promise<UndoEntry> {
+		if (this.session && !isByHand) {
 			const draft: UndoEntry = { path, before: {}, after: {} };
 			const { exists, frontmatter } = getFrontMatterInfo(await this.app.vault.cachedRead(file));
 			change((exists ? parseYaml(frontmatter) as Frontmatter | null : null) ?? {}, draft);
-			if (isChanged(draft)) await this.ahead({ entry: packEntry(draft) });
+			if (isChanged(draft)) await this.ahead({ entry: packEntry(draft) }, isByHand);
 		}
 		const entry: UndoEntry = { path, before: {}, after: {} };
 		await this.app.fileManager.processFrontMatter(file, (frontmatter: Frontmatter) => change(frontmatter, entry));
 		return entry;
 	}
 
-	private async changeText(file: TFile, change: (content: string) => TextChange | null): Promise<TextChange | null> {
-		if (this.session) {
+	private async changeText(file: TFile, change: (content: string) => TextChange | null, isByHand = false): Promise<TextChange | null> {
+		if (this.session && !isByHand) {
 			const draft = change(await this.app.vault.cachedRead(file));
-			if (draft) await this.ahead({ entry: { path: file.path, before: {}, after: {}, ...draft.back } });
+			if (draft) await this.ahead({ entry: { path: file.path, before: {}, after: {}, ...draft.back } }, isByHand);
 		}
 		let made = null as TextChange | null;
 		await this.app.vault.process(file, content => {
@@ -234,11 +235,11 @@ export class NoteStore {
 
 	// Changes only the given properties. The text of the note is never touched.
 	// skipUnchanged compares with Obsidian's cache, which is late after quick clicks: only for bulk changes.
-	update(media: Note, changes: Frontmatter | ((current: Frontmatter) => Frontmatter), skipUnchanged = false): Promise<UndoEntry | null> {
-		return this.track(this.updateNow(media, changes, skipUnchanged));
+	update(media: Note, changes: Frontmatter | ((current: Frontmatter) => Frontmatter), skipUnchanged = false, isByHand = false): Promise<UndoEntry | null> {
+		return this.track(this.updateNow(media, changes, skipUnchanged, isByHand));
 	}
 
-	private async updateNow(media: Note, changes: Frontmatter | ((current: Frontmatter) => Frontmatter), skipUnchanged = false): Promise<UndoEntry | null> {
+	private async updateNow(media: Note, changes: Frontmatter | ((current: Frontmatter) => Frontmatter), skipUnchanged: boolean, isByHand: boolean): Promise<UndoEntry | null> {
 		const file = this.file(media);
 		if (!file) throw new Error(`Note not found: ${media.path}`);
 		if (skipUnchanged) {
@@ -256,7 +257,7 @@ export class NoteStore {
 				if (value === undefined) delete frontmatter[name];
 				else frontmatter[name] = value;
 			}
-		});
+		}, isByHand);
 		return Object.keys(entry.after).length > 0 ? entry : null;
 	}
 
@@ -284,11 +285,11 @@ export class NoteStore {
 	}
 
 	// Replaces exact links in the text of the note. Returns the ones that were there.
-	replaceLinks(path: string, links: [string, string][]): Promise<[string, string][]> {
-		return this.track(this.replaceLinksNow(path, links));
+	replaceLinks(path: string, links: [string, string][], isByHand = false): Promise<[string, string][]> {
+		return this.track(this.replaceLinksNow(path, links, isByHand));
 	}
 
-	private async replaceLinksNow(path: string, links: [string, string][]): Promise<[string, string][]> {
+	private async replaceLinksNow(path: string, links: [string, string][], isByHand: boolean): Promise<[string, string][]> {
 		const file = this.file({ path });
 		if (!file || links.length === 0) return [];
 		const made = await this.changeText(file, content => {
@@ -301,7 +302,7 @@ export class NoteStore {
 				found.push([before, after]);
 			}
 			return found.length > 0 ? { content: content.slice(0, start) + text, back: { links: found } } : null;
-		});
+		}, isByHand);
 		return made?.back.links ?? [];
 	}
 
@@ -318,28 +319,28 @@ export class NoteStore {
 	}
 
 	// Through Obsidian, so the links to the note follow. Does nothing when the name is taken.
-	rename(path: string, newPath: string): Promise<boolean> {
-		return this.track(this.renameNow(path, newPath));
+	rename(path: string, newPath: string, isByHand = false): Promise<boolean> {
+		return this.track(this.renameNow(path, newPath, isByHand));
 	}
 
-	private async renameNow(path: string, newPath: string): Promise<boolean> {
+	private async renameNow(path: string, newPath: string, isByHand: boolean): Promise<boolean> {
 		const file = this.file({ path });
 		if (!file || path === newPath || this.app.vault.getAbstractFileByPath(newPath)) return false;
-		await this.ahead({ entry: { path: newPath, oldPath: path, before: {}, after: {} } });
+		await this.ahead({ entry: { path: newPath, oldPath: path, before: {}, after: {} } }, isByHand);
 		await this.app.fileManager.renameFile(file, newPath);
 		return true;
 	}
 
-	trash(media: Note): Promise<void> {
-		return this.track(this.trashNow(media));
+	trash(media: Note, isByHand = false): Promise<void> {
+		return this.track(this.trashNow(media, isByHand));
 	}
 
-	private async trashNow(media: Note): Promise<void> {
+	private async trashNow(media: Note, isByHand: boolean): Promise<void> {
 		const file = this.file(media);
 		if (!file) return;
-		if (this.session) {
+		if (this.session && !isByHand) {
 			const { path, stat: { ctime, mtime } } = file;
-			await this.ahead({ entry: { path, before: {}, after: {}, deleted: { content: await this.app.vault.read(file), ctime, mtime } } });
+			await this.ahead({ entry: { path, before: {}, after: {}, deleted: { content: await this.app.vault.read(file), ctime, mtime } } }, isByHand);
 		}
 		await this.app.fileManager.trashFile(file);
 	}
@@ -420,8 +421,8 @@ export class NoteStore {
 			const back = (names ?? []).filter(([from, to]) => to in frontmatter && !(from in frontmatter)).map(([from, to]): [string, string] => [to, from]);
 			if (back.length > 0) renameKeys(frontmatter, back);
 		});
-		await this.replaceLinks(path, (links ?? []).map(([from, to]) => [to, from]));
-		if (oldPath) await this.rename(path, oldPath);
+		await this.replaceLinks(path, (links ?? []).map(([from, to]) => [to, from]), true);
+		if (oldPath) await this.rename(path, oldPath, true);
 		return isDone;
 	}
 
@@ -510,30 +511,30 @@ export class NoteStore {
 	}
 
 	// A note that does not exist yet. The vault refuses to overwrite one.
-	create(path: string, content: string): Promise<TFile> {
-		return this.track(this.createNow(path, content));
+	create(path: string, content: string, isByHand = false): Promise<TFile> {
+		return this.track(this.createNow(path, content, isByHand));
 	}
 
-	private async createNow(path: string, content: string): Promise<TFile> {
-		if (!this.app.vault.getAbstractFileByPath(path)) await this.ahead({ created: { path, mtime: 0, mark: markOf(content) } });
+	private async createNow(path: string, content: string, isByHand: boolean): Promise<TFile> {
+		if (!this.app.vault.getAbstractFileByPath(path)) await this.ahead({ created: { path, mtime: 0, mark: markOf(content) } }, isByHand);
 		return this.app.vault.create(path, content);
 	}
 
 	// The text of a note, changed by what knows it. Without a note, or when null is given back, nothing is done.
-	edit(path: string, change: (content: string) => TextChange | null): Promise<TextChange['back'] | null> {
+	edit(path: string, change: (content: string) => TextChange | null, isByHand = false): Promise<TextChange['back'] | null> {
 		const file = this.file({ path });
 		if (!file) return Promise.resolve(null);
-		return this.track(this.changeText(file, change).then(made => made?.back ?? null));
+		return this.track(this.changeText(file, change, isByHand).then(made => made?.back ?? null));
 	}
 
 	// A folded block, in the place of the one it had. null: there is nothing to write. The change is what restore() needs.
-	async writeBlock(path: string, block: (content: string) => { before: string; after: string } | null): Promise<[string, string] | null> {
+	async writeBlock(path: string, block: (content: string) => { before: string; after: string } | null, isByHand = false): Promise<[string, string] | null> {
 		const back = await this.edit(path, content => {
 			const found = block(content);
 			if (!found) return null;
 			const placed = placeBlock(content, found.before, found.after);
 			return { content: placed.content, back: { block: placed.change } };
-		});
+		}, isByHand);
 		return back?.block ?? null;
 	}
 }

@@ -4,7 +4,7 @@ import { type Frontmatter } from '../domain/frontmatter';
 import { normalize } from '../domain/search';
 import { formatRating, inEveryLanguage, t } from '../i18n';
 import { criteriaAverage as averageOfCriteria, criteriaProperty, isSameCriterion, parseCriteria, withCriterionRenamed } from '../domain/criteria';
-import { fieldKey, foundFields, fieldRenamed, fieldRenamedBack, withRenamedOptions, type OwnField } from '../domain/fields';
+import { fieldKey, foundFields, fieldRenamed, fieldRenamedBack, fieldTakenBack, withRenamedOptions, type OwnField } from '../domain/fields';
 import { importedFields, importedValue, type ImportedField } from '../domain/importedFields';
 import { readBlocks } from '../domain/kept';
 import { withWord, wordIn } from '../domain/search';
@@ -43,7 +43,7 @@ export class UserFields {
 		const titles = this.plugin.library.all().filter(({ own }) => !isEmptyValue(own?.[from]) && (from !== to || JSON.stringify(moved(own?.[from])) !== JSON.stringify(own?.[from])));
 		const what = [...(from === to ? [] : [[from, to]]), ...renames].map(([old, now]) => `${old} → ${now}`).join(' · ');
 		await this.changeWithSetting(titles, what, () => current => from === to ? { [from]: moved(current[from]) } : isEmptyValue(current[to]) ? { [to]: moved(current[from]), [from]: undefined } : {},
-			{ kind: 'setting', what: 'field', from, to, options: before.options, renames }, () => {
+			{ kind: 'setting', what: 'field', from, to, options: before.options, renames, before, after: next }, () => {
 				this.plugin.settings.ownFields = this.plugin.settings.ownFields.map(field => field.name !== from ? field : from === to ? next : fieldRenamed(before, next));
 				this.moveField(next, from, to, renames);
 			});
@@ -76,17 +76,19 @@ export class UserFields {
 			if (!step) return;
 			apply();
 			await this.plugin.saveSettings();
-			this.plugin.changes.record(what, () => this.settingBack(step), { steps: [step] });
+			this.plugin.changes.record(what, () => this.settingBack(step), { steps: [step], inBatch: true });
 		});
 	}
 
 	// False: it was changed again since
-	async settingBack({ what, from, to, options, renames = [] }: SettingStep): Promise<boolean> {
+	async settingBack({ what, from, to, options, renames = [], before, after }: SettingStep): Promise<boolean> {
 		const { settings } = this.plugin;
 		if (what === 'field') {
 			const field = settings.ownFields.find(({ name }) => name === to);
 			if (!field) return false;
-			const back = { ...(from === to ? field : fieldRenamedBack(field, from)), ...(options && { options }) };
+			const named = from === to ? field : fieldRenamedBack(field, from);
+			// Older entries of the history only kept the choices
+			const back = before && after ? fieldTakenBack(named, before, after) : { ...named, ...(options && { options }) };
 			settings.ownFields = settings.ownFields.flatMap(other => other !== field ? [other] : from ? [back] : []);
 			if (from) this.moveField(back, to, from, renames.map(([old, now]): [string, string] => [now, old]));
 		} else {

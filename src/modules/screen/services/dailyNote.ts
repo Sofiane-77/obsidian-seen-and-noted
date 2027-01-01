@@ -56,6 +56,7 @@ async function newContent(app: App, template: string, title: string): Promise<st
 }
 
 export interface SeenTitle {
+	inBatch?: boolean;
 	path: string;
 	type: MediaType;
 	tmdbId: number | null;
@@ -92,6 +93,6 @@ export async function writeInDailyNote(app: App, library: Library, settings: See
 		if (!mark.trim() || content.includes(mark)) return null;
 		const result = insertLine(content, line, settings.dailyHeading);
 		return { content: result, back: { added: insertedText(content, result) } };
-	});
+	}, !seen.inBatch);
 	return back?.added ? { path, before: {}, after: {}, added: back.added } : null;
 }

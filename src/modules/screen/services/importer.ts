@@ -215,7 +215,7 @@ async function createLists(plugin: ImporterNeeds, matches: Map<string, Match>, o
 		if (await plugin.lists.find(name)) continue;
 		try {
 			const path = await plugin.lists.createShared(name, false, items.sort((a, b) => a.position - b.position)
-				.map(({ media, match: { type, id, title } }) => ({ type, id, title: nameOf(title), year: String(title.year ?? ''), comment: '', media })));
+				.map(({ media, match: { type, id, title } }) => ({ type, id, title: nameOf(title), year: String(title.year ?? ''), comment: '', media })), false);
 			const file = plugin.library.notes.file({ path });
 			if (file) created.push({ path, mtime: file.stat.mtime });
 		} catch (error) {

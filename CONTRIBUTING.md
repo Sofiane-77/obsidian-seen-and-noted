@@ -53,14 +53,15 @@ src/modules/screen/   movies, series and anime
 
 **The notes are the only source of truth.** No database next to them: `Library` reads the cache of Obsidian.
 
-**One way to write a note**, `services/noteStore.ts`. It changes only the properties asked and says how to take the change back. Restoring leaves alone what was changed since. It knows no kind of note.
+**One way to change the properties of a title**, `services/noteStore.ts`. It changes only the properties asked and says how to take the change back. Restoring leaves alone what was changed since. It knows no kind of note. It is not the only code that writes: the merge writes the text and the links itself, with its own way back. Lists, the pages of people and of episodes, exports and the calendar file are written directly and « Undo » does not cover them.
 
-**Settings in one `data.json`.** The `screen` module keeps its keys at the root, which spared a migration of every install. Only `SettingsStore` writes the file and unknown keys are kept, so going back a version loses nothing. A copy of the settings to another vault does not turn modules on or off.
+**Settings in one `data.json`.** The `screen` module keeps its keys at the root, which spared a migration of every install. Only `SettingsStore` writes the file and unknown keys are kept, so going back a version loses nothing. A copy of the settings to another vault does not turn modules on or off. When the file arrives from another device while a setting is changed here, the setting changed here stays and the file gets both.
 
 ## Conventions
 
 - A change of the user goes through `titles.edit`, which records its way back. A change of many notes goes through `bulkRunner`, which refuses to start when its way back cannot be kept.
 - An operation that writes several notes runs inside `notes.journaled`. The note store then notes the way back of each write before it, so it is still there when Obsidian is closed in the middle. A new way of writing in the note store has to do the same, and `tests/interrupted.test.ts` gets the new operation.
+- What the user does by hand meanwhile is not part of the operation. `bulkRunner.changeMany` marks the titles it changes (`inBatch`): a change of a title without the mark is neither grouped nor noted ahead. Code that writes outside `titles.edit` for a click of the user says so (`isByHand`). `tests/byHand.test.ts` gets each new thing that can be done by hand.
 - A file of the plugin whose loss would be felt is a `JsonFile` with `withSpare()`: a copy is written first, so that a write cut halfway leaves one of the two whole. The journal is not rewritten: lines are only added to it.
 - A new action that writes in notes gets a step in `tests/everyAction.test.ts`. Its snapshot is what users find in their notes: read a change of it before accepting it (`npx vitest run everyAction -u`). An action that « Undo » does not take back says why there.
 - A change in what is sent to an account is tried in `tests/sending.test.ts`, on a site that already has things.
@@ -79,7 +80,8 @@ src/modules/screen/   movies, series and anime
 
 - **JSON files are not written atomically.** The adapter of Obsidian cannot rename over a file. A cut in the middle is seen at the next read and the file is copied. Notes are not concerned. To revisit at the first real report.
 - **Undo of a change of many notes**: if the disk refuses both the file and its journal, the way back only lasts until Obsidian closes.
-- **Obsidian closed in the middle of an operation**: « Undo » takes back what was written. A change made by hand while the operation ran is taken back with it. Moving pictures to another folder is not covered: it can be run again.
+- **Obsidian closed in the middle of an operation**: « Undo » takes back what was written. What the user did meanwhile stays. What the plugin writes by itself during that time, such as details fetched when a sheet opens, is taken back with it. Moving pictures to another folder is not covered: it can be run again.
+- **An undo that fails** stays available until Obsidian closes and, with the history on, after that too. A group stops at the first failure: asking again finishes it.
 - **The journal costs** one read and one line per note: about 30 % more on a change of 500 notes that needs no request.
 - **A note cut while Obsidian writes it** is not something the plugin can repair: Obsidian writes the notes. Its « File recovery » core plugin keeps copies.
 - **An invalid entry** in an otherwise readable history is dropped without a word.

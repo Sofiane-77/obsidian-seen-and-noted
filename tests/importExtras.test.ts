@@ -205,5 +205,5 @@ it('a title only in a list is not added, and the list links to it', async () => 
 	expect(report).toMatchObject({ created: 0, updated: 0, failed: [] });
 	expect(made).toEqual([['Best', false, [
 		{ type: 'Movie', id: 1, title: 'Ran', year: '1990', comment: '', media: null }, { type: 'Movie', id: 949, title: 'Heat', year: '1990', comment: '', media: own },
-	]]]);
+	], false]]);
 });

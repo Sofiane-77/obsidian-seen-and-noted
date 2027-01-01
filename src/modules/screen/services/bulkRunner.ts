@@ -60,7 +60,7 @@ export class BulkRunner {
 			let done = 0;
 			for (const item of items) {
 				if (isCancelled()) break;
-				await change(item).catch((error: unknown) => { failed.push({ item, error }); });
+				await change({ ...item, inBatch: true }).catch((error: unknown) => { failed.push({ item, error }); });
 				update(++done, items.length);
 			}
 			await after?.();

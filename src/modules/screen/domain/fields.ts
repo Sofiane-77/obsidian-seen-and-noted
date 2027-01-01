@@ -47,6 +47,12 @@ export function cleanFields(saved: unknown): OwnField[] {
 
 export const fieldRenamed = (before: OwnField, next: OwnField): OwnField => ({ ...next, was: Array.from(new Set([...before.was ?? [], before.name])).filter(name => name !== next.name) });
 
+// The parts of a field that were changed, as they were. One changed again since then keeps its newer value.
+export function fieldTakenBack(field: OwnField, before: OwnField, after: OwnField): OwnField {
+	const same = (key: 'label' | 'kind' | 'options' | 'type') => JSON.stringify(field[key]) === JSON.stringify(after[key]);
+	return { ...field, ...(same('label') && { label: before.label }), ...(same('kind') && { kind: before.kind }), ...(same('options') && { options: before.options }), ...(same('type') && { type: before.type }) };
+}
+
 export function fieldRenamedBack({ was = [], ...field }: OwnField, name: string): OwnField {
 	const earlier = was.filter(other => other !== name);
 	return { ...field, name, ...(earlier.length > 0 && { was: earlier }) };
