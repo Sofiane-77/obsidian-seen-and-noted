@@ -111,7 +111,9 @@ Two more are off at first, under "Essentials kept in the note" in "Features":
 - **Roles of the actors**: one more line, `Yuki Kaji: Eren Yeager`, for ten actors at most.
 - **Names and dates of the episodes**: a folded block at the end of the note of a show, written when you open its sheet. "All my shows" does it at once and "Remove from my notes" takes only these blocks out. Write your own text outside the block: the plugin writes it again when episodes change.
 
-- They are written when you open, add or update a title, never for the whole library at once unless you update it.
+For everything kept this way:
+
+- It is written when you open, add or update a title, never for the whole library at once unless you update it.
 - A rating is only written again when it has really moved.
 - Only the address of the banner is kept and it can stop working. To be sure to have the image, turn on "Keep banners offline".
 - If your note already has one of them under another name, like `imdbRating` or `Metascore` from another plugin, the sheet uses it and nothing is written twice.
@@ -208,11 +210,11 @@ Keep the last 50, 200 or 1000 changes. The history is a file in the folder of th
 
 If a note cannot be restored, for example because of a mistake in its properties, the others are restored all the same and a message gives its name. Repair it then undo again. The same goes for an undo of many notes that was stopped or cut: it keeps its line in the history until it is over, whatever you do in between.
 
-If Obsidian closes while Seen & Noted is writing a note, the note can be left empty. Its text comes back the next time Obsidian opens and a message says so. A copy of the note is kept in the folder of the plugin while it is being written, then deleted.
+If Obsidian closes while Seen & Noted is writing a note, the note can be left empty. Seen & Noted can recover its text the next time it starts and a message says so. It uses a temporary copy, kept in the folder of the plugin while the note is being written, then deleted.
 
 ## Without a connection
 
-The sheets you have opened stay complete without a connection: cast, episodes, saga. A line at the end gives the day they were read. "Before a trip" in "Features" reads the ones of your shows in progress and of your watchlist in advance.
+The sheets you have already visited can be reopened without an internet connection, with their cast, episodes and saga. A line at the end gives the day they were read. "Before a trip" in "Features" reads the ones of your shows in progress and of your watchlist in advance.
 
 They are kept on this device only, not in your vault, for six months at most. Choose how many or clear them in the same place. Pictures need "Keep posters offline".
 

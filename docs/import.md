@@ -91,7 +91,7 @@ AniList shows a long code once you have accepted. Copy it whole and paste it in 
 
 Once connected, "Send" in the settings, under "Import and export", compares your notes with the account. You see how many viewings, episodes, ratings and statuses are missing there before anything leaves. You can leave out a part of them.
 
-- Nothing is removed from the account. What you delete here stays there.
+- Seen & Noted adds or updates entries without requesting deletions. What you delete here stays there.
 - A rating that is already there stays the first time. After that, the one you change here replaces it.
 - A movie watched a day apart on both sides is the same viewing.
 - "Send my next changes by themselves" does it a few seconds after each change. It is off until you turn it on. When there is a lot at once, after an import for example, it asks you first.

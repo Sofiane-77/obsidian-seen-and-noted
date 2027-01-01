@@ -9,13 +9,13 @@ A movie and TV show tracker for [Obsidian](https://obsidian.md): movies, series 
 - **It is yours.** Each title is a normal note that stays readable without the plugin. No hidden database and no subscription.
 - **It starts right away.** Add a first movie without an account or a key.
 - **It fits you.** Every tab, game and detail can be turned off. Keep a small tracker or use it all.
-- **Bring your history.** Import from about thirty places, like Letterboxd, IMDb, Trakt, TV Time or Netflix.
+- **Bring your history.** Import from more than thirty sites, like Letterboxd, IMDb, Trakt, TV Time or Netflix.
 
 [Get started](#get-started) · [Everything it does](#everything-it-does) · [Questions](#questions) · [Privacy](#your-data) · [Guides](#guides)
 
 ## A page for every title
 
-The cast, the saga with what you have not seen yet, the awards, the trailer and where to stream it. Your ratings, dates and thoughts are next to them, with the people you were with. The page even takes the color of the poster.
+Each title has its own page, its sheet: the cast, the saga with what you have not seen yet, the awards, the trailer and where to stream it. Your ratings, dates and thoughts are next to them, with the people you were with. The sheet even takes the color of the poster.
 
 <p align="center"><img src="docs/images/sheet.webp" alt="The sheet of The Fellowship of the Ring: rating, viewing with its comment, awards, cast and saga" width="620"></p>
 
@@ -86,7 +86,7 @@ Drop the file a site gives you, as it is. You see what was found before anything
 
 <p align="center"><img src="docs/images/import.webp" alt="The import window: choose a site, drop a file or take what is already in the vault" width="560"></p>
 
-The [import guide](docs/import.md) says which file to use for each site. You can also read your Trakt, Simkl, MyAnimeList or AniList account and [send it what you watch](docs/import.md#from-your-account), with your own free Client ID. Nothing is ever removed from it. You can leave as easily: [export](docs/import.md#export) to Letterboxd, Trakt, Simkl and others or to a plain `.csv` file.
+The [import guide](docs/import.md) says which file to use for each site. You can also read your Trakt, Simkl, MyAnimeList or AniList account and [send it what you watch](docs/import.md#send-what-you-watch), with your own free Client ID. Seen & Noted adds or updates entries without requesting deletions. You can leave as easily: [export](docs/import.md#export) to Letterboxd, Trakt, Simkl and others or to a plain `.csv` file.
 
 ## Change your mind
 
@@ -94,7 +94,7 @@ A button undoes what you just did. The history does it for older changes, even a
 
 <p align="center"><img src="docs/images/history.webp" alt="The history: the last changes, each with its Undo button" width="480"></p>
 
-If Obsidian closes while the plugin is writing in a note, its text comes back the next time you open it. This covers what Seen & Noted writes, not what you type: [keep a backup](https://obsidian.md/help/backup) of your vault all the same.
+If an interrupted write damages a note, Seen & Noted can recover its text from a temporary copy the next time it starts. This covers what Seen & Noted writes, not what you type: [keep a backup](https://obsidian.md/help/backup) of your vault all the same.
 
 ## Make it yours
 
@@ -170,8 +170,8 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - See the hours you spent on a show and the ones left.
 - Put your own properties on the sheet, like a priority or the person who has your disc. Change them there.
 - Make a note about an actor or a director from their page, when you want one.
-- Open the sheets you have already seen without a connection.
-- Remove a title from its sheet. Its note goes to the trash and “Undo” brings it back.
+- Reopen the sheets you have already visited without an internet connection.
+- Remove a title from its sheet. Its note goes to the trash and "Undo" brings it back.
 
 </details>
 
@@ -220,10 +220,10 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Choose [with the people beside you](docs/settings.md#watch-together): what you all want to watch, then what could suit you all. You send your lists to each other, without a server.
 - Say how long you have and see the movies and episodes that fit, with the time they end.
 - Something like…: choose one or more titles, add a genre, a decade, a length or a rating and keep the searches you like.
-- Say “not interested” to an idea and never see it again, unless you take it back.
-- Plan a title for tonight, Saturday or any other day. It waits in “Coming up”, goes in your calendar file and leaves once you have watched it.
+- Say "not interested" to an idea and never see it again, unless you take it back.
+- Plan a title for tonight, Saturday or any other day. It waits in "Coming up", goes in your calendar file and leaves once you have watched it.
 - Know what comes next: episodes waiting for you, new episodes and movie releases in your country.
-- Follow a director or an actor: their next titles are in “Coming up”, one click away from your watchlist. The ones you like the most are suggested.
+- Follow a director or an actor: their next titles are in "Coming up", one click away from your watchlist. The ones you like the most are suggested.
 - Get told when a title of your watchlist arrives on one of your streaming platforms.
 - Get one message a day when an episode or a movie you are waiting for comes out, if you turn it on.
 - Keep the number of episodes and seasons of your shows up to date in your notes, once a day, if you turn it on.
@@ -238,7 +238,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - See your statistics by year, with a goal of movies for each one. Every line opens the matching titles and a click on a day of the calendar shows what you watched. Each part has its switch and you choose the order.
 - See how long your watchlist would take at your pace, your longest streak, your busiest day and other little facts.
 - Get your year in review as a picture to share, for a whole year or a month. It can be about everything, only the movies or only the shows, counted in episodes.
-- Choose its style, its layout and what goes in: favorites, a title like “The year of weekends”, a map of the countries your movies come from, records, the year before. As a story, it is cut into pages that are easy to read.
+- Choose its style, its layout and what goes in: favorites, a title like "The year of weekends", a map of the countries your movies come from, records, the year before. As a story, it is cut into pages that are easy to read.
 
 </details>
 
@@ -265,7 +265,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Mark a title as seen and rate it at once, in the message that confirms it.
 - Copy your settings to another vault, without your keys.
 - Keep what comes next beside your notes, in the sidebar.
-- Browse your library as a grid, with filters by type (anime too), status, genre and streaming platform. “Comedy” and “Comédie” count as one genre, “Netflix Standard with Ads” counts as Netflix. Your notes keep their own words.
+- Browse your library as a grid, with filters by type (anime too), status, genre and streaming platform. "Comedy" and "Comédie" count as one genre, "Netflix Standard with Ads" counts as Netflix. Your notes keep their own words.
 - Save a view: a search with its filters, its sorting and its groups, under a name like "Horror to watch". Each view has its command, for a keyboard shortcut.
 - Group the library by release year, decade, year of viewing, rating, saga or status. Show it as posters or as a compact list.
 - Choose what is written under the posters and whether a click opens the sheet or the note.
@@ -324,7 +324,7 @@ What is sent to each one and how to turn it off is in [Network use](docs/network
 On your device, the plugin also uses:
 
 - **The list of your notes**, to find your library, your lists and the notes of another tracker when you import. The search is done on your device and the list is never sent anywhere.
-- **A little storage** (IndexedDB), to read the sheets you have opened without a connection. You can clear it or turn it off.
+- **A little storage** (IndexedDB), to reopen the sheets you have already visited without an internet connection. You can clear it or turn it off.
 - **The clipboard**, to copy a link, a list, a picture or a theme when you click the button for it. It never reads your clipboard on its own: it only gets what you paste in its fields.
 
 ## Guides
