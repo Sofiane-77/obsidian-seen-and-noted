@@ -103,6 +103,24 @@ test('notes changed while the way back could not be written, it is said', async 
 	expect(notices.map(({ messageEl }) => messageEl.textContent)).toContainEqual(expect.stringContaining('could not be saved'));
 });
 
+test('the way back refused by the disk is the one that is undone, not the one in the file', async () => {
+	const plugin = await startPlugin(vault, SETTINGS);
+	const before = vault.text(HEAT);
+	await plugin.bulkRunner.bulk([heat(plugin)], 1, async () => ({ Rating: 2 }));
+	const write = vault.app.vault.adapter.write.bind(vault.app.vault.adapter);
+	vi.spyOn(vault.app.vault.adapter, 'write').mockImplementation(async (to, text) => {
+		if (to === path('undo')) throw new Error('Disk full');
+		await write(to, text);
+	});
+	const first = vault.text(HEAT);
+	await plugin.bulkRunner.bulk([heat(plugin)], 1, async () => ({ favorite: true }));
+	expect((await plugin.library.notes.bulk())?.paths).toEqual([HEAT]);
+	await plugin.library.notes.undo(() => {}, () => false);
+	expect(vault.text(HEAT)).toBe(first);
+	expect(first).not.toBe(before);
+	expect(await plugin.library.notes.bulk()).toBeNull();
+});
+
 test('clearing the history is asked by the user and removes even a damaged one', async () => {
 	vault.setFile(path('history'), CUT);
 	vi.spyOn(vault.app.vault.adapter, 'writeBinary').mockRejectedValue(new Error('Disk full'));

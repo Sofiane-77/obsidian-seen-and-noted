@@ -1498,7 +1498,7 @@ export const en = {
 	fileKept: 'Seen & Noted could not read “{name}”. A copy was kept: {path}',
 	fileHeld: 'Seen & Noted cannot read “{name}” and could not make a copy. It is left as it is: nothing new is saved in it.',
 	noWayBack: 'Nothing was changed: “{path}” cannot be read and could not be copied, so this could not be undone. Repair or move that file then try again.',
-	undoNotSaved: 'The notes are changed but the way to undo it could not be saved.',
+	undoNotSaved: 'The notes are changed but the way to undo it could not be saved: you can only undo until Obsidian closes.',
 	'feature.refuse': 'Not interested',
 	'feature.refuse.help': 'A cross on the new ideas, so that a title is never suggested again. You can take it back.',
 	'feature.rateQueue': 'Rate what you have seen',

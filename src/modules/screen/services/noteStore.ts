@@ -60,6 +60,8 @@ const sameValue = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON
 export class NoteStore {
 	private readonly undoLog: JsonFile<UndoLog>;
 	private readonly known = new WeakMap<TFile, Frontmatter | undefined>();
+	// Refused by the disk: the way back is kept here until Obsidian closes. The file has an older one.
+	private unsaved: UndoLog | null = null;
 
 	// complete: what goes along with a change. track: a write goes on after the one who asked for it has stopped.
 	constructor(private readonly app: App, private readonly properties: () => PropertyMap, undoPath: string, report: ((found: Unreadable) => void) | undefined,
@@ -248,14 +250,23 @@ export class NoteStore {
 
 	private async saveUndoNow(entries: UndoEntry[], created: CreatedNote[] = [], isMore = false): Promise<boolean> {
 		if (entries.length + created.length === 0) return true;
+		const before = isMore ? await this.lastLog() : null;
+		return this.keepLog({ date: new Date().toISOString(), entries: [...before?.entries ?? [], ...entries.map(packEntry)], created: [...before?.created ?? [], ...created] });
+	}
+
+	private async lastLog(): Promise<UndoLog | null> {
+		return this.unsaved ?? this.undoLog.read();
+	}
+
+	private async keepLog(log: UndoLog): Promise<boolean> {
+		let isSaved = false;
 		try {
-			const before = isMore ? await this.undoLog.read() : null;
-			const log: UndoLog = { date: new Date().toISOString(), entries: [...before?.entries ?? [], ...entries.map(packEntry)], created: [...before?.created ?? [], ...created] };
-			return await this.undoLog.write(log);
+			isSaved = await this.undoLog.write(log);
 		} catch (error) {
-			console.warn('Seen & Noted: no way back is saved', error);
-			return false;
+			console.warn('Seen & Noted: the way back is not saved', error);
 		}
+		this.unsaved = isSaved ? null : log;
+		return isSaved;
 	}
 
 	// Asked before changing many notes
@@ -305,7 +316,7 @@ export class NoteStore {
 
 	// The last import or update of many notes
 	async bulk(): Promise<{ at: number; paths: string[] } | null> {
-		const log = await this.undoLog.read();
+		const log = await this.lastLog();
 		const at = Date.parse(log?.date ?? '') || 0;
 		if (!log || at === 0) return null;
 		const { entries, created = [] } = log;
@@ -319,17 +330,17 @@ export class NoteStore {
 
 	private async asPartOfImportNow(action: () => Promise<void>): Promise<void> {
 		const mtimeOf = (path: string) => this.file({ path })?.stat.mtime;
-		const log = await this.undoLog.read();
+		const log = await this.lastLog();
 		const intact = new Set((log?.created ?? []).filter(({ path, mtime }) => mtimeOf(path) === mtime).map(({ path }) => path));
 		await action();
 		if (!log || intact.size === 0) return;
 		const created = (log.created ?? []).map(note => intact.has(note.path) ? { ...note, mtime: mtimeOf(note.path) ?? note.mtime } : note);
-		await this.undoLog.write({ ...log, created });
+		await this.keepLog({ ...log, created });
 	}
 
 	// When the last bulk change was made. 0: there is none to undo.
 	async bulkDate(): Promise<number> {
-		return Date.parse((await this.undoLog.read())?.date ?? '') || 0;
+		return Date.parse((await this.lastLog())?.date ?? '') || 0;
 	}
 
 	// Stopped halfway, it can be started again: what is already restored is left alone
@@ -338,7 +349,7 @@ export class NoteStore {
 	}
 
 	private async undoNow(update: (done: number, total: number) => void, isCancelled: () => boolean): Promise<number> {
-		const log = await this.undoLog.read();
+		const log = await this.lastLog();
 		if (!log) return 0;
 		const created = log.created ?? [];
 		let count = 0;
@@ -359,7 +370,10 @@ export class NoteStore {
 			await this.app.fileManager.trashFile(file);
 			count++;
 		}
-		await this.undoLog.remove();
+		// The disk can still refuse: what was only in memory is done with all the same
+		const isUnsaved = this.unsaved !== null;
+		this.unsaved = null;
+		await this.undoLog.remove().catch(error => { if (!isUnsaved) throw error; });
 		return count;
 	}
 
