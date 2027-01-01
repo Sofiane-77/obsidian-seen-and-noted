@@ -1737,7 +1737,7 @@ export const fr: Record<keyof typeof en, string> = {
 	offlineBannersDescription: 'Enregistre la bannière dans ton coffre quand tu ajoutes un titre ou que tu changes sa bannière. « Télécharger » le fait pour les titres que tu as déjà. Les bannières prennent plus de place que les affiches.',
 	language: 'Langue des titres et résumés',
 	languageAuto: 'Comme Obsidian : {language}',
-	languageDescription: 'Si un texte manque dans cette langue, il est en anglais. Les titres déjà ajoutés changent avec « Mettre à jour la bibliothèque ».',
+	languageDescription: 'Les menus suivent la langue d’Obsidian, en français ou en anglais. Tout n’est pas traduit : un résumé qui manque est repris d’une variante proche, sinon de l’anglais. Un titre peut garder son nom d’origine. Pour les titres déjà ajoutés, lance « Mettre à jour la bibliothèque ».',
 	languageChanged: 'Nouvelle langue : {language}. {count} {count:titre déjà ajouté n’est pas encore mis|titres déjà ajoutés ne sont pas encore mis} à jour.',
 	languageOfferFrench: '{count} titres sont en anglais alors que tu as choisi le français.',
 	languageOfferEnglish: '{count} titres sont en français alors que tu as choisi l’anglais.',

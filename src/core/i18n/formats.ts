@@ -22,14 +22,6 @@ export function defaultLanguage(): string {
 	return { fr: 'fr-FR', en: 'en-US' }[language] ?? language;
 }
 
-export function languageLabel(code: string): string {
-	try {
-		return new Intl.DisplayNames([getLanguage()], { type: 'language' }).of(code) ?? code;
-	} catch {
-		return code;
-	}
-}
-
 // "Français", "Italiano": the way its speakers write it
 export function ownLanguageName(code: string): string {
 	try {

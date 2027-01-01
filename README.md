@@ -294,7 +294,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 
 **Does it work on a phone?** It is made for it, on tablets too. If something is off on yours, [open an issue](https://github.com/Sofiane-77/obsidian-seen-and-noted/issues).
 
-**In which languages?** The plugin is in English (American or British) and French. It follows the language of Obsidian. Titles and overviews come in the language you choose, when TMDB has them.
+**In which languages?** The plugin is in English (American or British) and French. It follows the language of Obsidian. Titles and overviews come in the language you choose, when TMDB has them. A missing overview comes from a close variant, like French from France for Canada, otherwise from English. A title can keep its original name.
 
 ## Your data
 

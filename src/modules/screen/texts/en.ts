@@ -1736,7 +1736,7 @@ export const en = {
 	offlineBannersDescription: 'Saves the banner in your vault when you add a title or change its banner. “Download” does it for the titles you already have. Banners take more room than posters.',
 	language: 'Language of titles and overviews',
 	languageAuto: 'Same as Obsidian: {language}',
-	languageDescription: 'When a text is missing in this language, it is in English. The titles you already have change with “Update the library”.',
+	languageDescription: 'Menus follow the language of Obsidian, in English or French. Not everything is translated: a missing overview comes from a close variant, otherwise from English. A title can keep its original name. For the titles you already have, run “Update the library”.',
 	languageChanged: 'New language: {language}. {count} {count:title you already have is|titles you already have are} not updated yet.',
 	languageOfferFrench: '{count} titles are in English but you chose French.',
 	languageOfferEnglish: '{count} titles are in French but you chose English.',

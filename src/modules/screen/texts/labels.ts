@@ -1,6 +1,7 @@
 import { getLanguage } from 'obsidian';
 import { formatNumber, isFrench } from '../../../core/i18n/formats';
 import { countryName } from '../domain/countries';
+import { chineseWriting, isOnlyOne } from '../domain/languages';
 import { isUsualMood, type Mood } from '../domain/moods';
 import { inScale, outOf } from '../domain/rating';
 import { warningIn } from '../domain/warnings';
@@ -26,6 +27,21 @@ export function statusLabel(status: string): string {
 }
 
 export const moodName = ({ id, name }: Pick<Mood, 'id' | 'name'>): string => name || (isUsualMood(id) ? t(`mood.${id}`) : id);
+
+// "Italian", "Spanish (Mexico)", "Traditional Chinese (Hong Kong)". Obsidian alone says "European Spanish" next to "French (France)".
+export function languageLabel(code: string): string {
+	try {
+		const here = [getLanguage()];
+		const [language = '', country = ''] = code.split('-');
+		const named = new Intl.DisplayNames(here, { type: 'language' });
+		if (isOnlyOne(code)) return named.of(language) ?? code;
+		// The short name, or Hong Kong has its whole status
+		if (language === 'zh' && country.length === 2) return `${named.of(chineseWriting(country)) ?? code} (${new Intl.DisplayNames(here, { type: 'region', style: 'short' }).of(country) ?? country})`;
+		return new Intl.DisplayNames(here, { type: 'language', languageDisplay: 'standard' }).of(code) ?? code;
+	} catch {
+		return code;
+	}
+}
 
 export const warningLabel = (name: string): string => warningIn(name, isFrench());
 

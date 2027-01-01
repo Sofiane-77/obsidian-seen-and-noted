@@ -5,6 +5,10 @@ export const LANGUAGES = [
 	'ro-RO', 'ru-RU', 'sk-SK', 'sl-SI', 'sr-RS', 'sv-SE', 'th-TH', 'tr-TR', 'uk-UA', 'vi-VN', 'zh-CN', 'zh-HK', 'zh-TW',
 ];
 
+// The country says something only when a language is there several times, or when it is not the usual one
+export const isOnlyOne = (code: string): boolean => LANGUAGES.includes(code) && LANGUAGES.filter(other => other.split('-')[0] === code.split('-')[0]).length === 1;
+export const chineseWriting = (country: string): string => ['TW', 'HK', 'MO'].includes(country) ? 'zh-Hant' : 'zh-Hans';
+
 // The same language elsewhere, for what TMDB does not have in this one. Chinese keeps its writing: simplified or traditional.
 // Without a country, TMDB answers with the first one.
 const NEIGHBOURS: Record<string, string> = {
