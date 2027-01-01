@@ -41,7 +41,7 @@ describe.each(NAMES)('with %s unreadable', name => {
 		expect(ratings(others)).toEqual([2, 2, 2]);
 		expect(said()).toContain('1 note is not restored yet');
 		expect(said()).toContain(name);
-		expect((await first.library.notes.bulk())?.paths).toEqual([pathOf(name)]);
+		expect((await first.library.notes.bulks())[0]?.paths).toEqual([pathOf(name)]);
 		// Asked again too early: nothing is lost
 		await first.undoing.undo();
 		mend();
@@ -49,7 +49,7 @@ describe.each(NAMES)('with %s unreadable', name => {
 		const second = await startPlugin(vault);
 		await second.undoing.undo();
 		expect(NAMES.map(other => vault.text(pathOf(other)))).toEqual(Object.values(NOTES));
-		expect(await second.library.notes.bulk()).toBeNull();
+		expect(await second.library.notes.bulks()).toEqual([]);
 	});
 
 	test.each([['while it is open', false], ['after it was closed', true]])('titles changed at once are undone the same way, %s', async (_, isClosed) => {

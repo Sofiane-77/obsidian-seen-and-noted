@@ -114,11 +114,11 @@ test('the way back refused by the disk is the one that is undone, not the one in
 	});
 	const first = vault.text(HEAT);
 	await plugin.bulkRunner.bulk([heat(plugin)], 1, async () => ({ favorite: true }));
-	expect((await plugin.library.notes.bulk())?.paths).toEqual([HEAT]);
+	expect((await plugin.library.notes.bulks())[0]?.paths).toEqual([HEAT]);
 	await plugin.library.notes.undo(() => {}, () => false);
 	expect(vault.text(HEAT)).toBe(first);
 	expect(first).not.toBe(before);
-	expect(await plugin.library.notes.bulk()).toBeNull();
+	expect(await plugin.library.notes.bulks()).toEqual([]);
 });
 
 test('clearing the history is asked by the user and removes even a damaged one', async () => {

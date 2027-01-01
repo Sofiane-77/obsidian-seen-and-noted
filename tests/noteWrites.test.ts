@@ -266,7 +266,7 @@ describe('saveUndo then undo', () => {
 		await library.notes.saveUndo([], [{ path: file.path, mtime: file.stat.mtime }], true);
 
 		const next = new Library(vault.app, () => settings, UNDO);
-		expect((await next.notes.bulk())?.paths).toEqual([HEAT, RAN, file.path]);
+		expect((await next.notes.bulks())[0]?.paths).toEqual([HEAT, RAN, file.path]);
 		const steps: string[] = [];
 		expect(await next.notes.undo((done, total) => steps.push(`${done}/${total}`), never)).toBe(3);
 		expect(steps).toEqual(['1/3', '2/3', '3/3']);

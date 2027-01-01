@@ -2,6 +2,7 @@ import { getFrontMatterInfo, parseYaml, TFile, TFolder, type App } from 'obsidia
 import { isObject } from '../domain/json';
 import type { Frontmatter } from '../domain/frontmatter';
 import { markOf, packEntry, unpackEntry } from '../domain/history';
+import { begun, inOne, waysBack, type Pending } from '../domain/pendingUndo';
 import { renameKeys, sortKeys, type PropertyMap } from '../domain/propertyMap';
 import { Journal } from './journal';
 import { JsonFile, type Unreadable } from './jsonFile';
@@ -60,10 +61,20 @@ export interface CreatedNote {
 	mark?: string;
 }
 
-interface UndoLog {
+interface UndoLog extends Pending<UndoLog> {
 	date: string;
 	entries: UndoEntry[];
 	created?: CreatedNote[];
+}
+
+const dateOf = ({ date }: UndoLog) => Date.parse(date) || 0;
+const pathsIn = ({ entries, created = [] }: UndoLog) => Array.from(new Set([...entries, ...created].map(({ path }) => path)));
+
+// The way back of an operation takes the place of the last one, or goes on with it
+function following(last: UndoLog | null, isMore: boolean, { date, entries, created = [] }: UndoLog): UndoLog {
+	const [before, ...waiting] = isMore ? waysBack(last) : [];
+	const log = { ...before, date, entries: [...before?.entries ?? [], ...entries], created: [...before?.created ?? [], ...created] };
+	return inOne([log, ...isMore ? waiting : begun(last)]) ?? log;
 }
 
 // Written ahead, the block may never have been put or taken out: the note then still has what would be put back
@@ -186,8 +197,7 @@ export class NoteStore {
 		const entries = lines.flatMap(({ entry }) => entry ?? []);
 		const created = lines.flatMap(({ created }) => created ?? []);
 		if (known?.date !== date && entries.length + created.length > 0) {
-			const before = isMore ? known : null;
-			if (!await this.keepLog({ date, entries: [...before?.entries ?? [], ...entries], created: [...before?.created ?? [], ...created] })) return;
+			if (!await this.keepLog(following(known, isMore, { date, entries, created }))) return;
 		}
 		await this.journal.remove();
 	}
@@ -416,8 +426,7 @@ export class NoteStore {
 	private async saveUndoNow(entries: UndoEntry[], created: CreatedNote[] = [], isMore = false): Promise<boolean> {
 		if (entries.length + created.length === 0) return true;
 		const { session } = this;
-		const before = isMore ? await this.lastLog() : null;
-		const isSaved = await this.keepLog({ date: session?.date ?? new Date().toISOString(), entries: [...before?.entries ?? [], ...entries.map(packEntry)], created: [...before?.created ?? [], ...created] });
+		const isSaved = await this.keepLog(following(await this.lastLog(), isMore, { date: session?.date ?? new Date().toISOString(), entries: entries.map(packEntry), created }));
 		if (session && !isSaved) session.isKept = true;
 		return isSaved;
 	}
@@ -486,13 +495,9 @@ export class NoteStore {
 		return Object.entries(after).some(([name, value]) => sameValue(raw[name], value));
 	}
 
-	// The last import or update of many notes
-	async bulk(): Promise<{ at: number; paths: string[] } | null> {
-		const log = await this.lastLog();
-		const at = Date.parse(log?.date ?? '') || 0;
-		if (!log || at === 0) return null;
-		const { entries, created = [] } = log;
-		return { at, paths: Array.from(new Set([...entries, ...created].map(({ path }) => path))) };
+	// The last import or update of many notes, then the older ones whose undo is not over
+	async bulks(): Promise<{ at: number; paths: string[] }[]> {
+		return waysBack(await this.lastLog()).map(log => ({ at: dateOf(log), paths: pathsIn(log) })).filter(({ at }) => at > 0);
 	}
 
 	// What this writes in notes made by the last import is still its work: undoing it takes them away
@@ -512,18 +517,28 @@ export class NoteStore {
 
 	// When the last bulk change was made. 0: there is none to undo.
 	async bulkDate(): Promise<number> {
-		return Date.parse((await this.lastLog())?.date ?? '') || 0;
+		const log = await this.lastLog();
+		return log ? dateOf(log) : 0;
 	}
 
 	// Stopped halfway, it can be started again: what is already restored is left alone.
 	// onFailed: the ones that could not be. They stay in the log, to be asked again.
-	undo(update: (done: number, total: number) => void, isCancelled: () => boolean, onFailed: (failed: Failure[]) => void = () => {}): Promise<number> {
-		return this.track(this.undoNow(update, isCancelled, onFailed));
+	// at: an older one whose undo is not over
+	undo(update: (done: number, total: number) => void, isCancelled: () => boolean, onFailed: (failed: Failure[]) => void = () => {}, at?: number): Promise<number> {
+		return this.track(this.undoNow(update, isCancelled, onFailed, at));
 	}
 
-	private async undoNow(update: (done: number, total: number) => void, isCancelled: () => boolean, onFailed: (failed: Failure[]) => void): Promise<number> {
-		const log = await this.lastLog();
+	private async undoNow(update: (done: number, total: number) => void, isCancelled: () => boolean, onFailed: (failed: Failure[]) => void, at?: number): Promise<number> {
+		const logs = waysBack(await this.lastLog());
+		const log = at === undefined ? logs[0] : logs.find(log => dateOf(log) === at);
 		if (!log) return 0;
+		const keep = async (left: UndoLog[]) => {
+			const all = inOne(logs.flatMap(other => other === log ? left : [other]));
+			if (all) await this.keepLog(all);
+			return all !== null;
+		};
+		// Said first: Obsidian can be closed before the end
+		if (!log.isBegun) await keep([{ ...log, isBegun: true }]);
 		const created = log.created ?? [];
 		let count = 0;
 		let done = 0;
@@ -544,11 +559,8 @@ export class NoteStore {
 		}, isCancelled);
 		const failed = [...changes.failed, ...notes.failed];
 		if (failed.length > 0) onFailed(failed);
-		if (isCancelled()) return count;
-		if (failed.length > 0) {
-			await this.keepLog({ ...log, entries: changes.left, created: notes.left });
-			return count;
-		}
+		const isOver = changes.left.length + notes.left.length === 0;
+		if (await keep(isOver ? [] : [{ ...log, isBegun: true, entries: changes.left, created: notes.left }])) return count;
 		// The disk can still refuse: what was only in memory is done with all the same
 		const isUnsaved = this.unsaved !== null;
 		this.unsaved = null;

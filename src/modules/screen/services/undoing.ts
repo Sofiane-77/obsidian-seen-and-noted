@@ -24,13 +24,13 @@ export class Undoing {
 		await this.undoBulk();
 	}
 
-	// The last import or update of many notes
-	async undoBulk(): Promise<void> {
+	// The last import or update of many notes. at: an older one whose undo is not over.
+	async undoBulk(at?: number): Promise<void> {
 		let hasFailed = false;
 		const count = await this.plugin.bulkRunner.exclusive(({ update, isCancelled }) => this.plugin.library.notes.undo(update, isCancelled, failed => {
 			hasFailed = true;
 			new Notice(notBack(failed, error => this.plugin.describeError(error)).message, 15_000);
-		}));
+		}, at));
 		if (count !== null && (count > 0 || !hasFailed)) new Notice(count > 0 ? t('undone', { count }) : t('nothingToUndo'));
 	}
 }

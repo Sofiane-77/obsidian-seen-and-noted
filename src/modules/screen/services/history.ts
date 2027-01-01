@@ -171,8 +171,8 @@ export class History {
 			}
 			case 'setting': return plugin.userFields.settingBack(step);
 			case 'merge': {
-				const merge = await readMerge(plugin);
-				return merge?.at === step.at && await undoMerge(plugin, merge);
+				const merge = await readMerge(plugin, step.at);
+				return merge !== null && await undoMerge(plugin, merge);
 			}
 		}
 	}

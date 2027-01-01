@@ -176,7 +176,7 @@ test('a line cut in the middle of the journal is left out', async () => {
 	const entry = { path: 'Films/Heat.md', before: { Rating: 2 }, after: { Rating: 0 } };
 	vault.setFile(`${FOLDER}/undo-journal.jsonl`, `${JSON.stringify({ date: '2027-01-15T11:00:00.000Z', isMore: false })}\n${JSON.stringify({ entry })}\n{"entry":{"pa`);
 	const plugin = await open(vault);
-	expect((await plugin.library.notes.bulk())?.paths).toEqual(['Films/Heat.md']);
+	expect((await plugin.library.notes.bulks())[0]?.paths).toEqual(['Films/Heat.md']);
 	await plugin.undoing.undo();
 	expect(vault.properties('Films/Heat.md')['Rating']).toBe(2);
 });
