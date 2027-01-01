@@ -18,6 +18,7 @@ import { UpcomingTab } from './upcomingTab';
 import { Welcome } from './welcome';
 import { DailyOffer } from './dailyReadModal';
 import { VIEW_TYPE } from '../viewTypes';
+import { drawWhenShown } from './whenShown';
 
 
 const TAB_ICONS: Record<TabName, string> = { library: 'layout-grid', tonight: 'popcorn', upcoming: 'calendar-clock', journal: 'book-open', lists: 'list', games: 'gamepad-2', statistics: 'bar-chart-3' };
@@ -66,13 +67,13 @@ export class LibraryView extends ItemView {
 			this.libraryTab()?.focusSearch();
 			return false;
 		});
-		this.registerEvent(this.plugin.library.on('changed', () => {
+		this.registerEvent(this.plugin.library.on('changed', drawWhenShown(this, () => {
 			welcome.refresh();
 			daily.refresh();
 			this.updateTabs();
 			if (this.isHidden(this.current)) this.show(this.firstTab());
 			else this.tabs.get(this.current)?.content?.refresh();
-		}));
+		})));
 		welcome.refresh();
 		daily.refresh();
 		this.updateTabs();

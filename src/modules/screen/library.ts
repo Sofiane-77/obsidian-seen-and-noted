@@ -25,12 +25,18 @@ import { DEFAULT_TAGS, fillFileName, fillTags, fillText, mergeTemplate, noteVari
 import { defaultLanguage, t } from './i18n';
 import type { SeenAndNotedSettings } from './settings';
 
+// They only say how the titles are shown. Any other setting, known or not, may change what the notes say.
+const SHOWN_ONLY = new Set<string>(['sort', 'descending', 'libraryGroup', 'libraryLayout', 'posterWidth', 'filtersOpen', 'views', 'cardInfo', 'listInfo', 'tabOrder'] satisfies (keyof SeenAndNotedSettings)[]);
+const readingOf = (settings: SeenAndNotedSettings) => JSON.stringify(settings, (key, value: unknown) => SHOWN_ONLY.has(key) ? undefined : value);
+
 // The notes are the only source of truth: everything here is read from Obsidian's own cache
 export class Library extends Events {
 	private items: Media[] | null = null;
 	readonly notes: NoteStore;
 	// What each note gave, to read again only the ones that changed
 	private parsed = new Map<string, { properties: Frontmatter | undefined; mtime: number; media: Media | null }>();
+	// The settings under which they were read
+	private readWith = '';
 	private timer: number | null = null;
 
 	constructor(private readonly app: App, private readonly settings: () => SeenAndNotedSettings, undoPath: string, report?: (found: Unreadable) => void, track: <T>(work: Promise<T>) => Promise<T> = work => work) {
@@ -38,10 +44,9 @@ export class Library extends Events {
 		this.notes = new NoteStore(app, () => this.properties(), undoPath, report, endStop, track);
 	}
 
-	// One note changed: the others are not read again. Without it, the settings may have changed how to read them.
-	invalidate(isNote = false): void {
+	// A note or a setting changed: the next one who asks gets them read again
+	invalidate(): void {
 		this.items = null;
-		if (!isNote) this.parsed.clear();
 		if (this.timer !== null) window.clearTimeout(this.timer);
 		this.timer = window.setTimeout(() => {
 			this.timer = null;
@@ -60,6 +65,9 @@ export class Library extends Events {
 
 	all(): Media[] {
 		if (!this.items) {
+			const reading = readingOf(this.settings());
+			if (reading !== this.readWith) this.parsed.clear();
+			this.readWith = reading;
 			this.items = this.app.vault.getMarkdownFiles()
 				.filter(file => this.contains(file.path))
 				.map(file => this.parseOnce(file))
