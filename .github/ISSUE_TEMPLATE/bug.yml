@@ -1,0 +1,33 @@
+name: Something is off
+description: A bug, a wrong title, a screen that does not look right
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: What you did, what you saw and what you expected. A screenshot helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: On what?
+      options:
+        - Computer
+        - Android phone or tablet
+        - iPhone or iPad
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Seen & Noted (Settings → Community plugins) and Obsidian (Settings → General).
+      placeholder: Seen & Noted 1.1.0, Obsidian 1.10.6
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: A message from the console or the properties of the note, for example. Remove your keys and what is private first.

@@ -1,0 +1,10 @@
+name: An idea
+description: Something you miss or would do differently
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to do?
+      description: The need rather than the button. Say how you do it today, if you do.
+    validations:
+      required: true
