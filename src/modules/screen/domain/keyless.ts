@@ -1,5 +1,6 @@
 import { genreName } from './genres';
 import { isObject } from './json';
+import { wikidataCodes } from './languages';
 import { type MediaType } from './media';
 import { toText } from './frontmatter';
 import type { RawTitle, TmdbDetails, TmdbSeason } from './properties';
@@ -31,9 +32,12 @@ export function readCatalog(json: unknown, type: MediaType): Listed[] {
 }
 
 const quoted = (ids: readonly string[]) => ids.filter(id => IMDB.test(id)).map(id => `"${id}"`).join(' ');
-const languageCode = (language: string) => /^[a-z]{2,3}(?=$|-)/.exec(language.toLowerCase())?.[0] ?? 'en';
 const FACTS = 'OPTIONAL{?item wdt:P4947 ?film.} OPTIONAL{?item wdt:P4983 ?show.} ?item wikibase:sitelinks ?links.';
-const label = (language: string) => `OPTIONAL{?item rdfs:label ?label. FILTER(LANG(?label)="${languageCode(language)}")}`;
+const label = (language: string) => {
+	const codes = wikidataCodes(language);
+	const names = codes.map((_, i) => `?label${i}`);
+	return `${codes.map((code, i) => `OPTIONAL{?item rdfs:label ${names[i]}. FILTER(LANG(${names[i]})="${code}")}`).join(' ')} BIND(COALESCE(${names.join(',')}) AS ?label)`;
+};
 
 // The numbers of TMDB for these numbers of IMDb, with their names in the language of the user
 export const factsQuery = (imdbIds: readonly string[], language: string) =>

@@ -2,6 +2,7 @@ import { StoppedError } from '../../../core/http';
 import type { Keeper } from '../services/offline';
 import type { SharedLink } from '../domain/sharedLink';
 import type { MediaType } from '../domain/media';
+import { neighbourOf } from '../domain/languages';
 import type { Episode } from '../domain/episodes';
 import { readGroups, type EpisodeGroup, type RawGroup } from '../domain/episodeOrder';
 import { parseDate } from '../domain/dates';
@@ -109,6 +110,10 @@ class Answers {
 
 const wait = (duration: number) => new Promise<void>(resolve => window.setTimeout(resolve, duration));
 
+interface Translations { translations?: { translations?: { iso_639_1: string; iso_3166_1: string; data?: { title?: string; name?: string } }[] } }
+const hasOwnTitle = ({ translations }: Translations, code: string): boolean =>
+	(translations?.translations ?? []).some(({ iso_639_1: language, iso_3166_1: country, data }) => `${language}-${country}` === code && Boolean(data?.title || data?.name));
+
 export class TmdbClient {
 	private readonly cache = new Answers(CACHE_SIZE);
 	private readonly small = new Answers(SMALL_CACHE_SIZE);
@@ -205,18 +210,29 @@ export class TmdbClient {
 			// What a sheet just read is also what is followed: the two never disagree
 			onAnswer: answer => { if (type === 'Series') this.small.set(this.keyed(`tv ${id} ${language}`), progressOf(answer)); },
 		});
-		// Without a translation, TMDB answers with the original title
-		const title = details.title ?? details.name ?? '';
-		const isUntranslated = title === (details.original_title ?? details.original_name) && isNotLatin(title) && !language.startsWith(details.original_language ?? '-');
-		if ((details.overview && !isUntranslated) || language.startsWith('en')) return details;
-		// Better in English than nothing, or than an alphabet the user may not read
-		const english = await this.fetch<TmdbDetails>(path, { language: 'en-US' });
-		const name = english.title || english.name;
-		return {
-			...details,
-			overview: details.overview || (english.overview ?? ''),
-			...(isUntranslated && name ? (details.title === undefined ? { name } : { title: name }) : {}),
-		};
+		if (language.startsWith('en')) return details;
+		// Without a key, the overviews are in English only
+		const neighbour = this.options().apiKey.trim() ? neighbourOf(language) : null;
+		let shown = details, isLocalized = false;
+		// Better in the same language from elsewhere, then in English, than nothing or than an alphabet the user may not read
+		for (const other of [...(neighbour ? [neighbour] : []), 'en-US']) {
+			// Without a translation, TMDB answers with the original title
+			const title = shown.title ?? shown.name ?? '';
+			const isOriginal = !isLocalized && title === (details.original_title ?? details.original_name) && !language.startsWith(details.original_language ?? '-');
+			if (shown.overview && !(isOriginal && isNotLatin(title))) break;
+			const answer = await this.fetch<TmdbDetails & Translations>(path, { language: other, ...(other === neighbour ? { append_to_response: 'translations' } : {}) });
+			// The same title as the original one can be the real one there: TMDB says when it was written for this language
+			if (other === neighbour) isLocalized = hasOwnTitle(answer, language.includes('-') ? language : neighbourOf(other) ?? language);
+			const name = answer.title || answer.name;
+			const isNamed = isOriginal && !isLocalized && name && (other === neighbour || isNotLatin(title));
+			shown = {
+				...shown,
+				overview: shown.overview || (answer.overview ?? ''),
+				...(other === neighbour && !shown.tagline && answer.tagline ? { tagline: answer.tagline } : {}),
+				...(isNamed ? (details.title === undefined ? { name } : { title: name }) : {}),
+			};
+		}
+		return shown;
 	}
 
 	// How far a show is and what comes. Without what only its sheet and its note say, so the answer is light.
