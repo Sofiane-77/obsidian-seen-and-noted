@@ -81,7 +81,7 @@ export class Changes {
 			window.clearTimeout(timer);
 			notice.hide();
 			const now = plugin.library.at(media.path);
-			if (rating !== null && now) void plugin.run(() => plugin.setRating(now, rating));
+			if (rating !== null && now) void plugin.run(() => plugin.titles.setRating(now, rating));
 		});
 		let timer = 0;
 		const wait = () => {

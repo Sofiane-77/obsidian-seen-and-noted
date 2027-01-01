@@ -46,7 +46,7 @@ export class ShowKeeper {
 			try {
 				const details = await tmdb.details('Series', media.tmdbId ?? 0);
 				if (isStopped()) return;
-				const changes = this.plugin.refreshed(media, details);
+				const changes = this.plugin.updates.refreshed(media, details);
 				const entry = await library.notes.update(media, current => onlyCounts(changes(current)), true);
 				if (entry) entries.push(entry);
 			} catch (error) {
@@ -74,6 +74,6 @@ export class ShowKeeper {
 			for (const entry of entries) if (await library.notes.restore(entry)) isDone = true;
 			return isDone;
 		}, { always: true, steps: entries.map(entry => ({ kind: 'note', entry: packEntry(entry) })), undone: t('undone', { count: entries.length }) });
-		this.plugin.announceSeasons(entries);
+		this.plugin.updates.announceSeasons(entries);
 	}
 }

@@ -24,10 +24,10 @@ export interface Schedule {
 export async function nextWaiting(plugin: ScreenModule, media: Media, details: TmdbDetails): Promise<Waiting | null> {
 	const { library } = plugin;
 	const seasons = usualSeasons(details);
-	const done = joinEpisodes(seenIn(plugin, media, seasons), plugin.skipped(library.notes.frontmatter(media)));
-	const count = await plugin.countAired(details) - countSeen(done);
+	const done = joinEpisodes(seenIn(plugin, media, seasons), plugin.episodes.skipped(library.notes.frontmatter(media)));
+	const count = await plugin.episodes.countAired(details) - countSeen(done);
 	const current = seasons.find(season => (done.get(season.season_number)?.size ?? 0) < (season.episode_count ?? 0));
-	const next = count > 0 && current ? nextEpisode(await plugin.season(details, current.season_number), done) : null;
+	const next = count > 0 && current ? nextEpisode(await plugin.details.season(details, current.season_number), done) : null;
 	return next && hasAired(next, toLocalDate(new Date())) ? { media, details, next, count } : null;
 }
 
@@ -47,7 +47,7 @@ export async function releases(plugin: ScreenModule, isCancelled: () => boolean,
 
 	const addShow = async (media: Media, id: number | null) => {
 		// Another site knows the ones that TMDB does not have
-		const details = id === null ? await plugin.showDetails(media) : await tmdb.details('Series', id);
+		const details = id === null ? await plugin.details.showDetails(media) : await tmdb.details('Series', id);
 		if (isEnded(media)) {
 			if (details.in_production === false && !details.next_episode_to_air) return;
 			if (id !== null) back.push(id);
@@ -55,13 +55,13 @@ export async function releases(plugin: ScreenModule, isCancelled: () => boolean,
 		const seen = seenIn(plugin, media, usualSeasons(details));
 
 		// During a break, only what comes out is announced
-		const done = joinEpisodes(seen, plugin.skipped(library.notes.frontmatter(media)));
+		const done = joinEpisodes(seen, plugin.episodes.skipped(library.notes.frontmatter(media)));
 		if (countSeen(seen) > 0 && media.status !== 'Paused') {
 			const waiting = await nextWaiting(plugin, media, details);
 			if (waiting) schedule.waiting.push(waiting);
 		}
 		if (details.next_episode_to_air) {
-			const episodes = await plugin.season(details, details.next_episode_to_air.season_number);
+			const episodes = await plugin.details.season(details, details.next_episode_to_air.season_number);
 			schedule.releases.push(...groupReleases(media, episodes.filter(({ season, number }) => !done.get(season)?.has(number)), since));
 		}
 	};

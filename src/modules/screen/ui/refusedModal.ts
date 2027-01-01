@@ -25,7 +25,7 @@ export class RefusedModal extends ModuleModal {
 		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t(plugin.settings.refused.length > 0 ? 'refusedHelp' : 'refusedNone') });
 		for (const { type, id, title } of plugin.settings.refused) {
 			new Setting(contentEl).setName(title).setDesc(t(type === 'Movie' ? 'movie' : 'show'))
-				.addButton(button => button.setButtonText(t('takeBack')).onClick(() => void plugin.run(() => plugin.takeBack(type, id)).then(() => this.render())));
+				.addButton(button => button.setButtonText(t('takeBack')).onClick(() => void plugin.run(() => plugin.titles.takeBack(type, id)).then(() => this.render())));
 		}
 	}
 }

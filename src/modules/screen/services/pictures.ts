@@ -32,14 +32,14 @@ export class Pictures {
 	}
 
 	async setBannerPosition(media: Media, position: number): Promise<void> {
-		await this.plugin.edit(media, t('change.bannerPosition'), { banner_position: position }, { isQuiet: true });
+		await this.plugin.titles.edit(media, t('change.bannerPosition'), { banner_position: position }, { isQuiet: true });
 	}
 
 	private async setPicture(media: Media, kind: 'poster' | 'banner', picture: string): Promise<void> {
 		const name = kind === 'poster' ? 'Poster' : 'banner';
 		// The position was chosen for the picture before
 		const changes = kind === 'poster' ? { Poster: picture } : { banner: picture || undefined, banner_position: undefined };
-		await this.plugin.edit(media, t(`change.${kind}`), changes, {
+		await this.plugin.titles.edit(media, t(`change.${kind}`), changes, {
 			onUndo: before => { if (name in before) void this.settle(media, kind, toText(before[name])); },
 		});
 		await this.settle(media, kind, picture);

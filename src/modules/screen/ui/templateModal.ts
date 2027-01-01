@@ -135,7 +135,7 @@ export class TemplateModal extends ModuleModal {
 				return;
 			}
 			button.setDisabled(true);
-			void plugin.convertNotes().then(count => {
+			void plugin.updates.convertNotes().then(count => {
 				if (count !== null) new Notice(t('refreshed', { count }));
 				if (this.contentEl.hasChildNodes()) this.render();
 			});

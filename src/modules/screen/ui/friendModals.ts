@@ -37,7 +37,7 @@ export class FriendsModal extends ModuleModal {
 				.addButton(button => button.setButtonText(t('friendUpdate')).onClick(() => this.receive(friend)))
 				.addExtraButton(button => button.setIcon('trash-2').setTooltip(t('friendRemove', { name: friend.name })).onClick(() => void plugin.run(async () => {
 					await plugin.friends.remove(friend.path);
-					plugin.watchWith(friend.path, false);
+					plugin.company.watchWith(friend.path, false);
 					new Notice(t('friendRemoved', { name: friend.name }));
 					// Obsidian tells it a little later
 					window.setTimeout(() => void this.render(), 100);
@@ -52,7 +52,7 @@ export class FriendsModal extends ModuleModal {
 
 	private receive(friend: Friend | null): void {
 		new ReceiveModal(this.plugin, friend, path => {
-			if (!friend) this.plugin.watchWith(path, true);
+			if (!friend) this.plugin.company.watchWith(path, true);
 			// The new note is known a little later
 			window.setTimeout(() => void this.render(), 300);
 		}).open();

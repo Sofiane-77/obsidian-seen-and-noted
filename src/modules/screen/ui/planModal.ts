@@ -45,12 +45,12 @@ export class PlanModal extends ModuleModal {
 	onClose(): void {
 		// The same day somewhere else: closing is enough
 		const place = this.place?.value.trim() ?? '';
-		if (!this.isChosen && this.place && this.media.planned && place !== this.media.plannedAt) void this.plugin.run(() => this.plugin.planPlace(this.media, place));
+		if (!this.isChosen && this.place && this.media.planned && place !== this.media.plannedAt) void this.plugin.run(() => this.plugin.titles.planPlace(this.media, place));
 		this.contentEl.empty();
 	}
 
 	private choose(date: string | null): void {
-		void this.plugin.run(() => this.plugin.plan(this.media, date, this.place?.value.trim() ?? null)).then(isDone => {
+		void this.plugin.run(() => this.plugin.titles.plan(this.media, date, this.place?.value.trim() ?? null)).then(isDone => {
 			if (!isDone) return;
 			this.isChosen = true;
 			this.close();

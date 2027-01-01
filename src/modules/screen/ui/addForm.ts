@@ -32,7 +32,7 @@ export function renderAddForm(parent: HTMLElement, plugin: ScreenModule, type: M
 	let isStartShown = false;
 	started.addEventListener('input', () => { isStartTyped = true; });
 	const companySetting = new Setting(parent).setName(t('company')).setClass('seen-and-noted-company');
-	const company = companyInputs(companySetting.controlEl, plugin, plugin.companyOn(today), '');
+	const company = companyInputs(companySetting.controlEl, plugin, plugin.company.companyOn(today), '');
 	const commentSetting = new Setting(parent).setName(t('comment')).setClass('seen-and-noted-add-comment');
 	const comment = commentSetting.controlEl.createEl('textarea', { attr: { rows: '2', placeholder: t('commentIdea'), 'aria-label': t('comment') } });
 	commentSetting.settingEl.toggle(plugin.shows('viewingNotes'));

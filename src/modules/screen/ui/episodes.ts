@@ -119,14 +119,14 @@ export class EpisodesSection {
 	private async load(season: number): Promise<Episode[]> {
 		const known = this.loaded.get(season);
 		if (known) return known;
-		const episodes = await this.plugin.season(this.details, season);
+		const episodes = await this.plugin.details.season(this.details, season);
 		this.loaded.set(season, episodes);
 		return episodes;
 	}
 
 	// Seen or skipped
 	private done(): SeenEpisodes {
-		return joinEpisodes(this.seen(), this.plugin.skipped(this.plugin.library.notes.frontmatter(this.media)));
+		return joinEpisodes(this.seen(), this.plugin.episodes.skipped(this.plugin.library.notes.frontmatter(this.media)));
 	}
 
 	// Empty: the seasons
@@ -170,7 +170,7 @@ export class EpisodesSection {
 				problem = error instanceof TmdbError && error.code === 'not-found' ? t('orderGone') : this.plugin.describeError(error);
 			}
 		}
-		if (!this.light && this.plugin.shows('showTime')) this.aired = await this.plugin.countAired(this.details).catch(() => this.details.number_of_episodes ?? 0);
+		if (!this.light && this.plugin.shows('showTime')) this.aired = await this.plugin.episodes.countAired(this.details).catch(() => this.details.number_of_episodes ?? 0);
 		if (run !== this.run) return;
 		this.orderProblem = problem;
 		const groups = this.groups.get(order);
@@ -190,11 +190,11 @@ export class EpisodesSection {
 	}
 
 	private mark(episodes: Pick<Episode, 'season' | 'number'>[], isSeen: boolean): void {
-		void this.plugin.run(() => this.plugin.setEpisodes(this.media, this.details, episodes, isSeen));
+		void this.plugin.run(() => this.plugin.episodes.setEpisodes(this.media, this.details, episodes, isSeen));
 	}
 
 	private skip(episode: Episode, isSkipped: boolean): void {
-		void this.plugin.run(() => this.plugin.setSkipped(this.media, this.details, [episode], isSkipped));
+		void this.plugin.run(() => this.plugin.episodes.setSkipped(this.media, this.details, [episode], isSkipped));
 	}
 
 	private render(current: number | null, groups: EpisodeGroup[] | undefined): void {
@@ -245,7 +245,7 @@ export class EpisodesSection {
 		const isBack = !this.light && this.media.status === 'Watchlist' && countSeen(seen) > 0;
 		if (isBack) {
 			line.createSpan({ text: t('seenButToWatch', { status: statusLabel(this.media.statusText) }) });
-			if (this.plugin.shows('restartShow')) line.createEl('button', { text: t('restartShow'), attr: { type: 'button' } }).addEventListener('click', () => void this.plugin.run(() => this.plugin.restartShow(this.media)));
+			if (this.plugin.shows('restartShow')) line.createEl('button', { text: t('restartShow'), attr: { type: 'button' } }).addEventListener('click', () => void this.plugin.run(() => this.plugin.episodes.restartShow(this.media)));
 		}
 		if (next && !isBack) {
 			const code = `S${next.season}E${next.number}`;
@@ -260,7 +260,7 @@ export class EpisodesSection {
 			}
 		} else if (current === null && countSeen(seen) > 0 && !isBack) {
 			line.createSpan({ text: t('allSeen') });
-			if (!this.light && this.plugin.shows('restartShow')) line.createEl('button', { text: t('restartShow'), attr: { type: 'button' } }).addEventListener('click', () => void this.plugin.run(() => this.plugin.restartShow(this.media)));
+			if (!this.light && this.plugin.shows('restartShow')) line.createEl('button', { text: t('restartShow'), attr: { type: 'button' } }).addEventListener('click', () => void this.plugin.run(() => this.plugin.episodes.restartShow(this.media)));
 		}
 
 		if (!this.light) this.renderRuns(list);
@@ -294,7 +294,7 @@ export class EpisodesSection {
 			const when = from === null ? '' : to === null || from === to ? formatDate(from) : t('runDates', { from: formatDate(from), to: formatDate(to) });
 			line.createSpan({ cls: 'seen-and-noted-muted', text: [t('runBefore'), when, t('runEpisodes', { count: countSeen(episodes) })].filter(Boolean).join(' · ') });
 			if (rating !== null && this.plugin.shows('ratings')) renderStars(line, this.plugin, rating);
-			iconButton(line, 'x', t('runRemove'), () => void this.plugin.run(() => this.plugin.removeRun(this.media, i)));
+			iconButton(line, 'x', t('runRemove'), () => void this.plugin.run(() => this.plugin.episodes.removeRun(this.media, i)));
 		});
 	}
 
@@ -328,7 +328,7 @@ export class EpisodesSection {
 		const rounded = givable(average);
 		if (rounded === this.media.rating) return;
 		line.createEl('button', { cls: 'seen-and-noted-link', text: t('useAverage', { rating: ratingNumber(rounded) }), attr: { type: 'button' } })
-			.addEventListener('click', () => void this.plugin.run(() => this.plugin.setRating(this.media, rounded)));
+			.addEventListener('click', () => void this.plugin.run(() => this.plugin.titles.setRating(this.media, rounded)));
 	}
 
 	private renderRating(parent: HTMLElement, key: string, label: string): void {
@@ -357,7 +357,7 @@ export class EpisodesSection {
 		const save = (changes: Partial<EpisodeNote>) => {
 			// The two fields can change before the note is read again
 			Object.assign(note, changes);
-			void this.plugin.run(() => this.plugin.noteEpisode(this.media, this.details, { ...note }, isSeen));
+			void this.plugin.run(() => this.plugin.episodes.noteEpisode(this.media, this.details, { ...note }, isSeen));
 		};
 		if (this.plugin.shows('ratings')) starInput(row, this.plugin, note.rating, rating => save({ rating }), true, undefined, `rating-${key}`);
 		const comment = row.createEl('input', { type: 'text', value: note.comment, placeholder: t('comment'), attr: { 'aria-label': `${t('comment')} ${key}`, 'data-field': `comment-${key}` } });
@@ -656,7 +656,7 @@ export class EpisodesSection {
 		const row = parent.createDiv({ cls: 'seen-and-noted-viewing seen-and-noted-episode-editor' });
 		const input = row.createEl('input', { type: 'date', value: last ?? '', attr: { max: toLocalDate(new Date()), 'aria-label': `${t('viewingDate')} ${key}`, 'data-field': `date-${key}` } });
 		const save = (date: string | null) => void this.plugin.run(async () => {
-			await this.plugin.setEpisodeDate(this.media, episode, date);
+			await this.plugin.episodes.setEpisodeDate(this.media, episode, date);
 			this.dating.delete(key);
 			void this.start();
 		});
@@ -679,14 +679,14 @@ export class EpisodesSection {
 	private async markUntil(until: Episode): Promise<void> {
 		await this.plugin.run(async () => {
 			const today = toLocalDate(new Date());
-			const skipped = this.plugin.skipped(this.plugin.library.notes.frontmatter(this.media));
+			const skipped = this.plugin.episodes.skipped(this.plugin.library.notes.frontmatter(this.media));
 			const isWanted = (episode: Episode) => hasAired(episode, today) && !(skipped.get(episode.season)?.has(episode.number) && !(episode.season === until.season && episode.number === until.number));
 			const groups = this.groups.get(this.orderId());
-			if (groups) return this.plugin.setEpisodes(this.media, this.details, untilInOrder(groups, until).filter(isWanted), true);
+			if (groups) return this.plugin.episodes.setEpisodes(this.media, this.details, untilInOrder(groups, until).filter(isWanted), true);
 			const seasons = this.seasons.filter(({ season_number: number }) => number > 0 && number <= until.season);
 			const lists = await Promise.all(seasons.map(({ season_number: number }) => this.load(number)));
 			const episodes = lists.flat().filter(episode => isWanted(episode) && (episode.season < until.season || episode.number <= until.number));
-			await this.plugin.setEpisodes(this.media, this.details, episodes, true);
+			await this.plugin.episodes.setEpisodes(this.media, this.details, episodes, true);
 		});
 	}
 }

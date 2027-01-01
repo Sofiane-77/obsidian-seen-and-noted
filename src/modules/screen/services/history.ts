@@ -143,7 +143,7 @@ export class History {
 			case 'deleted': return library.notes.bringBack(step.path, step.content, { ctime: step.ctime, mtime: step.mtime });
 			case 'refused': {
 				if (!isRefused(plugin.settings.refused, step.type, step.id)) return false;
-				await plugin.takeBack(step.type, step.id);
+				await plugin.titles.takeBack(step.type, step.id);
 				return true;
 			}
 			case 'setting': return plugin.userFields.settingBack(step);

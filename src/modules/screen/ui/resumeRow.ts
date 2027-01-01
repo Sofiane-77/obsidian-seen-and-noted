@@ -47,7 +47,7 @@ export class ResumeRow {
 		const found = await Promise.all(items.map(async (media): Promise<Started | null> => {
 			if (media.type === 'Movie') return { media, waiting: null };
 			try {
-				const waiting = await nextWaiting(plugin, media, await plugin.showDetails(media, { isGoneOnly: true }));
+				const waiting = await nextWaiting(plugin, media, await plugin.details.showDetails(media, { isGoneOnly: true }));
 				return waiting && { media, waiting };
 			} catch {
 				// Offline: how far it is, from the note
@@ -108,7 +108,7 @@ export class ResumeRow {
 			const label = t('resumeSeen', { name: [media.title, code].filter(Boolean).join(' ') });
 			const onSeen = () => {
 				seen.disabled = true;
-				void plugin.run(() => waiting ? plugin.setEpisodes(media, waiting.details, [waiting.next], true) : plugin.setStatus(media, 'Watched', toLocalDate(new Date())))
+				void plugin.run(() => waiting ? plugin.episodes.setEpisodes(media, waiting.details, [waiting.next], true) : plugin.titles.setStatus(media, 'Watched', toLocalDate(new Date())))
 					.then(isSaved => { seen.disabled = isSaved; });
 			};
 			const seen = isRows ? holder.createEl('button', { text: t('markSeen'), attr: { type: 'button', 'aria-label': label } }) : iconButton(holder, 'check', label, onSeen);

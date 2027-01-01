@@ -84,35 +84,35 @@ test.each(Object.entries(CHOICES))('%s, every way of writing gives the same file
 	await settle();
 	record('0 start');
 
-	await plugin.importMatches({ matches: FILE(), notFound: [], failed: [] }, { writesComments: true });
+	await plugin.imports.importMatches({ matches: FILE(), notFound: [], failed: [] }, { writesComments: true });
 	await settle();
 	record('1 import');
-	await plugin.undoBulk();
+	await plugin.undoing.undoBulk();
 	await settle();
 	record('2 import undone');
-	await plugin.importMatches({ matches: FILE(), notFound: [], failed: [] }, { writesComments: true });
+	await plugin.imports.importMatches({ matches: FILE(), notFound: [], failed: [] }, { writesComments: true });
 	await settle();
 	record('3 imported again');
 
-	await plugin.fillAll(titles());
+	await plugin.updates.fillAll(titles());
 	await settle();
 	record('4 gaps filled');
-	await plugin.undoBulk();
+	await plugin.undoing.undoBulk();
 	await settle();
 	record('5 filling undone');
 
-	await plugin.convertNotes();
+	await plugin.updates.convertNotes();
 	await settle();
 	record('6 converted');
-	await plugin.undoBulk();
+	await plugin.undoing.undoBulk();
 	await settle();
 	record('7 conversion undone');
 
 	const heat = () => at('Films/Heat.md');
-	await plugin.setRating(heat(), 3);
-	await plugin.setStatus(heat(), 'Watched', '2027-01-10');
+	await plugin.titles.setRating(heat(), 3);
+	await plugin.titles.setStatus(heat(), 'Watched', '2027-01-10');
 	await settle();
-	await plugin.addViewing(heat(), '2027-01-12');
+	await plugin.titles.addViewing(heat(), '2027-01-12');
 	await plugin.userFields.setCriterion(heat(), 'Story', 4);
 	await settle();
 	record('8 edited by hand');
@@ -121,15 +121,15 @@ test.each(Object.entries(CHOICES))('%s, every way of writing gives the same file
 	record('9 edits undone');
 
 	const show = () => titles().find(media => media.type === 'Series') as ReturnType<typeof at>;
-	await plugin.setEpisodes(show(), details('Series', 70523), [{ season: 2, number: 1 }], true);
-	await plugin.keepEpisodes(show(), details('Series', 70523), true);
+	await plugin.episodes.setEpisodes(show(), details('Series', 70523), [{ season: 2, number: 1 }], true);
+	await plugin.details.keepEpisodes(show(), details('Series', 70523), true);
 	await settle();
 	record('10 episodes seen and kept');
 
-	await plugin.replaceTitle(at('Films/Old film (TMDB-M603).md'), 550);
+	await plugin.updates.replaceTitle(at('Films/Old film (TMDB-M603).md'), 550);
 	await settle();
 	record('11 title replaced');
-	await plugin.undoBulk();
+	await plugin.undoing.undoBulk();
 	await settle();
 	record('12 replacement undone');
 
@@ -141,7 +141,7 @@ test.each(Object.entries(CHOICES))('%s, every way of writing gives the same file
 	await settle();
 	record('14 merge undone');
 
-	await plugin.deleteTitle(at('Films/Heat.md'));
+	await plugin.titles.deleteTitle(at('Films/Heat.md'));
 	await settle();
 	record('15 deleted');
 	await plugin.changes.undo();

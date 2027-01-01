@@ -63,7 +63,7 @@ export class HistoryModal extends ModuleModal {
 		const bulk = await library.notes.bulk();
 		if (bulk) {
 			const only = bulk.paths.length === 1 ? library.at(bulk.paths[0] ?? '') : undefined;
-			lines.push({ at: bulk.at, label: only ? `${only.title} · ${t('historyUpdated')}` : t('historyBulk', { count: bulk.paths.length }), path: only?.path, canUndo: true, undo: () => plugin.undoBulk() });
+			lines.push({ at: bulk.at, label: only ? `${only.title} · ${t('historyUpdated')}` : t('historyBulk', { count: bulk.paths.length }), path: only?.path, canUndo: true, undo: () => plugin.undoing.undoBulk() });
 		}
 		const words = normalize(this.query).split(/\s+/).filter(Boolean);
 		return lines.filter(({ path, label }) => (!about || path === about.path) && words.every(word => normalize(label).includes(word))).sort((a, b) => b.at - a.at);

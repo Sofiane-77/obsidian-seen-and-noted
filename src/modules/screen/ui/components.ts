@@ -81,7 +81,7 @@ export function iconButton(parent: HTMLElement, icon: string, label: string, onC
 export function quickAddButton(parent: HTMLElement, plugin: ScreenModule, { type, id, title }: { type: MediaType; id: number; title: string }, onDone: () => void = () => {}): HTMLButtonElement {
 	const button = iconButton(parent, 'bookmark-plus', t('quickAdd', { title }), () => {
 		button.disabled = true;
-		void plugin.run(() => plugin.addTitle(type, id, { status: 'Watchlist', rating: null, watched: [] })).then(isAdded => {
+		void plugin.run(() => plugin.titles.addTitle(type, id, { status: 'Watchlist', rating: null, watched: [] })).then(isAdded => {
 			button.disabled = isAdded;
 			if (isAdded) onDone();
 		});
@@ -235,22 +235,22 @@ export function openMediaMenu(plugin: ScreenModule, media: Media, event: MouseEv
 	const menu = new Menu();
 	for (const status of menuStatuses(plugin.settings.hiddenStatuses, media)) {
 		menu.addItem(item => item.setTitle(statusLabel(status) || '—').setChecked(media.statusText === status)
-			.onClick(() => void plugin.run(() => plugin.setStatus(media, status, toLocalDate(new Date())))));
+			.onClick(() => void plugin.run(() => plugin.titles.setStatus(media, status, toLocalDate(new Date())))));
 	}
 	menu.addSeparator();
 	if (onSelect) menu.addItem(item => item.setTitle(t('selectOne')).setIcon('copy-check').onClick(onSelect));
 	if (plugin.settings.clickOpens === 'note') menu.addItem(item => item.setTitle(t('openSheet')).setIcon('clapperboard').onClick(() => plugin.navigator.openSheet({ kind: 'media', path: media.path })));
 	menu.addItem(item => item.setTitle(t('openNote')).setIcon('file-text').onClick(() => void plugin.navigator.openNote(media, true)));
 	if (plugin.shows('ratings') && media.status !== 'Watchlist') menu.addItem(item => item.setTitle(t('rate')).setIcon('star').onClick(() => plugin.navigator.openRating(media)));
-	if (plugin.shows('heart')) menu.addItem(item => item.setTitle(t(media.isFavorite ? 'favoriteRemove' : 'favoriteAdd')).setIcon('heart').onClick(() => void plugin.run(() => plugin.setFavorite(media, !media.isFavorite))));
-	if (plugin.shows('rewatch') && (media.isRewatch || isSeen(media))) menu.addItem(item => item.setTitle(t(media.isRewatch ? 'rewatchRemove' : 'rewatchAdd')).setIcon('repeat').onClick(() => void plugin.run(() => plugin.setRewatch(media, !media.isRewatch))));
+	if (plugin.shows('heart')) menu.addItem(item => item.setTitle(t(media.isFavorite ? 'favoriteRemove' : 'favoriteAdd')).setIcon('heart').onClick(() => void plugin.run(() => plugin.titles.setFavorite(media, !media.isFavorite))));
+	if (plugin.shows('rewatch') && (media.isRewatch || isSeen(media))) menu.addItem(item => item.setTitle(t(media.isRewatch ? 'rewatchRemove' : 'rewatchAdd')).setIcon('repeat').onClick(() => void plugin.run(() => plugin.titles.setRewatch(media, !media.isRewatch))));
 	if (plugin.shows('lists')) menu.addItem(item => item.setTitle(t('addToList')).setIcon('list-plus').onClick(() => new ListPicker(plugin, media).open()));
 	if (plugin.shows('plan')) menu.addItem(item => item.setTitle(t('plan')).setIcon('calendar-plus').onClick(() => new PlanModal(plugin, media).open()));
 	const { tmdbId } = media;
 	if (plugin.shows('titleLinks') && tmdbId !== null) menu.addItem(item => item.setTitle(t('copyLink')).setIcon('link').onClick(() => void copyTitleLink(plugin, media.type, tmdbId, media.title)));
 	if (plugin.shows('deleteTitle')) {
 		menu.addSeparator();
-		menu.addItem(item => item.setTitle(t('deleteTitle')).setIcon('trash-2').onClick(() => void plugin.run(() => plugin.deleteTitle(media))));
+		menu.addItem(item => item.setTitle(t('deleteTitle')).setIcon('trash-2').onClick(() => void plugin.run(() => plugin.titles.deleteTitle(media))));
 	}
 	menu.showAtMouseEvent(event);
 }

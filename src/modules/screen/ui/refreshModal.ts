@@ -41,11 +41,11 @@ export class RefreshModal extends ModuleModal {
 		buttonLine(contentEl)
 			.addButton(button => button.setButtonText(t('refreshNow')).setDisabled(items.length === 0).onClick(() => {
 				this.close();
-				void plugin.refreshAll(items);
+				void plugin.updates.refreshAll(items);
 			}))
 			.addButton(button => button.setButtonText(t('seeChanges')).setCta().setDisabled(items.length === 0).onClick(() => {
 				this.close();
-				void plugin.previewRefresh(items).then(previews => previews && new RefreshPreviewModal(plugin, previews, items.length).open());
+				void plugin.updates.previewRefresh(items).then(previews => previews && new RefreshPreviewModal(plugin, previews, items.length).open());
 			}));
 	}
 
@@ -101,7 +101,7 @@ class RefreshPreviewModal extends ModuleModal {
 		this.apply.addEventListener('click', () => {
 			const chosen = this.wanted().filter(({ media }) => !this.refused.has(media.path));
 			this.close();
-			void plugin.applyRefresh(chosen);
+			void plugin.updates.applyRefresh(chosen);
 		});
 		this.renderList();
 	}

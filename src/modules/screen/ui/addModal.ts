@@ -229,7 +229,7 @@ export class AddModal extends ModuleModal {
 
 	// TMDB does not have it: its note is filled with what the other site says
 	private renderUnlinked(parent: HTMLElement, found: Found): void {
-		const existing = this.plugin.unlinkedNote(found);
+		const existing = this.plugin.titles.unlinkedNote(found);
 		const row = parent.createDiv({ cls: 'seen-and-noted-result-holder' }).createEl('button', { cls: 'seen-and-noted-result', attr: { type: 'button' } });
 		// The small one is enough here
 		renderPoster(row, found.poster?.replace('/original_untouched/', '/medium_portrait/') ?? null, '');
@@ -253,7 +253,7 @@ export class AddModal extends ModuleModal {
 		this.setTitle(found.year ? `${found.title} (${found.year})` : found.title);
 		this.contentEl.empty();
 		this.contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('elsewhereForm', { name: ELSEWHERE_NAMES[found.source] }) });
-		renderAddForm(this.contentEl.createDiv(), this.plugin, found.type, choices => this.plugin.addElsewhere(found, choices), () => this.renderSearch(), () => {
+		renderAddForm(this.contentEl.createDiv(), this.plugin, found.type, choices => this.plugin.titles.addElsewhere(found, choices), () => this.renderSearch(), () => {
 			if (this.noted?.query === this.query) void this.plugin.noted.settle(this.noted.key, '');
 			this.close();
 		});
@@ -323,7 +323,7 @@ export class AddModal extends ModuleModal {
 		this.request++;
 		this.setTitle(result.year ? `${result.title} (${result.year})` : result.title);
 		this.contentEl.empty();
-		renderAddForm(this.contentEl, this.plugin, result.type, choices => this.plugin.addTitle(result.type, result.id, choices), () => this.renderSearch(), () => {
+		renderAddForm(this.contentEl, this.plugin, result.type, choices => this.plugin.titles.addTitle(result.type, result.id, choices), () => this.renderSearch(), () => {
 			this.settleNoted(result);
 			this.close();
 		});

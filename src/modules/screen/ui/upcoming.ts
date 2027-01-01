@@ -62,10 +62,10 @@ export function renderPlan(parent: HTMLElement, plugin: ScreenModule, media: Rel
 	const row = renderRow(parent, plugin, media, [date < today ? t('didYouWatch') : media.runtime ? formatDuration(media.runtime) : '', place || (date < today ? '' : media.providers.slice(0, 3).join(', '))].filter(Boolean).join(' · '));
 	if (date <= today && media.type === 'Movie') {
 		const seen = row.createEl('button', { text: t('markSeen'), attr: { type: 'button', 'aria-label': `${t('markSeen')} ${media.title}` } });
-		seen.addEventListener('click', () => void plugin.run(() => plugin.addViewing(media, date)));
+		seen.addEventListener('click', () => void plugin.run(() => plugin.titles.addViewing(media, date)));
 	}
 	iconButton(row, 'calendar', t('changeDay', { title: media.title }), () => new PlanModal(plugin, media).open());
-	iconButton(row, 'x', t('unplanTitle', { title: media.title }), () => void plugin.run(() => plugin.plan(media, null)));
+	iconButton(row, 'x', t('unplanTitle', { title: media.title }), () => void plugin.run(() => plugin.titles.plan(media, null)));
 	return row;
 }
 
@@ -76,12 +76,12 @@ function renderWaiting(parent: HTMLElement, plugin: ScreenModule, { media, detai
 	const seen = row.createEl('button', { text: t('markSeen'), attr: { type: 'button', 'aria-label': `${t('markSeen')} ${media.title} ${code}` } });
 	seen.addEventListener('click', () => {
 		seen.disabled = true;
-		void plugin.run(() => plugin.setEpisodes(media, details, [next], true)).then(isSaved => { seen.disabled = isSaved; });
+		void plugin.run(() => plugin.episodes.setEpisodes(media, details, [next], true)).then(isSaved => { seen.disabled = isSaved; });
 	});
 	if (!plugin.shows('skipEpisodes')) return;
 	const skip = iconButton(row, 'skip-forward', `${t('skipEpisode', { code })} (${media.title})`, () => {
 		skip.disabled = true;
-		void plugin.run(() => plugin.setSkipped(media, details, [next], true)).then(isSaved => { skip.disabled = isSaved; });
+		void plugin.run(() => plugin.episodes.setSkipped(media, details, [next], true)).then(isSaved => { skip.disabled = isSaved; });
 	});
 }
 

@@ -23,7 +23,7 @@ export class Welcome {
 	private lookedFor: '' | 'welcome' | 'library' = '';
 
 	constructor(private readonly plugin: ScreenModule, private readonly parent: HTMLElement, readonly offer: HTMLElement) {
-		void plugin.readTrackerSettings().then(tracker => {
+		void plugin.settingsCopy.readTrackerSettings().then(tracker => {
 			this.tracker = tracker?.apiKey ? tracker : null;
 			this.refresh();
 		});

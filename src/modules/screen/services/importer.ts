@@ -70,7 +70,7 @@ export interface MatchResult { matches: Map<string, Match>; outside?: Map<string
 type Named = Pick<Match, 'type' | 'id' | 'title'>;
 // A title that TMDB does not have goes by its page
 export const keyOf = ({ type, id, title }: Named) => title.elsewhere?.page ?? mediaKey(type, id);
-export const noteOf = (plugin: ScreenModule, { type, id, title }: Named): Media | undefined => title.elsewhere ? plugin.unlinkedNote(title.elsewhere) : plugin.library.find(type, id);
+export const noteOf = (plugin: ScreenModule, { type, id, title }: Named): Media | undefined => title.elsewhere ? plugin.titles.unlinkedNote(title.elsewhere) : plugin.library.find(type, id);
 
 // The site no longer has it: what the search said. No answer at all is a failure, the title can be tried again.
 const detailsOf = async (plugin: ScreenModule, { type, id, title }: Named): Promise<TmdbDetails> =>
@@ -229,7 +229,7 @@ export async function findEpisodes(plugin: ScreenModule, id: number, names: Epis
 	const notes: EpisodeNote[] = [];
 	// The file is in the language of its site: English when it is not the one of the library
 	const languages = details || plugin.language().startsWith('en') ? [plugin.language()] : [plugin.language(), 'en-US'];
-	const seasonOf = (number: number, language: string) => details ? plugin.season(details, number) : plugin.tmdb.season(id, number, language);
+	const seasonOf = (number: number, language: string) => details ? plugin.details.season(details, number) : plugin.tmdb.season(id, number, language);
 	const same = (episodes: Episode[], name: string): Episode[] => {
 		const keys = episodeKeys(name);
 		const [full] = keys;
@@ -436,13 +436,13 @@ export async function writeMatches(plugin: ScreenModule, { matches, outside = ne
 				episodes = episodesUpTo(seasons.map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })), title.seenUpTo);
 			}
 			// Seen until the end, without the detail
-			if (type === 'Series' && title.status === 'Complete' && episodes.length === 0) episodes = await plugin.airedEpisodes(await detailsOf(plugin, match));
+			if (type === 'Series' && title.status === 'Complete' && episodes.length === 0) episodes = await plugin.episodes.airedEpisodes(await detailsOf(plugin, match));
 			// The episodes seen decide the status, unless the user stopped watching or made a break
 			const stopped: Frontmatter = STOPPED_STATUSES.includes(title.status) ? { Status: namedStatus(title, title.status) } : {};
 			const comment = options.writesComments ? title.comment.trim() : '';
 			if (existing) {
 				paths.set(key, existing);
-				const withEpisodes = episodes.length > 0 ? await plugin.episodeChanges(await detailsOf(plugin, match), episodes, true) : () => ({});
+				const withEpisodes = episodes.length > 0 ? await plugin.episodes.episodeChanges(await detailsOf(plugin, match), episodes, true) : () => ({});
 				const entry = await library.notes.update(existing, current => {
 					const changes = importChanges(current, type, title);
 					const all = { ...changes, ...withEpisodes({ ...current, ...changes }) };
@@ -469,7 +469,7 @@ export async function writeMatches(plugin: ScreenModule, { matches, outside = ne
 			Object.assign(properties, markProperties(properties, type, title));
 			Object.assign(properties, memoryProperties(properties, type, title));
 			if (type === 'Series') Object.assign(properties, episodeNoteProperties(properties, title.episodeNotes));
-			if (episodes.length > 0) Object.assign(properties, (await plugin.episodeChanges(details, episodes, true))(properties), stopped);
+			if (episodes.length > 0) Object.assign(properties, (await plugin.episodes.episodeChanges(details, episodes, true))(properties), stopped);
 			const kept = keptIn(plugin, title, options.writesComments === true);
 			const { file } = await library.create(type, elsewhere ? null : id, properties, [comment ? quoteBlock(comment) : '', kept ? putBlock('', kept, keptHeading(kept))?.after ?? '' : ''].filter(Boolean).join('\n\n'));
 			created.push({ path: file.path, mtime: file.stat.mtime });

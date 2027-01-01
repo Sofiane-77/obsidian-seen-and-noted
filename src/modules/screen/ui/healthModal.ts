@@ -220,7 +220,7 @@ export class HealthModal extends ModuleModal {
 	}
 
 	private async replace(media: Media, id: number): Promise<void> {
-		new Notice(t('replaced', { title: await this.plugin.replaceTitle(media, id) }));
+		new Notice(t('replaced', { title: await this.plugin.updates.replaceTitle(media, id) }));
 	}
 
 	private pick(media: Media): void {
@@ -228,7 +228,7 @@ export class HealthModal extends ModuleModal {
 	}
 
 	private async fill(items: Media[]): Promise<void> {
-		const count = await this.plugin.fillAll(items);
+		const count = await this.plugin.updates.fillAll(items);
 		if (count !== null) new Notice(t('refreshed', { count }));
 	}
 }

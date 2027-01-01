@@ -61,7 +61,7 @@ export class RerateModal extends ModuleModal {
 		else {
 			setting.addButton(button => button.setButtonText(t('rerateKeep', { rating: ratingText(before) })).onClick(() => this.next()))
 				.addButton(button => button.setButtonText(t('rerateTake', { rating: ratingText(rating) })).setCta().onClick(() => {
-					void plugin.run(() => plugin.setRating(media, rating)).then(isDone => { if (isDone) this.next(); });
+					void plugin.run(() => plugin.titles.setRating(media, rating)).then(isDone => { if (isDone) this.next(); });
 				}));
 		}
 	}

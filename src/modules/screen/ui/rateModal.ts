@@ -66,7 +66,7 @@ export class RateModal extends ModuleModal {
 		const media = this.queue[this.place];
 		if (!media || this.isSaving) return;
 		this.isSaving = true;
-		void this.plugin.run(() => this.plugin.setRating(media, rating, !this.only)).then(isDone => {
+		void this.plugin.run(() => this.plugin.titles.setRating(media, rating, !this.only)).then(isDone => {
 			this.isSaving = false;
 			if (!isDone) return this.render();
 			if (this.only) return this.close();

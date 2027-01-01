@@ -128,7 +128,7 @@ export class Widget extends MarkdownRenderChild {
 		const load = async () => {
 			place.setText(t('loading'));
 			try {
-				const details = await plugin.showDetails(show.media, { isFull: true });
+				const details = await plugin.details.showDetails(show.media, { isFull: true });
 				if (this.show !== show || !place.isConnected) return;
 				place.empty();
 				// In the note of the show, its name is already above

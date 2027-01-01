@@ -5,6 +5,7 @@ import { newTitle, type ImportedTitle } from '../domain/imports';
 import { toLocalDate } from '../domain/dates';
 import { afterSending, joinKnown, knownOf, localTitle, remoteKey, settled, whatToSend, type Known, type LocalTitle, type Outgoing } from '../domain/remote';
 import type { ScreenModule } from '../module';
+import type { TitleDetails } from './titleDetails';
 import type { Library } from '../library';
 import type { SeenAndNotedSettings } from '../settings';
 import type { Accounts } from './accounts';
@@ -19,8 +20,9 @@ export type State = Partial<Record<AccountId, Memory>>;
 export interface SendReport { sent: number; unknown: string[] }
 
 // All that sending to an account may touch. The client of each one is read when it is needed.
-export interface SenderNeeds extends Pick<ScreenModule, AccountId | 'seasonsOf' | 'stopped' | 'track'> {
+export interface SenderNeeds extends Pick<ScreenModule, AccountId | 'stopped' | 'track'> {
 	library: Pick<Library, 'all' | 'find'> & { notes: Pick<NoteStore, 'frontmatter'> };
+	details: Pick<TitleDetails, 'seasonsOf'>;
 	accounts: Pick<Accounts, 'uses' | 'announceSending' | 'tellLost'>;
 	settings: Pick<SeenAndNotedSettings, 'autoSend' | 'sendParts'>;
 }
@@ -73,7 +75,7 @@ export class Sender {
 	// The seasons of an anime site, on the numbers of TMDB. Only for the shows of the library.
 	private async placed(title: ImportedTitle): Promise<ImportedTitle> {
 		if (title.parts.length === 0 || title.tmdbId === null || !this.plugin.library.find('Series', title.tmdbId)) return title;
-		return newTitle({ ...title, parts: [], episodes: placeParts(title.parts, await this.plugin.seasonsOf(title.tmdbId)).episodes });
+		return newTitle({ ...title, parts: [], episodes: placeParts(title.parts, await this.plugin.details.seasonsOf(title.tmdbId)).episodes });
 	}
 
 	private async missing(service: AccountId, { known }: Memory): Promise<{ items: Outgoing[]; same: LocalTitle[] }> {

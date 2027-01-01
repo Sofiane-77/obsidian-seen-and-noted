@@ -604,7 +604,7 @@ export class ImportModal extends ModuleModal {
 			const choices: Choices = { refused: new Set(), answers: new Map() };
 			const questions = findQuestions(this.plugin, found, writesComments, texts);
 			const list = (onBack: () => void) => this.renderReview(found, writesComments, known, onBack, choices);
-			const ask = () => this.renderQuestions(questions, choices, back, isAll ? null : () => list(ask), () => this.plugin.importMatches(found, { writesComments, answers: choices.answers }), writesComments);
+			const ask = () => this.renderQuestions(questions, choices, back, isAll ? null : () => list(ask), () => this.plugin.imports.importMatches(found, { writesComments, answers: choices.answers }), writesComments);
 			if (questions.length > 0) ask();
 			else list(back);
 		};
@@ -612,14 +612,14 @@ export class ImportModal extends ModuleModal {
 		buttonLine(contentEl)
 			.addButton(button => buttons.push(button.setButtonText(t('back')).onClick(() => this.renderStart())))
 			.addButton(button => buttons.push(button.setButtonText(t('reviewOpen')).setDisabled(titles.length === 0).onClick(() => start(async () => {
-				const found = await this.plugin.matchTitles(chosen(), optionsOf());
+				const found = await this.plugin.imports.matchTitles(chosen(), optionsOf());
 				if (found) await review(found, await readNotes(this.plugin, found), false);
 				return found !== null;
 			}))))
 			.addButton(button => buttons.push(button.setButtonText(t('importEverything')).setCta().setDisabled(titles.length === 0).onClick(() => start(async () => {
 				const options = optionsOf();
 				let isAsking = false;
-				const report = await this.plugin.importTitles(chosen(), { ...options, takesOver: async found => {
+				const report = await this.plugin.imports.importTitles(chosen(), { ...options, takesOver: async found => {
 					const texts = await readNotes(this.plugin, found);
 					// Only when the user has something to settle
 					if (!contentEl.isConnected || findQuestions(this.plugin, found, options.writesComments, texts).length === 0) return false;
@@ -678,7 +678,7 @@ export class ImportModal extends ModuleModal {
 			found.notFound = found.notFound.filter(other => other !== title);
 			this.renderReview(found, writesComments, known, onBack, choices, pickFor(found.matches, title, result));
 		}, found.isSearched === true, async () => {
-			const more = await this.plugin.matchElsewhere(found);
+			const more = await this.plugin.imports.matchElsewhere(found);
 			if (more && this.contentEl.isConnected) this.renderReview({ ...found, ...more }, writesComments, known, onBack, choices);
 			return more !== null;
 		});
@@ -698,7 +698,7 @@ export class ImportModal extends ModuleModal {
 				submit = button.setCta().onClick(async () => {
 					button.setDisabled(true);
 					const matches = new Map(Array.from(found.matches).filter(([key]) => !choices.refused.has(key)));
-					if (!this.finish(await this.plugin.importMatches({ ...found, matches }, { writesComments, answers: choices.answers }), writesComments)) button.setDisabled(false);
+					if (!this.finish(await this.plugin.imports.importMatches({ ...found, matches }, { writesComments, answers: choices.answers }), writesComments)) button.setDisabled(false);
 				});
 				show();
 			});
@@ -751,9 +751,9 @@ export class ImportModal extends ModuleModal {
 		if (isStopped) contentEl.createEl('p', { text: t('importStopped') });
 		this.renderFailed(failed);
 		this.renderUnsure(notFound, title => result => void this.addPicked(report, title, result, writesComments), report.isSearched === true, async () => {
-			const more = await this.plugin.matchElsewhere({ matches: new Map(), notFound, failed: [], isSearched: false });
+			const more = await this.plugin.imports.matchElsewhere({ matches: new Map(), notFound, failed: [], isSearched: false });
 			if (!more) return false;
-			const written = more.matches.size > 0 ? await this.plugin.importMatches({ ...more, notFound: [] }, { writesComments, isMore: isDone }) : null;
+			const written = more.matches.size > 0 ? await this.plugin.imports.importMatches({ ...more, notFound: [] }, { writesComments, isMore: isDone }) : null;
 			if (more.matches.size > 0 && !written) return false;
 			this.finish({ ...(written ? joined(report, written) : report), notFound: [...more.notFound, ...(written?.notFound ?? [])], isSearched: more.isSearched }, writesComments);
 			return true;
@@ -777,7 +777,7 @@ export class ImportModal extends ModuleModal {
 			buttons.addButton(button => button.setButtonText(t('importUndo')).onClick(() => {
 				this.close();
 				// Not the fields put on the sheet since
-				void this.plugin.undoBulk();
+				void this.plugin.undoing.undoBulk();
 			}));
 		}
 		if (!this.news) buttons.addButton(button => button.setButtonText(t('importMore')).onClick(() => this.renderStart()));
@@ -804,7 +804,7 @@ export class ImportModal extends ModuleModal {
 	}
 
 	private async addPicked(report: ImportReport, title: ImportedTitle, { type, id, elsewhere }: Picked, writesComments: boolean): Promise<void> {
-		const more = await this.plugin.importTitles([{ ...title, type, maybeEpisode: elsewhere ? null : title.maybeEpisode, ...(elsewhere ? { elsewhere } : { tmdbId: id }) }], { writesComments, isMore: report.created + report.updated > 0 });
+		const more = await this.plugin.imports.importTitles([{ ...title, type, maybeEpisode: elsewhere ? null : title.maybeEpisode, ...(elsewhere ? { elsewhere } : { tmdbId: id }) }], { writesComments, isMore: report.created + report.updated > 0 });
 		if (!more) return;
 		this.finish({
 			...joined(report, more), notFound: [...report.notFound.filter(other => other !== title), ...more.notFound],

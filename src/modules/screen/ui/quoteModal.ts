@@ -208,7 +208,7 @@ export class QuoteModal extends ModuleModal {
 
 	private async toggle(text: string): Promise<void> {
 		const isAdded = !this.chosen.has(text);
-		const isDone = await this.plugin.run(() => this.plugin.edit(this.media, t(isAdded ? 'change.quoteAdded' : 'change.quoteRemoved'), current => {
+		const isDone = await this.plugin.run(() => this.plugin.titles.edit(this.media, t(isAdded ? 'change.quoteAdded' : 'change.quoteRemoved'), current => {
 			const others = readQuotes(current).filter(quote => quote !== text);
 			return { quotes: isAdded ? [...others, text] : others };
 		}));

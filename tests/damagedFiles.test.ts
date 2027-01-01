@@ -28,7 +28,7 @@ const entry = { path: HEAT, before: { Rating: 0 }, after: { Rating: 3 } };
 
 // What makes each file be read then written
 const USES: Record<string, (plugin: SeenAndNoted) => Promise<unknown>> = {
-	history: async plugin => { await plugin.setRating(heat(plugin), 4); await plugin.history.load(); },
+	history: async plugin => { await plugin.titles.setRating(heat(plugin), 4); await plugin.history.load(); },
 	accounts: plugin => plugin.sender.send('trakt', [], { update: () => undefined, isCancelled: () => false }),
 	sync: plugin => plugin.autoSync.forget('trakt'),
 	availability: plugin => plugin.availability.isDue(),
@@ -81,7 +81,7 @@ describe('a change of many notes whose way back cannot be kept', () => {
 
 	test('nor is an import', async () => {
 		const plugin = await start();
-		expect(await plugin.importMatches({ matches: new Map(), notFound: [], failed: [] })).toBeNull();
+		expect(await plugin.imports.importMatches({ matches: new Map(), notFound: [], failed: [] })).toBeNull();
 		expect(refusals()).toHaveLength(1);
 	});
 
@@ -140,7 +140,7 @@ test('data.json stays as it is when its copy fails', async () => {
 
 test('a file found damaged by the last save of the plugin is still said', async () => {
 	const plugin = await startPlugin(vault, SETTINGS);
-	await plugin.setRating(heat(plugin), 4);
+	await plugin.titles.setRating(heat(plugin), 4);
 	vault.setFile(path('history'), CUT);
 	stopPlugin(plugin);
 	await new Promise(resolve => setTimeout(resolve, 20));

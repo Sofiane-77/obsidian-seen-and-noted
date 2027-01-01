@@ -225,7 +225,7 @@ export class TitleMoodsModal extends ModuleModal {
 		}));
 		line.addButton(button => button.setButtonText(t('ownStatusSave')).setCta().onClick(async () => {
 			button.setDisabled(true);
-			const isDone = await plugin.run(() => plugin.setMoods(media, changedMoods(media, moods, chosen, 'replace', keyOf)));
+			const isDone = await plugin.run(() => plugin.titles.setMoods(media, changedMoods(media, moods, chosen, 'replace', keyOf)));
 			if (isDone) this.close();
 			else button.setDisabled(false);
 		}));
@@ -277,7 +277,7 @@ export class ManyMoodsModal extends ModuleModal {
 				const moodsFor = (media: Media) => changedMoods(media, moods, chosen, this.how, keyOf);
 				const changed = items.filter(media => JSON.stringify(moodsFor(media)) !== JSON.stringify(media.moods));
 				if (changed.length === 0) return void new Notice(t('moodsManySame'));
-				void plugin.bulkRunner.changeMany(changed, count => `${t('count', { count })} · ${t('change.moods')}`, media => plugin.setMoods(media, moodsFor(media)));
+				void plugin.bulkRunner.changeMany(changed, count => `${t('count', { count })} · ${t('change.moods')}`, media => plugin.titles.setMoods(media, moodsFor(media)));
 			});
 			apply = button.buttonEl;
 		});

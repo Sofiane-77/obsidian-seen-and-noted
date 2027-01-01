@@ -46,7 +46,7 @@ const heat = (plugin: SeenAndNoted) => {
 test('an answer of TMDB that comes after the stop changes no note', async () => {
 	const release = held();
 	const plugin = await startPlugin(vault, ON);
-	const refreshed = plugin.run(() => plugin.refreshNote(heat(plugin)));
+	const refreshed = plugin.run(() => plugin.updates.refreshNote(heat(plugin)));
 	await vi.advanceTimersByTimeAsync(0);
 	expect(network.asked.length).toBeGreaterThan(0);
 	await turn(plugin, false);
@@ -166,7 +166,7 @@ test('a note being written is finished, with its way back, before the next modul
 	const first = await startPlugin(vault, ON);
 	const write = slowWrite();
 	// Not awaited by anyone, as from a window that was closed
-	void first.setRating(heat(first), 2, true);
+	void first.titles.setRating(heat(first), 2, true);
 	const host = first.host as Awaited<ReturnType<typeof startHost>>;
 	await turn(first, false);
 	await turn(first, true);
@@ -180,7 +180,7 @@ test('a note being written is finished, with its way back, before the next modul
 test('nor does it start before what the plugin was completing by itself is written', async () => {
 	network.answer = async () => answer({ items: [] });
 	const works: ((plugin: SeenAndNoted) => void)[] = [
-		plugin => plugin.keepDetails(heat(plugin), { imdb: 8.3 }),
+		plugin => plugin.details.keepDetails(heat(plugin), { imdb: 8.3 }),
 		plugin => void plugin.warningVotes.readVotes({ type: 'Movie', tmdbId: 949, imdbId: '', titles: ['Heat'], year: 1995 }, heat(plugin), true),
 	];
 	for (const work of works) {
@@ -211,7 +211,7 @@ test('nor does it start while the history is being written', async () => {
 		if (to.endsWith('/history.json')) await new Promise<void>(resolve => { write = resolve; });
 		await real(to, text);
 	});
-	await first.setRating(heat(first), 2, true);
+	await first.titles.setRating(heat(first), 2, true);
 	// The pause before the history is saved is over: the file is being written
 	await vi.advanceTimersByTimeAsync(1500);
 	const host = first.host as Awaited<ReturnType<typeof startHost>>;
@@ -226,7 +226,7 @@ test('nor does it start while the history is being written', async () => {
 test('what was waiting for its turn to complete a note is dropped at the stop', async () => {
 	const plugin = await startPlugin(vault, ON);
 	const writes = vi.spyOn(vault.app.fileManager, 'processFrontMatter');
-	plugin.keepDetails(heat(plugin), { imdb: 8.3 });
+	plugin.details.keepDetails(heat(plugin), { imdb: 8.3 });
 	vi.advanceTimersByTime(2500);
 	void turn(plugin, false);
 	await vi.advanceTimersByTimeAsync(5000);
@@ -257,7 +257,7 @@ test('a change of many notes cut by another device can still be undone', async (
 	vault.setFile(DATA, JSON.stringify({ ...ON, modules: { screen: true } }));
 	await host.onExternalSettingsChange();
 	await vi.advanceTimersByTimeAsync(0);
-	await host.module?.undo();
+	await host.module?.undoing.undo();
 	expect(vault.paths.filter(path => vault.properties(path)['Rating'] !== 4)).toEqual([]);
 });
 

@@ -22,13 +22,13 @@ export class UserFields {
 
 	// A property of the user, under its own name
 	async setField(media: Media, field: OwnField, value: unknown): Promise<void> {
-		await this.plugin.edit(media, field.label || field.name, { [field.name]: value });
+		await this.plugin.titles.edit(media, field.label || field.name, { [field.name]: value });
 	}
 
 	// Null takes the rating of this.plugin criterion away
 	async setCriterion(media: Media, name: string, rating: number | null): Promise<void> {
 		const { criteria, criteriaAverage } = this.plugin.settings;
-		await this.plugin.edit(media, rating === null ? t('change.criterion', { name }) : `${name} · ${formatRating(rating)}`, current => {
+		await this.plugin.titles.edit(media, rating === null ? t('change.criterion', { name }) : `${name} · ${formatRating(rating)}`, current => {
 			const lines = criteriaProperty(current['rating_details'], name, rating, criteria);
 			const average = criteriaAverage === 'auto' ? averageOfCriteria(parseCriteria(lines)) : null;
 			return { rating_details: lines, ...(average === null ? {} : { Rating: givable(average) }) };
@@ -72,7 +72,7 @@ export class UserFields {
 	// The notes and the setting that goes with them, undone together
 	private async changeWithSetting(titles: Media[], what: string, change: (media: Media) => (current: Frontmatter) => Frontmatter, step: SettingStep | null, apply: () => void): Promise<void> {
 		const label = titles.length > 0 ? `${t('count', { count: titles.length })} · ${what}` : what;
-		await this.plugin.bulkRunner.changeMany(titles, () => label, media => this.plugin.edit(media, what, change(media)), async () => {
+		await this.plugin.bulkRunner.changeMany(titles, () => label, media => this.plugin.titles.edit(media, what, change(media)), async () => {
 			if (!step) return;
 			apply();
 			await this.plugin.saveSettings();

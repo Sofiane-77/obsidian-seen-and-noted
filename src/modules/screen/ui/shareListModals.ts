@@ -161,7 +161,7 @@ export class PasteListModal extends ModuleModal {
 	}
 
 	private noteOf({ type, id, elsewhere }: SharedItem): Media | undefined {
-		return elsewhere ? this.plugin.unlinkedNote(elsewhere) : type && id !== null ? this.plugin.library.find(type, id) : undefined;
+		return elsewhere ? this.plugin.titles.unlinkedNote(elsewhere) : type && id !== null ? this.plugin.library.find(type, id) : undefined;
 	}
 
 	private async nameFound(item: SharedItem, { type, id }: { type: MediaType; id: number }): Promise<void> {
@@ -262,7 +262,7 @@ export class PasteListModal extends ModuleModal {
 	// Null: something else is running, or everything stopped
 	private async addMissing(items: SharedItem[], status: string): Promise<{ count: number; report: ImportReport | null }> {
 		const missing = items.flatMap(item => placeOf(item) === null || this.noteOf(item) ? [] : newTitle({ type: item.type, title: item.title, status, ...(item.elsewhere ? { elsewhere: item.elsewhere } : { tmdbId: item.id }) }));
-		return { count: missing.length, report: missing.length > 0 ? await this.plugin.importTitles(missing) : null };
+		return { count: missing.length, report: missing.length > 0 ? await this.plugin.imports.importTitles(missing) : null };
 	}
 
 	// Those already there are not touched

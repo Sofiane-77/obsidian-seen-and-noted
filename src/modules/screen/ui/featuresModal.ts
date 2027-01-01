@@ -264,9 +264,9 @@ export class FeaturesModal extends ModuleModal {
 			new Setting(this.list).setClass('seen-and-noted-option').setName(t('keepEpisodes')).setDesc(t('keepEpisodesHelp')).addToggle(toggle => toggle
 				.setValue(settings.keepEpisodes).onChange(value => { settings.keepEpisodes = value; line.settingEl.toggle(value); this.keep(); }));
 			// The one to remove stays: the blocks are there even when it is off
-			const line = all(new Setting(this.list).setClass('seen-and-noted-option').setDesc(t('keepEpisodesAllHelp')), 'keepEpisodesAll', () => this.plugin.keepAllEpisodes());
+			const line = all(new Setting(this.list).setClass('seen-and-noted-option').setDesc(t('keepEpisodesAllHelp')), 'keepEpisodesAll', () => this.plugin.details.keepAllEpisodes());
 			line.settingEl.toggle(settings.keepEpisodes);
-			all(new Setting(this.list).setClass('seen-and-noted-option').setDesc(t('keepEpisodesRemoveHelp')), 'keepEpisodesRemove', () => this.plugin.removeEpisodes());
+			all(new Setting(this.list).setClass('seen-and-noted-option').setDesc(t('keepEpisodesRemoveHelp')), 'keepEpisodesRemove', () => this.plugin.details.removeEpisodes());
 		}
 		else if (feature === 'searchElsewhere') this.renderElsewhere();
 		else if (feature === 'personPages') {
@@ -307,7 +307,7 @@ export class FeaturesModal extends ModuleModal {
 			tell();
 			new Setting(this.list).setClass('seen-and-noted-option').setName(t('offlinePrepare')).setDesc(t('offlinePrepareHelp')).addButton(button => button.setButtonText(t('offlinePrepareButton')).onClick(async () => {
 				button.setDisabled(true);
-				await this.plugin.keepSheets();
+				await this.plugin.details.keepSheets();
 				button.setDisabled(false);
 				tell();
 			}));

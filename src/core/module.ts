@@ -14,7 +14,7 @@ class Registrar extends Plugin {
 	}
 }
 
-type Registrations = Pick<Plugin, 'registerView' | 'addRibbonIcon' | 'addCommand' | 'removeCommand'
+export type Registrations = Pick<Plugin, 'registerView' | 'addRibbonIcon' | 'addCommand' | 'removeCommand'
 	| 'registerMarkdownCodeBlockProcessor' | 'registerBasesView' | 'registerObsidianProtocolHandler'>;
 
 export interface ModuleContext {

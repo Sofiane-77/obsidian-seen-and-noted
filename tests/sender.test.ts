@@ -47,7 +47,7 @@ async function agree(plugin: SeenAndNoted): Promise<void> {
 }
 const rate = async (plugin: SeenAndNoted, rating: number) => {
 	const media = plugin.library.at(HEAT);
-	if (media) await plugin.setRating(media, rating, true);
+	if (media) await plugin.titles.setRating(media, rating, true);
 	await vi.advanceTimersByTimeAsync(A_WHILE);
 };
 
@@ -88,7 +88,7 @@ test('waits for the end of a series of changes', async () => {
 	await agree(plugin);
 	for (const rating of [1, 2, 3]) {
 		const media = plugin.library.at(HEAT);
-		if (media) await plugin.setRating(media, rating, true);
+		if (media) await plugin.titles.setRating(media, rating, true);
 		await vi.advanceTimersByTimeAsync(5000);
 	}
 	expect(sent).toHaveLength(1);
@@ -130,7 +130,7 @@ test('a plugin that is stopped sends nothing', async () => {
 	const plugin = await start();
 	await agree(plugin);
 	const media = plugin.library.at(HEAT);
-	if (media) await plugin.setRating(media, 5, true);
+	if (media) await plugin.titles.setRating(media, 5, true);
 	await vi.advanceTimersByTimeAsync(1000);
 	stopPlugin(plugin);
 	await vi.advanceTimersByTimeAsync(A_WHILE);

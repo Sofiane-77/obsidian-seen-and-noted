@@ -152,7 +152,7 @@ export class MonthView {
 			const { kind, media, date: from } = this.dragged;
 			this.dragged = null;
 			day.removeClass('is-over');
-			void this.plugin.run(() => kind === 'planned' ? this.plugin.plan(media, date) : this.plugin.moveViewing(media, from, date));
+			void this.plugin.run(() => kind === 'planned' ? this.plugin.titles.plan(media, date) : this.plugin.titles.moveViewing(media, from, date));
 		});
 	}
 
@@ -214,8 +214,8 @@ export class MonthView {
 			this.chosen = date;
 			void plugin.run(async () => {
 				const media = plugin.library.find(type, id);
-				if (media) return isPlan ? plugin.plan(media, date) : plugin.addViewing(media, date);
-				await plugin.addTitle(type, id, isPlan ? { status: 'Watchlist', rating: null, watched: [], planned: date }
+				if (media) return isPlan ? plugin.titles.plan(media, date) : plugin.titles.addViewing(media, date);
+				await plugin.titles.addTitle(type, id, isPlan ? { status: 'Watchlist', rating: null, watched: [], planned: date }
 					: { status: type === 'Movie' ? 'Watched' : 'In Progress', rating: null, watched: [date] });
 			});
 		});

@@ -46,7 +46,7 @@ export function renderHandForm(parent: HTMLElement, plugin: ScreenModule, title:
 		rest.empty();
 		renderAddForm(rest, plugin, values.type, async choices => {
 			if (!values.title) throw new UserError(t('byHandNoTitle'));
-			await plugin.addByHand({ ...values, episodes: values.type === 'Series' ? values.episodes : '' }, choices, image);
+			await plugin.titles.addByHand({ ...values, episodes: values.type === 'Series' ? values.episodes : '' }, choices, image);
 		}, onBack, onAdded);
 	};
 	show();

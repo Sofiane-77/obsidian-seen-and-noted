@@ -95,7 +95,7 @@ export class DailyReadModal extends ModuleModal {
 		add.addEventListener('click', () => {
 			const items = chosen();
 			this.close();
-			void plugin.run(() => plugin.addFromDaily(items));
+			void plugin.run(() => plugin.titles.addFromDaily(items));
 		});
 	}
 

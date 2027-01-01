@@ -398,7 +398,7 @@ export class SheetModal extends ModuleModal {
 		if (plugin.shows('lists')) action('list-plus', t('addToList'), t('toolList'), () => new ListPicker(plugin, current).open());
 		actions.append(icons);
 		if (plugin.shows('heart')) {
-			const heart = tool('heart', '', t('favorite'), () => void plugin.run(() => plugin.setFavorite(current, !current.isFavorite)));
+			const heart = tool('heart', '', t('favorite'), () => void plugin.run(() => plugin.titles.setFavorite(current, !current.isFavorite)));
 			heart.addClass('seen-and-noted-heart');
 			showHeart = ({ isFavorite }) => {
 				heart.toggleClass('is-active', isFavorite);
@@ -408,7 +408,7 @@ export class SheetModal extends ModuleModal {
 			showHeart(media);
 		}
 		if (plugin.shows('rewatch')) {
-			const button = tool('repeat', '', t('toRewatch'), () => void plugin.run(() => plugin.setRewatch(current, !current.isRewatch)));
+			const button = tool('repeat', '', t('toRewatch'), () => void plugin.run(() => plugin.titles.setRewatch(current, !current.isRewatch)));
 			button.addClass('seen-and-noted-rewatch');
 			showRewatch = updated => {
 				// What was never seen is in the watchlist
@@ -487,7 +487,7 @@ export class SheetModal extends ModuleModal {
 			this.renderKeptCast(blocks.cast, media);
 			this.renderFoundOn(message, media, visit);
 			if (media.type !== 'Series') return;
-			return void plugin.unlinkedDetails(media).catch(() => null).then(details => {
+			return void plugin.details.unlinkedDetails(media).catch(() => null).then(details => {
 				if (visit !== this.visit) return;
 				isCounted = details === null;
 				if (details) episodes = new EpisodesSection(blocks.episodes, plugin, current, details, () => this.close(), null, this.opened, nextHolder);
@@ -508,8 +508,8 @@ export class SheetModal extends ModuleModal {
 			if (details.tagline && plugin.shows('tagline')) tagline.setText(details.tagline);
 			// An old answer, read without a connection, says nothing new
 			if (plugin.tmdb.keptOn(details) === null) {
-				plugin.keepDetails(media, tmdbDetails(details, plugin.settings.keepRoles));
-				if (media.type === 'Series') void plugin.keepEpisodes(media, details).catch(error => console.warn('Seen & Noted: episodes not kept', error));
+				plugin.details.keepDetails(media, tmdbDetails(details, plugin.settings.keepRoles));
+				if (media.type === 'Series') void plugin.details.keepEpisodes(media, details).catch(error => console.warn('Seen & Noted: episodes not kept', error));
 			}
 			const age = this.ageText(details);
 			// The one of the note is the choice of the user, when it says something else
@@ -521,13 +521,13 @@ export class SheetModal extends ModuleModal {
 			void this.renderOtherRatings(averages, media.type, details, media);
 			message.empty();
 			this.tellOld(message, details);
-			if (media.type === 'Series') void plugin.keepSeasons(current, details).catch(() => { /* The sheet is there */ });
+			if (media.type === 'Series') void plugin.details.keepSeasons(current, details).catch(() => { /* The sheet is there */ });
 			if (media.type === 'Series') episodes = new EpisodesSection(blocks.episodes, plugin, current, details, () => this.close(), null, this.opened, nextHolder);
 			this.renderOnline(blocks, media.type, details, visit);
 		}).catch(error => {
 			if (visit !== this.visit) return;
 			this.renderOffline(blocks.cast, message, media, error);
-			if (media.type === 'Series') void plugin.showFromNote(current).then(details => {
+			if (media.type === 'Series') void plugin.details.showFromNote(current).then(details => {
 				if (details && visit === this.visit) episodes = new EpisodesSection(blocks.episodes, plugin, current, details, () => this.close(), null, this.opened, nextHolder);
 			});
 		});
@@ -560,7 +560,7 @@ export class SheetModal extends ModuleModal {
 		}, 'sheet').open());
 		if (plugin.shows('deleteTitle')) {
 			menu.addSeparator();
-			add('trash-2', t('deleteTitle'), () => void plugin.run(() => plugin.deleteTitle(media)));
+			add('trash-2', t('deleteTitle'), () => void plugin.run(() => plugin.titles.deleteTitle(media)));
 		}
 		return menu;
 	}
@@ -568,7 +568,7 @@ export class SheetModal extends ModuleModal {
 	private replaceBy(media: Media): void {
 		const { plugin } = this;
 		new AddModal(plugin, media.title, { type: media.type, onPick: id => void plugin.run(async () => {
-			new Notice(t('replaced', { title: await plugin.replaceTitle(media, id) }));
+			new Notice(t('replaced', { title: await plugin.updates.replaceTitle(media, id) }));
 		}) }).open();
 	}
 
@@ -577,7 +577,7 @@ export class SheetModal extends ModuleModal {
 		if (media.type !== 'Series') return;
 		const { plugin } = this;
 		const hadFocus = parent.contains(activeDocument.activeElement);
-		const set = (seen: number) => void plugin.run(() => plugin.edit(media, t('episodesSeen', { count: seen }), handProgress(media, seen)));
+		const set = (seen: number) => void plugin.run(() => plugin.titles.edit(media, t('episodesSeen', { count: seen }), handProgress(media, seen)));
 		parent.empty();
 		const { episodesSeen, episodesTotal } = media;
 		const setting = new Setting(section(parent, t('episodes'))).setName(t('handSeen')).setDesc(episodesTotal ? t('handTotal', { count: episodesTotal }) : '');
@@ -594,11 +594,11 @@ export class SheetModal extends ModuleModal {
 
 	private linkedActions(media: Media, picker: HTMLElement, tmdbId: number, add: (icon: string, title: string, onClick: () => void) => void): void {
 		const { plugin } = this;
-		if (media.type === 'Series' && media.episodesSeen > 0 && plugin.shows('restartShow')) add('rotate-ccw', t('restartShow'), () => void plugin.run(() => plugin.restartShow(media)));
+		if (media.type === 'Series' && media.episodesSeen > 0 && plugin.shows('restartShow')) add('rotate-ccw', t('restartShow'), () => void plugin.run(() => plugin.episodes.restartShow(media)));
 		if (plugin.shows('titleLinks')) add('link', t('copyLink'), () => void copyTitleLink(plugin, media.type, tmdbId, media.title));
 		add('image', t('changePoster'), () => void this.pickPicture(media, picker, 'poster'));
 		if (plugin.shows('backdrop')) add('wallpaper', t('changeBanner'), () => void this.pickPicture(media, picker, 'banner'));
-		add('refresh-cw', t('refreshOne'), () => void plugin.run(() => plugin.refreshNote(media)));
+		add('refresh-cw', t('refreshOne'), () => void plugin.run(() => plugin.updates.refreshNote(media)));
 		add('replace', t('wrongTitle'), () => this.replaceBy(media));
 		add('external-link', t('seeOnTmdb'), () => window.open(`https://www.themoviedb.org/${media.type === 'Movie' ? 'movie' : 'tv'}/${tmdbId}`));
 		const { imdbId } = this;
@@ -654,18 +654,18 @@ export class SheetModal extends ModuleModal {
 		this.onLibraryChange = () => { if (plugin.library.find(type, id)) reload(); };
 		actions.createEl('button', { cls: 'mod-cta', text: t('iWatchedIt'), attr: { type: 'button' } }).addEventListener('click', () => {
 			actions.hide();
-			renderAddForm(form, plugin, type, choices => plugin.addTitle(type, id, choices), () => { form.empty(); actions.show(); }, () => form.empty());
+			renderAddForm(form, plugin, type, choices => plugin.titles.addTitle(type, id, choices), () => { form.empty(); actions.show(); }, () => form.empty());
 		});
 		const later = actions.createEl('button', { text: t('toWatchlist'), attr: { type: 'button' } });
 		later.addEventListener('click', () => {
 			later.disabled = true;
-			void plugin.run(() => plugin.addTitle(type, id, { status: 'Watchlist', rating: null, watched: [] })).then(isAdded => { later.disabled = isAdded; });
+			void plugin.run(() => plugin.titles.addTitle(type, id, { status: 'Watchlist', rating: null, watched: [] })).then(isAdded => { later.disabled = isAdded; });
 		});
 		if (plugin.shows('refuse')) {
 			const refuse = actions.createEl('button', { attr: { type: 'button' } });
 			const paint = () => refuse.setText(t(plugin.suggestions.isRefused(type, id) ? 'takeBack' : 'refuse'));
 			paint();
-			refuse.addEventListener('click', () => void plugin.run(() => plugin.suggestions.isRefused(type, id) ? plugin.takeBack(type, id) : plugin.refuse({ type, id, title: detailsTitle(details) })).then(paint));
+			refuse.addEventListener('click', () => void plugin.run(() => plugin.suggestions.isRefused(type, id) ? plugin.titles.takeBack(type, id) : plugin.titles.refuse({ type, id, title: detailsTitle(details) })).then(paint));
 			this.onLibraryChange = () => {
 				if (plugin.library.find(type, id)) reload();
 				else paint();
@@ -857,7 +857,7 @@ export class SheetModal extends ModuleModal {
 			// No answer for one of them: the one of the note stays
 			const saved = media ? readKept(plugin.library.notes.frontmatter(media)) : null;
 			this.paintRatings(parent, { imdb: imdb ?? saved?.imdb ?? null, imdbVotes, rottenTomatoes: rottenTomatoes ?? saved?.rottenTomatoes ?? null, metacritic: metacritic ?? saved?.metacritic ?? null }, imdbId);
-			if (media) plugin.keepDetails(media, { imdb, rottenTomatoes, metacritic });
+			if (media) plugin.details.keepDetails(media, { imdb, rottenTomatoes, metacritic });
 		} catch (error) {
 			// The user can do something about these two. The others are not worth a message.
 			if (visit === this.visit && error instanceof OmdbError && (error.code === 'invalid-key' || error.code === 'limit')) parent.createDiv({ cls: 'seen-and-noted-facts', text: plugin.describeError(error) });
@@ -886,7 +886,7 @@ export class SheetModal extends ModuleModal {
 		if (!background || visit !== this.visit) return;
 		// It can miss what it said another day
 		if (background.awards.length + background.books.length > 0) parent.empty();
-		if (path) plugin.keepDetails(media, backgroundDetails(background));
+		if (path) plugin.details.keepDetails(media, backgroundDetails(background));
 		for (const { title: name, authors } of plugin.shows('sourceBook') ? background.books.slice(0, 2) : []) {
 			const line = parent.createDiv({ cls: 'seen-and-noted-facts', text: `${t('basedOn')} ` });
 			const label = t('bookTitle', { title: name });
@@ -964,10 +964,10 @@ export class SheetModal extends ModuleModal {
 		element.addClass('seen-and-noted-opinion');
 		new Setting(element).setClass('seen-and-noted-line').setClass('has-status').setName(t('status')).addDropdown(dropdown => {
 			shownStatuses(plugin.settings.hiddenStatuses, media.statusText, media.type).forEach(status => { dropdown.addOption(status, statusLabel(status) || '—'); });
-			dropdown.setValue(media.statusText).onChange(status => void plugin.run(() => plugin.setStatus(media, status, null)));
+			dropdown.setValue(media.statusText).onChange(status => void plugin.run(() => plugin.titles.setStatus(media, status, null)));
 			dropdown.selectEl.dataset['field'] = 'status';
 		});
-		if (plugin.shows('ratings')) starInput(new Setting(element).setName(t('rating')).controlEl, plugin, media.rating, value => void plugin.run(() => plugin.setRating(media, value)), true, undefined, 'rating');
+		if (plugin.shows('ratings')) starInput(new Setting(element).setName(t('rating')).controlEl, plugin, media.rating, value => void plugin.run(() => plugin.titles.setRating(media, value)), true, undefined, 'rating');
 		if (plugin.shows('ratings') && plugin.settings.usesCriteria) this.renderCriteria(element, media, () => this.renderOpinion(parent, plugin.library.at(media.path) ?? media));
 
 		const note = plugin.library.notes.frontmatter(media);
@@ -993,16 +993,16 @@ export class SheetModal extends ModuleModal {
 			const day = (label: string) => hasStart ? add.controlEl.createEl('label', { cls: 'seen-and-noted-viewing-day', text: label }) : add.controlEl;
 			const start = hasStart ? day(t('startedOn')).createEl('input', { type: 'date', value: media.started ?? '', attr: { max: today, 'data-field': 'date-start' } }) : null;
 			const input = day(t('finishedOn')).createEl('input', { type: 'date', value: today, attr: { max: today, 'aria-label': t(hasStart ? 'finishedOn' : 'viewingDate'), 'data-field': 'date' } });
-			const save = () => void plugin.run(() => plugin.addViewing(media, input.value, start?.value ?? '')).then(isAdded => { if (isAdded && input.isConnected) showDate(false); });
+			const save = () => void plugin.run(() => plugin.titles.addViewing(media, input.value, start?.value ?? '')).then(isAdded => { if (isAdded && input.isConnected) showDate(false); });
 			for (const field of [start, input]) field?.addEventListener('keydown', event => { if (event.key === 'Enter') save(); });
 			add.descEl.empty();
 			add.descEl.createEl('button', { cls: 'seen-and-noted-link', text: t('dateUnknown'), attr: { type: 'button' } })
-				.addEventListener('click', () => void plugin.run(() => plugin.addUndated(media)).then(isAdded => { if (isAdded && add.settingEl.isConnected) showDate(false); }));
+				.addEventListener('click', () => void plugin.run(() => plugin.titles.addUndated(media)).then(isAdded => { if (isAdded && add.settingEl.isConnected) showDate(false); }));
 			add.addButton(button => button.setButtonText(t('save')).setCta().onClick(save));
 			add.addExtraButton(button => button.setIcon('x').setTooltip(t('stopEditing')).onClick(() => showDate(false)));
 		} else {
 			// Beside the field, it would look like the button that saves the date being typed
-			if (estimate) add.addButton(button => button.setButtonText(t('keepDate', { date: formatDate(estimate) })).onClick(() => void plugin.run(() => plugin.addViewing(media, estimate))));
+			if (estimate) add.addButton(button => button.setButtonText(t('keepDate', { date: formatDate(estimate) })).onClick(() => void plugin.run(() => plugin.titles.addViewing(media, estimate))));
 			add.addButton(button => {
 				button.setButtonText(t('addViewing')).onClick(() => showDate(true));
 				button.buttonEl.dataset['field'] = 'new-date';
@@ -1045,20 +1045,20 @@ export class SheetModal extends ModuleModal {
 					parent.querySelector<HTMLElement>(`[data-field="with-${viewing.date}"]`)?.focus();
 				});
 			}
-			iconButton(row, 'x', t('removeDate', { date }), () => void plugin.run(() => plugin.removeViewing(media, viewing.date)));
+			iconButton(row, 'x', t('removeDate', { date }), () => void plugin.run(() => plugin.titles.removeViewing(media, viewing.date)));
 			if (isStartOpen) this.renderStart(row, media, viewing, () => this.renderOpinion(parent, plugin.library.at(media.path) ?? media));
 			if (!isCompanyOn || (!hasCompany && !isOpen)) continue;
 			const inputs = companyInputs(element.createDiv({ cls: 'seen-and-noted-viewing seen-and-noted-company-row' }), plugin, people, place);
 			inputs.people.dataset['field'] = `with-${viewing.date}`;
 			inputs.place.dataset['field'] = `at-${viewing.date}`;
-			inputs.people.addEventListener('change', () => void plugin.run(() => plugin.editViewing(media, viewing.date, { people: toList(inputs.people.value) })));
-			inputs.place.addEventListener('change', () => void plugin.run(() => plugin.editViewing(media, viewing.date, { place: inputs.place.value.trim() })));
+			inputs.people.addEventListener('change', () => void plugin.run(() => plugin.titles.editViewing(media, viewing.date, { people: toList(inputs.people.value) })));
+			inputs.place.addEventListener('change', () => void plugin.run(() => plugin.titles.editViewing(media, viewing.date, { place: inputs.place.value.trim() })));
 		}
 		// Under the dates: older, most of the time
 		if (undated > 0) {
 			const row = element.createDiv({ cls: 'seen-and-noted-viewing is-dated is-plain' });
 			row.createSpan({ cls: 'seen-and-noted-viewing-date', text: t('undatedTimes', { count: undated }) });
-			iconButton(row, 'x', t(undated > 1 ? 'removeOneUndated' : 'removeUndated'), () => void plugin.run(() => plugin.removeUndated(media)));
+			iconButton(row, 'x', t(undated > 1 ? 'removeOneUndated' : 'removeUndated'), () => void plugin.run(() => plugin.titles.removeUndated(media)));
 		}
 		// What is empty is one button beside the title: the line comes with something to show
 		const heading = element.querySelector('h3');
@@ -1080,7 +1080,7 @@ export class SheetModal extends ModuleModal {
 					button.setButtonText(formatDay(planned)).onClick(openPlan);
 					button.buttonEl.dataset['field'] = 'plan';
 				});
-				plan.addExtraButton(button => button.setIcon('x').setTooltip(t('unplan')).onClick(() => void plugin.run(() => plugin.plan(media, null))));
+				plan.addExtraButton(button => button.setIcon('x').setTooltip(t('unplan')).onClick(() => void plugin.run(() => plugin.titles.plan(media, null))));
 			} else shortcut('calendar-plus', t('planShort'), t('plan'), openPlan).dataset['field'] = 'plan';
 		}
 		if (plugin.shows('quotes')) {
@@ -1127,7 +1127,7 @@ export class SheetModal extends ModuleModal {
 		const line = box.createDiv({ cls: 'seen-and-noted-next' });
 		line.createSpan({ cls: 'seen-and-noted-muted', text: t('criteriaMean', { rating: formatRating(average) }) });
 		const rounded = givable(average);
-		if (rounded !== media.rating) line.createEl('button', { cls: 'seen-and-noted-link', text: t('criteriaTake', { rating: formatRating(rounded) }), attr: { type: 'button' } }).addEventListener('click', () => void plugin.run(() => plugin.setRating(media, rounded)));
+		if (rounded !== media.rating) line.createEl('button', { cls: 'seen-and-noted-link', text: t('criteriaTake', { rating: formatRating(rounded) }), attr: { type: 'button' } }).addEventListener('click', () => void plugin.run(() => plugin.titles.setRating(media, rounded)));
 	}
 
 	// The first day of a movie in progress
@@ -1137,7 +1137,7 @@ export class SheetModal extends ModuleModal {
 		const typed = this.typedStart?.path === media.path ? this.typedStart.value : saved;
 		const { controlEl } = new Setting(parent).setClass('seen-and-noted-movie-start').setName(t('startedOn'));
 		const input = controlEl.createEl('input', { type: 'date', value: typed, attr: { max: today, 'aria-label': t('startedOn'), 'data-field': 'started' } });
-		const set = (date: string | null) => void plugin.run(() => plugin.setMovieStart(media, date)).then(isDone => {
+		const set = (date: string | null) => void plugin.run(() => plugin.titles.setMovieStart(media, date)).then(isDone => {
 			if (!isDone) return;
 			this.typedStart = null;
 			update();
@@ -1175,7 +1175,7 @@ export class SheetModal extends ModuleModal {
 		const minutes = field('stop-minutes', (stoppedAt ?? 0) % 60, '59', 'min', t('stopMinutes'));
 		const save = () => {
 			const typed = Math.max(0, Math.round(Number(hours.value) * 60 + Number(minutes.value))) || null;
-			if (typed !== stoppedAt) void plugin.run(() => plugin.setStop(media, typed));
+			if (typed !== stoppedAt) void plugin.run(() => plugin.titles.setStop(media, typed));
 		};
 		this.keepStop = save;
 		controlEl.addEventListener('focusout', ({ relatedTarget }) => {
@@ -1193,7 +1193,7 @@ export class SheetModal extends ModuleModal {
 		const row = parent.createDiv({ cls: 'seen-and-noted-start-row' });
 		const label = row.createEl('label', { text: t('startedOn') });
 		const input = label.createEl('input', { type: 'date', value: started ?? dayBefore(date), attr: { max: dayBefore(date), 'data-field': `from-${date}` } });
-		const save = (value: string | null) => void plugin.run(() => plugin.setStart(media, date, value)).then(isDone => {
+		const save = (value: string | null) => void plugin.run(() => plugin.titles.setStart(media, date, value)).then(isDone => {
 			if (!isDone) return;
 			this.startsShown.delete(date);
 			redraw();
@@ -1210,14 +1210,14 @@ export class SheetModal extends ModuleModal {
 
 	private renderViewingNote(row: HTMLElement, media: Media, viewing: Viewing, date: string, isRated: boolean): void {
 		const { plugin } = this;
-		if (isRated && plugin.shows('ratings')) starInput(row, plugin, viewing.rating, rating => void plugin.run(() => plugin.editViewing(media, viewing.date, { rating })), false, rating => t('ratingThatDay', { rating }), `rating-${viewing.date}`);
+		if (isRated && plugin.shows('ratings')) starInput(row, plugin, viewing.rating, rating => void plugin.run(() => plugin.titles.editViewing(media, viewing.date, { rating })), false, rating => t('ratingThatDay', { rating }), `rating-${viewing.date}`);
 		const comment = row.createEl('textarea', { cls: 'seen-and-noted-comment', text: viewing.comment, attr: { rows: '1', placeholder: t('comment'), 'aria-label': `${t('comment')} ${date}`, 'data-field': `comment-${viewing.date}` } });
-		comment.addEventListener('change', () => void plugin.run(() => plugin.editViewing(media, viewing.date, { comment: comment.value })));
+		comment.addEventListener('change', () => void plugin.run(() => plugin.titles.editViewing(media, viewing.date, { comment: comment.value })));
 	}
 
 	private renderQuotes(parent: HTMLElement, media: Media): void {
 		const { plugin } = this;
-		const change = (what: 'change.quoteAdded' | 'change.quoteEdited' | 'change.quoteRemoved', edit: (quotes: string[]) => string[]) => plugin.run(() => plugin.edit(media, t(what), current => ({ quotes: edit(readQuotes(current)) })));
+		const change = (what: 'change.quoteAdded' | 'change.quoteEdited' | 'change.quoteRemoved', edit: (quotes: string[]) => string[]) => plugin.run(() => plugin.titles.edit(media, t(what), current => ({ quotes: edit(readQuotes(current)) })));
 		const setting = new Setting(parent).setName(t('quotes')).setClass('seen-and-noted-add-quote');
 		const input = setting.controlEl.createEl('input', { type: 'text', placeholder: t('quoteExample'), attr: { 'aria-label': t('addQuote'), 'data-field': 'quote' } });
 		const add = () => {
@@ -1371,14 +1371,14 @@ export class SheetModal extends ModuleModal {
 		const page = readPage(media.foundOn);
 		if (page?.source === 'tvdb') addTvdb(message);
 		else if (page) message.createDiv({ cls: 'seen-and-noted-dogdie' }).createEl('a', { text: t('elsewhereFrom', { name: ELSEWHERE_NAMES[page.source] }), href: media.foundOn });
-		void plugin.nowOnTmdb(media).catch(() => null).then(found => {
+		void plugin.details.nowOnTmdb(media).catch(() => null).then(found => {
 			if (!found || visit !== this.visit) return;
 			const line = createDiv({ cls: 'seen-and-noted-now' });
 			line.createDiv({ text: `${t('elsewhereNow')} ${t('elsewhereNowHelp')}` });
 			const button = line.createEl('button', { text: t('elsewhereNowLink'), attr: { type: 'button' } });
 			button.addEventListener('click', () => {
 				button.disabled = true;
-				void plugin.run(async () => { new Notice(t('replaced', { title: await plugin.replaceTitle(media, found.id) })); }).then(isDone => { button.disabled = isDone; });
+				void plugin.run(async () => { new Notice(t('replaced', { title: await plugin.updates.replaceTitle(media, found.id) })); }).then(isDone => { button.disabled = isDone; });
 			});
 			this.contentEl.querySelector('[data-block]')?.before(line);
 		});

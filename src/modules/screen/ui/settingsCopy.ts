@@ -33,7 +33,7 @@ async function load(plugin: ScreenModule, file: File): Promise<void> {
 	const found = readSettingsFile(await file.text(), DEFAULT_SETTINGS, CHOICES);
 	if (!found || Object.keys(found).length === 0) throw new UserError(t('settingsUnreadable'));
 	if (found.customTheme && !isTheme(found.customTheme)) delete found.customTheme;
-	await plugin.applySettings(found);
+	await plugin.settingsCopy.applySettings(found);
 }
 
 export function renderSettingsCopy(setting: Setting, plugin: ScreenModule, onDone: () => void): void {

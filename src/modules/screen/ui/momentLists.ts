@@ -113,7 +113,7 @@ export class MomentLists {
 			if (!library.find(title.type, title.id)) {
 				const add = iconButton(holder, 'plus', t('addToWatchlist', { title: title.title }), () => {
 					add.disabled = true;
-					void plugin.run(() => plugin.addTitle(title.type, title.id, { status: 'Watchlist', rating: null, watched: [] })).then(isAdded => { add.disabled = isAdded; });
+					void plugin.run(() => plugin.titles.addTitle(title.type, title.id, { status: 'Watchlist', rating: null, watched: [] })).then(isAdded => { add.disabled = isAdded; });
 				});
 			}
 			if (name === focused) tile.focus({ preventScroll: true });

@@ -296,7 +296,7 @@ export class RecapModal extends ModuleModal {
 		const button = missing.createEl('button', { text: t('recapAddCountries'), attr: { type: 'button' } });
 		button.addEventListener('click', () => void plugin.run(async () => {
 			button.disabled = true;
-			const added = await plugin.fillCountries(recap.withoutCountry);
+			const added = await plugin.updates.fillCountries(recap.withoutCountry);
 			button.disabled = false;
 			// TMDB does not know the others
 			if (added !== null) { this.hasAskedCountries = true; showMissing(); }

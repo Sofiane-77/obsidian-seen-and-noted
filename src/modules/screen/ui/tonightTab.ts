@@ -227,10 +227,10 @@ export class TonightTab {
 		if (friends.length === 0) return;
 		people.createSpan({ cls: 'seen-and-noted-muted', text: t('watchWith') });
 		for (const { path, name } of friends) {
-			const isOn = plugin.isWith(path);
+			const isOn = plugin.company.isWith(path);
 			const chip = people.createEl('button', { cls: isOn ? 'is-active' : '', text: name, attr: { type: 'button', 'aria-pressed': String(isOn), 'data-path': path } });
 			chip.addEventListener('click', () => {
-				plugin.watchWith(path, !isOn);
+				plugin.company.watchWith(path, !isOn);
 				this.refresh();
 			});
 			if (path === focused) chip.focus({ preventScroll: true });
@@ -396,9 +396,9 @@ export class TonightTab {
 				if (!this.plugin.suggestions.isReady()) this.list.setText(t('loading'));
 				ideas = await this.plugin.suggestions.get();
 			}
-			const friends = this.plugin.shows('together') ? (await this.plugin.friends.all()).filter(({ path }) => this.plugin.isWith(path)) : [];
+			const friends = this.plugin.shows('together') ? (await this.plugin.friends.all()).filter(({ path }) => this.plugin.company.isWith(path)) : [];
 			if (request !== this.request) return;
-			this.plugin.setCompany(friends.map(({ name }) => name));
+			this.plugin.company.setCompany(friends.map(({ name }) => name));
 			if (friends.length > 0) {
 				if (this.list.childElementCount === 0) this.list.setText(t('loading'));
 				shared = await findTogether(this.plugin, friends, ideas, this.source, () => request !== this.request);
@@ -547,7 +547,7 @@ export class TonightTab {
 		}
 		if (!this.plugin.shows('refuse')) return card;
 		holder.addClass('can-refuse');
-		iconButton(holder, 'x', t('refuseTitle', { title: idea.title }), () => void this.plugin.run(() => this.plugin.refuse({ type: page.type, id: page.id, title: idea.title })));
+		iconButton(holder, 'x', t('refuseTitle', { title: idea.title }), () => void this.plugin.run(() => this.plugin.titles.refuse({ type: page.type, id: page.id, title: idea.title })));
 		return card;
 	}
 

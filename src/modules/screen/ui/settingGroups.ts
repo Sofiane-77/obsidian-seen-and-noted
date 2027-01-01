@@ -61,7 +61,7 @@ export class ScreenSettings {
 		this.refresh = refresh;
 		if (!this.isTrackerRead) {
 			this.isTrackerRead = true;
-			void this.plugin.readTrackerSettings().then(tracker => {
+			void this.plugin.settingsCopy.readTrackerSettings().then(tracker => {
 				this.tracker = tracker;
 				if (tracker) this.refresh();
 			});

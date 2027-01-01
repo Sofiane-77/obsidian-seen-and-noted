@@ -160,7 +160,7 @@ export class UpcomingTab {
 		// Once added, the calendar has it
 		const add = iconButton(row, 'bookmark-plus', `${t('toWatchlist')} ${title}`, () => {
 			add.disabled = true;
-			void plugin.run(() => plugin.addTitle(type, id, { status: 'Watchlist', rating: null, watched: [] })).then(isAdded => { add.disabled = isAdded; });
+			void plugin.run(() => plugin.titles.addTitle(type, id, { status: 'Watchlist', rating: null, watched: [] })).then(isAdded => { add.disabled = isAdded; });
 		});
 	}
 

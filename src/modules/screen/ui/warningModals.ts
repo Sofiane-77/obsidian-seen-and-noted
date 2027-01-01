@@ -252,7 +252,7 @@ export class WarningsModal extends ModuleModal {
 			.addButton(button => button.setButtonText(t('ownStatusSave')).setCta().onClick(async () => {
 				button.setDisabled(true);
 				// Typed and not added: it was meant to be
-				const isDone = await plugin.run(() => plugin.setWarnings(media, joinWarnings(this.chosen, [typed()])));
+				const isDone = await plugin.run(() => plugin.titles.setWarnings(media, joinWarnings(this.chosen, [typed()])));
 				if (isDone) this.close();
 				else button.setDisabled(false);
 			}));
