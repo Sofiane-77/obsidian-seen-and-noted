@@ -318,9 +318,16 @@ export class ScreenModule extends MediaModule {
 			fragment.createDiv({ cls: 'seen-and-noted-notice-actions' }).createEl('button', { text: t('refresh'), attr: { type: 'button' } }).addEventListener('click', () => {
 				notice.hide();
 				this.languageBefore = null;
+				void this.answerLanguage();
 				this.navigator.openRefresh();
 			});
 		}), 30_000));
+	}
+
+	// The line above the library is not shown again for this language
+	async answerLanguage(): Promise<void> {
+		this.settings.answeredLanguage = this.language().slice(0, 2);
+		await this.saveSettings();
 	}
 
 	// The titles added before there was a key: TMDB has their picture and the rest in the language of the user

@@ -10,6 +10,7 @@ import { GamesTab } from './gamesTab';
 import { HelpModal } from './helpModal';
 import { HistoryModal } from './historyModal';
 import { JournalTab } from './journalTab';
+import { LanguageOffer } from './languageOffer';
 import { LibraryTab } from './libraryTab';
 import { ListsTab } from './listsTab';
 import { StatsTab } from './statsTab';
@@ -54,7 +55,8 @@ export class LibraryView extends ItemView {
 		}
 		const welcome = new Welcome(this.plugin, first, createDiv());
 		const daily = new DailyOffer(this.plugin, createDiv());
-		this.tabs.get('library')?.panel.append(welcome.offer, daily.element);
+		const language = new LanguageOffer(this.plugin, createDiv());
+		this.tabs.get('library')?.panel.append(welcome.offer, language.element, daily.element);
 		this.register(this.plugin.daily.onFound(() => daily.refresh()));
 		const more = this.row.createEl('button', { cls: 'seen-and-noted-more-tabs', text: t('moreTabs'), attr: { type: 'button', 'aria-label': t('allTabs'), 'aria-haspopup': 'menu' } });
 		setIcon(more.createSpan(), 'chevron-down');
@@ -70,12 +72,14 @@ export class LibraryView extends ItemView {
 		this.registerEvent(this.plugin.library.on('changed', drawWhenShown(this, () => {
 			welcome.refresh();
 			daily.refresh();
+			language.refresh();
 			this.updateTabs();
 			if (this.isHidden(this.current)) this.show(this.firstTab());
 			else this.tabs.get(this.current)?.content?.refresh();
 		})));
 		welcome.refresh();
 		daily.refresh();
+		language.refresh();
 		this.updateTabs();
 		this.show(this.firstTab());
 	}

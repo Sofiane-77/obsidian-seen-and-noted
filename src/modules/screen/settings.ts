@@ -286,6 +286,8 @@ export interface SeenAndNotedSettings extends PropertyOptions, PluginSettings {
 	hidesWelcome: boolean;
 	// Other plugins whose titles were offered once: imported or refused
 	answeredPlugins: string[];
+	// The language for which the update of the library was offered once: 'en', 'fr' or nothing yet
+	answeredLanguage: string;
 }
 
 // The names of the keys in the secret storage of Obsidian
@@ -441,6 +443,7 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	customTheme: null,
 	hidesWelcome: false,
 	answeredPlugins: [],
+	answeredLanguage: '',
 	propertyOrder: [],
 	propertyNames: {},
 	formerNames: {},
