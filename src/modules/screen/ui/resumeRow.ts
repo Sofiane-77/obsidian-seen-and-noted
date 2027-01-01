@@ -6,7 +6,6 @@ import { formatDate, formatDuration, t } from '../i18n';
 import type { ScreenModule } from '../module';
 import { nextWaiting, type Waiting } from '../services/schedule';
 import { CUSTOMIZE_ICON, iconButton, openMedia, openMediaMenu, renderPoster, section } from './components';
-import { ResumeModal } from './resumeModal';
 import { progressOf, renderProgress, renderRow } from './upcoming';
 
 const SHOWN = 12;
@@ -80,7 +79,7 @@ export class ResumeRow {
 			this.isLoaded = false;
 			void this.refresh(true);
 		});
-		if (!isFolded) iconButton(heading, CUSTOMIZE_ICON, t('customize'), () => new ResumeModal(plugin).open());
+		if (!isFolded) iconButton(heading, CUSTOMIZE_ICON, t('customize'), () => plugin.navigator.openResumeChoices());
 	}
 
 	private render(items: Started[]): void {

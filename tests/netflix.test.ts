@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readImport, type ImportedTitle } from '../src/modules/screen/domain/imports';
+import { readImport } from '../src/modules/screen/domain/imports';
+import { type ImportedTitle } from '../src/modules/screen/domain/importedTitle';
 import { episodeKeys, toCount } from '../src/modules/screen/domain/netflix';
 import { addMatch, matchTitles, type Match } from '../src/modules/screen/services/importer';
 import type { ScreenModule } from '../src/modules/screen/module';

@@ -8,7 +8,7 @@ import { parsePage } from '../domain/episodePages';
 import { normalize } from '../domain/search';
 import { t } from '../i18n';
 import type { ScreenModule } from '../module';
-import { VIEW_TYPE } from '../ui/view';
+import { VIEW_TYPE } from '../viewTypes';
 
 export interface DailyFound extends Omit<DailyTitle, 'index' | 'isSeen' | 'isDayBefore'> {
 	key: string;

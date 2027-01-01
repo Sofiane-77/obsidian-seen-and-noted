@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newTitle } from '../src/modules/screen/domain/imports';
+import { newTitle } from '../src/modules/screen/domain/importedTitle';
 import { parseMedia } from '../src/modules/screen/domain/media';
 import { afterSending, countOf, instantOf, knownOf, localTitle, settled, whatToSend, type Known, type LocalTitle, type SiteRules } from '../src/modules/screen/domain/remote';
 

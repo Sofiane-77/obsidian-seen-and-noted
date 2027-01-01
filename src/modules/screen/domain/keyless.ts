@@ -1,5 +1,5 @@
 import { genreName } from './genres';
-import { isObject } from './imports';
+import { isObject } from './json';
 import { type MediaType } from './media';
 import { toText } from './frontmatter';
 import type { RawTitle, TmdbDetails, TmdbSeason } from './properties';

@@ -1,6 +1,6 @@
-import { ModuleFuzzyModal, ModuleModal } from '../../../core/modal';
+import { ModuleModal } from '../../../core/modal';
 import { type ButtonComponent, Notice, setIcon, Setting } from 'obsidian';
-import { type SubjectVotes, type ToldEpisode, type Topic, type Verdict } from '../domain/dogDie';
+import { type SubjectVotes, type ToldEpisode, type Verdict } from '../domain/dogDie';
 import { itemNumber } from '../domain/dogDie';
 import { toLocalDate } from '../domain/dates';
 import type { Media } from '../domain/media';
@@ -231,25 +231,5 @@ class DogDiePageModal extends ModuleModal {
 
 	onClose(): void {
 		this.contentEl.empty();
-	}
-}
-
-// One of their 280 subjects or so
-export class TopicPicker extends ModuleFuzzyModal<Topic> {
-	constructor(plugin: ScreenModule, private readonly topics: Topic[], private readonly onPick: (topic: Topic) => void) {
-		super(plugin);
-		this.setPlaceholder(t('dogDieTopicSearch'));
-	}
-
-	getItems(): Topic[] {
-		return this.topics;
-	}
-
-	getItemText({ name }: Topic): string {
-		return name;
-	}
-
-	onChooseItem(topic: Topic): void {
-		this.onPick(topic);
 	}
 }

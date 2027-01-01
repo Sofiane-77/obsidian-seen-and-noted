@@ -1,4 +1,4 @@
-import type { TextFile } from './imports';
+import type { TextFile } from './importedTitle';
 import { ownText } from './kept';
 import type { Row } from './table';
 

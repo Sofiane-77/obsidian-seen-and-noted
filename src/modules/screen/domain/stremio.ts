@@ -1,5 +1,5 @@
 import type { WatchedEpisode } from './episodeDates';
-import { isObject } from './imports';
+import { isObject } from './json';
 import { type MediaType } from './media';
 import { toNumber, toText } from './frontmatter';
 import { dayAt, type PlayerTitle } from './player';

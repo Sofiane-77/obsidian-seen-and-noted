@@ -1,7 +1,8 @@
 import { chunks, form, type AccountReading, type AccountReadingOptions, type SendingOptions, type Session } from './account';
 import { AnimeAccountClient } from './animeAccount';
 import { animeTitles, isListed, type AnimeStatus, type Entry } from '../domain/anime';
-import { isObject, joinExtras, plainText, toObjects, toRating, type Json } from '../domain/imports';
+import { isObject, toObjects, type Json } from '../domain/json';
+import { joinExtras, plainText, toRating } from '../domain/importedTitle';
 import { malChanges, type MalChange, type MalEntry } from '../domain/malSend';
 import { toNumber, toText } from '../domain/frontmatter';
 import type { Outgoing } from '../domain/remote';

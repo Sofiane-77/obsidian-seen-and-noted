@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { lineKeys, onlyNew, splitLines } from '../src/modules/screen/domain/exportDiff';
 import { hasQuote, previewImport, quoteBlock } from '../src/modules/screen/domain/importPreview';
-import { newTitle } from '../src/modules/screen/domain/imports';
+import { newTitle } from '../src/modules/screen/domain/importedTitle';
 import { parseCsv } from '../src/modules/screen/domain/csv';
 import { addMatch, type Match } from '../src/modules/screen/services/importer';
 

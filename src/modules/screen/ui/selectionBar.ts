@@ -7,7 +7,7 @@ import { fieldLabel } from './fieldsModal';
 import { renderControl } from './ownFields';
 import type { ScreenModule } from '../module';
 import { iconButton } from './components';
-import { ListNameModal } from './listModals';
+import { ListNameModal } from './listPicker';
 import { ManyMoodsModal } from './moodModals';
 
 // Several titles of the library, to change them together

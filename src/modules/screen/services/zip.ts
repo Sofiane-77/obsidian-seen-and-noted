@@ -1,4 +1,4 @@
-import type { TextFile } from '../domain/imports';
+import type { TextFile } from '../domain/importedTitle';
 
 const MAX_SIZE = 300 * 1024 * 1024;
 

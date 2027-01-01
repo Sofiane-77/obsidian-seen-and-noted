@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 import { surest, type Found } from '../src/modules/screen/domain/elsewhere';
-import { mergeTitles, newTitle } from '../src/modules/screen/domain/imports';
+import { mergeTitles, newTitle } from '../src/modules/screen/domain/importedTitle';
 import { canBeElsewhere, findElsewhere, matchElsewhere } from '../src/modules/screen/services/elsewhereMatch';
 import { keyOf, matchTitles, pickFor, writeMatches, type Match } from '../src/modules/screen/services/importer';
 import type { ScreenModule } from '../src/modules/screen/module';

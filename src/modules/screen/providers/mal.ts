@@ -2,7 +2,8 @@ import { form, FORM, type AccountReading, type AccountReadingOptions, type Sendi
 import { AnimeAccountClient } from './animeAccount';
 import { animeTitles, isListed, type AnimeStatus, type Entry } from '../domain/anime';
 import { parseDate } from '../domain/dates';
-import { isObject, toObjects, toRating, type Json } from '../domain/imports';
+import { isObject, toObjects, type Json } from '../domain/json';
+import { toRating } from '../domain/importedTitle';
 import { malChanges, type MalEntry } from '../domain/malSend';
 import { toNumber, toText } from '../domain/frontmatter';
 import type { Outgoing } from '../domain/remote';

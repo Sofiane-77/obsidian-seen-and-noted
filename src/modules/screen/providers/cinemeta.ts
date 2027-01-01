@@ -1,4 +1,4 @@
-import { isObject } from '../domain/imports';
+import { isObject } from '../domain/json';
 import type { MediaType } from '../domain/media';
 import { readRating } from './omdb';
 import type { HttpGet } from './tmdb';

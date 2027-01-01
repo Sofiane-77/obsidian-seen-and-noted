@@ -4,7 +4,8 @@ import { t } from '../i18n';
 import type { Entry, TitleList } from '../services/lists';
 import type { ScreenModule } from '../module';
 import { iconButton, openMedia, renderPoster } from './components';
-import { ListAddModal, ListNameModal } from './listModals';
+import { ListAddModal } from './listModals';
+import { ListNameModal } from './listPicker';
 import { CopyListModal, PasteListModal } from './shareListModals';
 import { renderStars } from './stars';
 

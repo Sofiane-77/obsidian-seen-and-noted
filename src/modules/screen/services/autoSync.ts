@@ -1,16 +1,19 @@
 import { ACCOUNT_IDS, type AccountId } from '../providers/account';
 import { toLocalDate } from '../domain/dates';
 import { hash } from '../domain/exportDiff';
-import type { ImportedTitle } from '../domain/imports';
+import type { ImportedTitle } from '../domain/importedTitle';
 import { previewImport } from '../domain/importPreview';
 import { readJellyfin } from '../domain/jellyfin';
 import { readPlayer } from '../domain/player';
 import { matchTitles, nameOf, noteOf, type MatchResult } from './importer';
 import { JellyfinError, type ReadingOptions } from '../providers/jellyfin';
 import type { ScreenModule } from '../module';
+import type { ImporterNeeds } from './importer';
 import type { JsonFile } from './jsonFile';
 import type { Progress } from './bulkRunner';
 import { PlayerError } from '../providers/pairing';
+
+type AutoSyncNeeds = ImporterNeeds & Pick<ScreenModule, AccountId | 'accounts' | 'jellyfin' | 'nuvio' | 'stremio'>;
 
 export const SERVICES = { stremio: 'Stremio', nuvio: 'Nuvio', jellyfin: 'Jellyfin', trakt: 'Trakt', simkl: 'Simkl', mal: 'MyAnimeList', anilist: 'AniList' } as const;
 export type Service = keyof typeof SERVICES;
@@ -46,7 +49,7 @@ export class AutoSync {
 	private state: State | null = null;
 	private running = false;
 
-	constructor(private readonly plugin: ScreenModule, private readonly file: JsonFile<State>) {}
+	constructor(private readonly plugin: AutoSyncNeeds, private readonly file: JsonFile<State>) {}
 
 	private async load(): Promise<State> {
 		if (this.state) return this.state;

@@ -40,7 +40,7 @@ import { acceptPictures, type PictureKind } from './dropPicture';
 import { AwardsModal } from './awardsModal';
 import { EpisodesSection } from './episodes';
 import { HistoryModal } from './historyModal';
-import { ListPicker } from './listModals';
+import { ListPicker } from './listPicker';
 import { companyInputs } from './nameSuggest';
 import { TitleMoodsModal } from './moodModals';
 import { FieldsModal } from './fieldsModal';

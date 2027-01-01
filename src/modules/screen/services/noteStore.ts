@@ -1,5 +1,5 @@
 import { TFile, TFolder, type App } from 'obsidian';
-import { isObject } from '../domain/imports';
+import { isObject } from '../domain/json';
 import type { Frontmatter } from '../domain/frontmatter';
 import { packEntry, unpackEntry } from '../domain/history';
 import { renameKeys, sortKeys, type PropertyMap } from '../domain/propertyMap';

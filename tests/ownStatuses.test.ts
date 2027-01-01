@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { showStatus } from '../src/modules/screen/domain/episodes';
 import { fullExport } from '../src/modules/screen/domain/export';
-import { importChanges, mergeTitles, namedStatus, newTitle, readImport } from '../src/modules/screen/domain/imports';
+import { importChanges, namedStatus, readImport } from '../src/modules/screen/domain/imports';
+import { mergeTitles, newTitle } from '../src/modules/screen/domain/importedTitle';
 import { isKnownStatus, keepOwn, meaningOf, menuStatuses, parseMedia, shownStatuses, useOwnStatuses, type OwnStatus } from '../src/modules/screen/domain/media';
 import { mergeProperties } from '../src/modules/screen/domain/merge';
 import { handProgress } from '../src/modules/screen/domain/properties';

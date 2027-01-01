@@ -1,4 +1,4 @@
-import { newTitle, toDay, toRating, type ImportedTitle } from './imports';
+import { newTitle, toDay, toRating, type ImportedTitle } from './importedTitle';
 import { mediaKey, type MediaType } from './media';
 import { toNumber, toText } from './frontmatter';
 import { tickedTogether } from './player';

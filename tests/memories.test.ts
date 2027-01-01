@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { mergeViewings } from '../src/modules/screen/domain/imports';
+import { mergeViewings } from '../src/modules/screen/domain/importedTitle';
 import { parseMedia } from '../src/modules/screen/domain/media';
 import { type Frontmatter } from '../src/modules/screen/domain/frontmatter';
 import { dayOfNote, memories, quoteOfDay } from '../src/modules/screen/domain/memories';

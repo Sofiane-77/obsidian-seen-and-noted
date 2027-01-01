@@ -10,7 +10,7 @@ import { countryLabel, defaultLanguage, languageLabel, formatDate, formatDuratio
 import type { ScreenModule } from '../module';
 import { LIST_INFO, type CardInfo, type ListInfo } from '../settings';
 import type { SearchResult } from '../domain/searchResult';
-import { ListPicker } from './listModals';
+import { ListPicker } from './listPicker';
 import { PlanModal } from './planModal';
 import { renderStars } from './stars';
 

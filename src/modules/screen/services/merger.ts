@@ -7,6 +7,9 @@ import { t } from '../i18n';
 import type { UndoEntry } from './noteStore';
 import type { ScreenModule } from '../module';
 
+// All that a merge asks of the module
+export type MergerNeeds = Pick<ScreenModule, 'app' | 'bulkRunner' | 'changes' | 'library' | 'lists' | 'mergeLog' | 'tmdb'>;
+
 // The last merge, to undo it even after Obsidian was closed. The files moved since are only known while it is open.
 interface MergeStep { path: string; file?: TFile; before: string; after: string; entries: UndoEntry[] }
 export interface MergeLog {
@@ -27,21 +30,21 @@ export interface MergePlan extends Merged {
 	seasons: SeasonSize[];
 }
 
-const properties = (plugin: ScreenModule, media: Media): Frontmatter => plugin.library.properties().readOnly(plugin.library.notes.raw(fileOf(plugin, media)) ?? {});
+const properties = (plugin: MergerNeeds, media: Media): Frontmatter => plugin.library.properties().readOnly(plugin.library.notes.raw(fileOf(plugin, media)) ?? {});
 
-function fileOf(plugin: ScreenModule, media: Media): TFile {
+function fileOf(plugin: MergerNeeds, media: Media): TFile {
 	const file = plugin.library.notes.file(media);
 	if (!file) throw new Error(`Note not found: ${media.path}`);
 	return file;
 }
 
-export async function heaviest(plugin: ScreenModule, group: Media[]): Promise<Media | undefined> {
+export async function heaviest(plugin: MergerNeeds, group: Media[]): Promise<Media | undefined> {
 	const all = await Promise.all(group.map(async media => ({ media, weight: weight(properties(plugin, media), await plugin.app.vault.cachedRead(fileOf(plugin, media))) })));
 	return all.sort((a, b) => b.weight - a.weight)[0]?.media;
 }
 
 // What a merge would do. Nothing is written.
-export async function planMerge(plugin: ScreenModule, kept: Media, others: Media[]): Promise<MergePlan> {
+export async function planMerge(plugin: MergerNeeds, kept: Media, others: Media[]): Promise<MergePlan> {
 	const { app: { vault, metadataCache }, tmdb } = plugin;
 	const before = properties(plugin, kept);
 	const notes = others.map(media => properties(plugin, media));
@@ -56,7 +59,7 @@ export async function planMerge(plugin: ScreenModule, kept: Media, others: Media
 }
 
 // Each link to a note that goes away, and the same one to the kept note
-function newLinks({ app: { metadataCache, fileManager } }: ScreenModule, file: TFile, kept: TFile, gone: ReadonlySet<string>): [string, string][] {
+function newLinks({ app: { metadataCache, fileManager } }: MergerNeeds, file: TFile, kept: TFile, gone: ReadonlySet<string>): [string, string][] {
 	const cache = metadataCache.getFileCache(file);
 	const all: Pick<LinkCache, 'link' | 'original' | 'displayText'>[] = [...cache?.links ?? [], ...cache?.embeds ?? [], ...cache?.frontmatterLinks ?? []];
 	const links = new Map<string, string>();
@@ -77,7 +80,7 @@ function replaceIn(value: unknown, links: [string, string][]): unknown {
 	return Array.isArray(value) ? value.map(item => replaceIn(item, links)) : value;
 }
 
-export async function readMerge({ mergeLog }: ScreenModule): Promise<MergeLog | null> {
+export async function readMerge({ mergeLog }: MergerNeeds): Promise<MergeLog | null> {
 	const log = await mergeLog.read();
 	try {
 		return log && { ...log, changed: log.changed.map(step => ({ ...step, entries: step.entries.map(unpackEntry) })) };
@@ -87,7 +90,7 @@ export async function readMerge({ mergeLog }: ScreenModule): Promise<MergeLog | 
 }
 
 // False: the kept note is gone or was moved while Obsidian was closed. Then nothing is touched.
-export async function undoMerge(plugin: ScreenModule, log: MergeLog): Promise<boolean> {
+export async function undoMerge(plugin: MergerNeeds, log: MergeLog): Promise<boolean> {
 	const { app: { vault }, library, mergeLog } = plugin;
 	const steps = log.changed.map(step => ({ ...step, file: vault.getFileByPath(step.file?.path ?? step.path) }));
 	if (!steps[0]?.file) return false;
@@ -108,7 +111,7 @@ export async function undoMerge(plugin: ScreenModule, log: MergeLog): Promise<bo
 }
 
 // The kept note receives everything, the links follow and the other notes go to the trash. One change to undo.
-export async function applyMerge(plugin: ScreenModule, { kept, others, seasons }: MergePlan): Promise<void> {
+export async function applyMerge(plugin: MergerNeeds, { kept, others, seasons }: MergePlan): Promise<void> {
 	const { app: { vault, fileManager }, library, lists } = plugin;
 	if (!await plugin.bulkRunner.canBeUndone(plugin.mergeLog)) return;
 	// The notes can have changed while the window was open

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { hasFeature } from '../src/modules/screen/domain/features';
-import { importChanges, mergeTitles, newTitle } from '../src/modules/screen/domain/imports';
+import { importChanges } from '../src/modules/screen/domain/imports';
+import { mergeTitles, newTitle } from '../src/modules/screen/domain/importedTitle';
 import { previewImport } from '../src/modules/screen/domain/importPreview';
 import { journal } from '../src/modules/screen/domain/journal';
 import { canMove, monthItems, monthWeeks, shiftMonth } from '../src/modules/screen/domain/month';

@@ -1,7 +1,8 @@
 import { ModuleModal } from '../../../core/modal';
 import { Platform, setIcon, Setting, type ButtonComponent } from 'obsidian';
 import { mediaKey } from '../domain/media';
-import { EXTRAS, readImport, withMarkedDate, type ImportedTitle, type ImportOptions, type TextFile } from '../domain/imports';
+import { readImport, withMarkedDate, type ImportOptions } from '../domain/imports';
+import { EXTRAS, type ImportedTitle, type TextFile } from '../domain/importedTitle';
 import { OWN_EXPORT, WITH_TOOL, type Site } from '../domain/sites';
 import { readJellyfin, type JellyfinLibrary } from '../domain/jellyfin';
 import type { Thumb, ThumbValues } from '../domain/netflix';

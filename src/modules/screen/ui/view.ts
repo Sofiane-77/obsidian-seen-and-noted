@@ -17,8 +17,8 @@ import { TonightTab, type Source } from './tonightTab';
 import { UpcomingTab } from './upcomingTab';
 import { Welcome } from './welcome';
 import { DailyOffer } from './dailyReadModal';
+import { VIEW_TYPE } from '../viewTypes';
 
-export const VIEW_TYPE = 'seen-and-noted-library';
 
 const TAB_ICONS: Record<TabName, string> = { library: 'layout-grid', tonight: 'popcorn', upcoming: 'calendar-clock', journal: 'book-open', lists: 'list', games: 'gamepad-2', statistics: 'bar-chart-3' };
 

@@ -8,7 +8,7 @@ import { t, warningLabel } from '../i18n';
 import type { ScreenModule } from '../module';
 import { DOG_DIE } from '../providers/dogDie';
 import { buttonLine } from './components';
-import { TopicPicker } from './warningPanel';
+import { TopicPicker } from './topicPicker';
 
 const LONGEST = 40;
 const TOPICS = 6;

@@ -1,5 +1,6 @@
 import { surest, withoutSeason, isAnimeSource, type Found as Elsewhere } from '../domain/elsewhere';
-import { namesakes, simplify, type ImportedTitle } from '../domain/imports';
+import { namesakes, simplify } from '../domain/imports';
+import { type ImportedTitle } from '../domain/importedTitle';
 import { addMatch, placeEpisodes, type Match, type MatchResult } from './importer';
 import type { ScreenModule } from '../module';
 import type { Progress } from './bulkRunner';

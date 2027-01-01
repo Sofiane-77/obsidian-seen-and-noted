@@ -1,7 +1,7 @@
 // Every file of a library after each way of writing it. The snapshot was made before the writing of notes
 // was moved apart: it must not change by itself.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { newTitle } from '../src/modules/screen/domain/imports';
+import { newTitle } from '../src/modules/screen/domain/importedTitle';
 import type { TmdbDetails } from '../src/modules/screen/domain/properties';
 import type { Match } from '../src/modules/screen/services/importer';
 import { applyMerge, planMerge } from '../src/modules/screen/services/merger';

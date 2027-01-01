@@ -16,7 +16,9 @@ import { SheetModal, type Page } from './sheet';
 import { RecapModal } from './recapModal';
 import type { Source } from './tonightTab';
 import { SIDE_VIEW } from './sideView';
-import { LibraryView, VIEW_TYPE } from './view';
+import { LibraryView } from './view';
+import { ResumeModal } from './resumeModal';
+import { VIEW_TYPE } from '../viewTypes';
 import type { ScreenModule } from '../module';
 
 // Every screen and window that can be opened from somewhere else
@@ -133,5 +135,10 @@ export class Navigator {
 	// What a service has that the library does not
 	openNews({ found, names, service }: News): void {
 		new ImportModal(this.plugin, { found, name: SERVICES[service] }).open();
+	}
+
+	// Asked from the row itself, which the window shows as an example
+	openResumeChoices(): void {
+		new ResumeModal(this.plugin).open();
 	}
 }

@@ -1,5 +1,6 @@
 import { AccountClient, APP_NAME, chunks, form, FORM, type AccountReading, type AccountReadingOptions, type AccountStore, type SendingOptions, type Session } from './account';
-import { isObject, toObjects, type ImportedTitle, type Json } from '../domain/imports';
+import { isObject, toObjects, type Json } from '../domain/json';
+import { type ImportedTitle } from '../domain/importedTitle';
 import { toNumber, toText } from '../domain/frontmatter';
 import { instantOf, type Outgoing } from '../domain/remote';
 import { readSimklJson } from '../domain/simkl';

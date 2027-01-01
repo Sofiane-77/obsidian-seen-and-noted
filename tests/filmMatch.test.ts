@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { newTitle, pickReleased, readImport, type Candidate, type ImportedTitle } from '../src/modules/screen/domain/imports';
+import { pickReleased, readImport, type Candidate } from '../src/modules/screen/domain/imports';
+import { newTitle, type ImportedTitle } from '../src/modules/screen/domain/importedTitle';
 import { findEpisodes, findOnTmdb, matchTitles, pickFor, type Match } from '../src/modules/screen/services/importer';
 import type { ScreenModule } from '../src/modules/screen/module';
 

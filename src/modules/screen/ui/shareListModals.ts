@@ -1,7 +1,7 @@
 import { ModuleModal } from '../../../core/modal';
 import { Notice, Setting } from 'obsidian';
 import { outOf } from '../domain/rating';
-import { newTitle } from '../domain/imports';
+import { newTitle } from '../domain/importedTitle';
 import { mediaKey, NEEDED_STATUSES, type Media, type MediaType } from '../domain/media';
 import { notedKey } from '../domain/noted';
 import { detailsTitle } from '../domain/properties';

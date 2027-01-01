@@ -1,7 +1,7 @@
 import { base64ToArrayBuffer, requestUrl, type RequestUrlParam } from 'obsidian';
 import { parseEpisodeNotes, seasonRating } from './domain/episodeNotes';
 import { ElsewhereClient } from './providers/elsewhere';
-import { isObject } from './domain/imports';
+import { isObject } from './domain/json';
 import { JsonFile } from './services/jsonFile';
 import { gated } from '../../core/http';
 import type { SeenAndNotedSettings } from './settings';

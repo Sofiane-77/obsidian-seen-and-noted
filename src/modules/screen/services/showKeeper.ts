@@ -8,6 +8,8 @@ import type { ScreenModule } from '../module';
 import { runPool } from '../../../core/pool';
 import { TmdbError } from '../providers/tmdb';
 
+type ShowKeeperNeeds = Pick<ScreenModule, 'app' | 'changes' | 'describeError' | 'library' | 'settings' | 'stopped' | 'tmdb' | 'updates'>;
+
 // Day of the last complete check, on this device
 const MEMORY = 'seen-and-noted-shows';
 const NAMED = 4;
@@ -16,7 +18,7 @@ const NAMED = 4;
 export class ShowKeeper {
 	private isWorking = false;
 
-	constructor(private readonly plugin: ScreenModule) {}
+	constructor(private readonly plugin: ShowKeeperNeeds) {}
 
 	isDue(): boolean {
 		const { app, settings } = this.plugin;

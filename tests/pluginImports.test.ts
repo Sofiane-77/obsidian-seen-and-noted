@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { mergeTitles, newTitle, importChanges } from '../src/modules/screen/domain/imports';
+import { importChanges } from '../src/modules/screen/domain/imports';
+import { mergeTitles, newTitle } from '../src/modules/screen/domain/importedTitle';
 import { guessScale, readNotes, readPluginFile, readWatchLog, type Note } from '../src/modules/screen/domain/pluginImports';
 import type { Frontmatter } from '../src/modules/screen/domain/frontmatter';
 

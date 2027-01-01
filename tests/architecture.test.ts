@@ -5,7 +5,7 @@ import ts from 'typescript';
 import { describe, expect, test } from 'vitest';
 
 // Who may import whom. A type counts like the rest, except in the cycles: it is gone once built.
-// The lists of what is still wrong can only get shorter.
+// The reasons are in CONTRIBUTING.md.
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
 const MAIN = 'main.ts';
@@ -87,12 +87,9 @@ describe('who may import whom', () => {
 		expect(wrong(({ from, to }) => domainOf(from) !== '' && domainOf(to) !== domainOf(from) && partOf(to) !== 'core')).toEqual([]);
 	});
 
-	// The navigator opens the screens for them. The list of what is left can only get shorter.
+	// The navigator opens the screens for them. What a service draws is given to it.
 	test('a service does not load the interface', () => {
-		expect(wrong(({ from, to, isType }) => !isType && from.includes('/services/') && to.includes('/ui/'))).toEqual([
-			'modules/screen/services/changes.ts -> modules/screen/ui/stars.ts',
-			'modules/screen/services/dailyReader.ts -> modules/screen/ui/view.ts',
-		]);
+		expect(wrong(({ from, to, isType }) => !isType && from.includes('/services/') && to.includes('/ui/'))).toEqual([]);
 	});
 
 	// Kinds of notes and their sources are not their business
@@ -106,13 +103,7 @@ describe('who may import whom', () => {
 		expect(free).toEqual([]);
 	});
 
-	test('no new cycle', () => {
-		const screen = (folder: string, names: string[]) => names.map(name => `modules/screen/${folder}/${name}.ts`);
-		expect(cycles()).toEqual([
-			screen('domain', ['anime', 'formats', 'imports', 'kept', 'netflix', 'notion', 'simkl', 'table', 'tvTime']),
-			screen('ui', ['components', 'listModals']),
-			screen('ui', ['resumeModal', 'resumeRow']),
-			screen('ui', ['warningModals', 'warningPanel']),
-		]);
+	test('no file needs itself to start', () => {
+		expect(cycles()).toEqual([]);
 	});
 });

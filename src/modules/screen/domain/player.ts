@@ -1,5 +1,5 @@
 import type { WatchedEpisode } from './episodeDates';
-import { newTitle, toDay, type ImportedTitle } from './imports';
+import { newTitle, toDay, type ImportedTitle } from './importedTitle';
 import type { MediaType } from './media';
 import { withoutBulkDays } from './tvTime';
 

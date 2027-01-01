@@ -1,6 +1,7 @@
 import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { importChanges, newTitle } from '../src/modules/screen/domain/imports';
+import { importChanges } from '../src/modules/screen/domain/imports';
+import { newTitle } from '../src/modules/screen/domain/importedTitle';
 import { nuvioTitles, timeAt } from '../src/modules/screen/domain/nuvio';
 import { readPlayer, tickedTogether } from '../src/modules/screen/domain/player';
 import { readWatchSync, readWatchSyncSettings } from '../src/modules/screen/domain/pluginImports';

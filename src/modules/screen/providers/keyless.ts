@@ -1,5 +1,5 @@
 import { toLocalDate } from '../domain/dates';
-import { isObject } from '../domain/imports';
+import { isObject } from '../domain/json';
 import { factsQuery, imdbQuery, mix, originQuery, readCatalog, readFacts, readOrigin, readRows, toDetails, toRaw, toSeason, tvdbQuery, type Fact, type Listed } from '../domain/keyless';
 import type { MediaType } from '../domain/media';
 import { WIKIDATA_URL } from './wikidata';

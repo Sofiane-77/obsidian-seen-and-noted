@@ -5,7 +5,7 @@ import { episodeNoteProperties, parseEpisodeNotes } from '../src/modules/screen/
 import { fullExport, letterboxdFilms } from '../src/modules/screen/domain/export';
 import { ratingFor } from '../src/modules/screen/domain/exportRatings';
 import { hasFeature, missingFor } from '../src/modules/screen/domain/features';
-import { toRating } from '../src/modules/screen/domain/imports';
+import { toRating } from '../src/modules/screen/domain/importedTitle';
 import { groupMedia } from '../src/modules/screen/domain/libraryView';
 import { givable, parseDecimal, useScale, type RatingScale } from '../src/modules/screen/domain/rating';
 import { formatRun, parseRun } from '../src/modules/screen/domain/runs';

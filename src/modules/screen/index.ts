@@ -5,7 +5,7 @@ import { t } from './i18n';
 import { ScreenModule } from './module';
 import { DEFAULT_SETTINGS, SECRET_IDS, type SeenAndNotedSettings } from './settings';
 import { SIDE_VIEW } from './ui/sideView';
-import { VIEW_TYPE } from './ui/view';
+import { VIEW_TYPE } from './viewTypes';
 
 export const screen = {
 	id: 'screen',

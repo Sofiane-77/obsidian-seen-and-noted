@@ -3,7 +3,6 @@ import type { Media } from '../domain/media';
 import type { PastStep } from './history';
 import { t } from '../i18n';
 import type { ScreenModule } from '../module';
-import { starInput } from '../ui/stars';
 
 export interface Change {
 	id: string;
@@ -30,6 +29,11 @@ const SHOWN = 7000;
 const SHOWN_RATING = 12_000;
 
 // The last things done by hand, one by one. Bulk changes have their own file, which outlives Obsidian.
+type ChangesNeeds = Pick<ScreenModule, 'history' | 'library' | 'run' | 'shows' | 'stopped' | 'titles' | 'track'>;
+
+// Stars to rate with, drawn where asked
+export type Stars = (holder: HTMLElement, onChange: (rating: number | null) => void) => void;
+
 export class Changes {
 	private readonly stack: Change[] = [];
 	private notice: Notice | null = null;
@@ -37,7 +41,7 @@ export class Changes {
 	private group: Change[] | null = null;
 	private count = 0;
 
-	constructor(private readonly plugin: ScreenModule) {}
+	constructor(private readonly plugin: ChangesNeeds, private readonly stars: Stars) {}
 
 	last(): Change | undefined {
 		return this.stack[this.stack.length - 1];
@@ -77,7 +81,7 @@ export class Changes {
 		// A touch between two stars must not close the message
 		holder.addEventListener('click', event => event.stopPropagation());
 		holder.createSpan({ text: t('yourRating') });
-		starInput(holder, plugin, null, rating => {
+		this.stars(holder, rating => {
 			window.clearTimeout(timer);
 			notice.hide();
 			const now = plugin.library.at(media.path);

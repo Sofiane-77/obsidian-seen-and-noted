@@ -1,6 +1,6 @@
 import { currentDates, datesOf } from './episodeDates';
 import { parseSeen } from './episodes';
-import type { ImportedTitle } from './imports';
+import type { ImportedTitle } from './importedTitle';
 import type { Media, MediaType } from './media';
 import type { Frontmatter } from './frontmatter';
 

@@ -1,5 +1,6 @@
 import { isValidDate } from './dates';
-import { dated, isObject, mergeTitles, newTitle, toDay, toObjects, toRating, type ImportedTitle, type Json, type SeenUpTo } from './imports';
+import { isObject, toObjects, type Json } from './json';
+import { dated, mergeTitles, newTitle, toDay, toRating, type ImportedTitle, type SeenUpTo } from './importedTitle';
 import { toNumber, toText } from './frontmatter';
 
 const STATUSES: [RegExp, string][] = [[/plan/, 'Watchlist'], [/watching/, 'In Progress'], [/hold/, 'Paused'], [/drop|not ?interest/, 'Incomplete'], [/complet/, 'Complete']];

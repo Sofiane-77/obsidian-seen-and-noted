@@ -1,4 +1,4 @@
-import { newTitle, plainLines, toRating, type ImportedTitle } from '../domain/imports';
+import { newTitle, plainLines, toRating, type ImportedTitle } from '../domain/importedTitle';
 import type { MediaType } from '../domain/media';
 import type { HttpResponse } from './tmdb';
 

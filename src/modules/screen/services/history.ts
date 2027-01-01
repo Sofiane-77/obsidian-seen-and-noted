@@ -4,7 +4,9 @@ import { isRefused } from '../domain/refused';
 import type { JsonFile } from './jsonFile';
 import type { UndoEntry } from './noteStore';
 import type { ScreenModule } from '../module';
-import { readMerge, undoMerge } from './merger';
+import { readMerge, undoMerge, type MergerNeeds } from './merger';
+
+type HistoryNeeds = MergerNeeds & Pick<ScreenModule, 'pictures' | 'settings' | 'shows' | 'stopped' | 'titles' | 'track' | 'userFields'>;
 
 export type PastChange = HistoryItem<UndoEntry>;
 export type PastStep = Step<UndoEntry>;
@@ -17,7 +19,7 @@ export class History {
 	private queue: Promise<unknown> = Promise.resolve();
 	private timer = 0;
 
-	constructor(private readonly plugin: ScreenModule, private readonly file: JsonFile<unknown>) {}
+	constructor(private readonly plugin: HistoryNeeds, private readonly file: JsonFile<unknown>) {}
 
 	// Changes asked while the file is read are in it
 	load(): Promise<PastChange[]> {

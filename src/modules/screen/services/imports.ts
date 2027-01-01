@@ -1,7 +1,7 @@
 import { type CreatedNote, type UndoEntry } from './noteStore';
 import { canBeElsewhere, matchElsewhere, ON_ITS_OWN, searchesElsewhere } from './elsewhereMatch';
 import { matchTitles, withoutListed, writeMatches, type ImportOptions, type ImportReport, type MatchResult } from './importer';
-import type { ImportedTitle } from '../domain/imports';
+import type { ImportedTitle } from '../domain/importedTitle';
 import { type Progress } from './bulkRunner';
 import type { ScreenModule } from '../module';
 

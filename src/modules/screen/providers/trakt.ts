@@ -1,5 +1,7 @@
 import { AccountClient, chunks, type AccountReading, type AccountReadingOptions, type SendingOptions, type Sent, type Session } from './account';
-import { isObject, readImport, toObjects, type Json, type TextFile } from '../domain/imports';
+import { readImport } from '../domain/imports';
+import { isObject, toObjects, type Json } from '../domain/json';
+import { type TextFile } from '../domain/importedTitle';
 import { type MediaType } from '../domain/media';
 import { toNumber, toText } from '../domain/frontmatter';
 import { instantOf, type Outgoing } from '../domain/remote';

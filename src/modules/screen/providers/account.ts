@@ -1,4 +1,4 @@
-import type { ImportedTitle } from '../domain/imports';
+import type { ImportedTitle } from '../domain/importedTitle';
 import type { Outgoing, SiteRules } from '../domain/remote';
 import type { HttpRequest, HttpSend, ReadingOptions } from './jellyfin';
 import { readSession, sessionOf, type NuvioSession } from './nuvio';

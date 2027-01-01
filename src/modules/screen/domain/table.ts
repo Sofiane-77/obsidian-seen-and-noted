@@ -2,7 +2,7 @@ import { isValidDate } from './dates';
 import { OWN_COLUMNS, OWN_STATUS, RAW_COLUMNS, USUAL_COLUMNS, WARNINGS } from './export';
 import { parseSeen } from './episodes';
 import type { EpisodeNote } from './episodeNotes';
-import { dated, joinExtras, newTitle, plainLines, plainText, toDay, toRating, type ImportedTitle, type TextFile } from './imports';
+import { dated, joinExtras, newTitle, plainLines, plainText, toDay, toRating, type ImportedTitle, type TextFile } from './importedTitle';
 import { isPublic } from './kept';
 import { isNotionTable, notionPages, notionText } from './notion';
 import { isFreeName } from './fields';

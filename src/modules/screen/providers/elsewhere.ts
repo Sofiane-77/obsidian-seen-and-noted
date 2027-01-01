@@ -1,6 +1,7 @@
 import { toLocalDate } from '../domain/dates';
 import { ANILIST_ONE, ANILIST_SEARCH, anilistDetails, closestName, isAnimeSource, kitsuDetails, mazeDetails, merged, namesOf, nearest, pageOf, readAnilistSearch, readKitsuEpisodes, readKitsuSearch, readMazeSearch, readPage, readTvdbSearch, showFrom, tvdbDetails, withoutSeason, type ElsewhereSource, type Found } from '../domain/elsewhere';
-import { isObject, namesakes } from '../domain/imports';
+import { namesakes } from '../domain/imports';
+import { isObject } from '../domain/json';
 import { posterOf, readCatalog, toDetails, videosOf } from '../domain/keyless';
 import { type MediaType } from '../domain/media';
 import { toText } from '../domain/frontmatter';

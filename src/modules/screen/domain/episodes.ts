@@ -1,4 +1,4 @@
-import type { SeenUpTo } from './imports';
+import type { SeenUpTo } from './importedTitle';
 import { keepOwn, meaningOf } from './media';
 import { toNumber, type Frontmatter } from './frontmatter';
 

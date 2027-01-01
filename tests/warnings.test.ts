@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fullExport } from '../src/modules/screen/domain/export';
-import { importChanges, mergeTitles, newTitle, readImport } from '../src/modules/screen/domain/imports';
+import { importChanges, readImport } from '../src/modules/screen/domain/imports';
+import { mergeTitles, newTitle } from '../src/modules/screen/domain/importedTitle';
 import { mergeProperties } from '../src/modules/screen/domain/merge';
 import { PROPERTIES, USUAL_ORDER } from '../src/modules/screen/domain/noteProperties';
 import { parseSearch } from '../src/modules/screen/domain/search';

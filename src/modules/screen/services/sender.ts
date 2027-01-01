@@ -1,7 +1,7 @@
 import { ACCOUNT_IDS, type AccountId } from '../providers/account';
 import { AnimeAccountClient } from '../providers/animeAccount';
 import { placeParts } from '../domain/anime';
-import { newTitle, type ImportedTitle } from '../domain/imports';
+import { newTitle, type ImportedTitle } from '../domain/importedTitle';
 import { toLocalDate } from '../domain/dates';
 import { afterSending, joinKnown, knownOf, localTitle, remoteKey, settled, whatToSend, type Known, type LocalTitle, type Outgoing } from '../domain/remote';
 import type { ScreenModule } from '../module';

@@ -2,7 +2,7 @@ import { getFrontMatterInfo, normalizePath, parseYaml, TFile, type App } from 'o
 import { toLocalDate } from '../domain/dates';
 import { sanitizeFileName } from '../domain/filename';
 import type { Media } from '../domain/media';
-import { newTitle } from '../domain/imports';
+import { newTitle } from '../domain/importedTitle';
 import { tasteOf } from '../domain/taste';
 import { readFriend, writeFriend, type FriendList } from '../domain/together';
 import { t } from '../i18n';

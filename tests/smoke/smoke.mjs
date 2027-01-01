@@ -232,7 +232,7 @@ async function walk(page, isMobile) {
 	});
 	await check('a rating is written and undone after the plugin was closed', async () => {
 		const before = file(HEAT);
-		await page.evaluate(async ([id, path]) => { const plugin = app.plugins.plugins[id].module; await plugin.setRating(plugin.library.at(path), 2); }, [ID, HEAT]);
+		await page.evaluate(async ([id, path]) => { const plugin = app.plugins.plugins[id].module; await plugin.titles.setRating(plugin.library.at(path), 2); }, [ID, HEAT]);
 		await until('the rating in the note', async () => file(HEAT) !== before);
 		if (file(HEAT) !== before.replace('Rating: 4', 'Rating: 2').replace('watched: [2026-01-10]', 'watched:\n  - 2026-01-10').replace('tags: [tvtracker]', 'tags:\n  - tvtracker')) throw new Error(`More than the rating has changed:\n${file(HEAT)}`);
 		const rated = file(HEAT);
@@ -261,7 +261,7 @@ async function walk(page, isMobile) {
 			await page.evaluate(id => app.plugins.enablePlugin(id), ID);
 			await loaded(page);
 			await until('the note of Heat', () => page.evaluate(([id, path]) => !!app.plugins.plugins[id].module.library.at(path), [ID, HEAT]));
-			await page.evaluate(async ([id, path, rating]) => { const plugin = app.plugins.plugins[id].module; await plugin.setRating(plugin.library.at(path), rating); await plugin.history.load(); }, [ID, HEAT, rating]);
+			await page.evaluate(async ([id, path, rating]) => { const plugin = app.plugins.plugins[id].module; await plugin.titles.setRating(plugin.library.at(path), rating); await plugin.history.load(); }, [ID, HEAT, rating]);
 		};
 		// innerText is empty while a phone brings the message in
 		const said = () => page.evaluate(() => Array.from(document.querySelectorAll('.notice')).map(notice => notice.textContent).join(' '));
