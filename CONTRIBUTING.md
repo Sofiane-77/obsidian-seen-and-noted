@@ -1,6 +1,10 @@
 # Contributing
 
+Thank you for your help. A bug or an idea? [Open an issue](https://github.com/Sofiane-77/obsidian-seen-and-noted/issues). A theme? It is [one small file](themes/README.md). The rest of this page is for the code.
+
 ## Working on the code
+
+You need Node.js 22. Clone the repository into `.obsidian/plugins/seen-and-noted` of a test vault, never the one with your real notes, then run `npm install` and `npm run dev`.
 
 | Command | What it does |
 |---|---|
@@ -21,7 +25,7 @@ src/main.ts           the host: the only file that knows which modules exist
 src/core/             what has no word of any kind of media: start and stop, settings, themes, HTTP
 src/modules/screen/   movies, series and anime
     module.ts         builds the module and links its parts
-    sites.ts          the connections to the sites, and how each may be asked
+    sites.ts          the connections to the sites and how each may be asked
     commands.ts       commands, menus, links, code blocks
     watch.ts          what changes in the vault
     domain/           rules, with neither Obsidian nor interface
@@ -60,7 +64,7 @@ src/modules/screen/   movies, series and anime
 ## Conventions
 
 - A change of the user goes through `titles.edit`, which records its way back. A change of many notes goes through `bulkRunner`, which refuses to start when its way back cannot be kept.
-- An operation that writes several notes runs inside `notes.journaled`. The note store then notes the way back of each write before it, so it is still there when Obsidian is closed in the middle. A new way of writing in the note store has to do the same, and `tests/interrupted.test.ts` gets the new operation.
+- An operation that writes several notes runs inside `notes.journaled`. The note store then notes the way back of each write before it, so it is still there when Obsidian is closed in the middle. A new way of writing in the note store has to do the same and `tests/interrupted.test.ts` gets the new operation.
 - Obsidian empties a note before it fills it. Closed in between, even the usual way, it leaves the note empty. So the note store keeps a copy of each note while it is written (`services/noteCopies.ts`) and the next start puts the text back. It only does so when the writing was not seen to its end, the note was not touched more than a minute later and its text is really cut (`domain/cutShort.ts`). An existing note is therefore only written with `notes.process` or `notes.processProperties`, which `tests/architecture.test.ts` checks.
 - Obsidian does one thing at a time on the disk, about 8 ms each on a computer. In an operation, the copy leaves with the line of the journal. Code that takes many notes back says which ones first (`notes.foresee`): their copies then leave 20 at a time.
 - Several changes are taken back with `takeBack` (`services/takeBack.ts`): one that fails does not stop the others and stays to be asked again. Only the earlier changes of the same note wait with it.
@@ -84,7 +88,7 @@ src/modules/screen/   movies, series and anime
 - **JSON files are not written atomically.** The adapter of Obsidian cannot rename over a file. A cut in the middle is seen at the next read and the file is copied. Notes are not concerned. To revisit at the first real report.
 - **Undo of a change of many notes**: if the disk refuses both the file and its journal, the way back only lasts until Obsidian closes.
 - **Obsidian closed in the middle of an operation**: « Undo » takes back what was written. What the user did meanwhile stays. What the plugin writes by itself during that time, such as details fetched when a sheet opens, is taken back with it. Moving pictures to another folder is not covered: it can be run again.
-- **An undo that fails** stays available until Obsidian closes and, with the history on, after that too. In a group, only the notes that failed are left: asking again finishes them. They stay behind the next operation (`domain/pendingUndo.ts`): undoing that one, then undoing again, gets to them, and the history has a line for each. An undo that was stopped or cut stays the same way.
+- **An undo that fails** stays available until Obsidian closes and, with the history on, after that too. In a group, only the notes that failed are left: asking again finishes them. They stay behind the next operation (`domain/pendingUndo.ts`): undoing that one, then undoing again, gets to them and the history has a line for each. An undo that was stopped or cut stays the same way.
 - **The journal costs** one read and one line per note: about 30 % more on a change of 500 notes that needs no request.
 - **A note cut while Obsidian writes it** gets its text back only if the plugin was the one changing it. What is typed in Obsidian, what another plugin writes and the links that Obsidian updates after a renaming are not covered: its « File recovery » core plugin keeps copies. Nor is a power cut that also takes the copy away.
 - **An invalid entry** in an otherwise readable history is dropped without a word.
