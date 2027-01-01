@@ -4,9 +4,10 @@
 
 A movie and TV show tracker for [Obsidian](https://obsidian.md): movies, series and anime, with a watchlist, an episode tracker, ratings, stats and a diary of what you watch.
 
-<p align="center"><img src="docs/images/library.webp" alt="The library: posters with ratings and viewing dates, search, filters and the compact list button" width="100%"></p>
+<p align="center"><img src="docs/images/library.webp" alt="The library: what is in progress with the next episode, then the posters with ratings and viewing dates" width="100%"></p>
 
 - **It is yours.** Each title is a normal note that stays readable without the plugin. No hidden database and no subscription.
+- **It starts right away.** Add a first movie without an account or a key.
 - **It fits you.** Every tab, game and detail can be turned off. Keep a small tracker or use it all.
 - **Bring your history.** Import from about thirty places, like Letterboxd, IMDb, Trakt, TV Time or Netflix.
 
@@ -14,21 +15,23 @@ A movie and TV show tracker for [Obsidian](https://obsidian.md): movies, series 
 
 ## A page for every title
 
-The cast, the saga with what you have not seen yet, the awards, the trailer and where to stream it. Your ratings, dates and thoughts are next to them. The page even takes the color of the poster.
+The cast, the saga with what you have not seen yet, the awards, the trailer and where to stream it. Your ratings, dates and thoughts are next to them, with the people you were with. The page even takes the color of the poster.
 
-<p align="center"><img src="docs/images/sheet.webp" alt="The sheet of The Fellowship of the Ring: awards, rating, viewings, cast and saga" width="620"></p>
+<p align="center"><img src="docs/images/sheet.webp" alt="The sheet of The Fellowship of the Ring: rating, viewing with its comment, awards, cast and saga" width="620"></p>
 
 ## Never lose your place in a show
 
-One click for the next episode, a season or everything up to where you are. The status of the show follows by itself.
+Your shows in progress are at the top of the library. One click for the next episode, a season or everything up to where you are. The status of the show follows by itself. Episodes are small squares or a list, as you prefer.
 
-<p align="center"><img src="docs/images/episodes.webp" alt="The sheet of Breaking Bad: progress of each season and the next episode" width="620"></p>
+Stopped in the middle of a movie? Write where: the time left waits for you next to your shows.
+
+<p align="center"><img src="docs/images/episodes.webp" alt="The sheet of Breaking Bad: the next episode and every season in small squares" width="620"></p>
 
 ## Find something for tonight
 
-Three titles from your watchlist every day, picked from what you rate well, with the reason. Tell it how long you have and which platforms you pay for.
+Three titles from your watchlist every day, picked from what you rate well, with the reason. Say what you are in the mood for, how long you have and which platforms you pay for. With friends, it finds what suits all of you.
 
-<p align="center"><img src="docs/images/tonight.webp" alt="Three titles for tonight and the rest of the watchlist, with the reason for each one" width="100%"></p>
+<p align="center"><img src="docs/images/tonight.webp" alt="The moods, three titles for tonight and the rest of the watchlist, with the reason for each one" width="100%"></p>
 
 Still cannot decide? Spin the wheel.
 
@@ -44,7 +47,7 @@ Your movies, your hours, your favorites and the people you watched the most, in 
 <img src="docs/images/year-newspaper.webp" alt="Year in review in the newspaper style" width="32%">
 </p>
 
-There is also a [detailed version](docs/images/year-in-review.webp) with a map of the countries your movies come from, genres, decades and records.
+It can be about movies, shows or a single month. There is also a [detailed version](docs/images/year-in-review.webp) with a map of the countries your movies come from, genres, decades and records.
 
 ## Look back
 
@@ -69,11 +72,13 @@ You can also write `Heat (1995) #to-watch` while taking notes: the title will be
 The same library in your pocket. Tick the episode you just finished, find something for tonight or share a link to add a title.
 
 <p align="center">
-<img src="docs/images/phone-library.webp" alt="The library on a phone: two posters per row" width="24%">
-<img src="docs/images/phone-sheet.webp" alt="The sheet of a movie on a phone" width="24%">
-<img src="docs/images/phone-episodes.webp" alt="The episodes of Breaking Bad on a phone, with the next one to tick" width="24%">
-<img src="docs/images/phone-tonight.webp" alt="Ideas for tonight on a phone" width="24%">
+<img src="docs/images/phone-library.webp" alt="The library on the phone display: what is in progress, then two posters per row" width="24%">
+<img src="docs/images/phone-sheet.webp" alt="The sheet of a movie on the phone display" width="24%">
+<img src="docs/images/phone-episodes.webp" alt="The episodes of Breaking Bad on the phone display, in small squares" width="24%">
+<img src="docs/images/phone-tonight.webp" alt="Ideas for tonight on the phone display" width="24%">
 </p>
+
+These pictures come from the phone display of Obsidian on a computer. If something is off on yours, [tell me](https://github.com/Sofiane-77/obsidian-seen-and-noted/issues).
 
 ## Bring your history
 
@@ -81,7 +86,15 @@ Drop the file a site gives you, as it is. You see what was found before anything
 
 <p align="center"><img src="docs/images/import.webp" alt="The import window: choose a site, drop a file or take what is already in the vault" width="560"></p>
 
-The [import guide](docs/import.md) says which file to use for each site. You can leave as easily: [export](docs/import.md#export) to Letterboxd, Trakt, Simkl and others or to a plain `.csv` file.
+The [import guide](docs/import.md) says which file to use for each site. You can also read your Trakt, Simkl, MyAnimeList or AniList account and [send it what you watch](docs/import.md#from-your-account), with your own free Client ID. Nothing is ever removed from it. You can leave as easily: [export](docs/import.md#export) to Letterboxd, Trakt, Simkl and others or to a plain `.csv` file.
+
+## Change your mind
+
+A button undoes what you just did. The history does it for older changes, even after Obsidian was closed.
+
+<p align="center"><img src="docs/images/history.webp" alt="The history: the last changes, each with its Undo button" width="480"></p>
+
+If Obsidian closes while the plugin is writing in a note, its text comes back the next time you open it. This covers what Seen & Noted writes, not what you type: [keep a backup](https://obsidian.md/help/backup) of your vault all the same.
 
 ## Make it yours
 
@@ -98,12 +111,12 @@ It follows the colors of your vault. Prefer something else? There are five theme
 <img src="docs/images/theme-science-fiction.webp" alt="The Science fiction theme" width="49%">
 </p>
 
-The rating scale, the order of the tabs, of the sheet and of the statistics, the names of the statuses and what new notes look like can be changed too: see [Make it yours](docs/settings.md). Made a nice theme? [Add it](themes/README.md): it is one small file.
+The rating scale, the order of the tabs, of the sheet and of the statistics, the statuses, your own fields and what new notes look like can be changed too: see [Make it yours](docs/settings.md). Made a nice theme? [Add it](themes/README.md): it is one small file.
 
 ## Get started
 
 1. **Install it.** Open [Seen & Noted in the Obsidian directory](https://community.obsidian.md/plugins/seen-and-noted), click "Add to Obsidian", then install it and turn it on. To install it by hand, see below.
-2. **Add a first movie** or [import your history](docs/import.md), from the page that opens. It also asks what you like: start with the essentials, add a diary, lists or games or take everything.
+2. **Add a first movie** or [import your history](docs/import.md), from the page that opens. It also asks what you like: only the essentials, a bit more (a diary, lists, games…) or everything.
 3. **Get a free TMDB key** when you want overviews in your language, sagas, actors and platforms: it is in the [settings of your TMDB account](https://www.themoviedb.org/settings/api). Paste it in that same page or in the settings. Titles you already have can be completed then.
 
 Libraries made with [Movie and TV show tracker](https://github.com/Shreshth-mehra/Obsidian-TV-Tracker) open as they are: the property names are the same. That first page can copy your key and folders.
@@ -127,7 +140,8 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Add several titles at once: paste one title per line, check what was found and add them, with or without making a list.
 - Share a TMDB or IMDb link from your phone to Obsidian or paste it in the search, to add a title. An IMDb number (`tt0113277`) works too.
 - Start from what is popular this week, in theaters or out soon. One click adds a title to your watchlist.
-- Import your history from more than thirty sites without linking an account (except to read Stremio, Nuvio or your own Jellyfin server): Letterboxd, Trakt, IMDb, TV Time, Simkl, Netflix, SensCritique, AlloCiné… Another tracker plugin works too: Media DB, Marathoner, Media Tracker, WatchDeck, WatchLog, MediaVault, Reel, Reel Calendar, CineVault, IMDb Importer, IMDb Markdown Importer, MovieLog, Watch Sync or Obsidianz Кинотека. If you have one, the first steps offer to import its titles.
+- Import your history from more than thirty sites or from another tracker plugin of this vault, like Media DB or WatchLog. The [import guide](docs/import.md#which-file-to-use) has the whole list.
+- Connect Trakt, Simkl, MyAnimeList or AniList to read what you noted there and send what you watch here.
 - Watch in Stremio? Connect it with a code and import what you have seen, episodes included.
 - Have a Jellyfin server? Import what you watched there, open a title from its sheet and choose tonight's movie among the ones you have at home.
 - Export your library for Letterboxd, Trakt, Simkl, TMDB, SensCritique or Yamtrack and everything as a `.csv` file.
@@ -141,7 +155,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Go from one sheet to the next with the arrows, on the sheet or on the keyboard.
 - See the IMDb rating on the sheet. Rotten Tomatoes and Metacritic are there too with a free OMDb key (optional).
 - See the awards of a title and the book it comes from, with a link to your note about this book.
-- Know which movie of a saga comes first: the number is on the sheet and in the note, to sort a table. For a show, see the channel or platform it was made for.
+- Know which movie of a saga comes first and which channel or platform a show was made for.
 - See who wrote a movie and rank the writers you watch the most.
 - See from which age a title can be watched and choose what to watch with a child.
 - Open a person to see their filmography, what you have seen and your average rating.
@@ -165,7 +179,6 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 <summary><b>Ratings, viewings and memories</b></summary>
 
 - Rate with 5 stars and half stars, with 10 stars, with a number from 1 to 10 or with decimals (8.7). You can also turn ratings off: the ones you gave stay in your notes.
-- Choose [with the people beside you](docs/settings.md#watch-together): what you all want to watch, then what could suit you all. You send your lists to each other, without a server.
 - Mark what you want to rewatch: it has its own place in "What to watch" and the next viewing takes the mark off.
 - Rate the screenplay, the acting or any criterion of yours apart, if you like (off by default).
 - Give each rating a word (3 = "Time pass"). Change the words in the settings.
@@ -204,6 +217,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 - Get ideas for tonight from your watchlist or from what you like, with the reason, by length and platform.
 - Choose by mood: light, a laugh, intense, moving, short… Change what each one means or make your own.
 - Three titles of your watchlist for tonight, different every day.
+- Choose [with the people beside you](docs/settings.md#watch-together): what you all want to watch, then what could suit you all. You send your lists to each other, without a server.
 - Say how long you have and see the movies and episodes that fit, with the time they end.
 - Something like…: choose one or more titles, add a genre, a decade, a length or a rating and keep the searches you like.
 - Say “not interested” to an idea and never see it again, unless you take it back.
@@ -221,9 +235,10 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 <summary><b>Journal, statistics and year in review</b></summary>
 
 - Read your journal: every viewing, day after day, with your ratings and comments. It can also be a calendar of the month in posters, with what you saw, what you planned and what comes out. Drag a poster to change its day.
-- See your statistics by year and set a goal of movies for the year. In December, you can already choose the next one: it starts on January 1 and each year keeps its own. Every line opens the matching titles. A calendar shows each day with a title: click one to see what you watched. The studios you watch the most and the biggest box office are there too. Each part has its switch and you choose the order.
+- See your statistics by year, with a goal of movies for each one. Every line opens the matching titles and a click on a day of the calendar shows what you watched. Each part has its switch and you choose the order.
 - See how long your watchlist would take at your pace, your longest streak, your busiest day and other little facts.
-- Get your year in review as a picture to share. It can be about everything, only the movies or only the shows, counted in episodes. This picture, the grid of favorites and the tier list come in nine styles (light, film reel, newspaper, gala…), with several layouts and as a square or a story. The one with every detail adds a map of the countries your movies come from, genres, decades, days of the week and records, with a sentence under the charts to sum them up. Your year gets a title too, such as “The year of weekends”: pick another one or write yours. It also compares the year with the one before: you choose what goes in. As a story, it is cut into pages that are easy to read. Your hearts come first, then your best ratings: choose the favorites yourself if you prefer or keep one title per saga. The same picture exists for a month.
+- Get your year in review as a picture to share, for a whole year or a month. It can be about everything, only the movies or only the shows, counted in episodes.
+- Choose its style, its layout and what goes in: favorites, a title like “The year of weekends”, a map of the countries your movies come from, records, the year before. As a story, it is cut into pages that are easy to read.
 
 </details>
 
@@ -232,7 +247,10 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 
 - Make lists and rankings, in the order you want. Each list is a note with links, readable without the plugin.
 - Rank your movies by duels: two posters, you pick one and the ranking builds itself as a normal list.
-- Play with your library, in its own tab. What to watch: a wheel (by genre, length, decade, seen or not…) and the last one left, with your titles or new ideas. Guess: blurred posters and quotes, the person two movies share, yes-or-no questions, higher or lower, titles to put in order. Your tastes: your favorite, ranking by duels or blind, rating again. To share: tier list and grid of favorites as pictures.
+- Let a wheel choose for you or take turns removing titles until one is left.
+- Guess a title from a blurred poster, a quote or yes-or-no questions, find who two movies share or put titles in order.
+- Find your favorite, rank blind or rate an older title again.
+- Share a tier list or a grid of favorites as a picture.
 - Fill a bingo card each month: it ticks itself with what you watch and you can add your own challenges.
 
 </details>
@@ -268,13 +286,11 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 
 **What happens to my notes if I stop using it?** They stay as they are: Markdown files with readable properties. Only the [widgets](docs/notes.md#widgets) you put in your notes show as code.
 
-**Do I need an account?** No. A free TMDB key gives you everything: cast with photos, platforms, suggestions and more. Without it, titles and episodes come from Wikidata and Cinemeta and you can complete them once you have a key. The other services are optional.
+**Do I need an account?** No. You can start with nothing. A free TMDB key gives you everything: cast with photos, platforms, suggestions and more. Without it, titles and episodes come from Wikidata and Cinemeta and you can complete them once you have a key. The other services are optional.
 
 **Can I keep my current tracker next to it?** Yes. An import only reads the notes of the other plugin and never changes them. With [Movie and TV show tracker](https://github.com/Shreshth-mehra/Obsidian-TV-Tracker), you don't even need to import: both plugins can use the same notes, so a rating you change in one also changes in the other.
 
 **Does it do anime?** Yes, the series and movies TMDB knows. Your list comes from your MyAnimeList or AniList account, from the export of MyAnimeList or from Kitsu and Anime-Planet with a free tool. [Seasons are gathered into one show](docs/import.md#anime).
-
-**Books and games?** No, only what you watch.
 
 **Does it work on a phone?** It is made for it, on tablets too. If something is off on yours, [open an issue](https://github.com/Sofiane-77/obsidian-seen-and-noted/issues).
 

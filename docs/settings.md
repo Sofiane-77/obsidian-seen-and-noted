@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-[Features](#features) · [Search elsewhere](#search-elsewhere) · [Order](#order) · [Your platforms](#your-platforms) · [Library](#library) · [Ratings](#ratings) · [My fields](#my-fields) · [Moods](#moods) · [Posters and banners](#posters-and-banners) · [Colors](#colors) · [Notes](#notes) · [Watch together](#watch-together) · [Beside your notes](#beside-your-notes) · [History and undo](#history-and-undo) · [Without a connection](#without-a-connection) · [Every day](#every-day) · [Another vault](#another-vault)
+[Features](#features) · [Search elsewhere](#search-elsewhere) · [Order](#order) · [Your platforms](#your-platforms) · [Library](#library) · [Ratings](#ratings) · [My fields](#my-fields) · [Moods](#moods) · [Episodes as squares](#episodes-as-squares) · [What the notes keep](#what-the-notes-keep) · [Posters and banners](#posters-and-banners) · [Colors](#colors) · [Notes](#notes) · [Your own statuses](#your-own-statuses) · [Content warnings](#content-warnings) · [Watch together](#watch-together) · [Beside your notes](#beside-your-notes) · [History and undo](#history-and-undo) · [Without a connection](#without-a-connection) · [Every day](#every-day) · [Another vault](#another-vault) · [Turn the library off](#turn-the-library-off)
 
 Everything below is in Settings → Seen & Noted, unless said otherwise.
 
@@ -135,7 +135,20 @@ Seen & Noted follows the colors of your vault. "Colors" offers other themes, in 
 
 ## Notes
 
-The names of the statuses, the goal of movies for the year and the [note template](notes.md#note-template) have their own settings.
+The goal of movies for the year and the [note template](notes.md#note-template) have their own settings.
+
+## Your own statuses
+
+"Statuses" in the settings lets you rename the usual ones, hide the ones you do not use and add yours, like "With Sam" or "On holiday". For each one you choose:
+
+- **Counts as.** To watch, in progress, paused, dropped or watched. A status that counts as "to watch" can come up for tonight and one that counts as "watched" is in your statistics. It is also what other sites receive when you export.
+- **For.** Movies, shows or both.
+
+The note keeps your own word in `Status`. When you tick an episode, "With Sam" stays as long as you are in the middle of the show, then it becomes "Complete" once you have seen all of a show that has ended.
+
+Rename one and the notes that have it are updated. Remove one and you choose: go back to the usual status or leave the word in the notes. "Undo the last change" puts the notes back. If your notes already have words of yours in `Status`, the window lists them so you can add them in one click.
+
+Only Seen & Noted knows them: the "Movie and TV show tracker" plugin does not understand a status you added.
 
 ## Content warnings
 
@@ -189,9 +202,11 @@ A panel in the sidebar shows your next episodes, what you planned and the ideas 
 
 "History of changes" lists your last changes with "Undo" on each one, even after Obsidian was closed. It is in the menu of the library, in the command palette and, for one title, in the "…" menu of its sheet. If a note was changed since then by something else, it is left as it is and the line says so.
 
+<p align="center"><img src="images/history.webp" alt="The history: the last changes, each with its Undo button" width="480"></p>
+
 Keep the last 50, 200 or 1000 changes. The history is a file in the folder of the plugin. Clear it from "Features" or turn it off there.
 
-If a note cannot be restored, for example because of a mistake in its properties, the others are restored all the same and a message gives its name. Repair it then undo again.
+If a note cannot be restored, for example because of a mistake in its properties, the others are restored all the same and a message gives its name. Repair it then undo again. The same goes for an undo of many notes that was stopped or cut: it keeps its line in the history until it is over, whatever you do in between.
 
 If Obsidian closes while Seen & Noted is writing a note, the note can be left empty. Its text comes back the next time Obsidian opens and a message says so. A copy of the note is kept in the folder of the plugin while it is being written, then deleted.
 
@@ -200,19 +215,6 @@ If Obsidian closes while Seen & Noted is writing a note, the note can be left em
 The sheets you have opened stay complete without a connection: cast, episodes, saga. A line at the end gives the day they were read. "Before a trip" in "Features" reads the ones of your shows in progress and of your watchlist in advance.
 
 They are kept on this device only, not in your vault, for six months at most. Choose how many or clear them in the same place. Pictures need "Keep posters offline".
-
-## Your own statuses
-
-"Statuses" in the settings lets you rename the usual ones, hide the ones you do not use and add yours, like "With Sam" or "On holiday". For each one you choose:
-
-- **Counts as.** To watch, in progress, paused, dropped or watched. A status that counts as "to watch" can come up for tonight and one that counts as "watched" is in your statistics. It is also what other sites receive when you export.
-- **For.** Movies, shows or both.
-
-The note keeps your own word in `Status`. When you tick an episode, "With Sam" stays as long as you are in the middle of the show, then it becomes "Complete" once you have seen all of a show that has ended.
-
-Rename one and the notes that have it are updated. Remove one and you choose: go back to the usual status or leave the word in the notes. "Undo the last change" puts the notes back. If your notes already have words of yours in `Status`, the window lists them so you can add them in one click.
-
-Only Seen & Noted knows them: the "Movie and TV show tracker" plugin does not understand a status you added.
 
 ## Every day
 
@@ -227,3 +229,7 @@ In this group of the settings, three things can happen once a day while Obsidian
 "Your settings in another vault", under "Import and export", saves your settings in a file of the `Export` folder. Open this file from the same place in the other vault. "Undo" brings back the settings it had.
 
 The file has your features, colors, statuses, platforms, saved views and the rest of your choices. It never has your keys or your accounts. Your folders, the names of your properties, your goals and what you chose for a title are left out too: they belong to one vault.
+
+## Turn the library off
+
+Under "Modules", "Movies and TV shows" turns the library off without restarting Obsidian: its tab, its commands and its widgets go away. Your notes and your settings stay and everything comes back with the same switch.
