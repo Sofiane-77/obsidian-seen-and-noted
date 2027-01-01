@@ -32,26 +32,30 @@ export class BulkRunner {
 	async bulkEntries(items: Media[], size: number, change: (media: Media) => Promise<UndoEntry | null>, onDone: (entries: UndoEntry[]) => void = () => {}): Promise<number | null> {
 		return this.exclusive(async progress => {
 			if (!await this.canBeUndone(this.plugin.library.notes.undoFile)) return null;
-			const entries: UndoEntry[] = [];
-			let done = 0;
-			const { failed } = await runPool(items, size, async media => {
-				try {
-					const entry = await change(media);
-					if (entry) entries.push(entry);
-				} finally {
-					progress.update(++done, items.length);
-				}
-			}, progress.isCancelled);
-			if (!await this.plugin.library.notes.saveUndo(entries)) this.sayNoWayBack();
-			this.reportFailures(failed);
-			onDone(entries);
-			return entries.length;
+			return this.plugin.library.notes.journaled(() => this.changeEach(items, size, change, onDone, progress));
 		});
+	}
+
+	private async changeEach(items: Media[], size: number, change: (media: Media) => Promise<UndoEntry | null>, onDone: (entries: UndoEntry[]) => void, progress: Progress): Promise<number> {
+		const entries: UndoEntry[] = [];
+		let done = 0;
+		const { failed } = await runPool(items, size, async media => {
+			try {
+				const entry = await change(media);
+				if (entry) entries.push(entry);
+			} finally {
+				progress.update(++done, items.length);
+			}
+		}, progress.isCancelled);
+		if (!await this.plugin.library.notes.saveUndo(entries)) this.sayNoWayBack();
+		this.reportFailures(failed);
+		onDone(entries);
+		return entries.length;
 	}
 
 	// By hand, on the titles chosen in the library: one button takes it all back
 	async changeMany(items: Media[], label: (count: number) => string, change: (media: Media) => Promise<unknown>, after?: () => Promise<void>): Promise<void> {
-		await this.exclusive(({ update, isCancelled }) => this.plugin.changes.together(label, async () => {
+		await this.exclusive(({ update, isCancelled }) => this.together(label, async () => {
 			const failed: { item: Media; error: unknown }[] = [];
 			let done = 0;
 			for (const item of items) {
@@ -62,6 +66,14 @@ export class BulkRunner {
 			await after?.();
 			this.reportFailures(failed);
 		}));
+	}
+
+	// Many changes made by hand, undone together. Noted ahead until the history has them.
+	together(label: (count: number) => string, action: () => Promise<void>): Promise<void> {
+		return this.plugin.library.notes.journaled(async () => {
+			await this.plugin.changes.together(label, action);
+			await this.plugin.history.flush();
+		});
 	}
 
 	// A change of many notes is not started if its way back cannot be kept. Said each time it is asked.

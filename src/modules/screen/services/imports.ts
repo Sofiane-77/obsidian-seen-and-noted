@@ -45,11 +45,13 @@ export class Imports {
 		if (!await this.plugin.bulkRunner.canBeUndone(this.plugin.library.notes.undoFile)) return null;
 		const entries: UndoEntry[] = [];
 		const created: CreatedNote[] = [];
-		try {
-			return await writeMatches(this.plugin, found, options, progress, entries, created);
-		} finally {
-			// Even when it stops halfway
-			if (!await this.plugin.library.notes.saveUndo(entries, created, options.isMore)) this.plugin.bulkRunner.sayNoWayBack();
-		}
+		return this.plugin.library.notes.journaled(async () => {
+			try {
+				return await writeMatches(this.plugin, found, options, progress, entries, created);
+			} finally {
+				// Even when it stops halfway
+				if (!await this.plugin.library.notes.saveUndo(entries, created, options.isMore)) this.plugin.bulkRunner.sayNoWayBack();
+			}
+		}, { isMore: options.isMore });
 	}
 }

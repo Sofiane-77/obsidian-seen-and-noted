@@ -11,7 +11,11 @@ import type { ScreenModule } from '../module';
 export type MergerNeeds = Pick<ScreenModule, 'app' | 'bulkRunner' | 'changes' | 'library' | 'lists' | 'mergeLog' | 'tmdb'>;
 
 // The last merge, to undo it even after Obsidian was closed. The files moved since are only known while it is open.
-interface MergeStep { path: string; file?: TFile; before: string; after: string; entries: UndoEntry[] }
+// after: empty until the step is over. since: when it began.
+interface MergeStep { path: string; file?: TFile; since?: number; before: string; after: string; entries: UndoEntry[] }
+
+// Obsidian closed in the middle of a step: a note written much later than it began is not the work of the merge
+const STEP_TIME = 10_000;
 export interface MergeLog {
 	at: number;
 	title: string;
@@ -95,12 +99,12 @@ export async function undoMerge(plugin: MergerNeeds, log: MergeLog): Promise<boo
 	const steps = log.changed.map(step => ({ ...step, file: vault.getFileByPath(step.file?.path ?? step.path) }));
 	if (!steps[0]?.file) return false;
 	for (const { path, content, dates } of log.removed) await library.notes.bringBack(path, content, dates);
-	for (const { file, before, after, entries } of steps.reverse()) {
+	for (const { file, before, after, entries, since = 0 } of steps.reverse()) {
 		if (!file) continue;
 		// Nothing else was written there since then: exactly as it was
 		let isSame = false;
 		await vault.process(file, content => {
-			isSame = content === after || after === '';
+			isSame = content === after || (after === '' && file.stat.mtime - since < STEP_TIME);
 			return isSame ? before : content;
 		});
 		if (!isSame) for (const entry of [...entries].reverse()) await library.notes.restore({ ...entry, path: file.path });
@@ -122,12 +126,18 @@ export async function applyMerge(plugin: MergerNeeds, { kept, others, seasons }:
 	const paths = new Set(removed.map(({ path }) => path));
 	const links = new Map(linked.map(file => [file, newLinks(plugin, file, target, paths)]));
 
-	const log: MergeLog = { at: 0, title: kept.title, removed, changed: [] };
+	const log: MergeLog = { at: Date.now(), title: kept.title, removed, changed: [] };
+	const previous = await plugin.mergeLog.read();
+	// Written before each step and after it: Obsidian can be closed at any moment
+	const save = () => plugin.mergeLog.write({ ...log, changed: log.changed.map(({ file: _, ...step }) => ({ ...step, entries: step.entries.map(packEntry) })) })
+		.catch(error => console.warn('Seen & Noted: the merge can only be undone until Obsidian closes', error));
 	const change = async (file: TFile, action: () => Promise<UndoEntry[]>) => {
-		const step: MergeStep = { path: file.path, file, before: await vault.read(file), after: '', entries: [] };
+		const step: MergeStep = { path: file.path, file, since: Date.now(), before: await vault.read(file), after: '', entries: [] };
 		log.changed.push(step);
+		await save();
 		step.entries = await action();
 		step.after = await vault.read(file);
+		await save();
 	};
 
 	try {
@@ -159,10 +169,9 @@ export async function applyMerge(plugin: MergerNeeds, { kept, others, seasons }:
 	} catch (error) {
 		// Stopped halfway: better nothing than a half
 		await undoMerge(plugin, log);
+		// The one before can still be undone
+		if (previous) await plugin.mergeLog.write(previous).catch(() => {});
 		throw error;
 	}
-	log.at = Date.now();
-	await plugin.mergeLog.write({ ...log, changed: log.changed.map(({ file: _, ...step }) => ({ ...step, entries: step.entries.map(packEntry) })) })
-		.catch(error => console.warn('Seen & Noted: the merge can only be undone until Obsidian closes', error));
 	plugin.changes.record(t('merged', { title: kept.title }), () => undoMerge(plugin, log), { always: true, name: kept.title, path: target.path, steps: [{ kind: 'merge', at: log.at }], undone: t('mergeUndone', { title: kept.title }) });
 }

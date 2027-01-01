@@ -88,12 +88,10 @@ export async function writeInDailyNote(app: App, library: Library, settings: See
 	});
 	// The same film is written once a day, even if the line was edited since
 	const mark = line.includes(link) ? link : line;
-	let added = '';
-	await app.vault.process(note, content => {
-		if (!mark.trim() || content.includes(mark)) return content;
+	const back = await library.notes.edit(path, content => {
+		if (!mark.trim() || content.includes(mark)) return null;
 		const result = insertLine(content, line, settings.dailyHeading);
-		added = insertedText(content, result);
-		return result;
+		return { content: result, back: { added: insertedText(content, result) } };
 	});
-	return added ? { path, before: {}, after: {}, added } : null;
+	return back?.added ? { path, before: {}, after: {}, added: back.added } : null;
 }

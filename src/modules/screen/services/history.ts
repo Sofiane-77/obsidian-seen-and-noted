@@ -70,6 +70,12 @@ export class History {
 		return this.change(items => items);
 	}
 
+	// Saves what was asked until now, without waiting
+	async flush(): Promise<void> {
+		await this.queue;
+		await this.stop();
+	}
+
 	// Saves what was waiting
 	async stop(): Promise<void> {
 		if (!this.timer) return;

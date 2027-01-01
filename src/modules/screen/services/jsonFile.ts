@@ -14,11 +14,19 @@ interface Found<T> {
 export class JsonFile<T> {
 	private queue: Promise<unknown> = Promise.resolve();
 	private isTold = false;
+	private spare: string | null = null;
 
 	// isValid: what it must hold. Anything else is as unreadable as a half written file.
 	// track: a write goes on after the one who asked for it has stopped.
 	constructor(private readonly adapter: DataAdapter, readonly path: string, private readonly isValid: (value: unknown) => boolean, private readonly report: (found: Unreadable) => void = () => {},
 		private readonly track: <R>(work: Promise<R>) => Promise<R> = work => work) {}
+
+	// For a file whose loss would be felt: a copy is written first. Obsidian closed while the file is being written
+	// leaves one of the two whole.
+	withSpare(): this {
+		this.spare = this.path.replace(/\.json$/, '-next.json');
+		return this;
+	}
 
 	// Null: there is no file or it cannot be used
 	read(): Promise<T | null> {
@@ -34,7 +42,10 @@ export class JsonFile<T> {
 	write(value: T): Promise<boolean> {
 		return this.track(this.inTurn(async () => {
 			if ((await this.inspect()).isHeld) return false;
-			await this.adapter.write(this.path, JSON.stringify(value));
+			const text = JSON.stringify(value);
+			if (this.spare) await this.adapter.write(this.spare, text);
+			await this.adapter.write(this.path, text);
+			await this.removeSpare();
 			return true;
 		}));
 	}
@@ -42,6 +53,8 @@ export class JsonFile<T> {
 	// Asked by the user or once its content was used
 	remove(): Promise<void> {
 		return this.track(this.inTurn(async () => {
+			// First: it must not bring back what was just removed
+			await this.removeSpare();
 			if (await this.adapter.exists(this.path)) await this.adapter.remove(this.path);
 		}));
 	}
@@ -63,17 +76,36 @@ export class JsonFile<T> {
 		}
 		const text = new TextDecoder().decode(data).trim();
 		// Nothing to lose. An older copy is worth more.
-		if (!text) return { value: null };
+		if (!text) return this.recover();
+		const value = this.parse(text);
+		if (value !== null) {
+			this.isTold = false;
+			return { value };
+		}
+		return await this.keep(data) ? this.recover() : this.hold();
+	}
+
+	// Null: not what the file must hold
+	private parse(text: string): T | null {
 		try {
 			const value: unknown = JSON.parse(text);
-			if (this.isValid(value)) {
-				this.isTold = false;
-				return { value: value as T };
-			}
+			return this.isValid(value) ? value as T : null;
 		} catch {
-			// Kept below
+			return null;
 		}
-		return await this.keep(data) ? { value: null } : this.hold();
+	}
+
+	// The writing of the file was cut: the spare holds what was being written
+	private async recover(): Promise<Found<T>> {
+		if (!this.spare || !await this.adapter.exists(this.spare)) return { value: null };
+		const text = await this.adapter.read(this.spare);
+		const value = this.parse(text);
+		if (value !== null) await this.adapter.write(this.path, text);
+		return { value };
+	}
+
+	private async removeSpare(): Promise<void> {
+		if (this.spare && await this.adapter.exists(this.spare)) await this.adapter.remove(this.spare);
 	}
 
 	// True once it is kept next to the file

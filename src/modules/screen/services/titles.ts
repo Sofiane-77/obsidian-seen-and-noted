@@ -233,7 +233,7 @@ export class Titles {
 	// What was typed in the daily notes. All of it is undone at once. Returns what could not be found on TMDB.
 	async addFromDaily(items: DailyFound[]): Promise<void> {
 		const failed: { item: Media; error: unknown }[] = [];
-		await this.plugin.bulkRunner.exclusive(({ update, isCancelled }) => this.plugin.changes.together(count => t('dailyReadAdded', { count }), async () => {
+		await this.plugin.bulkRunner.exclusive(({ update, isCancelled }) => this.plugin.bulkRunner.together(count => t('dailyReadAdded', { count }), async () => {
 			let done = 0;
 			// Oldest first: the rating of a title is the one of its last viewing
 			for (const item of [...items].sort((a, b) => a.date.localeCompare(b.date))) {

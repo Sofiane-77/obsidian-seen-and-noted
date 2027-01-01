@@ -105,7 +105,7 @@ export class Lists {
 		const path = this.freePath(folder, name);
 		await this.library.notes.ensureFolder(folder);
 		const items = makeItems(path);
-		await this.app.vault.create(path, writeItems(`---\n${PROPERTY}: list\nranked: ${isRanked}\n${extra}---\n`, items, isRanked));
+		await this.library.notes.create(path, writeItems(`---\n${PROPERTY}: list\nranked: ${isRanked}\n${extra}---\n`, items, isRanked));
 		return path;
 	}
 

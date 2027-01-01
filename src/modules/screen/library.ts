@@ -193,14 +193,13 @@ export class Library extends Events {
 
 	// At the end of the note, once. Returns what was added.
 	async appendQuote(path: string, comment: string): Promise<string> {
-		let added = '';
-		await this.notes.rewrite(path, content => {
+		const back = await this.notes.edit(path, content => {
 			const missing = missingQuote(content, comment);
-			if (!missing) return content;
-			added = `${content.endsWith('\n') ? '' : '\n'}\n${quoteBlock(missing)}\n`;
-			return content + added;
+			if (!missing) return null;
+			const added = `${content.endsWith('\n') ? '' : '\n'}\n${quoteBlock(missing)}\n`;
+			return { content: content + added, back: { added } };
 		});
-		return added;
+		return back?.added ?? '';
 	}
 
 	// Returns what restore() needs. Null when the note already had everything.

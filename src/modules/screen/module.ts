@@ -176,7 +176,7 @@ export class ScreenModule extends MediaModule {
 		this.commands = new Commands(this, this.obsidian);
 		this.changes = new Changes(this, (holder, onChange) => starInput(holder, this, null, onChange));
 		this.sent = this.file('exports');
-		this.mergeLog = this.file('merge', value => isObject(value) && Number(value['at']) > 0 && Array.isArray(value['removed']) && Array.isArray(value['changed']));
+		this.mergeLog = this.file<MergeLog>('merge', value => isObject(value) && Number(value['at']) > 0 && Array.isArray(value['removed']) && Array.isArray(value['changed'])).withSpare();
 		this.history = new History(this, this.file('history', value => isObject(value) && Array.isArray(value['items'])));
 		this.library = new Library(this.app, () => this.settings, `${folder}/undo.json`, this.sayUnreadable, work => this.track(work));
 		this.lists = new Lists(this.app, this.library, () => this.settings);

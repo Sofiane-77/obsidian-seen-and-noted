@@ -36,6 +36,10 @@ export class Updates {
 		const details = await this.plugin.tmdb.noteDetails(media.type, media.tmdbId);
 		const changes = await this.refreshedAndKept(media, details);
 		this.plugin.dropIfStopped();
+		return this.plugin.library.notes.journaled(() => this.writeRefresh(media, details, changes), { ifFree: true });
+	}
+
+	private async writeRefresh(media: Media, details: TmdbDetails, changes: (current: Frontmatter) => Frontmatter): Promise<UndoEntry | null> {
 		let entry = await this.plugin.library.notes.update(media, changes, true);
 		const block = media.type === 'Series' ? await this.plugin.details.keepEpisodes(media, details, true).catch(error => void console.warn('Seen & Noted: episodes not kept', error)) : null;
 		if (block) entry = { ...entry ?? { path: media.path, before: {}, after: {} }, block };
@@ -49,8 +53,20 @@ export class Updates {
 		const details = await this.plugin.tmdb.noteDetails(media.type, id);
 		const title = detailsTitle(details);
 		const oldName = media.tmdbId === null ? '' : this.plugin.library.fileName(media.type, media.tmdbId, this.plugin.library.notes.frontmatter(media));
+		const replaced = await this.plugin.library.notes.journaled(() => this.writeReplacement(media, id, details, oldName), { ifFree: true });
+		if (!replaced) return title;
+		const { entry, after, poster } = replaced;
+		if (this.plugin.settings.offlinePosters && poster) {
+			await this.plugin.posters.download({ ...media, path: entry.path, tmdbId: id, poster }).catch(error => console.warn('Seen & Noted: poster not saved', error));
+		}
+		await this.plugin.pictures.keepBanner({ ...media, path: entry.path, tmdbId: id, banner: 'banner' in after ? toText(after['banner']) : media.banner });
+		return title;
+	}
+
+	// The note and the way back. Null: nothing changed
+	private async writeReplacement(media: Media, id: number, details: TmdbDetails, oldName: string): Promise<{ entry: UndoEntry; after: Frontmatter; poster: string } | null> {
 		const entry = await this.plugin.library.notes.update(media, current => replaceChanges(current, media, details, this.plugin.language(), this.plugin.settings.country));
-		if (!entry) return title;
+		if (!entry) return null;
 		// They are the ones of the wrong show
 		const block = await this.plugin.library.writeEpisodes(media.path, null);
 		if (block) entry.block = block;
@@ -68,11 +84,7 @@ export class Updates {
 			if (await this.plugin.library.notes.rename(media.path, newPath)) Object.assign(entry, { path: newPath, oldPath: media.path });
 		}
 		await this.plugin.library.notes.saveUndo([entry]);
-		if (this.plugin.settings.offlinePosters && poster) {
-			await this.plugin.posters.download({ ...media, path: entry.path, tmdbId: id, poster }).catch(error => console.warn('Seen & Noted: poster not saved', error));
-		}
-		await this.plugin.pictures.keepBanner({ ...media, path: entry.path, tmdbId: id, banner: 'banner' in after ? toText(after['banner']) : media.banner });
-		return title;
+		return { entry, after, poster };
 	}
 
 	async convertNotes(): Promise<number | null> {

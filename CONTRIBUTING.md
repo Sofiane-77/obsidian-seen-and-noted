@@ -10,6 +10,7 @@
 | `npm run lint` | ESLint |
 | `npm run build` | Types then tests then `main.js` |
 | `npm run smoke` | Opens the built plugin in a real Obsidian on a demo vault. Desktop and simulated mobile, English and French |
+| `npm run smoke:interrupted` | Closes a real Obsidian in the middle of an operation on notes (process killed, window loaded again, simulated phone) then checks that « Undo » brings everything back. Needs `npm run build` |
 
 Run the smoke test after a change to the start, the stop, the views or the writing of files. `OBSIDIAN_ASAR` picks another Obsidian version.
 
@@ -59,6 +60,8 @@ src/modules/screen/   movies, series and anime
 ## Conventions
 
 - A change of the user goes through `titles.edit`, which records its way back. A change of many notes goes through `bulkRunner`, which refuses to start when its way back cannot be kept.
+- An operation that writes several notes runs inside `notes.journaled`. The note store then notes the way back of each write before it, so it is still there when Obsidian is closed in the middle. A new way of writing in the note store has to do the same, and `tests/interrupted.test.ts` gets the new operation.
+- A file of the plugin whose loss would be felt is a `JsonFile` with `withSpare()`: a copy is written first, so that a write cut halfway leaves one of the two whole. The journal is not rewritten: lines are only added to it.
 - A file of the plugin goes through `JsonFile`: what cannot be read is copied before anything is written over it.
 - Work that can still write after a stop goes through `track`. The note store and `JsonFile` do it themselves.
 - A request for information goes through `gated`. A send to an account does not: its answer must not be lost.
@@ -73,7 +76,10 @@ src/modules/screen/   movies, series and anime
 ## Known limits
 
 - **JSON files are not written atomically.** The adapter of Obsidian cannot rename over a file. A cut in the middle is seen at the next read and the file is copied. Notes are not concerned. To revisit at the first real report.
-- **Undo of a change of many notes**: if the disk refuses the file, the way back only lasts until Obsidian closes.
+- **Undo of a change of many notes**: if the disk refuses both the file and its journal, the way back only lasts until Obsidian closes.
+- **Obsidian closed in the middle of an operation**: « Undo » takes back what was written. A change made by hand while the operation ran is taken back with it. Moving pictures to another folder is not covered: it can be run again.
+- **The journal costs** one read and one line per note: about 30 % more on a change of 500 notes that needs no request.
+- **A note cut while Obsidian writes it** is not something the plugin can repair: Obsidian writes the notes. Its « File recovery » core plugin keeps copies.
 - **An invalid entry** in an otherwise readable history is dropped without a word.
 - **Two devices saving at once**: the last file wins.
 - **The smoke tests use the mobile mode of Obsidian on a computer.** They do not cover Android WebView or iOS, memory, speed, the keyboard, sync or going to the background.
