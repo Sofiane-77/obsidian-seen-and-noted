@@ -108,11 +108,11 @@ body:not(.is-phone) .seen-and-noted-sheet > .modal-content { min-height: 0; padd
 .seen-and-noted-tagline { color: var(--text-muted); font-style: italic; }
 button.seen-and-noted-back { position: absolute; z-index: 2; top: var(--size-4-5); inset-inline-start: var(--size-4-5); }
 body:not(.is-phone) .seen-and-noted-sheet > :is(.modal-close-button, .modal-header-button) { top: var(--size-4-5); inset-inline-end: var(--size-4-5); }
-.is-phone button.seen-and-noted-back { top: var(--size-4-3); inset-inline-start: var(--page-side-padding); width: var(--touch-size-m); height: var(--touch-size-m); }
+.is-phone button.seen-and-noted-back { top: var(--size-4-3); inset-inline-start: var(--page-side-padding, var(--size-4-4)); width: var(--touch-size-m); height: var(--touch-size-m); }
 .seen-and-noted-sheet > :is(.modal-close-button, .modal-header-button) { z-index: 2; }
 /* Under the buttons of the top, over the page once it has moved */
 .seen-and-noted-sheet { --bar-side: var(--size-4-5); --bar-button: 24px; --bar-start: var(--bar-side); --bar-end: calc(var(--bar-side) + var(--bar-button) + var(--size-4-3)); --bar-height: calc(var(--size-4-5) * 2 + var(--bar-button)); }
-.is-phone .seen-and-noted-sheet { --bar-side: var(--page-side-padding); --bar-button: var(--touch-size-m); --bar-height: calc(var(--size-4-3) + var(--bar-button) + var(--size-4-2)); }
+.is-phone .seen-and-noted-sheet { --bar-side: var(--page-side-padding, var(--size-4-4)); --bar-button: var(--touch-size-m); --bar-height: calc(var(--size-4-3) + var(--bar-button) + var(--size-4-2)); }
 .seen-and-noted-sheet.has-back { --bar-start: calc(var(--bar-side) + var(--bar-button) + var(--size-4-3)); }
 .seen-and-noted-sheet.has-pager { --bar-end: calc(var(--bar-side) + var(--bar-button) * 3 + var(--size-4-6)); }
 .seen-and-noted-sheet-bar { position: absolute; z-index: 1; inset: 0 0 auto; height: var(--bar-height); line-height: var(--bar-height); padding-inline: var(--bar-start) var(--bar-end); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: var(--font-semibold); background: var(--modal-background); border-bottom: 1px solid var(--background-modifier-border); visibility: hidden; opacity: 0; transition: opacity 120ms, visibility 120ms; }
@@ -1040,6 +1040,7 @@ body:not(.is-phone) .seen-and-noted-features > .modal-content { min-height: 0; o
 /* On a phone, Obsidian gives the menus the whole line: nothing was left for the name */
 .is-phone .seen-and-noted-modal .seen-and-noted-option .setting-item-control { max-width: 60%; }
 /* A long title takes two lines instead of going under the cross */
+body:not(.is-phone) .modal[class*='seen-and-noted'] .modal-title { padding-inline-end: var(--size-4-5); }
 .is-phone .modal[class*='seen-and-noted'] .modal-title { box-sizing: border-box; max-width: 100%; padding-inline: calc(var(--touch-size-m) + var(--size-4-2)); line-height: 1.2; text-align: center; text-wrap: balance; white-space: normal; }
 .is-phone .modal[class*='seen-and-noted'] .seen-and-noted-buttons > .setting-item-control { flex-wrap: wrap; }
 .is-phone .modal[class*='seen-and-noted'] .seen-and-noted-buttons > .setting-item-control > button:not(:only-child) { flex: 1 1 auto; }
@@ -1223,7 +1224,7 @@ body:not(.is-phone) .seen-and-noted-card-example:not(.is-list) { position: stick
 .seen-and-noted-pager button { background: var(--background-primary); color: var(--text-normal); opacity: 1; box-shadow: 0 0 0 1px var(--background-modifier-border), var(--shadow-s); }
 .seen-and-noted-pager button:disabled { color: var(--text-faint); }
 .seen-and-noted-pager button:not(:disabled):is(:hover, :focus-visible) { background: var(--interactive-accent, var(--background-modifier-border-hover)); color: var(--text-on-accent); }
-.is-phone .seen-and-noted-pager { top: var(--size-4-3); inset-inline-end: calc(var(--page-side-padding) + var(--touch-size-m) + var(--size-4-2)); }
+.is-phone .seen-and-noted-pager { top: var(--size-4-3); inset-inline-end: calc(var(--page-side-padding, var(--size-4-4)) + var(--touch-size-m) + var(--size-4-2)); }
 .is-phone .seen-and-noted-pager button { width: var(--touch-size-m); height: var(--touch-size-m); }
 
 /* No room for the word: the sort must stay readable */
@@ -1278,7 +1279,7 @@ body:not(.is-phone) .seen-and-noted-card-example:not(.is-list) { position: stick
 .is-phone :is(.seen-and-noted-favorites, .seen-and-noted-bingo) { width: 100%; }
 
 /* On a phone, the way back is a round button in the corner, like in the sheet */
-.is-phone button.seen-and-noted-other-games { position: absolute; z-index: 2; top: var(--size-4-3); inset-inline-start: var(--page-side-padding); justify-content: center; width: var(--touch-size-m); height: var(--touch-size-m); margin: 0; }
+.is-phone button.seen-and-noted-other-games { position: absolute; z-index: 2; top: var(--size-4-3); inset-inline-start: var(--page-side-padding, var(--size-4-4)); justify-content: center; width: var(--touch-size-m); height: var(--touch-size-m); margin: 0; }
 .is-phone .seen-and-noted-other-games-name { display: none; }
 
 /* Three posters for tonight: the third one does not leave a hole beside it */
