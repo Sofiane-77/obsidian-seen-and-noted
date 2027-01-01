@@ -100,10 +100,13 @@ export class Titles {
 		const content = await vault.read(file);
 		const step = { kind: 'added' as const, path: file.path, mark: markOf(content), daily: daily.map(packEntry) };
 		this.plugin.completion.added(file.path, step);
+		let isGone = false;
 		this.plugin.changes.record(t('added', { title }), async () => {
 			// Written in since then: it is no longer only a mistake to take back
-			if (!this.plugin.library.notes.file(file) || markOf(await vault.read(file)) !== step.mark) return false;
-			await this.plugin.library.notes.trash(file, true);
+			if (!isGone && (!this.plugin.library.notes.file(file) || markOf(await vault.read(file)) !== step.mark)) return false;
+			if (!isGone) await this.plugin.library.notes.trash(file, true);
+			// The daily note can fail: asked again, only it is left
+			isGone = true;
 			for (const entry of daily) await this.plugin.library.notes.restore(entry);
 			return true;
 		}, { always: true, name: title, path: file.path, steps: [step], undone: t('addUndone', { title }) });
@@ -143,12 +146,14 @@ export class Titles {
 		const file = this.plugin.library.notes.file(media);
 		const day = seenOn();
 		const daily = day ? await this.writeDaily({ ...media, properties: this.plugin.library.notes.frontmatter(media) }, day) : [];
+		let isBack = false;
 		this.plugin.changes.record(`${media.title} · ${what}`, async () => {
 			// The note may have been renamed since
-			const isDone = await this.plugin.library.notes.restore({ ...entry, path: file?.path ?? entry.path });
-			if (isDone) for (const line of daily) await this.plugin.library.notes.restore(line);
-			if (isDone) onUndo(this.plugin.library.properties().read(entry.before));
-			return isDone === true;
+			isBack ||= await this.plugin.library.notes.restore({ ...entry, path: file?.path ?? entry.path }) === true;
+			if (!isBack) return false;
+			for (const line of daily) await this.plugin.library.notes.restore(line);
+			onUndo(this.plugin.library.properties().read(entry.before));
+			return true;
 		}, { isQuiet, inBatch: media.inBatch, path: media.path, steps: [{ kind: 'note', entry: packEntry(entry), daily: daily.map(packEntry) }], toRate: this.toRate(media, this.plugin.library.properties().read(entry.after)) });
 		return entry;
 	}

@@ -18,17 +18,22 @@ export class Journal {
 
 	constructor(private readonly adapter: DataAdapter, readonly path: string) {}
 
-	start(opening: Opening): Promise<void> {
-		return this.inTurn(() => this.adapter.write(this.path, JSON.stringify(opening)));
+	start(opening: Opening, lines: object[] = []): Promise<void> {
+		return this.inTurn(() => this.adapter.write(this.path, [opening, ...lines].map(line => JSON.stringify(line)).join('\n')));
 	}
 
 	// Several notes are written at once: the lines asked while one is being added leave together
-	add(line: object): Promise<void> {
-		this.waiting.push(`\n${JSON.stringify(line)}`);
+	add(...lines: object[]): Promise<void> {
+		lines.forEach(line => this.later(line));
 		return this.next ??= this.inTurn(() => {
 			this.next = null;
 			return this.adapter.append(this.path, this.waiting.splice(0).join(''));
 		});
+	}
+
+	// Leaves with the next line: nothing is written for it alone
+	later(line: object): void {
+		this.waiting.push(`\n${JSON.stringify(line)}`);
 	}
 
 	// Null: there is none, or nothing of it can be used

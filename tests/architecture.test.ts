@@ -67,6 +67,12 @@ describe('who may import whom', () => {
 		expect(imports.length).toBeGreaterThan(files.length);
 	});
 
+	// Only the note store keeps a copy of a note while Obsidian writes it
+	test('an existing note is only written through the note store', () => {
+		const direct = files.filter(file => /\b(?:processFrontMatter|vault\.(?:process|append))\(/.test(readFileSync(SRC + file, 'utf8')));
+		expect(direct.sort()).toEqual(['modules/screen/services/noteCopies.ts', 'modules/screen/services/noteStore.ts']);
+	});
+
 	test('the core knows no module', () => {
 		expect(wrong(({ from, to }) => partOf(from) === 'core' && known.has(to) && partOf(to) !== 'core')).toEqual([]);
 	});

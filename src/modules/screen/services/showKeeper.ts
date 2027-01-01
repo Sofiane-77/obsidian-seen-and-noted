@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { packEntry } from '../domain/history';
 import type { UndoEntry } from './noteStore';
 import type { ScreenModule } from '../module';
+import { notBack, takeBack } from './takeBack';
 import { runPool } from '../../../core/pool';
 import { TmdbError } from '../providers/tmdb';
 
@@ -73,7 +74,8 @@ export class ShowKeeper {
 		const names = titles.slice(0, NAMED).join(', ') + (titles.length > NAMED ? '…' : '');
 		changes.record(t('showsKept', { names }), async () => {
 			let isDone = false;
-			for (const entry of entries) if (await library.notes.restore(entry)) isDone = true;
+			const { failed } = await takeBack(entries, ({ path }) => [path], async entry => { if (await library.notes.restore(entry)) isDone = true; });
+			if (failed.length > 0) throw notBack(failed, error => this.plugin.describeError(error));
 			return isDone;
 		}, { always: true, steps: entries.map(entry => ({ kind: 'note', entry: packEntry(entry) })), undone: t('undone', { count: entries.length }) });
 		this.plugin.updates.announceSeasons(entries);

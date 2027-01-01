@@ -191,6 +191,10 @@ A panel in the sidebar shows your next episodes, what you planned and the ideas 
 
 Keep the last 50, 200 or 1000 changes. The history is a file in the folder of the plugin. Clear it from "Features" or turn it off there.
 
+If a note cannot be restored, for example because of a mistake in its properties, the others are restored all the same and a message gives its name. Repair it then undo again.
+
+If Obsidian closes while Seen & Noted is writing a note, the note can be left empty. Its text comes back the next time Obsidian opens and a message says so. A copy of the note is kept in the folder of the plugin while it is being written, then deleted.
+
 ## Without a connection
 
 The sheets you have opened stay complete without a connection: cast, episodes, saga. A line at the end gives the day they were read. "Before a trip" in "Features" reads the ones of your shows in progress and of your watchlist in advance.

@@ -1,6 +1,7 @@
 import { Notice } from 'obsidian';
 import type { Media } from '../domain/media';
 import type { PastStep } from './history';
+import { notBack, takeBack } from './takeBack';
 import { t } from '../i18n';
 import type { ScreenModule } from '../module';
 
@@ -30,7 +31,7 @@ const SHOWN = 7000;
 const SHOWN_RATING = 12_000;
 
 // The last things done by hand, one by one. Bulk changes have their own file, which outlives Obsidian.
-type ChangesNeeds = Pick<ScreenModule, 'history' | 'library' | 'run' | 'shows' | 'stopped' | 'titles' | 'track'>;
+type ChangesNeeds = Pick<ScreenModule, 'describeError' | 'history' | 'library' | 'run' | 'shows' | 'stopped' | 'titles' | 'track'>;
 
 // Stars to rate with, drawn where asked
 export type Stars = (holder: HTMLElement, onChange: (rating: number | null) => void) => void;
@@ -113,9 +114,12 @@ export class Changes {
 		const { length: total } = group;
 		if (total === 0) return;
 		const text = label(total);
+		const done = new Set<Change>();
 		this.record(text, async () => {
-			let count = 0;
-			for (const change of [...group].reverse()) if (await change.undo() !== false) count++;
+			this.plugin.library.notes.foresee(group.flatMap(({ path }) => path ?? []).reverse());
+			const { failed } = await takeBack(group.filter(change => !done.has(change)), ({ path }) => [path], async change => { if (await change.undo() !== false) done.add(change); });
+			if (failed.length > 0) throw notBack(failed, error => this.plugin.describeError(error));
+			const { size: count } = done;
 			return count === total || (count > 0 && t('undoneSome', { count, total }));
 		}, { always: true, name: text, steps: group.every(({ steps }) => steps !== undefined) ? group.flatMap(({ steps }) => steps ?? []) : undefined });
 	}

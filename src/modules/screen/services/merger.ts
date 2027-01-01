@@ -5,10 +5,11 @@ import { packEntry, unpackEntry } from '../domain/history';
 import { mergeAll, needsSeasons, textsToAdd, weight, type Merged, type SeasonSize } from '../domain/merge';
 import { t } from '../i18n';
 import type { UndoEntry } from './noteStore';
+import { notBack, takeBack } from './takeBack';
 import type { ScreenModule } from '../module';
 
 // All that a merge asks of the module
-export type MergerNeeds = Pick<ScreenModule, 'app' | 'bulkRunner' | 'changes' | 'library' | 'lists' | 'mergeLog' | 'tmdb'>;
+export type MergerNeeds = Pick<ScreenModule, 'app' | 'bulkRunner' | 'changes' | 'describeError' | 'library' | 'lists' | 'mergeLog' | 'tmdb'>;
 
 // The last merge, to undo it even after Obsidian was closed. The files moved since are only known while it is open.
 // after: empty until the step is over. since: when it began.
@@ -99,16 +100,18 @@ export async function undoMerge(plugin: MergerNeeds, log: MergeLog): Promise<boo
 	const steps = log.changed.map(step => ({ ...step, file: vault.getFileByPath(step.file?.path ?? step.path) }));
 	if (!steps[0]?.file) return false;
 	for (const { path, content, dates } of log.removed) await library.notes.bringBack(path, content, dates);
-	for (const { file, before, after, entries, since = 0 } of steps.reverse()) {
-		if (!file) continue;
+	const { failed } = await takeBack(steps, ({ path }) => [path], async ({ file, before, after, entries, since = 0 }) => {
+		if (!file) return;
 		// Nothing else was written there since then: exactly as it was
 		let isSame = false;
-		await vault.process(file, content => {
+		await library.notes.process(file, content => {
 			isSame = content === after || (after === '' && file.stat.mtime - since < STEP_TIME);
 			return isSame ? before : content;
 		});
 		if (!isSame) for (const entry of [...entries].reverse()) await library.notes.restore({ ...entry, path: file.path });
-	}
+	});
+	// The log stays: asked again, it finishes what is left
+	if (failed.length > 0) throw notBack(failed, error => plugin.describeError(error));
 	// An older merge undone from its message leaves the file of the last one
 	if ((await readMerge(plugin))?.at === log.at) await mergeLog.remove();
 	return true;
@@ -117,7 +120,7 @@ export async function undoMerge(plugin: MergerNeeds, log: MergeLog): Promise<boo
 // The kept note receives everything, the links follow and the other notes go to the trash. One change to undo, with
 // its own way back: it is never part of an operation that is running meanwhile.
 export async function applyMerge(plugin: MergerNeeds, { kept, others, seasons }: MergePlan): Promise<void> {
-	const { app: { vault, fileManager }, library, lists } = plugin;
+	const { app: { vault }, library, lists } = plugin;
 	if (!await plugin.bulkRunner.canBeUndone(plugin.mergeLog)) return;
 	// The notes can have changed while the window was open
 	const { texts, linked } = await planMerge(plugin, kept, others);
@@ -146,14 +149,14 @@ export async function applyMerge(plugin: MergerNeeds, { kept, others, seasons }:
 			const map = library.properties();
 			const entry = await library.notes.update(kept, current => mergeAll(map.readOnly(current), gone.map(({ properties }) => properties), seasons).changes, false, true);
 			const added = texts.map(text => `\n\n${text}`).join('');
-			if (added) await vault.process(target, content => `${content.trimEnd()}${added}\n`);
+			if (added) await library.notes.process(target, content => `${content.trimEnd()}${added}\n`);
 			return [...entry ? [entry] : [], ...added ? [{ path: target.path, before: {}, after: {}, added }] : []];
 		});
 		for (const [file, pairs] of links) {
 			if (pairs.length === 0) continue;
 			await change(file, async () => {
 				const entry: UndoEntry = { path: file.path, before: {}, after: {}, links: await library.notes.replaceLinks(file.path, pairs, true) };
-				await fileManager.processFrontMatter(file, (raw: Frontmatter) => {
+				await library.notes.processProperties(file, raw => {
 					for (const [name, value] of Object.entries(raw)) {
 						const next = replaceIn(value, pairs);
 						if (JSON.stringify(next) === JSON.stringify(value)) continue;

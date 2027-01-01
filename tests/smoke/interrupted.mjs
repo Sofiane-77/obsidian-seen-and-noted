@@ -16,8 +16,9 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const PROGRAMS = { win32: join(process.env.LOCALAPPDATA ?? '', 'Programs/Obsidian/Obsidian.exe'), darwin: '/Applications/Obsidian.app/Contents/MacOS/Obsidian' };
 const PROGRAM = process.env.OBSIDIAN ?? PROGRAMS[process.platform] ?? 'obsidian';
 const ID = 'seen-and-noted';
-// kill: the process dies. reload: the window is loaded again. mobile: the same on a simulated phone.
-const HOWS = ['kill', 'reload', 'mobile'];
+// quit: closed the usual way. kill: the process dies. reload: the window is loaded again. mobile: the same on a
+// simulated phone. plugin: only the plugin is turned off then on.
+const HOWS = ['quit', 'kill', 'reload', 'mobile', 'plugin'];
 const OPERATIONS = ['bulk', 'group', 'delete', 'import', 'merge'];
 const AT_ONCE = 5;
 // Where a rating is given by hand while the operation runs
@@ -142,13 +143,16 @@ async function trial(how, operation) {
 			await page.evaluate(([id, path, rating]) => { const plugin = app.plugins.plugins[id].module; return plugin.titles.setRating(plugin.library.at(path), rating, true); }, [ID, RATED, RATING]);
 			await wait(300);
 		}
-		if (how === 'kill') {
-			app.kill('SIGKILL');
+		if (how === 'kill' || how === 'quit') {
+			if (how === 'kill') app.kill('SIGKILL');
+			else await page.evaluate(() => { setTimeout(() => window.electron.remote.app.quit(), 0); });
 			await wait(6000);
 			await browser.close().catch(() => {});
 			await launch();
 			page = await pageOf();
 			await trust(page);
+		} else if (how === 'plugin') {
+			await page.evaluate(async id => { await app.plugins.disablePlugin(id); await app.plugins.enablePlugin(id); }, ID);
 		} else {
 			await page.evaluate(() => { setTimeout(() => location.reload(), 0); });
 			await wait(3000);
@@ -157,7 +161,9 @@ async function trial(how, operation) {
 		await ready(page).catch(() => {});
 		await wait(1500);
 		const cut = changed(before, read(vault));
-		await page.evaluate(id => app.plugins.plugins[id].module.undoing.undo(), ID);
+		// Turned off, the plugin had the time to keep the rating: it is the last change now, and the operation has its own button
+		const isOlder = how === 'plugin' && ['bulk', 'import'].includes(operation);
+		await page.evaluate(([id, isOlder]) => { const { undoing } = app.plugins.plugins[id].module; return isOlder ? undoing.undoBulk() : undoing.undo(); }, [ID, isOlder]);
 		await wait(2500);
 		const now = read(vault);
 		const left = changed(before, now);

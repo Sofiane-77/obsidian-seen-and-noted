@@ -139,7 +139,7 @@ export class Lists {
 	}
 
 	private async change(path: string, change: (items: ListItem[]) => NewItem[] | null): Promise<void> {
-		await this.app.vault.process(this.file(path), content => {
+		await this.library.notes.process(this.file(path), content => {
 			const items = change(parseItems(content));
 			return items ? writeItems(content, items, isRanked(content)) : content;
 		});
@@ -201,7 +201,7 @@ export class Lists {
 
 	async setRanked(path: string, isRanked: boolean): Promise<void> {
 		const file = this.file(path);
-		await this.app.fileManager.processFrontMatter(file, (properties: Record<string, unknown>) => { properties['ranked'] = isRanked; });
-		await this.app.vault.process(file, content => writeItems(content, parseItems(content), isRanked));
+		await this.library.notes.processProperties(file, properties => { properties['ranked'] = isRanked; });
+		await this.library.notes.process(file, content => writeItems(content, parseItems(content), isRanked));
 	}
 }

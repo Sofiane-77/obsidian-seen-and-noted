@@ -22,6 +22,7 @@ export function watchVault(plugin: ScreenModule): void {
 		// Turned off before Obsidian was ready: nothing is plugged in
 		if (plugin.stopped.aborted) return;
 		attempt(() => refreshBases(plugin.app));
+		void plugin.track(plugin.repairNotes());
 		// Obsidian knows them all: the ones it did not know yet are read now
 		plugin.library.invalidate();
 		if (plugin.shows('history')) void plugin.history.load();

@@ -1,6 +1,7 @@
 import { Notice } from 'obsidian';
 import { t } from '../i18n';
 import { readMerge, undoMerge } from './merger';
+import { notBack } from './takeBack';
 import type { ScreenModule } from '../module';
 
 // Takes back the last thing done, wherever its way back is kept
@@ -25,7 +26,11 @@ export class Undoing {
 
 	// The last import or update of many notes
 	async undoBulk(): Promise<void> {
-		const count = await this.plugin.bulkRunner.exclusive(({ update, isCancelled }) => this.plugin.library.notes.undo(update, isCancelled));
-		if (count !== null) new Notice(count > 0 ? t('undone', { count }) : t('nothingToUndo'));
+		let hasFailed = false;
+		const count = await this.plugin.bulkRunner.exclusive(({ update, isCancelled }) => this.plugin.library.notes.undo(update, isCancelled, failed => {
+			hasFailed = true;
+			new Notice(notBack(failed, error => this.plugin.describeError(error)).message, 15_000);
+		}));
+		if (count !== null && (count > 0 || !hasFailed)) new Notice(count > 0 ? t('undone', { count }) : t('nothingToUndo'));
 	}
 }

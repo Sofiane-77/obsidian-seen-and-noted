@@ -1,5 +1,6 @@
 // Obsidian closed in the middle of an operation on notes, at every write in turn: the command "Undo" then brings
 // everything back. The write that is cut never happens, or leaves half of a file of the plugin. Nothing after it happens.
+import type { TFile } from 'obsidian';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { newTitle } from '../src/modules/screen/domain/importedTitle';
 import type { TmdbDetails } from '../src/modules/screen/domain/properties';
@@ -25,8 +26,11 @@ const details = (id: number): TmdbDetails => ({
 // What the user has: every note, its properties and its text
 const library = (vault: FakeVault) => Object.fromEntries(vault.paths.sort().map(path => [path, [vault.properties(path), vault.text(path).replace(/^---\n[\s\S]*?\n---\n/, '')]]));
 
-// From the write number "after", nothing reaches the disk any more. isTorn: that one gets halfway into its file.
-function closeObsidian(vault: FakeVault, after: number, isTorn: boolean): { writes: number; cut: boolean; restore: () => void } {
+// How much of the last write reached the disk. Obsidian empties a file before it fills it.
+type Cut = 'nothing' | 'emptied' | 'half';
+
+// From the write number "after", nothing reaches the disk any more, except what that one had begun
+function closeObsidian(vault: FakeVault, after: number, how: Cut): { writes: number; cut: boolean; restore: () => void } {
 	const state = { writes: 0, cut: false, restore: () => {} };
 	const spies: { mockRestore(): void }[] = [];
 	const guard = (owner: object, name: string) => {
@@ -36,7 +40,10 @@ function closeObsidian(vault: FakeVault, after: number, isTorn: boolean): { writ
 			if (number < after) return real.apply(owner, args);
 			state.cut = true;
 			const [path, content] = args;
-			if (isTorn && number === after && typeof content === 'string' && (name === 'write' || name === 'append')) void real.apply(owner, [path, content.slice(0, content.length / 2)]);
+			const part = (text: string) => how === 'half' ? text.slice(0, text.length / 2) : '';
+			if (number !== after || how === 'nothing') return new Promise(() => {});
+			if (typeof content === 'string' && ['write', 'create', 'append'].includes(name)) void real.apply(owner, [path, part(content)]);
+			if (['process', 'processFrontMatter'].includes(name)) void cutNote(vault, path as TFile, () => real.apply(owner, args), part);
 			return new Promise(() => {});
 		}) as never));
 	};
@@ -46,6 +53,13 @@ function closeObsidian(vault: FakeVault, after: number, isTorn: boolean): { writ
 	for (const name of ['write', 'append', 'remove']) guard(files.adapter, name);
 	state.restore = () => spies.forEach(spy => spy.mockRestore());
 	return state;
+}
+
+// What it would have said, cut
+async function cutNote(vault: FakeVault, { path }: TFile, write: () => Promise<unknown>, part: (text: string) => string): Promise<void> {
+	const before = vault.text(path);
+	await write();
+	if (vault.text(path) !== before) vault.write(path, part(vault.text(path)));
 }
 
 const at = (plugin: SeenAndNoted, path: string) => {
@@ -86,35 +100,65 @@ async function open(vault: FakeVault): Promise<SeenAndNoted> {
 	return plugin;
 }
 
+// A process that is gone leaves nothing to wait for
+const forget = () => { delete (window as unknown as { seenAndNotedLeftover?: unknown }).seenAndNotedLeftover; };
+
 // after: how many writes get through. Returns whether there was one more to cut.
-async function closedAt(run: (plugin: SeenAndNoted) => Promise<unknown>, after: number, isTorn: boolean): Promise<boolean> {
+async function runCut(vault: FakeVault, plugin: SeenAndNoted, run: (plugin: SeenAndNoted) => Promise<unknown>, after: number, how: Cut): Promise<boolean> {
+	const closing = closeObsidian(vault, after, how);
+	let isOver = false;
+	void run(plugin).finally(() => { isOver = true; });
+	for (let i = 0; i < 100 && !isOver && !closing.cut; i++) await wait();
+	await wait();
+	stopPlugin(plugin);
+	closing.restore();
+	forget();
+	return closing.cut;
+}
+
+async function closedAt(run: (plugin: SeenAndNoted) => Promise<unknown>, after: number, how: Cut): Promise<boolean> {
 	const vault = new FakeVault(NOTES);
 	const first = await open(vault);
 	const before = library(vault);
-	const closing = closeObsidian(vault, after, isTorn);
-	let isOver = false;
-	void run(first).finally(() => { isOver = true; });
-	for (let i = 0; i < 100 && !isOver && !closing.cut; i++) await wait();
-	await wait();
-	stopPlugin(first);
-	closing.restore();
-	// A process that is gone leaves nothing to wait for
-	delete (window as unknown as { seenAndNotedLeftover?: unknown }).seenAndNotedLeftover;
+	const isCut = await runCut(vault, first, run, after, how);
 
 	const second = await open(vault);
 	await second.undoing.undo();
 	await wait();
 	expect(library(vault), `closed after ${after} writes`).toEqual(before);
 	stopPlugin(second);
-	delete (window as unknown as { seenAndNotedLeftover?: unknown }).seenAndNotedLeftover;
-	return closing.cut;
+	forget();
+	return isCut;
 }
 
-describe.each([['between two writes', false], ['in the middle of a file', true]])('Obsidian closed %s', (_, isTorn) => {
+// The way back writes as many notes as the way there
+async function undoClosedAt(run: (plugin: SeenAndNoted) => Promise<unknown>, after: number, how: Cut): Promise<boolean> {
+	const vault = new FakeVault(NOTES);
+	const first = await open(vault);
+	const before = library(vault);
+	await run(first);
+	const isCut = await runCut(vault, first, plugin => plugin.undoing.undo(), after, how);
+
+	const second = await open(vault);
+	if (isCut) await second.undoing.undo();
+	await wait();
+	expect(library(vault), `undo closed after ${after} writes`).toEqual(before);
+	stopPlugin(second);
+	forget();
+	return isCut;
+}
+
+describe.each<[string, Cut]>([['between two writes', 'nothing'], ['just after it emptied a file', 'emptied'], ['in the middle of a file', 'half']])('Obsidian closed %s', (_, how) => {
 	test.each(Object.entries(OPERATIONS))('during %s: everything comes back', async (_, run) => {
 		let after = 0;
-		while (await closedAt(run, after, isTorn)) after++;
+		while (await closedAt(run, after, how)) after++;
 		// It did write something, else nothing was tried
+		expect(after).toBeGreaterThan(1);
+	}, 60_000);
+
+	test.each(Object.entries(OPERATIONS))('while %s is undone: undoing again finishes it', async (_, run) => {
+		let after = 0;
+		while (await undoClosedAt(run, after, how)) after++;
 		expect(after).toBeGreaterThan(1);
 	}, 60_000);
 });
@@ -177,7 +221,7 @@ test('a way back that was refused is not lost by an operation that changes nothi
 	refused.mockRestore();
 	await first.bulkRunner.changeMany(first.library.all(), count => `${count}`, async () => {});
 	stopPlugin(first);
-	delete (window as unknown as { seenAndNotedLeftover?: unknown }).seenAndNotedLeftover;
+	forget();
 
 	const second = await open(vault);
 	await second.undoing.undo();

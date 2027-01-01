@@ -6,6 +6,7 @@ import { type UndoEntry } from './noteStore';
 import { dogDieKey, type TitleVotes, wantedTitle, type WantedTitle } from '../providers/dogDie';
 import { isNoteOld, readNotedVotes, type SubjectVotes, toldBySubject, VOTES_PROPERTIES, votesBySubject, writeVotes } from '../domain/dogDie';
 import type { ScreenModule } from '../module';
+import { notBack, takeBack } from './takeBack';
 
 const NO_VOTES = Object.fromEntries(VOTES_PROPERTIES.map(name => [name, undefined]));
 
@@ -78,7 +79,8 @@ export class WarningVotes {
 		if (entries.length === 0) return;
 		this.plugin.changes.record(t('dogDieNotesRemoved', { count: entries.length }), async () => {
 			let isDone = false;
-			for (const { entry, file } of entries) isDone = await this.plugin.library.notes.restore({ ...entry, path: file?.path ?? entry.path }) === true || isDone;
+			const { failed } = await takeBack(entries, ({ entry: { path } }) => [path], async ({ entry, file }) => { isDone = await this.plugin.library.notes.restore({ ...entry, path: file?.path ?? entry.path }) === true || isDone; });
+			if (failed.length > 0) throw notBack(failed, error => this.plugin.describeError(error));
 			return isDone;
 		}, { always: true, steps: entries.map(({ entry }) => ({ kind: 'note', entry: packEntry(entry) })) });
 	}

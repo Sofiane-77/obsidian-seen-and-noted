@@ -109,7 +109,7 @@ test('the files next to the settings', async () => {
 	await plugin.sender.forget('trakt');
 	await plugin.autoSync.forget('trakt');
 	const files = [...vault.asked, plugin.sent.path].filter(path => path.startsWith(`${FOLDER}/`));
-	expect(sorted(new Set(files))).toEqual([...FILES.map(name => `${FOLDER}/${name}.json`), `${FOLDER}/undo-journal.jsonl`].sort());
+	expect(sorted(new Set(files))).toEqual([...FILES.map(name => `${FOLDER}/${name}.json`), `${FOLDER}/undo-copies.jsonl`, `${FOLDER}/undo-journal.jsonl`].sort());
 });
 
 test('the copy of a file that cannot be read', async () => {

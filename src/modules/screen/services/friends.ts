@@ -64,7 +64,7 @@ export class Friends {
 		const text = writeFriend({ ...friend, updated: friend.updated || toLocalDate(new Date()) }, { watchlist: t('watchlistOf'), seen: t('seenOf') });
 		const known = replaced ? vault.getAbstractFileByPath(replaced) : null;
 		if (known instanceof TFile) {
-			await vault.process(known, () => text);
+			await this.plugin.library.notes.process(known, () => text);
 			return known.path;
 		}
 		if (!sanitizeFileName(friend.name).trim()) throw new UserError(t('friendNameMissing'));

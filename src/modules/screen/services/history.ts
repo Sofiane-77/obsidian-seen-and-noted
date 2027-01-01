@@ -5,6 +5,7 @@ import type { JsonFile } from './jsonFile';
 import type { UndoEntry } from './noteStore';
 import type { ScreenModule } from '../module';
 import { readMerge, undoMerge, type MergerNeeds } from './merger';
+import { notBack, takeBack } from './takeBack';
 
 type HistoryNeeds = MergerNeeds & Pick<ScreenModule, 'pictures' | 'settings' | 'shows' | 'stopped' | 'titles' | 'track' | 'userFields'>;
 
@@ -13,11 +14,19 @@ export type PastStep = Step<UndoEntry>;
 
 const SAVED_AFTER = 1000;
 
+// The notes that a step writes in
+function pathsOf(step: PastStep): (string | undefined)[] {
+	if (step.kind === 'note') return [step.entry.path, step.entry.oldPath];
+	return step.kind === 'added' || step.kind === 'deleted' ? [step.path] : [];
+}
+
 // Its memory is a file of the plugin, only while the feature is on
 export class History {
 	private items: PastChange[] | null = null;
 	private queue: Promise<unknown> = Promise.resolve();
 	private timer = 0;
+	// Their note is back but not yet the lines written in the daily note
+	private readonly halfway = new WeakSet<PastStep>();
 
 	constructor(private readonly plugin: HistoryNeeds, private readonly file: JsonFile<unknown>) {}
 
@@ -121,12 +130,17 @@ export class History {
 
 	private async undoSteps({ steps }: PastChange): Promise<boolean> {
 		let isDone = false;
-		for (const step of [...steps].reverse()) isDone = await this.undoStep(step) || isDone;
+		this.plugin.library.notes.foresee(steps.flatMap(pathsOf).filter(path => path !== undefined).reverse());
+		const { failed } = await takeBack(steps, pathsOf, async step => { isDone = await this.undoStep(step) || isDone; });
+		// Not marked as undone: it can be asked again
+		if (failed.length > 0) throw notBack(failed, error => this.plugin.describeError(error));
 		return isDone;
 	}
 
-	private async restoreAll(entries: UndoEntry[] = []): Promise<void> {
-		for (const entry of entries) await this.plugin.library.notes.restore(unpackEntry(entry));
+	private async restoreDaily(step: PastStep & { daily?: UndoEntry[] }): Promise<void> {
+		this.halfway.add(step);
+		for (const entry of step.daily ?? []) await this.plugin.library.notes.restore(unpackEntry(entry));
+		this.halfway.delete(step);
 	}
 
 	private async undoStep(step: PastStep): Promise<boolean> {
@@ -135,17 +149,18 @@ export class History {
 		switch (step.kind) {
 			case 'note': {
 				const entry = unpackEntry(step.entry);
-				const isDone = await library.notes.restore(entry) === true;
-				if (!isDone) return false;
-				await this.restoreAll(step.daily);
+				if (!this.halfway.has(step) && await library.notes.restore(entry) !== true) return false;
+				await this.restoreDaily(step);
 				await plugin.pictures.settlePictures(entry);
 				return true;
 			}
 			case 'added': {
-				const file = vault.getFileByPath(step.path);
-				if (!file || markOf(await vault.read(file)) !== step.mark) return false;
-				await library.notes.trash(file, true);
-				await this.restoreAll(step.daily);
+				if (!this.halfway.has(step)) {
+					const file = vault.getFileByPath(step.path);
+					if (!file || markOf(await vault.read(file)) !== step.mark) return false;
+					await library.notes.trash(file, true);
+				}
+				await this.restoreDaily(step);
 				return true;
 			}
 			case 'deleted': return library.notes.bringBack(step.path, step.content, { ctime: step.ctime, mtime: step.mtime });

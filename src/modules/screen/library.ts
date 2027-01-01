@@ -56,6 +56,7 @@ export class Library extends Events {
 
 	dispose(): void {
 		if (this.timer !== null) window.clearTimeout(this.timer);
+		this.notes.stop();
 	}
 
 	contains(path: string): boolean {

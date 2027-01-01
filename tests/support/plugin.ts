@@ -29,6 +29,8 @@ export const DATA = `${FOLDER}/data.json`;
 afterEach(() => {
 	for (const host of running) host.unload();
 	running.clear();
+	// The next test does not wait for what this one left
+	delete (window as unknown as { seenAndNotedLeftover?: unknown }).seenAndNotedLeftover;
 	notices.length = 0;
 });
 

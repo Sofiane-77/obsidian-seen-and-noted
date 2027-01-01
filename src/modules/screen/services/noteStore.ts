@@ -5,6 +5,8 @@ import { markOf, packEntry, unpackEntry } from '../domain/history';
 import { renameKeys, sortKeys, type PropertyMap } from '../domain/propertyMap';
 import { Journal } from './journal';
 import { JsonFile, type Unreadable } from './jsonFile';
+import { NoteCopies, type Beside } from './noteCopies';
+import { takeBack, type Failure } from './takeBack';
 
 // All that is needed of a note to change it
 export interface Note { path: string }
@@ -78,6 +80,7 @@ export class NoteStore {
 	// Refused by the disk: the way back is kept here until Obsidian closes. The file has an older one.
 	private unsaved: UndoLog | null = null;
 	private readonly journal: Journal;
+	private readonly copies: NoteCopies;
 	// The operation whose writes are noted ahead. isKept: its journal is still the only way back.
 	private session: { date: string; isKept: boolean } | null = null;
 	private turn: Promise<unknown> = Promise.resolve();
@@ -89,6 +92,43 @@ export class NoteStore {
 		private readonly complete: (current: Frontmatter, wanted: Frontmatter) => Frontmatter, private readonly track: <T>(work: Promise<T>) => Promise<T>) {
 		this.undoLog = new JsonFile<UndoLog>(app.vault.adapter, undoPath, value => isObject(value) && Array.isArray(value['entries']), report).withSpare();
 		this.journal = new Journal(app.vault.adapter, undoPath.replace(/\.json$/, '-journal.jsonl'));
+		this.copies = new NoteCopies(app.vault, undoPath.replace(/\.json$/, '-copies.jsonl'), this.journal, track);
+	}
+
+	// The notes that Obsidian was writing when it closed are whole again. Returns their paths.
+	async recover(): Promise<string[]> {
+		const paths = await this.copies.recover();
+		await this.adopt();
+		return paths;
+	}
+
+	stop(): void {
+		this.copies.stop();
+	}
+
+	// An existing note is only written by these two: a copy of its text is kept meanwhile
+	process(file: TFile, change: (content: string) => string): Promise<void> {
+		return this.track(this.processNow(file, change));
+	}
+
+	private async processNow(file: TFile, change: (content: string) => string, beside?: Beside): Promise<void> {
+		const { vault } = this.app;
+		const text = await vault.cachedRead(file);
+		await this.copies.during(file.path, { text, next: change(text) }, () => vault.process(file, change), beside);
+	}
+
+	processProperties(file: TFile, change: (properties: Frontmatter) => void): Promise<void> {
+		return this.track(this.processPropertiesNow(file, change));
+	}
+
+	private async processPropertiesNow(file: TFile, change: (properties: Frontmatter) => void, beside?: Beside): Promise<void> {
+		const text = await this.app.vault.cachedRead(file);
+		await this.copies.during(file.path, { text }, () => this.app.fileManager.processFrontMatter(file, change), beside);
+	}
+
+	// Their properties are about to change one after the other, such as when they are taken back: it is faster when known
+	foresee(paths: string[]): void {
+		this.copies.foresee(paths);
 	}
 
 	// An operation on several notes: the way back of each write is noted before it. Obsidian closed in the middle,
@@ -136,49 +176,58 @@ export class NoteStore {
 
 	private async adoptNow(): Promise<void> {
 		if (this.session || this.unsaved) return;
+		// Before the journal goes away
+		await this.copies.recover();
 		const found = await this.journal.read<{ entry?: UndoEntry; created?: CreatedNote }>();
 		if (!found) return;
 		const { opening: { date, isMore }, lines } = found;
 		const known = await this.undoLog.read();
 		// Saved already, and closed before the journal was removed
-		if (known?.date !== date && lines.length > 0) {
+		const entries = lines.flatMap(({ entry }) => entry ?? []);
+		const created = lines.flatMap(({ created }) => created ?? []);
+		if (known?.date !== date && entries.length + created.length > 0) {
 			const before = isMore ? known : null;
-			const entries = lines.flatMap(({ entry }) => entry ?? []);
-			const created = lines.flatMap(({ created }) => created ?? []);
 			if (!await this.keepLog({ date, entries: [...before?.entries ?? [], ...entries], created: [...before?.created ?? [], ...created] })) return;
 		}
 		await this.journal.remove();
 	}
 
+	// The line of a write that has a copy to keep: both leave together. Nothing when it is not a write of the operation.
+	private beside(line: { entry: UndoEntry } | { created: CreatedNote }, isByHand: boolean): Beside | undefined {
+		return this.session && !isByHand ? { journal: this.journal, line } : undefined;
+	}
+
 	// Before the write it takes back. isByHand: not a write of the operation, « Undo » of it leaves it alone.
-	private async ahead(line: { entry: UndoEntry } | { created: CreatedNote }, isByHand: boolean): Promise<void> {
+	private async ahead(line: { entry: UndoEntry }, isByHand: boolean): Promise<void> {
 		if (!this.session || isByHand) return;
 		await this.journal.add(line).catch(error => console.warn('Seen & Noted: the way back is not noted ahead', error));
 	}
 
 	// change: fills the entry with what it does to the properties. It runs a first time on a copy, to note it ahead.
 	private async changeProperties(file: TFile, path: string, change: (frontmatter: Frontmatter, entry: UndoEntry) => void, isByHand = false): Promise<UndoEntry> {
+		let beside: Beside | undefined;
 		if (this.session && !isByHand) {
 			const draft: UndoEntry = { path, before: {}, after: {} };
 			const { exists, frontmatter } = getFrontMatterInfo(await this.app.vault.cachedRead(file));
 			change((exists ? parseYaml(frontmatter) as Frontmatter | null : null) ?? {}, draft);
-			if (isChanged(draft)) await this.ahead({ entry: packEntry(draft) }, isByHand);
+			if (isChanged(draft)) beside = this.beside({ entry: packEntry(draft) }, isByHand);
 		}
 		const entry: UndoEntry = { path, before: {}, after: {} };
-		await this.app.fileManager.processFrontMatter(file, (frontmatter: Frontmatter) => change(frontmatter, entry));
+		await this.processPropertiesNow(file, frontmatter => change(frontmatter, entry), beside);
 		return entry;
 	}
 
 	private async changeText(file: TFile, change: (content: string) => TextChange | null, isByHand = false): Promise<TextChange | null> {
+		let beside: Beside | undefined;
 		if (this.session && !isByHand) {
 			const draft = change(await this.app.vault.cachedRead(file));
-			if (draft) await this.ahead({ entry: { path: file.path, before: {}, after: {}, ...draft.back } }, isByHand);
+			if (draft) beside = this.beside({ entry: { path: file.path, before: {}, after: {}, ...draft.back } }, isByHand);
 		}
 		let made = null as TextChange | null;
-		await this.app.vault.process(file, content => {
+		await this.processNow(file, content => {
 			made = change(content);
 			return made?.content ?? content;
-		});
+		}, beside);
 		return made;
 	}
 
@@ -310,7 +359,7 @@ export class NoteStore {
 		const file = this.file({ path });
 		if (!file) return false;
 		let isFound = false;
-		await this.app.vault.process(file, content => {
+		await this.processNow(file, content => {
 			const start = content.lastIndexOf(text);
 			isFound = start >= 0;
 			return isFound ? content.slice(0, start) + before + content.slice(start + text.length) : content;
@@ -354,7 +403,7 @@ export class NoteStore {
 		if (this.app.vault.getAbstractFileByPath(path)) return false;
 		const folder = path.split('/').slice(0, -1).join('/');
 		if (folder) await this.ensureFolder(folder);
-		await this.app.vault.create(path, content, { ctime, mtime });
+		await this.copies.during(path, { text: content, next: content }, () => this.app.vault.create(path, content, { ctime, mtime }));
 		return true;
 	}
 
@@ -374,6 +423,7 @@ export class NoteStore {
 	}
 
 	private async lastLog(): Promise<UndoLog | null> {
+		await this.copies.recover();
 		await this.adopt();
 		return this.unsaved ?? this.undoLog.read();
 	}
@@ -406,7 +456,7 @@ export class NoteStore {
 		let isDone = false;
 		if (block && !isStillThere(await this.app.vault.read(file), block)) isDone = await this.removeText(path, block[1], block[0]);
 		if (added) isDone = await this.removeText(path, added) || isDone;
-		if (Object.keys(after).length + (names ?? []).length + (order ?? []).length > 0) await this.app.fileManager.processFrontMatter(file, (frontmatter: Frontmatter) => {
+		if (Object.keys(after).length + (names ?? []).length + (order ?? []).length > 0) await this.processPropertiesNow(file, frontmatter => {
 			for (const [name, value] of Object.entries(after)) {
 				// Changed again since then: keep the newer value
 				if (!sameValue(frontmatter[name], value)) continue;
@@ -465,32 +515,39 @@ export class NoteStore {
 		return Date.parse((await this.lastLog())?.date ?? '') || 0;
 	}
 
-	// Stopped halfway, it can be started again: what is already restored is left alone
-	undo(update: (done: number, total: number) => void, isCancelled: () => boolean): Promise<number> {
-		return this.track(this.undoNow(update, isCancelled));
+	// Stopped halfway, it can be started again: what is already restored is left alone.
+	// onFailed: the ones that could not be. They stay in the log, to be asked again.
+	undo(update: (done: number, total: number) => void, isCancelled: () => boolean, onFailed: (failed: Failure[]) => void = () => {}): Promise<number> {
+		return this.track(this.undoNow(update, isCancelled, onFailed));
 	}
 
-	private async undoNow(update: (done: number, total: number) => void, isCancelled: () => boolean): Promise<number> {
+	private async undoNow(update: (done: number, total: number) => void, isCancelled: () => boolean, onFailed: (failed: Failure[]) => void): Promise<number> {
 		const log = await this.lastLog();
 		if (!log) return 0;
 		const created = log.created ?? [];
 		let count = 0;
 		let done = 0;
 		const next = () => update(++done, log.entries.length + created.length);
+		this.foresee(log.entries.map(({ path }) => path).reverse());
 		// The last change first: a note can be there twice
-		for (const entry of [...log.entries].reverse()) {
-			if (isCancelled()) return count;
+		const changes = await takeBack(log.entries, ({ path, oldPath }) => [path, oldPath], async entry => {
 			next();
 			if (await this.restore(unpackEntry(entry)) !== null) count++;
-		}
-		for (const { path, mtime, mark } of created) {
-			if (isCancelled()) return count;
+		}, isCancelled);
+		const notes = await takeBack(created, ({ path }) => [path], async ({ path, mtime, mark }) => {
 			next();
 			const file = this.file({ path });
 			// Written in since then: it is no longer only the work of the import
-			if (!file || (file.stat.mtime !== mtime && (mark === undefined || markOf(await this.app.vault.read(file)) !== mark))) continue;
+			if (!file || (file.stat.mtime !== mtime && (mark === undefined || markOf(await this.app.vault.read(file)) !== mark))) return;
 			await this.app.fileManager.trashFile(file);
 			count++;
+		}, isCancelled);
+		const failed = [...changes.failed, ...notes.failed];
+		if (failed.length > 0) onFailed(failed);
+		if (isCancelled()) return count;
+		if (failed.length > 0) {
+			await this.keepLog({ ...log, entries: changes.left, created: notes.left });
+			return count;
 		}
 		// The disk can still refuse: what was only in memory is done with all the same
 		const isUnsaved = this.unsaved !== null;
@@ -516,8 +573,10 @@ export class NoteStore {
 	}
 
 	private async createNow(path: string, content: string, isByHand: boolean): Promise<TFile> {
-		if (!this.app.vault.getAbstractFileByPath(path)) await this.ahead({ created: { path, mtime: 0, mark: markOf(content) } }, isByHand);
-		return this.app.vault.create(path, content);
+		const write = () => this.app.vault.create(path, content);
+		// Refused by the vault: the note there is not this one
+		if (this.app.vault.getAbstractFileByPath(path)) return write();
+		return this.copies.during(path, { text: content, next: content }, write, this.beside({ created: { path, mtime: 0, mark: markOf(content) } }, isByHand));
 	}
 
 	// The text of a note, changed by what knows it. Without a note, or when null is given back, nothing is done.

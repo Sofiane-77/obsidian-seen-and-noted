@@ -170,6 +170,12 @@ export class ScreenModule extends MediaModule {
 		new Notice(copy ? t('fileKept', { name, path: copy }) : t('fileHeld', { name }), 20_000);
 	};
 
+	// Obsidian closed while it was writing them
+	async repairNotes(): Promise<void> {
+		const paths = await this.library.notes.recover();
+		if (paths.length > 0) this.keep(new Notice(t('notesRepaired', { count: paths.length, titles: paths.map(path => path.replace(/^.*\/|\.md$/g, '')).join(', ') }), 20_000));
+	}
+
 	protected start(): void {
 		cleanLists(this.settings);
 		const { folder } = this;
