@@ -1490,7 +1490,7 @@ button.seen-and-noted-warnings-button { display: inline-flex; align-items: cente
 /* Several titles at once: the bar stays in sight while choosing */
 .seen-and-noted-selection { position: sticky; z-index: 2; top: 0; margin: var(--size-4-3) 0; padding: var(--size-4-2) var(--size-4-3); border: 1px solid var(--interactive-accent, var(--background-modifier-border)); border-radius: var(--radius-m); background: var(--background-primary); }
 .is-phone .seen-and-noted-selection { padding: var(--size-4-1) var(--size-4-2) var(--size-4-2); }
-.is-phone .seen-and-noted-selection > .seen-and-noted-chips { flex-wrap: nowrap; margin-top: var(--size-4-1); }
+.is-phone .seen-and-noted-selection > .seen-and-noted-chips { gap: var(--size-4-2) var(--size-4-1); margin-top: var(--size-4-1); }
 .is-phone .seen-and-noted-selection > .seen-and-noted-chips > button { flex: 1 1 auto; padding-inline: var(--size-4-2); }
 .is-phone .seen-and-noted-selection > .seen-and-noted-chips > button > span { display: none; }
 .seen-and-noted-selection-head { display: flex; align-items: center; gap: var(--size-4-1) var(--size-4-3); }
