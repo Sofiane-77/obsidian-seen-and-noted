@@ -62,6 +62,8 @@ src/modules/screen/   movies, series and anime
 - A change of the user goes through `titles.edit`, which records its way back. A change of many notes goes through `bulkRunner`, which refuses to start when its way back cannot be kept.
 - An operation that writes several notes runs inside `notes.journaled`. The note store then notes the way back of each write before it, so it is still there when Obsidian is closed in the middle. A new way of writing in the note store has to do the same, and `tests/interrupted.test.ts` gets the new operation.
 - A file of the plugin whose loss would be felt is a `JsonFile` with `withSpare()`: a copy is written first, so that a write cut halfway leaves one of the two whole. The journal is not rewritten: lines are only added to it.
+- A new action that writes in notes gets a step in `tests/everyAction.test.ts`. Its snapshot is what users find in their notes: read a change of it before accepting it (`npx vitest run everyAction -u`). An action that « Undo » does not take back says why there.
+- A change in what is sent to an account is tried in `tests/sending.test.ts`, on a site that already has things.
 - A file of the plugin goes through `JsonFile`: what cannot be read is copied before anything is written over it.
 - Work that can still write after a stop goes through `track`. The note store and `JsonFile` do it themselves.
 - A request for information goes through `gated`. A send to an account does not: its answer must not be lost.

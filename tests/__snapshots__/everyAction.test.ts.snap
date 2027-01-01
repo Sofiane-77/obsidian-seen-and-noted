@@ -1,0 +1,2442 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`with other choices > a banner chosen 1`] = `
+"said: Ran · banner changed Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ banner: https://image.tmdb.org/t/p/original/new.jpg"
+`;
+
+exports[`with other choices > a banner moved 1`] = `
+"changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ banner_position: 30"
+`;
+
+exports[`with other choices > a choice renamed 1`] = `
+"said: 1 title · Bob → Robert Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- lent: Bob
+- rating_details: 
++ lent: Robert
++ rating_details:
+changed: settings
+-     "Bob",
++     "Robert","
+`;
+
+exports[`with other choices > a criterion rated 1`] = `
+"said: Ran · Story · 5 ★ Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
+-   - Story · 4/5
++ rating_details:
++   - Story · 5/5"
+`;
+
+exports[`with other choices > a criterion renamed 1`] = `
+"said: 1 title · Story → Plot Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
+-   - Story · 4/5
++ rating_details:
++   - Plot · 4/5
+changed: settings
+-   "Story"
++   "Plot""
+`;
+
+exports[`with other choices > a favorite 1`] = `
+"said: Ran · added to favorites Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ favorite: true"
+`;
+
+exports[`with other choices > a file imported 1`] = `
+"new: Films/Film 680 (TMDB-M680).md
++ ---
++ Titre: Film 680
++ aliases:
++   - Original 680
++ Note: 4
++ Statut: Watched
++ watched:
++   - 2023-01-05
++ Type: Movie
++ TMDB ID: 680
++ tags:
++   - seen
++   - Movie
++ original_title: Original 680
++ Poster: https://image.tmdb.org/t/p/original/p680.jpg
++ Genre:
++   - Crime
++   - Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Cast:
++   - "[[Al Pacino]]"
++ Director:
++   - "[[Someone]]"
++ original_language: ""
++ origin_country:
++   - FR
++ overview: About 680
++ trailer: ""
++ budget: 0
++ revenue: 0
++ imdb_id: tt00680
++ belongs_to_collection: ""
++ production_company:
++   - Studio
++ Available On: []
++ release_date: 1995-12-15
++ watch_notes:
++   - 2023-01-05 · 3/5 · x
++ added: 2027-01-15
++ ---
++ > c
++ "
+`;
+
+exports[`with other choices > a film added by hand 1`] = `
+"said: “Mine” added. Undo
+changed: 2027-01-15.md
++ - 🎬 [[Mine (2001)|Mine]] 4/5
+new: Films/Mine (2001).md
++ ---
++ Titre: Mine
++ Note: 4
++ Statut: Watched
++ watched:
++   - 2027-01-15
++ Type: Movie
++ tags:
++   - seen
++   - Movie
++   - tvtracker
++ Genre:
++   - Drama
++ Director:
++   - "[[Me]]"
++ release_date: "2001"
++ Duration: 90 minutes
++ watch_notes:
++   - "2027-01-15 · with: Sam · at: Home · Nice"
++ added: 2027-01-15
++ ---
+changed: settings
+-  "verified": [],
++  "verified": [
++   "title|Films/Mine (2001).md|Movie|null"
++  ],"
+`;
+
+exports[`with other choices > a list deleted 1`] = `"removed: Best.md"`;
+
+exports[`with other choices > a list made 1`] = `
+"new: Films/Lists/Cosy.md
++ ---
++ seen-and-noted: list
++ ranked: false
++ ---
++ - [[Ran|Ran]]
++ - [[Heat|Heat]]
++ "
+`;
+
+exports[`with other choices > a list no longer ranked 1`] = `
+"changed: Best.md
+- ranked: true
++ ranked: false
+- 1. [[Ran]] so good
+- 2. [[Heat]]
++ - [[Ran]] so good
++ - [[Heat]]"
+`;
+
+exports[`with other choices > a list renamed 1`] = `
+"removed: Best.md
+new: Better.md
++ ---
++ seen-and-noted: list
++ ranked: true
++ ---
++ 1. [[Ran]] so good
++ 2. [[Heat]]"
+`;
+
+exports[`with other choices > a list reordered 1`] = `
+"changed: Best.md
+- 1. [[Ran]] so good
+- 2. [[Heat]]
++ 1. [[Heat]]
++ 2. [[Ran]] so good"
+`;
+
+exports[`with other choices > a note on an episode 1`] = `
+"said: Dark · S1E2 · 4 ★ Undo
+changed: Films/Dark.md
+- episode_dates: 
++ episode_dates:
++ episode_notes:
++   - S1E2 · 4/5 · wow"
+`;
+
+exports[`with other choices > a note refreshed 1`] = `
+"said: Information updated.
+changed: Films/Heat.md
+- Title: Heat
++ Title: Film 949
+- Director: Michael Mann
++ Director: Someone
++ original_title: Original 949
++ Poster: https://image.tmdb.org/t/p/original/p949.jpg
++ Genre:
++   - Crime
++   - Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Cast:
++   - "[[Al Pacino]]"
++ origin_country:
++   - FR
++ overview: About 949
++ budget: 0
++ revenue: 0
++ imdb_id: tt00949
++ production_company:
++   - Studio
++ release_date: 1995-12-15
++ aliases:
++   - Heat
++ tmdb_banner: https://image.tmdb.org/t/p/original/b949.jpg"
+`;
+
+exports[`with other choices > a plan removed 1`] = `
+"said: Heat · no longer planned Undo
+changed: Films/Heat.md
+- planned: 2027-01-20"
+`;
+
+exports[`with other choices > a planned viewing done 1`] = `
+"said: Heat · seen on Jan 15, 2027 Undo Your rating           
+changed: 2027-01-15.md
++ - 🎬 [[Heat|Heat]]
+changed: Films/Heat.md
+- Status: Watchlist
++ Status: Watched
+- planned: 2027-01-20
++ watched:
++   - 2027-01-15"
+`;
+
+exports[`with other choices > a poster chosen 1`] = `
+"said: Ran · poster changed Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ Poster: https://image.tmdb.org/t/p/original/new.jpg"
+`;
+
+exports[`with other choices > a rating given 1`] = `
+"said: Heat · 3.5 ★ Undo
+changed: Films/Heat.md
+- Rating: 0
++ Rating: 3.5"
+`;
+
+exports[`with other choices > a rating removed 1`] = `
+"said: Ran · rating removed Undo
+changed: Films/Ran.md
+- Rating: 4
+- watched: 
++ Rating: 0
++ watched:
+- rating_details: 
++ rating_details:"
+`;
+
+exports[`with other choices > a refresh looked at first 1`] = `
+"said: 3 notes updated.
+changed: Films/Dark.md
+- Title: Dark
++ Title: Show 70523
+- episode_dates: 
++ episode_dates:
++ original_title: Original 70523
++ Poster: https://image.tmdb.org/t/p/original/p70523.jpg
++ Genre:
++   - Crime
++   - Drama
++ First Air Date: 2017-12-01
++ Avg vote: 7.5
++ Cast:
++   - "[[Al Pacino]]"
++ origin_country:
++   - FR
++ overview: About 70523
++ imdb_id: tt0070523
++ production_company:
++   - Studio
++ in_production: Yes
++ aliases:
++   - Dark
+changed: Films/Heat.md
+- Title: Heat
++ Title: Film 949
+- Director: Michael Mann
++ Director: Someone
++ original_title: Original 949
++ Poster: https://image.tmdb.org/t/p/original/p949.jpg
++ Genre:
++   - Crime
++   - Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Cast:
++   - "[[Al Pacino]]"
++ origin_country:
++   - FR
++ overview: About 949
++ budget: 0
++ revenue: 0
++ imdb_id: tt00949
++ production_company:
++   - Studio
++ release_date: 1995-12-15
++ aliases:
++   - Heat
+changed: Films/Ran.md
+- Title: Ran
++ Title: Film 11645
+- watched: 
++ watched:
+- Genre: Drama, War
++ Genre: Crime, Drama
+- rating_details: 
++ rating_details:
++ original_title: Original 11645
++ Poster: https://image.tmdb.org/t/p/original/p11645.jpg
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Cast:
++   - "[[Al Pacino]]"
++ Director:
++   - "[[Someone]]"
++ origin_country:
++   - FR
++ overview: About 11645
++ budget: 0
++ revenue: 0
++ imdb_id: tt0011645
++ production_company:
++   - Studio
++ release_date: 1995-12-15
++ aliases:
++   - Ran"
+`;
+
+exports[`with other choices > a run removed 1`] = `
+"said: Dark · earlier viewing removed Undo
+changed: Films/Dark.md
+- earlier_runs:
+-   - 2026-12-01 · S1E1"
+`;
+
+exports[`with other choices > a series added 1`] = `
+"said: “Show 1399” added. Undo
+new: Films/Show 1399 (TMDB-TV1399).md
++ ---
++ Titre: Show 1399
++ aliases:
++   - Original 1399
++ Note: 0
++ Statut: In Progress
++ watched: []
++ Type: Series
++ TMDB ID: 1399
++ tags:
++   - seen
++   - Series
++ original_title: Original 1399
++ Poster: https://image.tmdb.org/t/p/original/p1399.jpg
++ Genre:
++   - Crime
++   - Drama
++ First Air Date: 2017-12-01
++ Avg vote: 7.5
++ Cast:
++   - "[[Al Pacino]]"
++ Director: []
++ original_language: ""
++ origin_country:
++   - FR
++ overview: About 1399
++ trailer: ""
++ imdb_id: tt001399
++ belongs_to_collection: ""
++ production_company:
++   - Studio
++ Available On: []
++ total_episodes: 5
++ total_seasons: 2
++ season_episodes: S1 (2), S2 (3)
++ episode_runtime:
++ last_episode_date: ""
++ in_production: Yes
++ episodes_seen: 0
++ added: 2027-01-15
++ tmdb_banner: https://image.tmdb.org/t/p/original/b1399.jpg
++ ---
++ > [!episodes|seen-and-noted]- Episodes
++ > **Season 1**
++ >
++ > - S1E1 · 2018-01-01 · Part 1.1
++ > - S1E2 · 2018-01-01 · Part 1.2
++ >
++ > **Season 2**
++ >
++ > - S2E1 · 2018-01-01 · Part 2.1
++ > - S2E2 · 2018-01-01 · Part 2.2
++ > - S2E3 · 2018-01-01 · Part 2.3
++ "
+`;
+
+exports[`with other choices > a series added by hand 1`] = `
+"said: “Mine too” added. Undo
+new: Films/Mine too (2001).md
++ ---
++ Titre: Mine too
++ Note: 0
++ Statut: Watchlist
++ watched: []
++ Type: Series
++ tags:
++   - seen
++   - Series
++   - tvtracker
++ First Air Date: "2001"
++ total_episodes: 8
++ episodes_seen: 0
++ added: 2027-01-15
++ ---
+changed: settings
+-  "verified": [],
++  "verified": [
++   "title|Films/Mine too (2001).md|Series|null"
++  ],"
+`;
+
+exports[`with other choices > a series started again 1`] = `
+"said: Dark · watching again from the start Undo
+changed: Films/Dark.md
+- seen_episodes: S1E1
+- episodes_seen: 1
+- episode_dates: 
++ seen_episodes: []
++ episodes_seen: 0
++ episode_dates:
++ earlier_runs:
++   - 2026-12-01 · S1E1"
+`;
+
+exports[`with other choices > a shared list 1`] = `
+"new: Films/Lists/From.md
++ ---
++ seen-and-noted: list
++ ranked: true
++ ---
++ 1. [X (1999)](https://www.themoviedb.org/movie/12) good
++ 2. [[Ran|Ran]]
++ "
+`;
+
+exports[`with other choices > a suggestion refused 1`] = `
+"said: No will not be suggested again Undo
+changed: settings
+-  "refused": [],
++  "refused": [
++   {
++    "type": "Movie",
++    "id": 5,
++    "title": "No"
++   }
++  ],"
+`;
+
+exports[`with other choices > a title added 1`] = `
+"said: “Film 680” added. Undo
+changed: 2027-01-15.md
++ - 🎬 [[Film 680 (TMDB-M680)|Film 680]] 4/5
+new: Films/Film 680 (TMDB-M680).md
++ ---
++ Titre: Film 680
++ aliases:
++   - Original 680
++ Note: 4
++ Statut: Watched
++ watched:
++   - 2027-01-15
++ Type: Movie
++ TMDB ID: 680
++ tags:
++   - seen
++   - Movie
++ original_title: Original 680
++ Poster: https://image.tmdb.org/t/p/original/p680.jpg
++ Genre:
++   - Crime
++   - Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Cast:
++   - "[[Al Pacino]]"
++ Director:
++   - "[[Someone]]"
++ original_language: ""
++ origin_country:
++   - FR
++ overview: About 680
++ trailer: ""
++ budget: 0
++ revenue: 0
++ imdb_id: tt00680
++ belongs_to_collection: ""
++ production_company:
++   - Studio
++ Available On: []
++ release_date: 1995-12-15
++ watch_notes:
++   - "2027-01-15 · with: Sam · at: Home · Nice"
++ added: 2027-01-15
++ tmdb_banner: https://image.tmdb.org/t/p/original/b680.jpg
++ ---"
+`;
+
+exports[`with other choices > a title added to a list 1`] = `
+"changed: Best.md
++ 3. [[Dark|Dark]]"
+`;
+
+exports[`with other choices > a title added to watch 1`] = `
+"said: “Film 680” added. Undo
+new: Films/Film 680 (TMDB-M680).md
++ ---
++ Titre: Film 680
++ aliases:
++   - Original 680
++ Note: 0
++ Statut: Watchlist
++ watched: []
++ Type: Movie
++ TMDB ID: 680
++ tags:
++   - seen
++   - Movie
++ original_title: Original 680
++ Poster: https://image.tmdb.org/t/p/original/p680.jpg
++ Genre:
++   - Crime
++   - Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Cast:
++   - "[[Al Pacino]]"
++ Director:
++   - "[[Someone]]"
++ original_language: ""
++ origin_country:
++   - FR
++ overview: About 680
++ trailer: ""
++ budget: 0
++ revenue: 0
++ imdb_id: tt00680
++ belongs_to_collection: ""
++ production_company:
++   - Studio
++ Available On: []
++ release_date: 1995-12-15
++ planned: 2027-02-01
++ added: 2027-01-15
++ tmdb_banner: https://image.tmdb.org/t/p/original/b680.jpg
++ ---
++ > soon
++ "
+`;
+
+exports[`with other choices > a title added twice 1`] = `"error: This title is already in your library."`;
+
+exports[`with other choices > a title deleted 1`] = `
+"said: Removed: Ran Undo
+removed: Films/Ran.md"
+`;
+
+exports[`with other choices > a title noted twice merged 1`] = `
+"said: Merged: Ran Undo
+removed: Films/Ran 2.md
+changed: Films/Ran.md
+- watched: 
++ watched:
++   - 2019-01-01
+- rating_details: 
++ rating_details:
++ watch_notes:
++   - 2019-01-01 · 4/5
++   - 2024-02-03 · 4/5
++ Other
++ "
+`;
+
+exports[`with other choices > a title put in a list 1`] = `
+"changed: Best.md
+- 1. [[Ran]] so good
+- 2. [[Heat]]
++ 1. [[Dark|Dark]]
++ 2. [[Ran]] so good
++ 3. [[Heat]]"
+`;
+
+exports[`with other choices > a title replaced 1`] = `
+"changed: Films/Unknown.md
+- Title: Unknown
++ Title: Film 550
++ TMDB ID: 550
++ aliases:
++   - Original 550
++ original_title: Original 550
++ Poster: https://image.tmdb.org/t/p/original/p550.jpg
++ Genre:
++   - Crime
++   - Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Cast:
++   - "[[Al Pacino]]"
++ Director:
++   - "[[Someone]]"
++ original_language: ""
++ origin_country:
++   - FR
++ overview: About 550
++ trailer: ""
++ budget: 0
++ revenue: 0
++ imdb_id: tt00550
++ belongs_to_collection: ""
++ production_company:
++   - Studio
++ Available On: []
++ release_date: 1995-12-15"
+`;
+
+exports[`with other choices > a title taken out of a list 1`] = `
+"changed: Best.md
+- 1. [[Ran]] so good
+- 2. [[Heat]]
++ 1. [[Heat]]"
+`;
+
+exports[`with other choices > a viewing added 1`] = `
+"said: Ran · seen on Dec 31, 2026 Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
++   - 2026-12-31
+- rating_details: 
++ rating_details:
++ watch_notes:
++   - 2024-02-03 · 4/5
++   - "2026-12-31 · from: 2026-12-30""
+`;
+
+exports[`with other choices > a viewing edited 1`] = `
+"said: Ran · viewing of May 1, 2020 changed Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ watch_notes:
++   - "2020-05-01 · 2/5 · with: Z · at: X · meh""
+`;
+
+exports[`with other choices > a viewing in the future 1`] = `"error: This date is in the future."`;
+
+exports[`with other choices > a viewing moved 1`] = `
+"said: Ran · viewing moved to Jun 1, 2020 Undo
+changed: Films/Ran.md
+- watched: 
+-   - 2020-05-01
++ watched:
++   - 2020-06-01
+- rating_details: 
++ rating_details:"
+`;
+
+exports[`with other choices > a viewing planned 1`] = `
+"said: Ran · planned for Mar 1, 2027 Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ planned: 2027-03-01
++ planned_at: Cinema"
+`;
+
+exports[`with other choices > a viewing removed 1`] = `
+"said: Ran · viewing of Feb 3, 2024 removed Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+-   - 2024-02-03
+- rating_details: 
++ rating_details:"
+`;
+
+exports[`with other choices > an episode not seen 1`] = `
+"said: Dark · Not seen: S1E1 Undo
+changed: Films/Dark.md
+- Status: In Progress
++ Status: Watchlist
+- seen_episodes: S1E1
+- episodes_seen: 1
+- episode_dates: 
+-   - 2026-12-01 · S1E1
++ seen_episodes: []
++ episodes_seen: 0
++ episode_dates: []"
+`;
+
+exports[`with other choices > an episode skipped 1`] = `
+"said: Dark · Skipped: S2E1 Undo
+changed: Films/Dark.md
+- seen_episodes: S1E1
++ seen_episodes:
++   - S1E1
+- episode_dates: 
++ episode_dates:
++ skipped_episodes:
++   - S2E1"
+`;
+
+exports[`with other choices > an import on a title already there 1`] = `
+"changed: Films/Ran.md
+- watched: 
++ watched:
++   - 2019-01-05
+- rating_details: 
++ rating_details:
++ watch_notes:
++   - 2019-01-05 · 3/5 · x"
+`;
+
+exports[`with other choices > an own property 1`] = `
+"said: Ran · lent Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- lent: Bob
+- rating_details: 
++ lent: Carl
++ rating_details:"
+`;
+
+exports[`with other choices > an own property renamed 1`] = `
+"said: 2 titles · lent → loaned Undo
+changed: Films/Dark.md
+- lent: Ann
+- episode_dates: 
++ episode_dates:
++ loaned: Ann
+changed: Films/Ran.md
+- watched: 
++ watched:
+- lent: Bob
+- rating_details: 
++ rating_details:
++ loaned: Bob
+changed: settings
+-    "name": "lent",
++    "name": "loaned",
+-    "type": ""
++    "type": "",
++    "was": [
++     "lent"
++    ]"
+`;
+
+exports[`with other choices > an undated viewing 1`] = `
+"said: Heat · Viewing without a date added Undo Your rating           
+changed: Films/Heat.md
+- Status: Watchlist
++ Status: Watched
++ seen_without_date: 1"
+`;
+
+exports[`with other choices > an undated viewing removed 1`] = `
+"said: Ran · Viewing without a date removed Undo
+changed: Films/Ran.md
+- seen_without_date: 1"
+`;
+
+exports[`with other choices > countries filled in 1`] = `
+"changed: Films/Dark.md
+- episode_dates: 
++ episode_dates:
++ origin_country:
++   - FR
+changed: Films/Heat.md
++ origin_country:
++   - FR
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ origin_country:
++   - FR
+changed: Films/Unknown.md
++ origin_country:
++   - FR"
+`;
+
+exports[`with other choices > episodes seen 1`] = `
+"said: Dark · Seen: 2 episodes Undo
+changed: Films/Dark.md
+- seen_episodes: S1E1
+- episodes_seen: 1
+- episode_dates: 
++ seen_episodes:
++   - S1E1-2
++   - S2E1
++ episodes_seen: 3
++ episode_dates:"
+`;
+
+exports[`with other choices > every episode written 1`] = `
+"said: 1 note updated.
+changed: Films/Dark.md
++ > [!episodes|seen-and-noted]- Episodes
++ > **Season 1**
++ >
++ > - S1E1 · 2018-01-01 · Part 1.1
++ > - S1E2 · 2018-01-01 · Part 1.2
++ >
++ > **Season 2**
++ >
++ > - S2E1 · 2018-01-01 · Part 2.1
++ > - S2E2 · 2018-01-01 · Part 2.2
++ > - S2E3 · 2018-01-01 · Part 2.3
++ "
+`;
+
+exports[`with other choices > everything refreshed 1`] = `
+"said: 3 notes updated.
+changed: Films/Dark.md
+- Title: Dark
++ Title: Show 70523
+- episode_dates: 
++ episode_dates:
++ original_title: Original 70523
++ Poster: https://image.tmdb.org/t/p/original/p70523.jpg
++ Genre:
++   - Crime
++   - Drama
++ First Air Date: 2017-12-01
++ Avg vote: 7.5
++ Cast:
++   - "[[Al Pacino]]"
++ origin_country:
++   - FR
++ overview: About 70523
++ imdb_id: tt0070523
++ production_company:
++   - Studio
++ in_production: Yes
++ aliases:
++   - Dark
++ tmdb_banner: https://image.tmdb.org/t/p/original/b70523.jpg
+changed: Films/Heat.md
+- Title: Heat
++ Title: Film 949
+- Director: Michael Mann
++ Director: Someone
++ original_title: Original 949
++ Poster: https://image.tmdb.org/t/p/original/p949.jpg
++ Genre:
++   - Crime
++   - Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Cast:
++   - "[[Al Pacino]]"
++ origin_country:
++   - FR
++ overview: About 949
++ budget: 0
++ revenue: 0
++ imdb_id: tt00949
++ production_company:
++   - Studio
++ release_date: 1995-12-15
++ aliases:
++   - Heat
++ tmdb_banner: https://image.tmdb.org/t/p/original/b949.jpg
+changed: Films/Ran.md
+- Title: Ran
++ Title: Film 11645
+- watched: 
++ watched:
+- Genre: Drama, War
++ Genre: Crime, Drama
+- rating_details: 
++ rating_details:
++ original_title: Original 11645
++ Poster: https://image.tmdb.org/t/p/original/p11645.jpg
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Cast:
++   - "[[Al Pacino]]"
++ Director:
++   - "[[Someone]]"
++ origin_country:
++   - FR
++ overview: About 11645
++ budget: 0
++ revenue: 0
++ imdb_id: tt0011645
++ production_company:
++   - Studio
++ release_date: 1995-12-15
++ aliases:
++   - Ran
++ tmdb_banner: https://image.tmdb.org/t/p/original/b11645.jpg"
+`;
+
+exports[`with other choices > marked to watch again 1`] = `
+"said: Ran · to rewatch Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ rewatch: true"
+`;
+
+exports[`with other choices > missing details filled in 1`] = `
+"changed: Films/Dark.md
+- episode_dates: 
++ episode_dates:
++ original_title: Original 70523
++ Poster: https://image.tmdb.org/t/p/original/p70523.jpg
++ Genre:
++   - Crime
++   - Drama
++ First Air Date: 2017-12-01
++ Avg vote: 7.5
++ Cast:
++   - "[[Al Pacino]]"
++ origin_country:
++   - FR
++ overview: About 70523
++ imdb_id: tt0070523
++ production_company:
++   - Studio
++ in_production: Yes
+changed: Films/Heat.md
++ original_title: Original 949
++ Poster: https://image.tmdb.org/t/p/original/p949.jpg
++ Genre:
++   - Crime
++   - Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Cast:
++   - "[[Al Pacino]]"
++ origin_country:
++   - FR
++ overview: About 949
++ budget: 0
++ revenue: 0
++ imdb_id: tt00949
++ production_company:
++   - Studio
++ release_date: 1995-12-15
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ original_title: Original 11645
++ Poster: https://image.tmdb.org/t/p/original/p11645.jpg
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Cast:
++   - "[[Al Pacino]]"
++ Director:
++   - "[[Someone]]"
++ origin_country:
++   - FR
++ overview: About 11645
++ budget: 0
++ revenue: 0
++ imdb_id: tt0011645
++ production_company:
++   - Studio
++ release_date: 1995-12-15"
+`;
+
+exports[`with other choices > moods written 1`] = `
+"said: Ran · mood Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ moods:
++   - calm"
+`;
+
+exports[`with other choices > notes converted 1`] = `
+"changed: Films/Dark.md
+- Title: Dark
++ Titre: Dark
+- Status: In Progress
+- Rating: 0
++ Statut: In Progress
++ Note: 0
+- episode_dates: 
++ episode_dates:
+changed: Films/Heat.md
+- Title: Heat
++ Titre: Heat
+- Status: Watchlist
+- Rating: 0
+- Director: Michael Mann
++ Statut: Watchlist
++ Note: 0
++ Director:
++   - "[[Michael Mann]]"
+changed: Films/Ran.md
+- Title: Ran
++ Titre: Ran
+- Status: Watched
+- Rating: 4
+- watched: 
++ Statut: Watched
++ Note: 4
++ watched:
+- Genre: Drama, War
++ Genre:
++   - Drama
++   - War
+- rating_details: 
++ rating_details:
+changed: Films/Unknown.md
+- Title: Unknown
++ Titre: Unknown
+- Status: Watchlist
+- Rating: 0
++ Statut: Watchlist
++ Note: 0"
+`;
+
+exports[`with other choices > priorities added 1`] = `
+"changed: settings
++    "name": "priority",
++    "label": "Priority",
++    "kind": "choice",
++    "options": [
++     "High",
++     "Medium",
++     "Low"
++    ],
++    "type": ""
++   },
++   {"
+`;
+
+exports[`with other choices > priorities removed 1`] = `
+"changed: settings
+-    "name": "priority",
+-    "label": "Priority",
+-    "kind": "choice",
+-    "options": [
+-     "High",
+-     "Medium",
+-     "Low"
+-    ],
+-    "type": ""
+-   },
+-   {"
+`;
+
+exports[`with other choices > read in the daily notes 1`] = `
+"said: 2 viewings added from your daily notes Undo
+changed: Films/Dark.md
+- seen_episodes: S1E1
+- episodes_seen: 1
+- episode_dates: 
++ seen_episodes:
++   - S1E1-2
++ episodes_seen: 2
++ episode_dates:
++   - 2027-01-11 · S1E2
++ episode_notes:
++   - S1E2 · 3/5 · ok
+changed: Films/Heat.md
+- Status: Watchlist
+- Rating: 0
++ Status: Watched
++ Rating: 4
++ watched:
++   - 2027-01-10
++ watch_notes:
++   - 2027-01-10 · hm"
+`;
+
+exports[`with other choices > started 1`] = `
+"said: Heat · In progress Undo
+changed: Films/Heat.md
+- Status: Watchlist
++ Status: In Progress
++ started: 2027-01-15"
+`;
+
+exports[`with other choices > started then watched 1`] = `
+"said: Heat · Watched Undo Your rating           
+changed: 2027-01-15.md
++ - 🎬 [[Heat|Heat]]
+changed: Films/Heat.md
+- Status: In Progress
++ Status: Watched
+- planned: 2027-01-20
+- started: 2027-01-15
++ watched:
++   - 2027-01-15"
+`;
+
+exports[`with other choices > stopped in the middle 1`] = `
+"said: Heat · stopped at 42 min Undo
+changed: Films/Heat.md
++ stopped_at: 42"
+`;
+
+exports[`with other choices > the date of an episode 1`] = `
+"said: Dark · date of S1E1 changed Undo
+changed: Films/Dark.md
+- episode_dates: 
+-   - 2026-12-01 · S1E1
++ episode_dates:
++   - 2026-11-30 · S1E1"
+`;
+
+exports[`with other choices > the episodes removed 1`] = `
+"said: 1 note updated.
+changed: Films/Dark.md
+- > [!episodes|seen-and-noted]- Episodes
+- > **Season 1**
+- >
+- > - S1E1 · 2018-01-01 · Part 1.1
+- > - S1E2 · 2018-01-01 · Part 1.2
+- >
+- > **Season 2**
+- >
+- > - S2E1 · 2018-01-01 · Part 2.1
+- > - S2E2 · 2018-01-01 · Part 2.2
+- > - S2E3 · 2018-01-01 · Part 2.3"
+`;
+
+exports[`with other choices > the place of a plan 1`] = `
+"said: Heat · place changed Undo
+changed: Films/Heat.md
++ planned_at: Home"
+`;
+
+exports[`with other choices > the start of a film 1`] = `
+"said: Heat · started on Jan 13, 2027 Undo
+changed: Films/Heat.md
++ started: 2027-01-13"
+`;
+
+exports[`with other choices > the start of a viewing 1`] = `
+"said: Ran · viewing of Feb 3, 2024 changed Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ watch_notes:
++   - "2024-02-03 · from: 2024-02-01""
+`;
+
+exports[`with other choices > titles imported 1`] = `
+"new: Films/Film 680 (TMDB-M680).md
++ ---
++ Titre: Film 680
++ aliases:
++   - Original 680
++ Note: 5
++ Statut: Watched
++ watched: []
++ Type: Movie
++ TMDB ID: 680
++ tags:
++   - seen
++   - Movie
++ original_title: Original 680
++ Poster: https://image.tmdb.org/t/p/original/p680.jpg
++ Genre:
++   - Crime
++   - Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Cast:
++   - "[[Al Pacino]]"
++ Director:
++   - "[[Someone]]"
++ original_language: ""
++ origin_country:
++   - FR
++ overview: About 680
++ trailer: ""
++ budget: 0
++ revenue: 0
++ imdb_id: tt00680
++ belongs_to_collection: ""
++ production_company:
++   - Studio
++ Available On: []
++ release_date: 1995-12-15
++ added: 2027-01-15
++ ---"
+`;
+
+exports[`with other choices > two titles merged 1`] = `
+"said: Merged: Heat Undo
+changed: Best.md
+- 1. [[Ran]] so good
+- 2. [[Heat]]
++ 1. [[Heat]] so good
+changed: Films/Heat.md
+- Status: Watchlist
+- Rating: 0
++ Status: Watched
++ Rating: 4
++ watched:
++   - 2020-05-01
++   - 2024-02-03
++ watch_notes:
++   - 2024-02-03 · 4/5
++ rating_details:
++   - Story · 4/5
++ aliases:
++   - Ran
++ mine: kept
++ Genre:
++   - Drama
++   - War
++ lent: Bob
+removed: Films/Ran.md"
+`;
+
+exports[`with other choices > warnings written 1`] = `
+"said: Ran · content warnings Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ content_warnings:
++   - violence"
+`;
+
+exports[`with other choices > watched on a date 1`] = `
+"said: Heat · Watched Undo Your rating           
+changed: Films/Heat.md
+- Status: Watchlist
++ Status: Watched
+- planned: 2027-01-20
++ watched:
++   - 2027-01-14"
+`;
+
+exports[`with other choices > watched with company 1`] = `
+"said: Heat · Watched Undo Your rating           
+changed: 2027-01-15.md
++ - 🎬 [[Heat|Heat]]
+changed: Films/Heat.md
+- Status: Watchlist
++ Status: Watched
+- planned: 2027-01-20
++ watched:
++   - 2027-01-15
++ watch_notes:
++   - "2027-01-15 · with: Sam""
+`;
+
+exports[`with other choices > watched without a date 1`] = `
+"said: Heat · Watched Undo Your rating           
+changed: Films/Heat.md
+- Status: Watchlist
++ Status: Watched
+- planned: 2027-01-20
++ watched: []"
+`;
+
+exports[`with usual names > a banner chosen 1`] = `
+"said: Ran · banner changed Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ banner: https://image.tmdb.org/t/p/original/new.jpg"
+`;
+
+exports[`with usual names > a banner moved 1`] = `
+"changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ banner_position: 30"
+`;
+
+exports[`with usual names > a choice renamed 1`] = `
+"said: 1 title · Bob → Robert Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- lent: Bob
+- rating_details: 
++ lent: Robert
++ rating_details:
+changed: settings
+-     "Bob",
++     "Robert","
+`;
+
+exports[`with usual names > a criterion rated 1`] = `
+"said: Ran · Story · 5 ★ Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
+-   - Story · 4/5
++ rating_details:
++   - Story · 5/5"
+`;
+
+exports[`with usual names > a criterion renamed 1`] = `
+"said: 1 title · Story → Plot Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
+-   - Story · 4/5
++ rating_details:
++   - Plot · 4/5
+changed: settings
+-   "Story"
++   "Plot""
+`;
+
+exports[`with usual names > a favorite 1`] = `
+"said: Ran · added to favorites Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ favorite: true"
+`;
+
+exports[`with usual names > a file imported 1`] = `
+"new: Films/Film 680 (TMDB-M680).md
++ ---
++ Title: Film 680
++ aliases:
++   - Original 680
++ Rating: 4
++ Status: Watched
++ watched:
++   - 2023-01-05
++ Type: Movie
++ TMDB ID: 680
++ tags:
++   - tvtracker
++   - Movie
++ original_title: Original 680
++ Poster: https://image.tmdb.org/t/p/original/p680.jpg
++ Genre: Crime, Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Popularity: 12
++ Cast: Al Pacino
++ Director: Someone
++ original_language: ""
++ origin_country: FR
++ overview: About 680
++ trailer: ""
++ budget: 0
++ revenue: 0
++ imdb_id: tt00680
++ belongs_to_collection: ""
++ production_company: Studio
++ Available On: ""
++ release_date: 1995-12-15
++ watch_notes:
++   - 2023-01-05 · 3/5 · x
++ added: 2027-01-15
++ ---
++ > c
++ "
+`;
+
+exports[`with usual names > a film added by hand 1`] = `
+"said: “Mine” added. Undo
+new: Films/Mine (2001).md
++ ---
++ Title: Mine
++ Rating: 4
++ Status: Watched
++ watched:
++   - 2027-01-15
++ Type: Movie
++ tags:
++   - tvtracker
++   - Movie
++ Genre: Drama
++ Director: Me
++ release_date: "2001"
++ Duration: 90 minutes
++ watch_notes:
++   - "2027-01-15 · with: Sam · at: Home · Nice"
++ added: 2027-01-15
++ ---
+changed: settings
+-  "verified": [],
++  "verified": [
++   "title|Films/Mine (2001).md|Movie|null"
++  ],"
+`;
+
+exports[`with usual names > a list deleted 1`] = `"removed: Best.md"`;
+
+exports[`with usual names > a list made 1`] = `
+"new: Films/Lists/Cosy.md
++ ---
++ seen-and-noted: list
++ ranked: false
++ ---
++ - [[Ran|Ran]]
++ - [[Heat|Heat]]
++ "
+`;
+
+exports[`with usual names > a list no longer ranked 1`] = `
+"changed: Best.md
+- ranked: true
++ ranked: false
+- 1. [[Ran]] so good
+- 2. [[Heat]]
++ - [[Ran]] so good
++ - [[Heat]]"
+`;
+
+exports[`with usual names > a list renamed 1`] = `
+"removed: Best.md
+new: Better.md
++ ---
++ seen-and-noted: list
++ ranked: true
++ ---
++ 1. [[Ran]] so good
++ 2. [[Heat]]"
+`;
+
+exports[`with usual names > a list reordered 1`] = `
+"changed: Best.md
+- 1. [[Ran]] so good
+- 2. [[Heat]]
++ 1. [[Heat]]
++ 2. [[Ran]] so good"
+`;
+
+exports[`with usual names > a note on an episode 1`] = `
+"said: Dark · S1E2 · 4 ★ Undo
+changed: Films/Dark.md
+- episode_dates: 
++ episode_dates:
++ episode_notes:
++   - S1E2 · 4/5 · wow"
+`;
+
+exports[`with usual names > a note refreshed 1`] = `
+"said: Information updated.
+changed: Films/Heat.md
+- Title: Heat
++ Title: Film 949
+- Director: Michael Mann
++ Director: Someone
++ original_title: Original 949
++ Poster: https://image.tmdb.org/t/p/original/p949.jpg
++ Genre: Crime, Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Popularity: 12
++ Cast: Al Pacino
++ origin_country: FR
++ overview: About 949
++ budget: 0
++ revenue: 0
++ imdb_id: tt00949
++ production_company: Studio
++ release_date: 1995-12-15
++ aliases:
++   - Heat
++ tmdb_banner: https://image.tmdb.org/t/p/original/b949.jpg"
+`;
+
+exports[`with usual names > a plan removed 1`] = `
+"said: Heat · no longer planned Undo
+changed: Films/Heat.md
+- planned: 2027-01-20"
+`;
+
+exports[`with usual names > a planned viewing done 1`] = `
+"said: Heat · seen on Jan 15, 2027 Undo Your rating           
+changed: Films/Heat.md
+- Status: Watchlist
++ Status: Watched
+- planned: 2027-01-20
++ watched:
++   - 2027-01-15"
+`;
+
+exports[`with usual names > a poster chosen 1`] = `
+"said: Ran · poster changed Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ Poster: https://image.tmdb.org/t/p/original/new.jpg"
+`;
+
+exports[`with usual names > a rating given 1`] = `
+"said: Heat · 3.5 ★ Undo
+changed: Films/Heat.md
+- Rating: 0
++ Rating: 3.5"
+`;
+
+exports[`with usual names > a rating removed 1`] = `
+"said: Ran · rating removed Undo
+changed: Films/Ran.md
+- Rating: 4
+- watched: 
++ Rating: 0
++ watched:
+- rating_details: 
++ rating_details:"
+`;
+
+exports[`with usual names > a refresh looked at first 1`] = `
+"said: 3 notes updated.
+changed: Films/Dark.md
+- Title: Dark
++ Title: Show 70523
+- episode_dates: 
++ episode_dates:
++ original_title: Original 70523
++ Poster: https://image.tmdb.org/t/p/original/p70523.jpg
++ Genre: Crime, Drama
++ First Air Date: 2017-12-01
++ Avg vote: 7.5
++ Popularity: 12
++ Cast: Al Pacino
++ origin_country: FR
++ overview: About 70523
++ imdb_id: tt0070523
++ production_company: Studio
++ in_production: Yes
++ aliases:
++   - Dark
+changed: Films/Heat.md
+- Title: Heat
++ Title: Film 949
+- Director: Michael Mann
++ Director: Someone
++ original_title: Original 949
++ Poster: https://image.tmdb.org/t/p/original/p949.jpg
++ Genre: Crime, Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Popularity: 12
++ Cast: Al Pacino
++ origin_country: FR
++ overview: About 949
++ budget: 0
++ revenue: 0
++ imdb_id: tt00949
++ production_company: Studio
++ release_date: 1995-12-15
++ aliases:
++   - Heat
+changed: Films/Ran.md
+- Title: Ran
++ Title: Film 11645
+- watched: 
++ watched:
+- Genre: Drama, War
++ Genre: Crime, Drama
+- rating_details: 
++ rating_details:
++ original_title: Original 11645
++ Poster: https://image.tmdb.org/t/p/original/p11645.jpg
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Popularity: 12
++ Cast: Al Pacino
++ Director: Someone
++ origin_country: FR
++ overview: About 11645
++ budget: 0
++ revenue: 0
++ imdb_id: tt0011645
++ production_company: Studio
++ release_date: 1995-12-15
++ aliases:
++   - Ran"
+`;
+
+exports[`with usual names > a run removed 1`] = `
+"said: Dark · earlier viewing removed Undo
+changed: Films/Dark.md
+- earlier_runs:
+-   - 2026-12-01 · S1E1"
+`;
+
+exports[`with usual names > a series added 1`] = `
+"said: “Show 1399” added. Undo
+new: Films/Show 1399 (TMDB-TV1399).md
++ ---
++ Title: Show 1399
++ aliases:
++   - Original 1399
++ Rating: 0
++ Status: In Progress
++ watched: []
++ Type: Series
++ TMDB ID: 1399
++ tags:
++   - tvtracker
++   - Series
++ original_title: Original 1399
++ Poster: https://image.tmdb.org/t/p/original/p1399.jpg
++ Genre: Crime, Drama
++ First Air Date: 2017-12-01
++ Avg vote: 7.5
++ Popularity: 12
++ Cast: Al Pacino
++ Director: ""
++ original_language: ""
++ origin_country: FR
++ overview: About 1399
++ trailer: ""
++ imdb_id: tt001399
++ belongs_to_collection: ""
++ production_company: Studio
++ Available On: ""
++ total_episodes: 5
++ total_seasons: 2
++ season_episodes: S1 (2), S2 (3)
++ episode_runtime:
++ last_episode_date: ""
++ in_production: Yes
++ episodes_seen: 0
++ added: 2027-01-15
++ tmdb_banner: https://image.tmdb.org/t/p/original/b1399.jpg
++ ---"
+`;
+
+exports[`with usual names > a series added by hand 1`] = `
+"said: “Mine too” added. Undo
+new: Films/Mine too (2001).md
++ ---
++ Title: Mine too
++ Rating: 0
++ Status: Watchlist
++ watched: []
++ Type: Series
++ tags:
++   - tvtracker
++   - Series
++ First Air Date: "2001"
++ total_episodes: 8
++ episodes_seen: 0
++ added: 2027-01-15
++ ---
+changed: settings
+-  "verified": [],
++  "verified": [
++   "title|Films/Mine too (2001).md|Series|null"
++  ],"
+`;
+
+exports[`with usual names > a series started again 1`] = `
+"said: Dark · watching again from the start Undo
+changed: Films/Dark.md
+- seen_episodes: S1E1
+- episodes_seen: 1
+- episode_dates: 
++ seen_episodes: []
++ episodes_seen: 0
++ episode_dates:
++ earlier_runs:
++   - 2026-12-01 · S1E1"
+`;
+
+exports[`with usual names > a shared list 1`] = `
+"new: Films/Lists/From.md
++ ---
++ seen-and-noted: list
++ ranked: true
++ ---
++ 1. [X (1999)](https://www.themoviedb.org/movie/12) good
++ 2. [[Ran|Ran]]
++ "
+`;
+
+exports[`with usual names > a suggestion refused 1`] = `
+"said: No will not be suggested again Undo
+changed: settings
+-  "refused": [],
++  "refused": [
++   {
++    "type": "Movie",
++    "id": 5,
++    "title": "No"
++   }
++  ],"
+`;
+
+exports[`with usual names > a title added 1`] = `
+"said: “Film 680” added. Undo
+new: Films/Film 680 (TMDB-M680).md
++ ---
++ Title: Film 680
++ aliases:
++   - Original 680
++ Rating: 4
++ Status: Watched
++ watched:
++   - 2027-01-15
++ Type: Movie
++ TMDB ID: 680
++ tags:
++   - tvtracker
++   - Movie
++ original_title: Original 680
++ Poster: https://image.tmdb.org/t/p/original/p680.jpg
++ Genre: Crime, Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Popularity: 12
++ Cast: Al Pacino
++ Director: Someone
++ original_language: ""
++ origin_country: FR
++ overview: About 680
++ trailer: ""
++ budget: 0
++ revenue: 0
++ imdb_id: tt00680
++ belongs_to_collection: ""
++ production_company: Studio
++ Available On: ""
++ release_date: 1995-12-15
++ watch_notes:
++   - "2027-01-15 · with: Sam · at: Home · Nice"
++ added: 2027-01-15
++ tmdb_banner: https://image.tmdb.org/t/p/original/b680.jpg
++ ---"
+`;
+
+exports[`with usual names > a title added to a list 1`] = `
+"changed: Best.md
++ 3. [[Dark|Dark]]"
+`;
+
+exports[`with usual names > a title added to watch 1`] = `
+"said: “Film 680” added. Undo
+new: Films/Film 680 (TMDB-M680).md
++ ---
++ Title: Film 680
++ aliases:
++   - Original 680
++ Rating: 0
++ Status: Watchlist
++ watched: []
++ Type: Movie
++ TMDB ID: 680
++ tags:
++   - tvtracker
++   - Movie
++ original_title: Original 680
++ Poster: https://image.tmdb.org/t/p/original/p680.jpg
++ Genre: Crime, Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Popularity: 12
++ Cast: Al Pacino
++ Director: Someone
++ original_language: ""
++ origin_country: FR
++ overview: About 680
++ trailer: ""
++ budget: 0
++ revenue: 0
++ imdb_id: tt00680
++ belongs_to_collection: ""
++ production_company: Studio
++ Available On: ""
++ release_date: 1995-12-15
++ planned: 2027-02-01
++ added: 2027-01-15
++ tmdb_banner: https://image.tmdb.org/t/p/original/b680.jpg
++ ---
++ > soon
++ "
+`;
+
+exports[`with usual names > a title added twice 1`] = `"error: This title is already in your library."`;
+
+exports[`with usual names > a title deleted 1`] = `
+"said: Removed: Ran Undo
+removed: Films/Ran.md"
+`;
+
+exports[`with usual names > a title noted twice merged 1`] = `
+"said: Merged: Ran Undo
+removed: Films/Ran 2.md
+changed: Films/Ran.md
+- watched: 
++ watched:
++   - 2019-01-01
+- rating_details: 
++ rating_details:
++ watch_notes:
++   - 2019-01-01 · 4/5
++   - 2024-02-03 · 4/5
++ Other
++ "
+`;
+
+exports[`with usual names > a title put in a list 1`] = `
+"changed: Best.md
+- 1. [[Ran]] so good
+- 2. [[Heat]]
++ 1. [[Dark|Dark]]
++ 2. [[Ran]] so good
++ 3. [[Heat]]"
+`;
+
+exports[`with usual names > a title replaced 1`] = `
+"changed: Films/Unknown.md
+- Title: Unknown
++ Title: Film 550
++ TMDB ID: 550
++ aliases:
++   - Original 550
++ original_title: Original 550
++ Poster: https://image.tmdb.org/t/p/original/p550.jpg
++ Genre: Crime, Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Popularity: 12
++ Cast: Al Pacino
++ Director: Someone
++ original_language: ""
++ origin_country: FR
++ overview: About 550
++ trailer: ""
++ budget: 0
++ revenue: 0
++ imdb_id: tt00550
++ belongs_to_collection: ""
++ production_company: Studio
++ Available On: ""
++ release_date: 1995-12-15"
+`;
+
+exports[`with usual names > a title taken out of a list 1`] = `
+"changed: Best.md
+- 1. [[Ran]] so good
+- 2. [[Heat]]
++ 1. [[Heat]]"
+`;
+
+exports[`with usual names > a viewing added 1`] = `
+"said: Ran · seen on Dec 31, 2026 Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
++   - 2026-12-31
+- rating_details: 
++ rating_details:
++ watch_notes:
++   - 2024-02-03 · 4/5
++   - "2026-12-31 · from: 2026-12-30""
+`;
+
+exports[`with usual names > a viewing edited 1`] = `
+"said: Ran · viewing of May 1, 2020 changed Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ watch_notes:
++   - "2020-05-01 · 2/5 · with: Z · at: X · meh""
+`;
+
+exports[`with usual names > a viewing in the future 1`] = `"error: This date is in the future."`;
+
+exports[`with usual names > a viewing moved 1`] = `
+"said: Ran · viewing moved to Jun 1, 2020 Undo
+changed: Films/Ran.md
+- watched: 
+-   - 2020-05-01
++ watched:
++   - 2020-06-01
+- rating_details: 
++ rating_details:"
+`;
+
+exports[`with usual names > a viewing planned 1`] = `
+"said: Ran · planned for Mar 1, 2027 Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ planned: 2027-03-01
++ planned_at: Cinema"
+`;
+
+exports[`with usual names > a viewing removed 1`] = `
+"said: Ran · viewing of Feb 3, 2024 removed Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+-   - 2024-02-03
+- rating_details: 
++ rating_details:"
+`;
+
+exports[`with usual names > an episode not seen 1`] = `
+"said: Dark · Not seen: S1E1 Undo
+changed: Films/Dark.md
+- Status: In Progress
++ Status: Watchlist
+- seen_episodes: S1E1
+- episodes_seen: 1
+- episode_dates: 
+-   - 2026-12-01 · S1E1
++ seen_episodes: []
++ episodes_seen: 0
++ episode_dates: []"
+`;
+
+exports[`with usual names > an episode skipped 1`] = `
+"said: Dark · Skipped: S2E1 Undo
+changed: Films/Dark.md
+- seen_episodes: S1E1
++ seen_episodes:
++   - S1E1
+- episode_dates: 
++ episode_dates:
++ skipped_episodes:
++   - S2E1"
+`;
+
+exports[`with usual names > an import on a title already there 1`] = `
+"changed: Films/Ran.md
+- watched: 
++ watched:
++   - 2019-01-05
+- rating_details: 
++ rating_details:
++ watch_notes:
++   - 2019-01-05 · 3/5 · x"
+`;
+
+exports[`with usual names > an own property 1`] = `
+"said: Ran · lent Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- lent: Bob
+- rating_details: 
++ lent: Carl
++ rating_details:"
+`;
+
+exports[`with usual names > an own property renamed 1`] = `
+"said: 2 titles · lent → loaned Undo
+changed: Films/Dark.md
+- lent: Ann
+- episode_dates: 
++ episode_dates:
++ loaned: Ann
+changed: Films/Ran.md
+- watched: 
++ watched:
+- lent: Bob
+- rating_details: 
++ rating_details:
++ loaned: Bob
+changed: settings
+-    "name": "lent",
++    "name": "loaned",
+-    "type": ""
++    "type": "",
++    "was": [
++     "lent"
++    ]"
+`;
+
+exports[`with usual names > an undated viewing 1`] = `
+"said: Heat · Viewing without a date added Undo Your rating           
+changed: Films/Heat.md
+- Status: Watchlist
++ Status: Watched
++ seen_without_date: 1"
+`;
+
+exports[`with usual names > an undated viewing removed 1`] = `
+"said: Ran · Viewing without a date removed Undo
+changed: Films/Ran.md
+- seen_without_date: 1"
+`;
+
+exports[`with usual names > countries filled in 1`] = `
+"changed: Films/Dark.md
+- episode_dates: 
++ episode_dates:
++ origin_country: FR
+changed: Films/Heat.md
++ origin_country: FR
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ origin_country: FR
+changed: Films/Unknown.md
++ origin_country: FR"
+`;
+
+exports[`with usual names > episodes seen 1`] = `
+"said: Dark · Seen: 2 episodes Undo
+changed: Films/Dark.md
+- seen_episodes: S1E1
+- episodes_seen: 1
+- episode_dates: 
++ seen_episodes:
++   - S1E1-2
++   - S2E1
++ episodes_seen: 3
++ episode_dates:"
+`;
+
+exports[`with usual names > every episode written 1`] = `"said: Everything is already up to date."`;
+
+exports[`with usual names > everything refreshed 1`] = `
+"said: 3 notes updated.
+changed: Films/Dark.md
+- Title: Dark
++ Title: Show 70523
+- episode_dates: 
++ episode_dates:
++ original_title: Original 70523
++ Poster: https://image.tmdb.org/t/p/original/p70523.jpg
++ Genre: Crime, Drama
++ First Air Date: 2017-12-01
++ Avg vote: 7.5
++ Popularity: 12
++ Cast: Al Pacino
++ origin_country: FR
++ overview: About 70523
++ imdb_id: tt0070523
++ production_company: Studio
++ in_production: Yes
++ aliases:
++   - Dark
++ tmdb_banner: https://image.tmdb.org/t/p/original/b70523.jpg
+changed: Films/Heat.md
+- Title: Heat
++ Title: Film 949
+- Director: Michael Mann
++ Director: Someone
++ original_title: Original 949
++ Poster: https://image.tmdb.org/t/p/original/p949.jpg
++ Genre: Crime, Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Popularity: 12
++ Cast: Al Pacino
++ origin_country: FR
++ overview: About 949
++ budget: 0
++ revenue: 0
++ imdb_id: tt00949
++ production_company: Studio
++ release_date: 1995-12-15
++ aliases:
++   - Heat
++ tmdb_banner: https://image.tmdb.org/t/p/original/b949.jpg
+changed: Films/Ran.md
+- Title: Ran
++ Title: Film 11645
+- watched: 
++ watched:
+- Genre: Drama, War
++ Genre: Crime, Drama
+- rating_details: 
++ rating_details:
++ original_title: Original 11645
++ Poster: https://image.tmdb.org/t/p/original/p11645.jpg
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Popularity: 12
++ Cast: Al Pacino
++ Director: Someone
++ origin_country: FR
++ overview: About 11645
++ budget: 0
++ revenue: 0
++ imdb_id: tt0011645
++ production_company: Studio
++ release_date: 1995-12-15
++ aliases:
++   - Ran
++ tmdb_banner: https://image.tmdb.org/t/p/original/b11645.jpg"
+`;
+
+exports[`with usual names > marked to watch again 1`] = `
+"said: Ran · to rewatch Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ rewatch: true"
+`;
+
+exports[`with usual names > missing details filled in 1`] = `
+"changed: Films/Dark.md
+- episode_dates: 
++ episode_dates:
++ original_title: Original 70523
++ Poster: https://image.tmdb.org/t/p/original/p70523.jpg
++ Genre: Crime, Drama
++ First Air Date: 2017-12-01
++ Avg vote: 7.5
++ Popularity: 12
++ Cast: Al Pacino
++ origin_country: FR
++ overview: About 70523
++ imdb_id: tt0070523
++ production_company: Studio
++ in_production: Yes
+changed: Films/Heat.md
++ original_title: Original 949
++ Poster: https://image.tmdb.org/t/p/original/p949.jpg
++ Genre: Crime, Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Popularity: 12
++ Cast: Al Pacino
++ origin_country: FR
++ overview: About 949
++ budget: 0
++ revenue: 0
++ imdb_id: tt00949
++ production_company: Studio
++ release_date: 1995-12-15
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ original_title: Original 11645
++ Poster: https://image.tmdb.org/t/p/original/p11645.jpg
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Popularity: 12
++ Cast: Al Pacino
++ Director: Someone
++ origin_country: FR
++ overview: About 11645
++ budget: 0
++ revenue: 0
++ imdb_id: tt0011645
++ production_company: Studio
++ release_date: 1995-12-15"
+`;
+
+exports[`with usual names > moods written 1`] = `
+"said: Ran · mood Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ moods:
++   - calm"
+`;
+
+exports[`with usual names > notes converted 1`] = `""`;
+
+exports[`with usual names > priorities added 1`] = `
+"changed: settings
++    "name": "priority",
++    "label": "Priority",
++    "kind": "choice",
++    "options": [
++     "High",
++     "Medium",
++     "Low"
++    ],
++    "type": ""
++   },
++   {"
+`;
+
+exports[`with usual names > priorities removed 1`] = `
+"changed: settings
+-    "name": "priority",
+-    "label": "Priority",
+-    "kind": "choice",
+-    "options": [
+-     "High",
+-     "Medium",
+-     "Low"
+-    ],
+-    "type": ""
+-   },
+-   {"
+`;
+
+exports[`with usual names > read in the daily notes 1`] = `
+"said: 2 viewings added from your daily notes Undo
+changed: Films/Dark.md
+- seen_episodes: S1E1
+- episodes_seen: 1
+- episode_dates: 
++ seen_episodes:
++   - S1E1-2
++ episodes_seen: 2
++ episode_dates:
++   - 2027-01-11 · S1E2
++ episode_notes:
++   - S1E2 · 3/5 · ok
+changed: Films/Heat.md
+- Status: Watchlist
+- Rating: 0
++ Status: Watched
++ Rating: 4
++ watched:
++   - 2027-01-10
++ watch_notes:
++   - 2027-01-10 · hm"
+`;
+
+exports[`with usual names > started 1`] = `
+"said: Heat · In progress Undo
+changed: Films/Heat.md
+- Status: Watchlist
++ Status: In Progress
++ started: 2027-01-15"
+`;
+
+exports[`with usual names > started then watched 1`] = `
+"said: Heat · Watched Undo Your rating           
+changed: Films/Heat.md
+- Status: In Progress
++ Status: Watched
+- planned: 2027-01-20
+- started: 2027-01-15
++ watched:
++   - 2027-01-15"
+`;
+
+exports[`with usual names > stopped in the middle 1`] = `
+"said: Heat · stopped at 42 min Undo
+changed: Films/Heat.md
++ stopped_at: 42"
+`;
+
+exports[`with usual names > the date of an episode 1`] = `
+"said: Dark · date of S1E1 changed Undo
+changed: Films/Dark.md
+- episode_dates: 
+-   - 2026-12-01 · S1E1
++ episode_dates:
++   - 2026-11-30 · S1E1"
+`;
+
+exports[`with usual names > the episodes removed 1`] = `"said: Everything is already up to date."`;
+
+exports[`with usual names > the place of a plan 1`] = `
+"said: Heat · place changed Undo
+changed: Films/Heat.md
++ planned_at: Home"
+`;
+
+exports[`with usual names > the start of a film 1`] = `
+"said: Heat · started on Jan 13, 2027 Undo
+changed: Films/Heat.md
++ started: 2027-01-13"
+`;
+
+exports[`with usual names > the start of a viewing 1`] = `
+"said: Ran · viewing of Feb 3, 2024 changed Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ watch_notes:
++   - "2024-02-03 · from: 2024-02-01""
+`;
+
+exports[`with usual names > titles imported 1`] = `
+"new: Films/Film 680 (TMDB-M680).md
++ ---
++ Title: Film 680
++ aliases:
++   - Original 680
++ Rating: 5
++ Status: Watched
++ watched: []
++ Type: Movie
++ TMDB ID: 680
++ tags:
++   - tvtracker
++   - Movie
++ original_title: Original 680
++ Poster: https://image.tmdb.org/t/p/original/p680.jpg
++ Genre: Crime, Drama
++ Duration: 170 minutes
++ Avg vote: 7.5
++ Popularity: 12
++ Cast: Al Pacino
++ Director: Someone
++ original_language: ""
++ origin_country: FR
++ overview: About 680
++ trailer: ""
++ budget: 0
++ revenue: 0
++ imdb_id: tt00680
++ belongs_to_collection: ""
++ production_company: Studio
++ Available On: ""
++ release_date: 1995-12-15
++ added: 2027-01-15
++ ---"
+`;
+
+exports[`with usual names > two titles merged 1`] = `
+"said: Merged: Heat Undo
+changed: Best.md
+- 1. [[Ran]] so good
+- 2. [[Heat]]
++ 1. [[Heat]] so good
+changed: Films/Heat.md
+- Status: Watchlist
+- Rating: 0
++ Status: Watched
++ Rating: 4
++ watched:
++   - 2020-05-01
++   - 2024-02-03
++ watch_notes:
++   - 2024-02-03 · 4/5
++ rating_details:
++   - Story · 4/5
++ aliases:
++   - Ran
++ mine: kept
++ Genre: Drama, War
++ lent: Bob
+removed: Films/Ran.md"
+`;
+
+exports[`with usual names > warnings written 1`] = `
+"said: Ran · content warnings Undo
+changed: Films/Ran.md
+- watched: 
++ watched:
+- rating_details: 
++ rating_details:
++ content_warnings:
++   - violence"
+`;
+
+exports[`with usual names > watched on a date 1`] = `
+"said: Heat · Watched Undo Your rating           
+changed: Films/Heat.md
+- Status: Watchlist
++ Status: Watched
+- planned: 2027-01-20
++ watched:
++   - 2027-01-14"
+`;
+
+exports[`with usual names > watched with company 1`] = `
+"said: Heat · Watched Undo Your rating           
+changed: Films/Heat.md
+- Status: Watchlist
++ Status: Watched
+- planned: 2027-01-20
++ watched:
++   - 2027-01-15
++ watch_notes:
++   - "2027-01-15 · with: Sam""
+`;
+
+exports[`with usual names > watched without a date 1`] = `
+"said: Heat · Watched Undo Your rating           
+changed: Films/Heat.md
+- Status: Watchlist
++ Status: Watched
+- planned: 2027-01-20
++ watched: []"
+`;

@@ -3,7 +3,7 @@ import { Events, getFrontMatterInfo, parseYaml, stringifyYaml, TFile, TFolder } 
 
 type Properties = Record<string, unknown>;
 interface Place { line: number; col: number }
-interface Cache { frontmatter?: Properties; links?: { link: string; position: { start: Place; end: Place } }[] }
+interface Cache { frontmatter?: Properties; links?: { link: string; original: string; position: { start: Place; end: Place } }[]; frontmatterLinks?: { link: string; original: string }[] }
 
 const parentOf = (path: string) => path.split('/').slice(0, -1).join('/');
 
@@ -12,13 +12,18 @@ function propertiesOf(content: string): Properties | undefined {
 	return exists ? parseYaml(frontmatter) as Properties | null ?? {} : undefined;
 }
 
-// The ones of the text. Obsidian also leaves out the ones in code.
-function linksOf(content: string): Pick<Cache, 'links'> {
+// The ones of the text, then the ones of the properties, told apart like in Obsidian. It also leaves out the ones in code.
+function linksOf(content: string): Pick<Cache, 'links' | 'frontmatterLinks'> {
 	const { contentStart } = getFrontMatterInfo(content);
 	const lines = (content.slice(0, contentStart).replace(/[^\n]/g, '') + content.slice(contentStart)).split('\n');
-	const links = lines.flatMap((text, line) => Array.from(text.matchAll(/\[\[([^\]|]+)[^\]]*\]\]/g), ({ 0: all, 1: link = '', index }) => ({ link, position: { start: { line, col: index }, end: { line, col: index + all.length } } })));
-	return links.length > 0 ? { links } : {};
+	const links = lines.flatMap((text, line) => Array.from(text.matchAll(/\[\[([^\]|]+)[^\]]*\]\]/g), ({ 0: all, 1: link = '', index }) => ({ link, original: all, position: { start: { line, col: index }, end: { line, col: index + all.length } } })));
+	const frontmatterLinks = Array.from(content.slice(0, contentStart).matchAll(/\[\[([^\]|]+)[^\]]*\]\]/g), ({ 0: all, 1: link = '' }) => ({ link, original: all }));
+	return { ...(links.length > 0 && { links }), ...(frontmatterLinks.length > 0 && { frontmatterLinks }) };
 }
+
+// A disk takes a while: a write that nobody waits for is then not done when the next line runs. Turns of the queue
+// rather than a timer, so that tests with a fake clock see the same.
+const onDisk = async () => { for (let turn = 0; turn < 50; turn++) await null; };
 
 // A vault in memory, with what the plugin uses of the app. A renamed note keeps the same file, like in Obsidian,
 // but the links to it are not followed.
@@ -138,6 +143,7 @@ export class FakeVault {
 	}
 
 	private async process(file: TFile, change: (content: string) => string): Promise<string> {
+		await onDisk();
 		const content = this.notes.get(file);
 		if (content === undefined) throw new Error(`File not found: ${file.path}`);
 		const next = change(content);
@@ -157,9 +163,9 @@ export class FakeVault {
 				if (content === undefined) throw missing(path);
 				return content;
 			},
-			write: async (path: string, content: string) => { this.asked.add(path); this.files.set(path, content); },
-			append: async (path: string, content: string) => { this.asked.add(path); this.files.set(path, (this.files.get(path) ?? '') + content); },
-			remove: async (path: string) => { if (!this.files.delete(path)) throw missing(path); },
+			write: async (path: string, content: string) => { await onDisk(); this.asked.add(path); this.files.set(path, content); },
+			append: async (path: string, content: string) => { await onDisk(); this.asked.add(path); this.files.set(path, (this.files.get(path) ?? '') + content); },
+			remove: async (path: string) => { await onDisk(); if (!this.files.delete(path)) throw missing(path); },
 			readBinary: async (path: string) => new TextEncoder().encode(await adapter.read(path)).buffer,
 			writeBinary: async (path: string, data: ArrayBuffer) => adapter.write(path, new TextDecoder().decode(data)),
 		};
@@ -173,7 +179,7 @@ export class FakeVault {
 				getFileByPath: (path: string) => this.find(path) ?? null,
 				getResourcePath: ({ path }: TFile) => path,
 				read, cachedRead: read,
-				create: async (path: string, content: string, times?: { ctime?: number; mtime?: number }) => this.add(path, content, times),
+				create: async (path: string, content: string, times?: { ctime?: number; mtime?: number }) => { await onDisk(); return this.add(path, content, times); },
 				createFolder: async (path: string) => { this.folders.add(path); },
 				process: (file: TFile, change: (content: string) => string) => this.process(file, change),
 			},
@@ -194,11 +200,13 @@ export class FakeVault {
 				}).then(() => undefined),
 				renameFile: async (file: TFile, path: string) => {
 					if (abstractFile(path)) throw new Error('Destination file already exists!');
+					await onDisk();
 					const oldPath = file.path;
 					file.path = path;
 					this.vaultEvents.trigger('rename', file, oldPath);
 				},
 				trashFile: async (file: TFile) => {
+					await onDisk();
 					this.notes.delete(file);
 					this.caches.delete(file);
 					this.trashed.push(file.path);
