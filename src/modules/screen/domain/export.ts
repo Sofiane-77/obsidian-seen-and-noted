@@ -1,6 +1,7 @@
 import { formatSeen, parseSeen, type SeenEpisodes } from './episodes';
 import { ratingFor, type Rounding } from './exportRatings';
-import { toText, WATCHED_STATUSES, type Frontmatter, type Media } from './media';
+import { WATCHED_STATUSES, type Media } from './media';
+import { toText, type Frontmatter } from './frontmatter';
 import type { Viewing } from './viewings';
 
 export interface ExportedTitle { media: Media; viewings: Viewing[] }

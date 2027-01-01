@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { discoverParams, fits, isEmptySearch, NO_ALIKE, sameSearch, saveSearch, withSeed, wishesOf, withWish } from '../src/modules/screen/domain/alike';
 import { changeEpisodeDate, currentDates, newEpisodeDates } from '../src/modules/screen/domain/episodeDates';
 import { formatSeen } from '../src/modules/screen/domain/episodes';
-import type { Frontmatter } from '../src/modules/screen/domain/media';
+import type { Frontmatter } from '../src/modules/screen/domain/frontmatter';
 import { mentionsIn, plainText, saysSomething } from '../src/modules/screen/domain/mentions';
 import { formatQuote, placeQuote } from '../src/modules/screen/domain/quote';
 import { boxOffice, releaseDays } from '../src/modules/screen/domain/releases';

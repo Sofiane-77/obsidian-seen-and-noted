@@ -1,6 +1,7 @@
 import { parseEpisodeDates } from './episodeDates';
 import { readSeen } from './episodes';
-import { keepOwn, meaningOf, ratingOf, toDates, toText, type Frontmatter } from './media';
+import { keepOwn, meaningOf, ratingOf } from './media';
+import { toDates, toText, type Frontmatter } from './frontmatter';
 import { formatRun, linesOf, runsEnd } from './runs';
 
 // The show starts again from its first episode. What was seen becomes a line of "earlier_runs":

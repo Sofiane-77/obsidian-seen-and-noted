@@ -1,4 +1,5 @@
-import { meaningOf, toText, WATCHED_STATUSES, type Frontmatter, type Media } from './media';
+import { meaningOf, WATCHED_STATUSES, type Media } from './media';
+import { toText, type Frontmatter } from './frontmatter';
 
 // Where a movie was left, in minutes from its start
 

@@ -1,5 +1,6 @@
 import type { LinkCache, TFile } from 'obsidian';
-import type { Frontmatter, Media } from '../domain/media';
+import type { Media } from '../domain/media';
+import type { Frontmatter } from '../domain/frontmatter';
 import { packEntry, unpackEntry } from '../domain/history';
 import { mergeAll, needsSeasons, textsToAdd, weight, type Merged, type SeasonSize } from '../domain/merge';
 import { t } from '../i18n';

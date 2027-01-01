@@ -1,5 +1,6 @@
 import { ItemView, Menu, Scope, setIcon, type WorkspaceLeaf } from 'obsidian';
-import { inOrder, TABS, type TabName } from '../domain/order';
+import { TABS, type TabName } from '../domain/order';
+import { inOrder } from '../domain/inOrder';
 import { t } from '../i18n';
 import type { ScreenModule } from '../module';
 import { CUSTOMIZE_ICON } from './components';

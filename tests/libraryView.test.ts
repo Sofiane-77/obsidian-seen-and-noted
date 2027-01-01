@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { groupMedia, hasFilters, isSameView, NO_FILTERS, readFilters, readView } from '../src/modules/screen/domain/libraryView';
 import { isAnime } from '../src/modules/screen/domain/genres';
 import { parseSearch } from '../src/modules/screen/domain/search';
-import { inOrder, STATS_BLOCKS } from '../src/modules/screen/domain/order';
+import { STATS_BLOCKS } from '../src/modules/screen/domain/order';
+import { inOrder } from '../src/modules/screen/domain/inOrder';
 import { useScale } from '../src/modules/screen/domain/rating';
 import { media } from './helpers';
 

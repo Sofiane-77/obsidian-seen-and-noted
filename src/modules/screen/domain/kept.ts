@@ -1,5 +1,5 @@
 import { EXTRAS, isObject, toDay, type Extra, type ImportedTitle, type Json } from './imports';
-import { toList, toText } from './media';
+import { toList, toText } from './frontmatter';
 import { bodyOf } from './merge';
 import { normalize } from './search';
 

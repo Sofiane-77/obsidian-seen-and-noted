@@ -2,8 +2,9 @@ import { ModuleModal } from '../../../core/modal';
 import { AbstractInputSuggest, normalizePath, Notice, Setting, TFile, type App } from 'obsidian';
 import { newNoteProperties, type TmdbDetails } from '../domain/properties';
 import type { MediaType } from '../domain/media';
-import { inOrder } from '../domain/order';
-import { checkName, LIST_FORMATS, PROPERTIES, USUAL_ORDER, type ListFormat } from '../domain/propertyMap';
+import { inOrder } from '../domain/inOrder';
+import { LIST_FORMATS, type ListFormat } from '../domain/propertyMap';
+import { PROPERTIES, USUAL_ORDER, noteMap } from '../domain/noteProperties';
 import { DEFAULT_FILE_NAME, DEFAULT_TAGS, VARIABLES } from '../domain/template';
 import { t } from '../i18n';
 import { propertyLabel } from './propertyText';
@@ -204,7 +205,7 @@ export class TemplateModal extends ModuleModal {
 		// Once the name is complete, not at every letter
 		input.addEventListener('change', () => {
 			const value = input.value.trim();
-			const found = checkName(name, value, settings);
+			const found = noteMap(settings).checkName(name, value);
 			problem.setText(found ? t(`name.${found}`) : '');
 			if (found) return;
 			this.plugin.library.renameProperty(name, value);

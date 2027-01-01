@@ -1,5 +1,6 @@
 import type { SeenUpTo } from './imports';
-import { keepOwn, meaningOf, toNumber, type Frontmatter } from './media';
+import { keepOwn, meaningOf } from './media';
+import { toNumber, type Frontmatter } from './frontmatter';
 
 // Seen episodes are saved as ranges: ["S1E1-10", "S2E3"]. A long show stays readable in its note.
 export type SeenEpisodes = Map<number, Set<number>>;

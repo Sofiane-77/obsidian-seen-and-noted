@@ -1,4 +1,4 @@
-import type { Frontmatter } from './media';
+import type { Frontmatter } from './frontmatter';
 import { normalize } from './text';
 
 // Lines of "rating_details", one per criterion, in the words of the user:

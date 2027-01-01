@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { mergeViewings } from '../src/modules/screen/domain/imports';
-import { parseMedia, type Frontmatter } from '../src/modules/screen/domain/media';
+import { parseMedia } from '../src/modules/screen/domain/media';
+import { type Frontmatter } from '../src/modules/screen/domain/frontmatter';
 import { dayOfNote, memories, quoteOfDay } from '../src/modules/screen/domain/memories';
 import { parseSearch } from '../src/modules/screen/domain/search';
 import { computeStats } from '../src/modules/screen/domain/stats';

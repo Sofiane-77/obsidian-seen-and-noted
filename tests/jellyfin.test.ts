@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ageOf, ageRating, isForAge } from '../src/modules/screen/domain/ageRating';
 import { cleanAddress, indexOf, itemOf, pageUrl, readJellyfin, type JellyfinItem } from '../src/modules/screen/domain/jellyfin';
 import { newNoteProperties, refreshChanges, tmdbProperties } from '../src/modules/screen/domain/properties';
-import { PropertyMap, sortKeys, USUAL_ORDER, withMoved, PROPERTIES } from '../src/modules/screen/domain/propertyMap';
+import { sortKeys, withMoved } from '../src/modules/screen/domain/propertyMap';
+import { USUAL_ORDER, PROPERTIES, noteMap } from '../src/modules/screen/domain/noteProperties';
 import { parseSearch } from '../src/modules/screen/domain/search';
 import { JellyfinClient, type HttpRequest } from '../src/modules/screen/providers/jellyfin';
 import { media } from './helpers';
@@ -38,7 +39,7 @@ describe('age rating', () => {
 });
 
 describe('order of the properties', () => {
-	const map = (propertyOrder: string[], more = {}) => new PropertyMap({ propertyOrder, propertyNames: {}, formerNames: {}, hiddenProperties: [], listFormat: 'text', ...more });
+	const map = (propertyOrder: string[], more = {}) => noteMap({ propertyOrder, propertyNames: {}, formerNames: {}, hiddenProperties: [], listFormat: 'text', ...more });
 	it('knows every property', () => {
 		expect([...USUAL_ORDER].sort()).toEqual([...PROPERTIES.map(({ name }) => name), 'aliases', 'tags'].sort());
 		const made = Object.keys(newNoteProperties('Movie', { ...film(['FR', 'U', 3]), imdb_id: 'tt0113277' }, { status: 'Watched', rating: 4, watched: [] }, 'fr-FR', 'FR'));

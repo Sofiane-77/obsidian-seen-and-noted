@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { parseCsv } from '../src/modules/screen/domain/csv';
 import { choose, chooseEqual, contenders, duelsLeft, isPlaced, opponent, startRange, type Range } from '../src/modules/screen/domain/duel';
 import { fullExport, letterboxdFilms, letterboxdWatchlist, writeCsv, type ExportedTitle } from '../src/modules/screen/domain/export';
-import { parseMedia, type Frontmatter, type Media } from '../src/modules/screen/domain/media';
+import { parseMedia, type Media } from '../src/modules/screen/domain/media';
+import { type Frontmatter } from '../src/modules/screen/domain/frontmatter';
 import { hasLink, parseShared } from '../src/modules/screen/domain/sharedLink';
 import { parseViewings } from '../src/modules/screen/domain/viewings';
 

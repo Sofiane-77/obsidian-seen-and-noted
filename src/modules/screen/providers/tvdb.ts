@@ -1,6 +1,7 @@
 import { readTvdbEpisodes, readTvdbOrders, type TvdbEpisode, type TvdbOrder } from '../domain/tvdb';
 import { isObject } from '../domain/imports';
-import { toText, type MediaType } from '../domain/media';
+import { type MediaType } from '../domain/media';
+import { toText } from '../domain/frontmatter';
 import type { HttpSend } from './jellyfin';
 import type { HttpResponse } from './tmdb';
 

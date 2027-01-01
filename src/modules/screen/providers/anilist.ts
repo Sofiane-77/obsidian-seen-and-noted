@@ -3,7 +3,7 @@ import { AnimeAccountClient } from './animeAccount';
 import { animeTitles, isListed, type AnimeStatus, type Entry } from '../domain/anime';
 import { isObject, joinExtras, plainText, toObjects, toRating, type Json } from '../domain/imports';
 import { malChanges, type MalChange, type MalEntry } from '../domain/malSend';
-import { toNumber, toText } from '../domain/media';
+import { toNumber, toText } from '../domain/frontmatter';
 import type { Outgoing } from '../domain/remote';
 import { isOk, PlayerError, type Pairing } from './pairing';
 import type { HttpResponse } from './tmdb';

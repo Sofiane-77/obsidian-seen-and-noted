@@ -1,6 +1,6 @@
 import { isValidDate } from './dates';
 import { countSeen, formatSeen, joinEpisodes, parseSeen, type SeenEpisodes } from './episodes';
-import type { Frontmatter } from './media';
+import type { Frontmatter } from './frontmatter';
 
 // Lines of "earlier_runs", one each time a show is started again:
 // 2025-01-03 → 2025-03-02 · S1E1-10, S2E1-8 · 4.5/5

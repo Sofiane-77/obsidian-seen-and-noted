@@ -11,17 +11,6 @@ export type SheetBlock = typeof SHEET_BLOCKS[number];
 export const STATS_BLOCKS = ['goal', 'watchlistTime', 'memories', 'dayGrid', 'months', 'ratings', 'criteria', 'genres', 'directors', 'writers', 'actors', 'countries', 'sagas', 'studios', 'boxOfficeHits', 'networks', 'episodesByShow', 'companions', 'places', 'decades', 'littleFacts', 'surprises'] as const;
 export type StatsBlock = typeof STATS_BLOCKS[number];
 
-// The order chosen by the user. What was added since then comes after its usual neighbour.
-export function inOrder<T extends string>(all: readonly T[], saved: readonly string[]): T[] {
-	const result = all.filter(name => saved.includes(name)).sort((a, b) => saved.indexOf(a) - saved.indexOf(b));
-	all.forEach((name, i) => {
-		if (result.includes(name)) return;
-		const previous = all[i - 1];
-		result.splice(previous === undefined ? 0 : result.indexOf(previous) + 1, 0, name);
-	});
-	return result;
-}
-
 // Trades places with the previous (-1) or next (1) one on screen. The hidden ones do not count.
 export function move<T extends string>(order: readonly T[], name: T, step: -1 | 1, isShown: (name: T) => boolean): T[] {
 	const shown = order.filter(isShown);

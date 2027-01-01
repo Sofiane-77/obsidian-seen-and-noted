@@ -1,7 +1,8 @@
 import { readKept } from '../domain/keptDetails';
 import { pictureUrl } from '../domain/poster';
 import { Notice } from 'obsidian';
-import { toText, type Media } from '../domain/media';
+import { type Media } from '../domain/media';
+import { toText } from '../domain/frontmatter';
 import type { PictureMove } from '../ui/movePicturesModal';
 import { t } from '../i18n';
 import { type UndoEntry } from '../library';

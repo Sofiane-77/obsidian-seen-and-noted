@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { episodesAround } from '../src/modules/screen/domain/episodes';
 import { FEATURES, NOT_ESSENTIAL, presetOf } from '../src/modules/screen/domain/features';
 import { menuStatuses } from '../src/modules/screen/domain/media';
-import { inOrder, PHONE_SHEET_BLOCKS, SHEET_BLOCKS } from '../src/modules/screen/domain/order';
+import { PHONE_SHEET_BLOCKS, SHEET_BLOCKS } from '../src/modules/screen/domain/order';
+import { inOrder } from '../src/modules/screen/domain/inOrder';
 
 describe('ready-made sets of features', () => {
 	it('knows which one is in use', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fullExport } from '../src/modules/screen/domain/export';
 import { importChanges, mergeTitles, newTitle, readImport } from '../src/modules/screen/domain/imports';
 import { mergeProperties } from '../src/modules/screen/domain/merge';
-import { PROPERTIES, USUAL_ORDER } from '../src/modules/screen/domain/propertyMap';
+import { PROPERTIES, USUAL_ORDER } from '../src/modules/screen/domain/noteProperties';
 import { parseSearch } from '../src/modules/screen/domain/search';
 import { joinWarnings, readWarnings, WARNING_SUBJECTS, warningIn, warningName } from '../src/modules/screen/domain/warnings';
 import { DEFAULT_SETTINGS } from '../src/modules/screen/settings';

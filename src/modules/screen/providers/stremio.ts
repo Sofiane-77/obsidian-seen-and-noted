@@ -1,5 +1,5 @@
 import type { WatchedEpisode } from '../domain/episodeDates';
-import { toText } from '../domain/media';
+import { toText } from '../domain/frontmatter';
 import type { PlayerTitle } from '../domain/player';
 import { hasEpisodes, readEpisodes, stremioTitles, timeOf, type DecodeBase64, type StremioVideo } from '../domain/stremio';
 import type { HttpSend, ReadingOptions } from './jellyfin';

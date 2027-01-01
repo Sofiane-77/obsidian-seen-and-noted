@@ -5,7 +5,8 @@ import { latinTitle } from './latinTitle';
 import type { ElsewhereSource } from './elsewhere';
 import type { Episode } from './episodes';
 import { seasonsText } from './noteShow';
-import { DEFAULT_TAG, keepOwn, meaningOf, toList, toText, type Frontmatter, type Media, type MediaType } from './media';
+import { DEFAULT_TAG, keepOwn, meaningOf, type Media, type MediaType } from './media';
+import { toList, toText, type Frontmatter } from './frontmatter';
 
 interface Named { name: string }
 export interface CastMember extends Named { id: number; character?: string; profile_path?: string | null }

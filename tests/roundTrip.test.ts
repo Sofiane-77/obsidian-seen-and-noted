@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { parseSeen } from '../src/modules/screen/domain/episodes';
 import { fullExport } from '../src/modules/screen/domain/export';
 import { readImport } from '../src/modules/screen/domain/imports';
-import { parseMedia, type Frontmatter } from '../src/modules/screen/domain/media';
+import { parseMedia } from '../src/modules/screen/domain/media';
+import { type Frontmatter } from '../src/modules/screen/domain/frontmatter';
 import { parseViewings } from '../src/modules/screen/domain/viewings';
 
 const make = (properties: Frontmatter, lists: string[] = []) => {

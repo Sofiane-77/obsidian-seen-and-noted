@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { cleanFields, fieldKey, groupValue, renamedOptions, startsDown, withRenamedOptions, type OwnField } from '../src/modules/screen/domain/fields';
 import { groupMedia, readView, type SavedView } from '../src/modules/screen/domain/libraryView';
-import type { Frontmatter } from '../src/modules/screen/domain/media';
+import type { Frontmatter } from '../src/modules/screen/domain/frontmatter';
 import { allMoods, changedMoods, isOnlyLength } from '../src/modules/screen/domain/moods';
 import { parseSearch, useOwnWords } from '../src/modules/screen/domain/search';
 import { readSettingsFile, writeSettingsFile } from '../src/modules/screen/domain/settingsFile';

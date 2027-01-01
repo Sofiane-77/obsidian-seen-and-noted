@@ -1,6 +1,7 @@
 import { Platform, Setting } from 'obsidian';
 import { dayBefore, toLocalDate } from '../domain/dates';
-import { meaningOf, shownStatuses, toList, WATCHED_STATUSES, type MediaType } from '../domain/media';
+import { meaningOf, shownStatuses, WATCHED_STATUSES, type MediaType } from '../domain/media';
+import { toList } from '../domain/frontmatter';
 import type { UserChoices } from '../domain/properties';
 import { formatDate, statusLabel, t } from '../i18n';
 import type { ScreenModule } from '../module';

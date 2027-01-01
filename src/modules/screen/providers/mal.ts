@@ -4,7 +4,7 @@ import { animeTitles, isListed, type AnimeStatus, type Entry } from '../domain/a
 import { parseDate } from '../domain/dates';
 import { isObject, toObjects, toRating, type Json } from '../domain/imports';
 import { malChanges, type MalEntry } from '../domain/malSend';
-import { toNumber, toText } from '../domain/media';
+import { toNumber, toText } from '../domain/frontmatter';
 import type { Outgoing } from '../domain/remote';
 import { PlayerError, type Pairing } from './pairing';
 import type { HttpResponse } from './tmdb';

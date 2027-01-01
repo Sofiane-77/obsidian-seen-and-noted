@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { hashOf } from '../src/modules/screen/services/autoSync';
 import { previewImport } from '../src/modules/screen/domain/importPreview';
 import { importChanges, joinExtras, mergeTitles, newTitle, readImport, type ImportedTitle, type TextFile } from '../src/modules/screen/domain/imports';
-import type { Frontmatter } from '../src/modules/screen/domain/media';
+import type { Frontmatter } from '../src/modules/screen/domain/frontmatter';
 import { readNotes, readPluginFile, readWatchLog } from '../src/modules/screen/domain/pluginImports';
 import { withoutListed, writeMatches, type Match } from '../src/modules/screen/services/importer';
 import type { ScreenModule } from '../src/modules/screen/module';

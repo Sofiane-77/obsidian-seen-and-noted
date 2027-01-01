@@ -1,6 +1,7 @@
 import { genreName } from './genres';
 import { isObject } from './imports';
-import { toText, type MediaType } from './media';
+import { type MediaType } from './media';
+import { toText } from './frontmatter';
 import type { RawTitle, TmdbDetails, TmdbSeason } from './properties';
 
 // Without a TMDB key, titles come from the public catalogue of Stremio (Cinemeta) and from Wikidata.

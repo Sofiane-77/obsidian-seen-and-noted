@@ -1,5 +1,6 @@
 import { parseDate, toLocalDate } from './dates';
-import { toText, type Frontmatter, type MediaType } from './media';
+import { type MediaType } from './media';
+import { toText, type Frontmatter } from './frontmatter';
 import { normalize } from './text';
 import { joinWarnings, readWarnings, WARNING_SUBJECTS, warningName } from './warnings';
 

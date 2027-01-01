@@ -1,6 +1,7 @@
 import { AccountClient, chunks, type AccountReading, type AccountReadingOptions, type SendingOptions, type Sent, type Session } from './account';
 import { isObject, readImport, toObjects, type Json, type TextFile } from '../domain/imports';
-import { toNumber, toText, type MediaType } from '../domain/media';
+import { type MediaType } from '../domain/media';
+import { toNumber, toText } from '../domain/frontmatter';
 import { instantOf, type Outgoing } from '../domain/remote';
 import { isOk, isPageOf, PlayerError, type Pairing } from './pairing';
 import type { HttpResponse } from './tmdb';

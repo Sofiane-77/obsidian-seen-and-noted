@@ -1,6 +1,6 @@
 import { AccountClient, APP_NAME, chunks, form, FORM, type AccountReading, type AccountReadingOptions, type AccountStore, type SendingOptions, type Session } from './account';
 import { isObject, toObjects, type ImportedTitle, type Json } from '../domain/imports';
-import { toNumber, toText } from '../domain/media';
+import { toNumber, toText } from '../domain/frontmatter';
 import { instantOf, type Outgoing } from '../domain/remote';
 import { readSimklJson } from '../domain/simkl';
 import type { HttpSend } from './jellyfin';

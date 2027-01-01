@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PROPERTIES } from '../src/modules/screen/domain/propertyMap';
+import { PROPERTIES } from '../src/modules/screen/domain/noteProperties';
 import { propertyLabel, valueText } from '../src/modules/screen/ui/propertyText';
 
 const language = vi.hoisted(() => ({ now: 'en' }));

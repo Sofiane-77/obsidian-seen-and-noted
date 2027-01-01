@@ -1,4 +1,4 @@
-import { toNumber, toText } from '../domain/media';
+import { toNumber, toText } from '../domain/frontmatter';
 import { nuvioTitles, type NuvioAccount, type NuvioProfile } from '../domain/nuvio';
 import type { PlayerTitle } from '../domain/player';
 import type { HttpSend, ReadingOptions } from './jellyfin';

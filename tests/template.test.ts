@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseMedia } from '../src/modules/screen/domain/media';
 import { refreshChanges } from '../src/modules/screen/domain/properties';
-import { checkName, PROPERTIES, PropertyMap, renameKeys, type PropertyOptions } from '../src/modules/screen/domain/propertyMap';
+import { renameKeys, type PropertyOptions } from '../src/modules/screen/domain/propertyMap';
+import { PROPERTIES, noteMap } from '../src/modules/screen/domain/noteProperties';
 import { fillFileName, fillTags, fillText, mergeTemplate, noteVariables, quoteVariables, safeProperties, splitTemplate } from '../src/modules/screen/domain/template';
 
 const options = (values: Partial<PropertyOptions> = {}): PropertyOptions => ({ propertyOrder: [], propertyNames: {}, formerNames: {}, hiddenProperties: [], listFormat: 'text', ...values });
@@ -10,13 +11,13 @@ const old = { Title: 'Heat', Type: 'Movie', 'TMDB ID': 949, Rating: 4, Genre: 'C
 
 describe('names of properties', () => {
 	it('changes nothing by default', () => {
-		const map = new PropertyMap(options());
+		const map = noteMap(options());
 		expect(map.read(old)).toEqual(old);
 		expect(map.write({}, old)).toEqual(old);
 		expect(map.convert(old)).toEqual({ names: [], lists: {} });
 	});
 	it('reads old and new notes alike, and keeps the names of each', () => {
-		const map = new PropertyMap(options({ propertyNames: french }));
+		const map = noteMap(options({ propertyNames: french }));
 		const renamed = map.write({}, old);
 		expect(renamed).toMatchObject({ Titre: 'Heat', Note: 4, 'Numéro TMDB': 949, mine: 'x' });
 		expect(parseMedia('a.md', map.read(renamed))).toEqual(parseMedia('a.md', map.read(old)));
@@ -24,17 +25,17 @@ describe('names of properties', () => {
 		expect(map.write(renamed, { Rating: 5 })).toEqual({ Note: 5 });
 	});
 	it('still reads a name chosen before', () => {
-		const map = new PropertyMap(options({ propertyNames: { Rating: 'Score' }, formerNames: { Rating: ['Note'] } }));
+		const map = noteMap(options({ propertyNames: { Rating: 'Score' }, formerNames: { Rating: ['Note'] } }));
 		expect(map.read({ Note: 3 })['Rating']).toBe(3);
 		expect(map.write({ Note: 3 }, { Rating: 4 })).toEqual({ Note: 4 });
 	});
 	it('leaves out unwanted properties, but updates the notes that have them', () => {
-		const map = new PropertyMap(options({ hiddenProperties: ['budget', 'Rating'] }));
+		const map = noteMap(options({ hiddenProperties: ['budget', 'Rating'] }));
 		expect(map.write({}, { budget: 1, Rating: 2 })).toEqual({ Rating: 2 });
 		expect(map.write({ budget: 0 }, { budget: 1 })).toEqual({ budget: 1 });
 	});
 	it('writes lists as the note does', () => {
-		const map = new PropertyMap(options({ listFormat: 'links' }));
+		const map = noteMap(options({ listFormat: 'links' }));
 		expect(map.write({}, { Genre: 'Crime, Drama', Cast: 'Al Pacino' })).toEqual({ Genre: ['Crime', 'Drama'], Cast: ['[[Al Pacino]]'] });
 		expect(map.write({ Cast: 'A, B' }, { Cast: 'A, C' })).toEqual({ Cast: 'A, C' });
 		expect(parseMedia('a.md', { ...old, Cast: ['[[Al Pacino]]', '[[People/Val Kilmer|Val Kilmer]]'] })?.cast).toEqual(['Al Pacino', 'Val Kilmer']);
@@ -44,7 +45,7 @@ describe('names of properties', () => {
 		expect(changes).not.toHaveProperty('Genre');
 	});
 	it('converts a note in place, in the same order, and back', () => {
-		const map = new PropertyMap(options({ propertyNames: french, listFormat: 'list' }));
+		const map = noteMap(options({ propertyNames: french, listFormat: 'list' }));
 		const note: Record<string, unknown> = { ...old };
 		const { names, lists } = map.convert(note);
 		renameKeys(note, names);
@@ -54,11 +55,11 @@ describe('names of properties', () => {
 		expect(JSON.stringify(note)).toBe(JSON.stringify(old));
 	});
 	it('refuses names that would mix up two properties', () => {
-		expect(checkName('Rating', 'Status', options())).toBe('taken');
-		expect(checkName('Rating', 'tags', options())).toBe('taken');
-		expect(checkName('Rating', 'note', options({ propertyNames: { overview: 'Note' } }))).toBe('taken');
-		expect(checkName('Rating', 'a: [b]', options())).toBe('invalid');
-		for (const { name, french: value } of PROPERTIES) expect(checkName(name, value, options({ propertyNames: french }))).toBeNull();
+		expect(noteMap(options()).checkName('Rating', 'Status')).toBe('taken');
+		expect(noteMap(options()).checkName('Rating', 'tags')).toBe('taken');
+		expect(noteMap(options({ propertyNames: { overview: 'Note' } })).checkName('Rating', 'note')).toBe('taken');
+		expect(noteMap(options()).checkName('Rating', 'a: [b]')).toBe('invalid');
+		for (const { name, french: value } of PROPERTIES) expect(noteMap(options({ propertyNames: french })).checkName(name, value)).toBeNull();
 	});
 });
 

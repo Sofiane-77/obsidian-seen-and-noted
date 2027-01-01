@@ -1,4 +1,4 @@
-import { toText, type Frontmatter } from './media';
+import { toText, type Frontmatter } from './frontmatter';
 import { pictureUrl } from './poster';
 import type { TmdbDetails } from './properties';
 import { seasonsText } from './noteShow';

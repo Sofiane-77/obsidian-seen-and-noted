@@ -1,7 +1,8 @@
 import type { Episode } from './episodes';
 import { countSeen, formatSeen, parseSeen, withEpisodes, type SeenEpisodes } from './episodes';
 import { DAY_LIMIT, currentDates, datesOf, parseEpisodeDates } from './episodeDates';
-import { mediaKey, ratingOf, type Frontmatter, type MediaType } from './media';
+import { mediaKey, ratingOf, type MediaType } from './media';
+import { type Frontmatter } from './frontmatter';
 import { runsEnd } from './runs';
 import { dayBefore } from './dates';
 import { parseViewings } from './viewings';

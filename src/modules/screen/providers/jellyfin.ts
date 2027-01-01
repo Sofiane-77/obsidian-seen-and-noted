@@ -1,5 +1,5 @@
 import { cleanAddress, indexOf, type JellyfinAccount, type JellyfinItem, type JellyfinLibrary } from '../domain/jellyfin';
-import { toText } from '../domain/media';
+import { toText } from '../domain/frontmatter';
 import type { HttpResponse } from './tmdb';
 
 const PAGE = 500;

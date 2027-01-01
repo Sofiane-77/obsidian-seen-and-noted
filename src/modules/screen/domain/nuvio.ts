@@ -1,5 +1,5 @@
 import type { WatchedEpisode } from './episodeDates';
-import { toNumber, toText } from './media';
+import { toNumber, toText } from './frontmatter';
 import { dayAt, tickedTogether, type PlayerTitle } from './player';
 import { episodeOf, idsOf, typeOfContent } from './stremio';
 

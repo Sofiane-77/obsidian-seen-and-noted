@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mergeTitles, newTitle, importChanges } from '../src/modules/screen/domain/imports';
 import { guessScale, readNotes, readPluginFile, readWatchLog, type Note } from '../src/modules/screen/domain/pluginImports';
-import type { Frontmatter } from '../src/modules/screen/domain/media';
+import type { Frontmatter } from '../src/modules/screen/domain/frontmatter';
 
 const note = (path: string, properties: Frontmatter): Note => ({ path, properties });
 const read = (...notes: Note[]) => readNotes(notes).map(source => ({ name: source.name, scale: source.scale, titles: source.read(source.scale) }));

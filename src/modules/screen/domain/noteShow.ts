@@ -1,4 +1,5 @@
-import { toText, type Frontmatter, type Media } from './media';
+import { type Media } from './media';
+import { toText, type Frontmatter } from './frontmatter';
 import type { Episode } from './episodes';
 import type { TmdbDetails, TmdbSeason } from './properties';
 

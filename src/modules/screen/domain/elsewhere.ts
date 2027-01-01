@@ -1,7 +1,8 @@
 import type { Episode } from './episodes';
 import { genreName } from './genres';
 import { isObject } from './imports';
-import { toNumber, toText, type MediaType } from './media';
+import { type MediaType } from './media';
+import { toNumber, toText } from './frontmatter';
 import type { TmdbDetails, TmdbSeason } from './properties';
 import { normalize } from './text';
 import type { TvdbEpisode } from './tvdb';

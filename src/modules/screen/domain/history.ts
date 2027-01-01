@@ -1,4 +1,5 @@
-import type { Frontmatter, MediaType } from './media';
+import type { MediaType } from './media';
+import type { Frontmatter } from './frontmatter';
 
 // What was changed, kept in a file of the plugin: the way back outlives Obsidian.
 interface Changed { before: Frontmatter; after: Frontmatter }

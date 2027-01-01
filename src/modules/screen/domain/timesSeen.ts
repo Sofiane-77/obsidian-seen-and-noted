@@ -1,4 +1,5 @@
-import { meaningOf, toDates, toNumber, toText, type Frontmatter, type MediaType } from './media';
+import { meaningOf, type MediaType } from './media';
+import { toDates, toNumber, toText, type Frontmatter } from './frontmatter';
 import { linesOf } from './runs';
 
 // How many times it was seen. The dates say it by themselves: only the times nobody remembers the day of are written.

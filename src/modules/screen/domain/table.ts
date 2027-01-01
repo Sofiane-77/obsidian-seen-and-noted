@@ -6,7 +6,8 @@ import { dated, joinExtras, newTitle, plainLines, plainText, toDay, toRating, ty
 import { isPublic } from './kept';
 import { isNotionTable, notionPages, notionText } from './notion';
 import { isFreeName } from './fields';
-import { meaningOf, ownStatus, toNumber, type MediaType } from './media';
+import { meaningOf, ownStatus, type MediaType } from './media';
+import { toNumber } from './frontmatter';
 import { normalize } from './search';
 import { isStartOf } from './viewings';
 import { readWarnings } from './warnings';

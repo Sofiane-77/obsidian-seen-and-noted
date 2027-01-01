@@ -1,6 +1,6 @@
 import type { Episode } from './episodes';
 import { sanitizeFileName } from './filename';
-import { toNumber, toText, type Frontmatter } from './media';
+import { toNumber, toText, type Frontmatter } from './frontmatter';
 
 // The note of an episode or of a whole season (number: null), made only when it is asked for. It can be renamed and moved: its
 // properties say what it is about. What was seen and rated stays in the note of the show.

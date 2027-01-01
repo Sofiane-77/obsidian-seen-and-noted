@@ -1,7 +1,8 @@
 import { currentDates, datesOf } from './episodeDates';
 import { parseSeen } from './episodes';
 import type { ImportedTitle } from './imports';
-import type { Frontmatter, Media, MediaType } from './media';
+import type { Media, MediaType } from './media';
+import type { Frontmatter } from './frontmatter';
 
 // What an account knows of a title. It is also what was already sent there: kept in a file, it is never asked twice.
 export interface Known {

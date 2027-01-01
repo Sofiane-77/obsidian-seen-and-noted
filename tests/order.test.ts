@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { inOrder, move } from '../src/modules/screen/domain/order';
+import { move } from '../src/modules/screen/domain/order';
+import { inOrder } from '../src/modules/screen/domain/inOrder';
 
 const all = ['a', 'b', 'c', 'd'] as const;
 const every = () => true;

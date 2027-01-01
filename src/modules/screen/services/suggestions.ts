@@ -1,5 +1,6 @@
 import { pictureUrl } from '../domain/poster';
-import { toList, parseMedia, WATCHED_STATUSES, type Media, type MediaType } from '../domain/media';
+import { parseMedia, WATCHED_STATUSES, type Media, type MediaType } from '../domain/media';
+import { toList } from '../domain/frontmatter';
 import { platformNames, withShownNames } from '../domain/names';
 import { tmdbProperties } from '../domain/properties';
 import { isRefused } from '../domain/refused';

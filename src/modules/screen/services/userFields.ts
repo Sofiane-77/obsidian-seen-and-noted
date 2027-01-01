@@ -1,5 +1,6 @@
 import { Notice } from 'obsidian';
-import { isKnownStatus, isSameStatus, meaningOf, type OwnStatus, type Frontmatter, type Media } from '../domain/media';
+import { isKnownStatus, isSameStatus, meaningOf, type OwnStatus, type Media } from '../domain/media';
+import { type Frontmatter } from '../domain/frontmatter';
 import { normalize } from '../domain/search';
 import { formatRating, inEveryLanguage, t } from '../i18n';
 import { criteriaAverage as averageOfCriteria, criteriaProperty, isSameCriterion, parseCriteria, withCriterionRenamed } from '../domain/criteria';

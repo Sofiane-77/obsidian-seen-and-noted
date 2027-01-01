@@ -5,7 +5,8 @@ import { newEpisodeDates } from './episodeDates';
 import { parseSeen } from './episodes';
 import { onlyNew } from './runs';
 import { importChanges, namedStatus, type ImportedTitle } from './imports';
-import { meaningOf, toText, type Frontmatter, type MediaType } from './media';
+import { meaningOf, type MediaType } from './media';
+import { toText, type Frontmatter } from './frontmatter';
 import { parseViewings } from './viewings';
 
 // What an import would write for one title, before writing it

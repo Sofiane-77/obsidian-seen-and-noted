@@ -4,7 +4,8 @@ import { parseViewings, withCompany, type Viewing } from './domain/viewings';
 import { Events, normalizePath, parseYaml, stringifyYaml, TFile, TFolder, type App } from 'obsidian';
 import { countByDay, parseEpisodeDates } from './domain/episodeDates';
 import { hasFeature } from './domain/features';
-import { DEFAULT_TAG, parseMedia, toTags, toText, type Frontmatter, type Media, type MediaType } from './domain/media';
+import { DEFAULT_TAG, parseMedia, type Media, type MediaType } from './domain/media';
+import { toTags, toText, type Frontmatter } from './domain/frontmatter';
 import { sanitizeFileName } from './domain/filename';
 import { withShownNames } from './domain/names';
 import { parseDate, toLocalDate } from './domain/dates';
@@ -20,6 +21,7 @@ import { packEntry, unpackEntry } from './domain/history';
 import { endStop } from './domain/stopped';
 import { withEstimate } from './domain/watchDates';
 import { PropertyMap, renameKeys, sortKeys } from './domain/propertyMap';
+import { noteMap } from './domain/noteProperties';
 import { DEFAULT_TAGS, fillFileName, fillTags, fillText, mergeTemplate, noteVariables, quoteVariables, safeProperties, splitTemplate, isTemplate, templateFor } from './domain/template';
 import { defaultLanguage, t } from './i18n';
 import type { SeenAndNotedSettings } from './settings';
@@ -178,7 +180,7 @@ export class Library extends Events {
 	}
 
 	properties(): PropertyMap {
-		return new PropertyMap(this.settings());
+		return noteMap(this.settings());
 	}
 
 	// Just after a change, Obsidian has not read the note again: it still has the properties it had

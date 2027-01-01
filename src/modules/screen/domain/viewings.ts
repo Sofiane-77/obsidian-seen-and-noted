@@ -1,5 +1,6 @@
 import { isValidDate } from './dates';
-import { toDates, toList, type Frontmatter, type Media } from './media';
+import { type Media } from './media';
+import { toDates, toList, type Frontmatter } from './frontmatter';
 
 // "watched" stays a plain list of dates, easy to use in Bases. The rating and the comment of a
 // viewing are lines of "watch_notes" that can be read and edited by hand:

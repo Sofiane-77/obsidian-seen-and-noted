@@ -1,8 +1,8 @@
 import { getLanguage } from 'obsidian';
 import { toBritish } from '../../../core/i18n/british';
-import { toList, toText } from '../domain/media';
+import { toList, toText } from '../domain/frontmatter';
 import { isUsualMood } from '../domain/moods';
-import { PROPERTIES } from '../domain/propertyMap';
+import { PROPERTIES } from '../domain/noteProperties';
 import { readWarnings } from '../domain/warnings';
 import { formatDate, formatDuration, formatNumber, formatRating, isFrench, statusLabel, t, warningLabel } from '../i18n';
 

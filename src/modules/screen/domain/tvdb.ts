@@ -2,7 +2,7 @@ import { parseDate } from './dates';
 import type { EpisodeGroup } from './episodeOrder';
 import type { Episode } from './episodes';
 import { isObject, toObjects, type Json } from './imports';
-import { toNumber, toText } from './media';
+import { toNumber, toText } from './frontmatter';
 import { normalize } from './search';
 
 // The orders of TheTVDB, in the order they are proposed

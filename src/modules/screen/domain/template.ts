@@ -1,6 +1,8 @@
-import { toList, toText, type Frontmatter, type MediaType } from './media';
+import { type MediaType } from './media';
+import { toList, toText, type Frontmatter } from './frontmatter';
 import { sanitizeFileName } from './filename';
-import { formatList, type ListFormat } from './propertyMap';
+import { type ListFormat } from './propertyMap';
+import { formatNames } from './noteProperties';
 import { normalize } from './search';
 import { inScale } from './rating';
 
@@ -32,7 +34,7 @@ export function safeProperties(properties: Frontmatter): Frontmatter {
 export function noteVariables(properties: Frontmatter, type: MediaType, id: number | null, today: string, format: ListFormat): Variables {
 	const date = toText(properties['release_date']) || toText(properties['First Air Date']);
 	const list = (name: string) => {
-		const value = formatList(name, toText(properties[name]) || properties[name], format === 'links' ? 'links' : 'list') as string[];
+		const value = formatNames(name, toText(properties[name]) || properties[name], format === 'links' ? 'links' : 'list') as string[];
 		return value.map(isolate);
 	};
 	const text = (name: string) => isolate(toText(properties[name])).replace(/\s+/g, ' ');

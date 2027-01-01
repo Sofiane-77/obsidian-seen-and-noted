@@ -1,7 +1,7 @@
 import { parseCsv } from './csv';
 import { joinDates, type WatchedEpisode } from './episodeDates';
 import { newTitle, toDay, toObjects, type ImportedTitle, type Json } from './imports';
-import { toNumber, toText } from './media';
+import { toNumber, toText } from './frontmatter';
 import { splitYear } from './table';
 import type { EpisodeNote } from './episodeNotes';
 

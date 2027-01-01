@@ -1,5 +1,5 @@
 import { normalize } from './text';
-import { toList } from './media';
+import { toList } from './frontmatter';
 
 // What a person can want to know before watching. The notes hold the English name, like the statuses, and any words of the user as they are.
 const SUBJECTS: readonly [english: string, french: string][] = [

@@ -1,4 +1,5 @@
-import { toNumber, toText, type Frontmatter, type Media } from './media';
+import { type Media } from './media';
+import { toNumber, toText, type Frontmatter } from './frontmatter';
 
 // What an update from TMDB would write in one note, under the names of the plugin
 export interface RefreshPreview {

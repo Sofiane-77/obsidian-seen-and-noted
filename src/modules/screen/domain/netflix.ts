@@ -1,5 +1,5 @@
 import { dated, newTitle, mergeTitles, toDay, type EpisodeName, type ImportedTitle } from './imports';
-import { toNumber, toText } from './media';
+import { toNumber, toText } from './frontmatter';
 import { normalize } from './search';
 import { columnKey, dateReader, type Row } from './table';
 

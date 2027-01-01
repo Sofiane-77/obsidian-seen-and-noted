@@ -1,4 +1,4 @@
-import type { Frontmatter } from './media';
+import type { Frontmatter } from './frontmatter';
 
 // Lines of "episode_notes", written like the ones of "watch_notes":
 // S1 · 4/5 · Slow start

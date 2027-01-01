@@ -1,8 +1,8 @@
+import { type Frontmatter, toText, toNumber, toList, toDates, toTags } from './frontmatter';
 import type { Criterion } from './criteria';
 import { parseDate } from './dates';
 
 export type MediaType = 'Movie' | 'Series';
-export type Frontmatter = Record<string, unknown>;
 
 // Names used in the notes. They are the ones of the "Movie and TV show tracker" plugin,
 // so a library made with it opens as is and stays readable by it.
@@ -128,42 +128,10 @@ export interface Media {
 	company: { date: string; people: string[]; place: string }[];
 }
 
-export function toText(value: unknown): string {
-	if (typeof value === 'string') return value.trim();
-	return typeof value === 'number' || typeof value === 'boolean' ? String(value) : '';
-}
-
 // Out of 5. 0 means that there is none.
 export function ratingOf(frontmatter: Frontmatter): number | null {
 	const rating = toNumber(frontmatter['Rating']);
 	return rating !== null && rating > 0 ? Math.min(5, Math.round(rating * 1000) / 1000) : null;
-}
-
-export function toNumber(value: unknown): number | null {
-	if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-	if (typeof value !== 'string') return null;
-	const match = /^\s*(-?\d+(?:[.,]\d+)?)/.exec(value);
-	return match?.[1] ? Number(match[1].replace(',', '.')) : null;
-}
-
-// "[[Al Pacino]]" and "[[People/Al Pacino|Al Pacino]]" are Al Pacino
-const unlink = (item: string) => item.trim().replace(/^\[\[(?:[^\]|]*\|)?([^\]]*)\]\]$/, '$1').trim();
-
-// Accepts both real lists and "a, b, c"
-export function toList(value: unknown): string[] {
-	const items = Array.isArray(value) ? value.map(toText) : toText(value).split(',');
-	return Array.from(new Set(items.map(unlink).filter(Boolean)));
-}
-
-export function toDates(value: unknown): string[] {
-	const items = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : [value];
-	const dates = items.map(parseDate).filter((date): date is string => date !== null);
-	return Array.from(new Set(dates)).sort();
-}
-
-export function toTags(value: unknown): string[] {
-	const items = Array.isArray(value) ? value.map(toText) : toText(value).split(/[,\s]+/);
-	return items.map(tag => tag.trim().replace(/^#/, '')).filter(Boolean);
 }
 
 // One line can hold commas: it is one quote

@@ -1,6 +1,7 @@
 import { Setting } from 'obsidian';
 import { readField, writeField, type FieldValue, type OwnField } from '../domain/fields';
-import { toList, toText, type Media } from '../domain/media';
+import { type Media } from '../domain/media';
+import { toList, toText } from '../domain/frontmatter';
 import { t } from '../i18n';
 import type { ScreenModule } from '../module';
 import { section } from './components';

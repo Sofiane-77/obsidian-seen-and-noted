@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { insertedText, insertLine } from '../src/modules/screen/domain/dailyNote';
 import { byMonth, firstMonths, journal, toRate } from '../src/modules/screen/domain/journal';
-import type { Frontmatter } from '../src/modules/screen/domain/media';
+import type { Frontmatter } from '../src/modules/screen/domain/frontmatter';
 import { isFromPlugin, readNotes, readReelCalendar, type Note } from '../src/modules/screen/domain/pluginImports';
 import { isRefused, withoutRefused, withRefused } from '../src/modules/screen/domain/refused';
 import { readSaved } from '../src/core/settings/savedSettings';

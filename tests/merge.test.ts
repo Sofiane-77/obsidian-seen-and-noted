@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Frontmatter } from '../src/modules/screen/domain/media';
+import type { Frontmatter } from '../src/modules/screen/domain/frontmatter';
 import { bodyOf, mergeAll, mergeProperties, needsSeasons, textsToAdd, weight } from '../src/modules/screen/domain/merge';
-import { PropertyMap } from '../src/modules/screen/domain/propertyMap';
+import { noteMap } from '../src/modules/screen/domain/noteProperties';
 
 const movie = (values: Frontmatter = {}): Frontmatter => ({ Title: 'Heat', Type: 'Movie', Status: 'Watched', Rating: 0, 'TMDB ID': 949, tags: ['tvtracker'], ...values });
 const show = (values: Frontmatter = {}): Frontmatter => ({ Title: 'Dark', Type: 'Series', Status: 'In Progress', Rating: 0, 'TMDB ID': 70523, ...values });
@@ -85,7 +85,7 @@ describe('the text of the notes', () => {
 		expect(weight(movie({ Rating: 4, watched: ['2024-01-01'] }), '')).toBeGreaterThan(weight(movie(), ''));
 	});
 	it('reads renamed properties once', () => {
-		const map = new PropertyMap({ propertyNames: { Rating: 'Note' }, formerNames: {}, hiddenProperties: [], propertyOrder: [], listFormat: 'text' });
+		const map = noteMap({ propertyNames: { Rating: 'Note' }, formerNames: {}, hiddenProperties: [], propertyOrder: [], listFormat: 'text' });
 		expect(map.readOnly({ Note: 4, shelf: 'A' })).toEqual({ Rating: 4, shelf: 'A' });
 	});
 });

@@ -1,6 +1,7 @@
 import { KEPT_PROPERTIES } from './keptDetails';
 import { simplify, type Candidate } from './imports';
-import { mediaKey, toList, toText, type Frontmatter, type Media } from './media';
+import { mediaKey, type Media } from './media';
+import { toList, toText, type Frontmatter } from './frontmatter';
 import { tmdbProperties, detailsTitle, type TmdbDetails } from './properties';
 import { isTmdbImage } from './poster';
 

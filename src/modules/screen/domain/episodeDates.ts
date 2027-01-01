@@ -1,6 +1,6 @@
 import { isValidDate } from './dates';
 import { formatSeen, parseSeen, withEpisodes, type Episode, type SeenEpisodes } from './episodes';
-import type { Frontmatter } from './media';
+import type { Frontmatter } from './frontmatter';
 import { linesOf, runsEnd } from './runs';
 
 // Lines of "episode_dates", one per day: a marathon takes a single one.

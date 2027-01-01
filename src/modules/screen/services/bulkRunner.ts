@@ -1,6 +1,7 @@
 import { Notice } from 'obsidian';
 import { failedTitles } from '../domain/failures';
-import { type Frontmatter, type Media } from '../domain/media';
+import { type Media } from '../domain/media';
+import { type Frontmatter } from '../domain/frontmatter';
 import { t } from '../i18n';
 import { type UndoEntry } from '../library';
 import { JsonFile } from './jsonFile';

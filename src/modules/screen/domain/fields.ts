@@ -1,7 +1,8 @@
 import { normalize } from './text';
 import { parseDate } from './dates';
-import { isYes, toList, toNumber, toText, type Frontmatter, type MediaType } from './media';
-import { PROPERTIES } from './propertyMap';
+import { isYes, type MediaType } from './media';
+import { toList, toNumber, toText, type Frontmatter } from './frontmatter';
+import { PROPERTIES } from './noteProperties';
 
 // Properties of the user, shown on the sheet. The note stays the only place where they are written.
 export const FIELD_KINDS = ['text', 'number', 'yes', 'choice', 'list', 'date'] as const;

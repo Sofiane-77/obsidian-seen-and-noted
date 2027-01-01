@@ -1,6 +1,6 @@
 import { isValidDate } from './dates';
 import { dated, isObject, mergeTitles, newTitle, toDay, toObjects, toRating, type ImportedTitle, type Json, type SeenUpTo } from './imports';
-import { toNumber, toText } from './media';
+import { toNumber, toText } from './frontmatter';
 
 const STATUSES: [RegExp, string][] = [[/plan/, 'Watchlist'], [/watching/, 'In Progress'], [/hold/, 'Paused'], [/drop|not ?interest/, 'Incomplete'], [/complet/, 'Complete']];
 const statusOf = (value: unknown) => STATUSES.find(([pattern]) => pattern.test(toText(value).toLowerCase()))?.[1] ?? 'Watchlist';

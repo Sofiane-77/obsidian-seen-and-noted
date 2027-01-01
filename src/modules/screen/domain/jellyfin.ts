@@ -1,5 +1,6 @@
 import { newTitle, toDay, toRating, type ImportedTitle } from './imports';
-import { mediaKey, toNumber, toText, type MediaType } from './media';
+import { mediaKey, type MediaType } from './media';
+import { toNumber, toText } from './frontmatter';
 import { tickedTogether } from './player';
 import { toImdbId } from './table';
 import { withoutBulkDays } from './tvTime';

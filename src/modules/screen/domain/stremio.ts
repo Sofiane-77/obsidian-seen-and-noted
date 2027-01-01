@@ -1,6 +1,7 @@
 import type { WatchedEpisode } from './episodeDates';
 import { isObject } from './imports';
-import { toNumber, toText, type MediaType } from './media';
+import { type MediaType } from './media';
+import { toNumber, toText } from './frontmatter';
 import { dayAt, type PlayerTitle } from './player';
 
 export interface StremioState {

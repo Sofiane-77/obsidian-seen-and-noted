@@ -6,7 +6,7 @@ import { fieldFor, importedFields, importedValue } from '../src/modules/screen/d
 import { importChanges, readImport } from '../src/modules/screen/domain/imports';
 import { previewImport } from '../src/modules/screen/domain/importPreview';
 import { readBlocks } from '../src/modules/screen/domain/kept';
-import type { Frontmatter } from '../src/modules/screen/domain/media';
+import type { Frontmatter } from '../src/modules/screen/domain/frontmatter';
 import { parseCriteria } from '../src/modules/screen/domain/criteria';
 import { parseSearch, useOwnWords, withWord, wordIn } from '../src/modules/screen/domain/search';
 import { parseViewings } from '../src/modules/screen/domain/viewings';

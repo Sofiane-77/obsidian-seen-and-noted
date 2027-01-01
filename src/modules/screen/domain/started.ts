@@ -1,5 +1,6 @@
 import { parseDate } from './dates';
-import { meaningOf, WATCHED_STATUSES, type Frontmatter } from './media';
+import { meaningOf, WATCHED_STATUSES } from './media';
+import { type Frontmatter } from './frontmatter';
 
 // The day a movie in progress was started. Once it is finished, the day goes to its viewing.
 export const NO_START = { started: undefined };
