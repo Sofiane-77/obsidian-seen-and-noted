@@ -16,7 +16,9 @@ export class JsonFile<T> {
 	private isTold = false;
 
 	// isValid: what it must hold. Anything else is as unreadable as a half written file.
-	constructor(private readonly adapter: DataAdapter, readonly path: string, private readonly isValid: (value: unknown) => boolean, private readonly report: (found: Unreadable) => void = () => {}) {}
+	// track: a write goes on after the one who asked for it has stopped.
+	constructor(private readonly adapter: DataAdapter, readonly path: string, private readonly isValid: (value: unknown) => boolean, private readonly report: (found: Unreadable) => void = () => {},
+		private readonly track: <R>(work: Promise<R>) => Promise<R> = work => work) {}
 
 	// Null: there is no file or it cannot be used
 	read(): Promise<T | null> {
@@ -30,18 +32,18 @@ export class JsonFile<T> {
 
 	// False: nothing was written, to keep a file that cannot be read
 	write(value: T): Promise<boolean> {
-		return this.inTurn(async () => {
+		return this.track(this.inTurn(async () => {
 			if ((await this.inspect()).isHeld) return false;
 			await this.adapter.write(this.path, JSON.stringify(value));
 			return true;
-		});
+		}));
 	}
 
 	// Asked by the user or once its content was used
 	remove(): Promise<void> {
-		return this.inTurn(async () => {
+		return this.track(this.inTurn(async () => {
 			if (await this.adapter.exists(this.path)) await this.adapter.remove(this.path);
-		});
+		}));
 	}
 
 	// One at a time: a file being written must not look damaged

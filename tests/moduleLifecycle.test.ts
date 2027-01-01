@@ -250,15 +250,30 @@ test('after an update of the plugin, it waits for the old one and reads what it 
 	expect((await start()).modules.running()).toHaveLength(2);
 });
 
-test('what never ends does not keep the next one away for ever', async () => {
+test('however long the old one takes, the next one does not start and it is said', async () => {
 	const { modules } = await start();
-	void modules.get('one')?.track(new Promise(() => undefined));
+	let written = () => {};
+	void modules.get('one')?.track(new Promise<void>(resolve => { written = resolve; }));
 	void modules.set('one', false);
 	void modules.set('one', true);
 	await vi.advanceTimersByTimeAsync(59_000);
+	expect(notices).toHaveLength(0);
+	await vi.advanceTimersByTimeAsync(600_000);
 	expect(modules.get('one')).toBeNull();
-	await vi.advanceTimersByTimeAsync(2000);
+	expect(notices.map(({ messageEl }) => messageEl.textContent)).toEqual([expect.stringContaining('Restart Obsidian')]);
+	expect(modules.problemOf('one')).toContain('Restart Obsidian');
+	written();
+	await vi.advanceTimersByTimeAsync(0);
 	expect(modules.get('one')).not.toBeNull();
+	expect(modules.problemOf('one')).toBeNull();
+});
+
+test('nothing is said of a long end when the module is not wanted back', async () => {
+	const { modules } = await start();
+	void modules.get('one')?.track(new Promise(() => undefined));
+	void modules.set('one', false);
+	await vi.advanceTimersByTimeAsync(120_000);
+	expect(notices).toHaveLength(0);
 });
 
 test('a choice that cannot be saved is said and still followed', async () => {

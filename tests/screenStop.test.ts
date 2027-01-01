@@ -202,6 +202,27 @@ test('nor does it start before what the plugin was completing by itself is writt
 	}
 });
 
+test('nor does it start while the history is being written', async () => {
+	const first = await startPlugin(vault, { ...ON, history: true });
+	const adapter = vault.app.vault.adapter;
+	const real = adapter.write.bind(adapter);
+	let write = () => {};
+	vi.spyOn(adapter, 'write').mockImplementation(async (to, text) => {
+		if (to.endsWith('/history.json')) await new Promise<void>(resolve => { write = resolve; });
+		await real(to, text);
+	});
+	await first.setRating(heat(first), 2, true);
+	// The pause before the history is saved is over: the file is being written
+	await vi.advanceTimersByTimeAsync(1500);
+	const host = first.host as Awaited<ReturnType<typeof startHost>>;
+	await turn(first, false);
+	await turn(first, true);
+	expect(host.module).toBeNull();
+	write();
+	await vi.advanceTimersByTimeAsync(0);
+	expect(await host.module?.history.load()).toHaveLength(1);
+});
+
 test('what was waiting for its turn to complete a note is dropped at the stop', async () => {
 	const plugin = await startPlugin(vault, ON);
 	const writes = vi.spyOn(vault.app.fileManager, 'processFrontMatter');

@@ -230,7 +230,7 @@ export class ScreenModule extends MediaModule {
 
 	// One of the files of the plugin, next to data.json
 	private file<T>(name: string, isValid: (value: unknown) => boolean = isObject): JsonFile<T> {
-		return new JsonFile(this.app.vault.adapter, `${this.folder}/${name}.json`, isValid, this.sayUnreadable);
+		return new JsonFile(this.app.vault.adapter, `${this.folder}/${name}.json`, isValid, this.sayUnreadable, work => this.track(work));
 	}
 
 	private readonly sayUnreadable = ({ name, copy }: Unreadable): void => {

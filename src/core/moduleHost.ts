@@ -12,10 +12,12 @@ interface Slot {
 	isFollowing: boolean;
 	// Why it could not start. Tried again once it was turned off.
 	problem: string | null;
+	// It has waited too long for the old one
+	isStuck: boolean;
 }
 
-// Longer than any request: past this, what the old one is doing will not end
-const LONGEST_WAIT = 60_000;
+// Longer than any request: past this, only a restart of Obsidian is likely to end it
+const LONG_WAIT = 60_000;
 
 // Starts and stops the modules, as the settings say
 export class Modules {
@@ -26,7 +28,7 @@ export class Modules {
 
 	// changed: what runs or what is waited for is no longer the same
 	constructor(private readonly host: Plugin, entries: readonly ModuleEntry[], private readonly store: SettingsStore<PluginSettings>, private readonly context: Omit<ModuleContext, 'settings'>, private readonly changed: () => void = () => {}) {
-		this.slots = entries.map(entry => ({ entry, module: null, isFollowing: false, problem: null }));
+		this.slots = entries.map(entry => ({ entry, module: null, isFollowing: false, problem: null, isStuck: false }));
 	}
 
 	entries(): ModuleEntry[] {
@@ -51,7 +53,7 @@ export class Modules {
 	problemOf(id: string): string | null {
 		const slot = this.slots.find(({ entry }) => entry.id === id);
 		if (!slot || slot.module || !this.isOn(id)) return null;
-		return slot.problem ?? (slot.isFollowing ? hostText('moduleWaiting') : null);
+		return slot.problem ?? (slot.isFollowing ? hostText(slot.isStuck ? 'moduleStuck' : 'moduleWaiting', { name: slot.entry.name() }) : null);
 	}
 
 	// Each module on its own: one that waits for its work does not hold the others
@@ -92,7 +94,7 @@ export class Modules {
 			// Nothing is waited for when Obsidian starts: it can bring the tabs back
 			const before = leftover();
 			if (before) {
-				await within(LONGEST_WAIT, before);
+				await this.waitFor(slot, before);
 				// It can have saved a new key of an account meanwhile
 				await this.store.reload();
 			}
@@ -137,13 +139,20 @@ export class Modules {
 		slot.module = null;
 		attempt(() => this.host.removeChild(old));
 		this.changed();
-		await within(LONGEST_WAIT, old.whenIdle());
+		await this.waitFor(slot, old.whenIdle());
 		this.alive.delete(old);
 	}
-}
 
-async function within(time: number, work: Promise<void>): Promise<void> {
-	let timer = 0;
-	await Promise.race([work, new Promise<void>(resolve => { timer = window.setTimeout(resolve, time); })]);
-	window.clearTimeout(timer);
+	// Never two at once: the old one could send a viewing twice or write over a newer file. A long wait is only said.
+	private async waitFor(slot: Slot, work: Promise<void>): Promise<void> {
+		const timer = window.setTimeout(() => {
+			slot.isStuck = true;
+			if (this.isStopped || !this.isOn(slot.entry.id)) return;
+			new Notice(hostText('moduleStuck', { name: slot.entry.name() }), 15_000);
+			this.changed();
+		}, LONG_WAIT);
+		await work;
+		window.clearTimeout(timer);
+		slot.isStuck = false;
+	}
 }
