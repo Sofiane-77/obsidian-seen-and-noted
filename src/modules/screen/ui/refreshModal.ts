@@ -1,7 +1,7 @@
 import { ModuleModal } from '../../../core/modal';
 import { Setting } from 'obsidian';
 import { countChanges, isRunning, withoutSkipped, type RefreshPreview } from '../domain/refreshPreview';
-import { formatNumber, t } from '../i18n';
+import { formatNumber, languageLabel, t } from '../i18n';
 import type { ScreenModule } from '../module';
 import { buttonLine } from './components';
 import { propertyLabel, valueText } from './propertyText';
@@ -26,7 +26,7 @@ export class RefreshModal extends ModuleModal {
 		const all = plugin.library.all().filter(media => media.tmdbId !== null);
 		const running = all.filter(media => isRunning(media, plugin.library.notes.frontmatter(media)));
 		const items = onlyRunning ? running : all;
-		contentEl.createEl('p', { text: t('refreshDescription', { language: plugin.language(), count: items.length }) });
+		contentEl.createEl('p', { text: t('refreshDescription', { language: languageLabel(plugin.language()), count: items.length }) });
 		if (running.length > 0 && running.length < all.length) {
 			new Setting(contentEl).setName(t('refreshWhich')).addDropdown(dropdown => dropdown
 				.addOption('all', t('refreshAllTitles', { count: all.length })).addOption('running', t('refreshRunning', { count: running.length }))

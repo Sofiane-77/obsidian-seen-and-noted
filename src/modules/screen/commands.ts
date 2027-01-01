@@ -14,7 +14,6 @@ import { CalendarModal } from './ui/calendarModal';
 import { ExportModal } from './ui/exportModal';
 import { GuessDatesModal } from './ui/bulkModals';
 import { EpisodeDaysModal } from './ui/episodeDaysModal';
-import { RefreshModal } from './ui/refreshModal';
 import { InsertQuoteModal } from './ui/insertQuote';
 import { ImportModal } from './ui/importModal';
 import { PasteListModal } from './ui/shareListModals';
@@ -39,7 +38,7 @@ export class Commands {
 			return this.plugin.settings.dailyRead;
 		} });
 		this.obsidian.addCommand({ id: 'fill-dates', name: t('guessDates'), callback: () => new GuessDatesModal(this.plugin).open() });
-		this.obsidian.addCommand({ id: 'refresh', name: t('refresh'), callback: () => { if (this.plugin.hasKey()) new RefreshModal(this.plugin).open(); } });
+		this.obsidian.addCommand({ id: 'refresh', name: t('refresh'), callback: () => this.plugin.navigator.openRefresh() });
 		this.obsidian.addCommand({ id: 'download-posters', name: t('downloadPosters'), callback: () => void this.plugin.pictures.downloadPosters() });
 		this.obsidian.addCommand({ id: 'download-banners', name: t('downloadBanners'), checkCallback: isCheck => this.ifShown('backdrop', isCheck, () => void this.plugin.pictures.downloadBanners()) });
 		this.obsidian.addCommand({ id: 'check-library', name: t('health'), checkCallback: isCheck => this.ifShown('health', isCheck, () => this.plugin.navigator.openHealth()) });

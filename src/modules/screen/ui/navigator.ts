@@ -17,6 +17,7 @@ import { RecapModal } from './recapModal';
 import type { Source } from './tonightTab';
 import { SIDE_VIEW } from './sideView';
 import { LibraryView } from './view';
+import { RefreshModal } from './refreshModal';
 import { ResumeModal } from './resumeModal';
 import { VIEW_TYPE } from '../viewTypes';
 import type { ScreenModule } from '../module';
@@ -31,6 +32,10 @@ export class Navigator {
 
 	choosePlatforms(onDone: () => void = () => undefined): void {
 		if (this.plugin.hasKey()) new PlatformsModal(this.plugin, onDone).open();
+	}
+
+	openRefresh(): void {
+		if (this.plugin.hasKey()) new RefreshModal(this.plugin).open();
 	}
 
 	async openLibrary(): Promise<void> {

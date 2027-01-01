@@ -120,6 +120,27 @@ async function walk(page, isMobile) {
 		await until('its page', () => page.evaluate(() => app.setting.activeTab?.id === 'seen-and-noted' && app.setting.activeTab.containerEl.innerText.length > 200));
 		await page.evaluate(() => app.setting.close());
 	});
+	await check('another language offers to update the library', async () => {
+		// The window opens without asking anything to TMDB: a key that does not work is enough
+		const old = await page.evaluate(id => { const { settings } = app.plugins.plugins[id].module, old = { apiKey: settings.apiKey, language: settings.language }; settings.apiKey = 'smoke'; return old; }, ID);
+		try {
+			await page.evaluate(id => { app.setting.open(); app.setting.openTabById(id); }, ID);
+			await until('the list of languages', () => page.evaluate(() => !!app.setting.activeTab?.containerEl.querySelector('select.seen-and-noted-language')));
+			await page.evaluate(() => { const select = app.setting.activeTab.containerEl.querySelector('select.seen-and-noted-language'); select.value = 'it-IT'; select.dispatchEvent(new Event('change')); });
+			// On a computer the settings can have a window of their own, where the message and the update open too
+			const find = (selector, isClicked) => page.evaluate(([selector, isClicked]) => {
+				const found = [document, app.setting.activeTab?.containerEl.ownerDocument].map(from => from?.querySelector(selector)).find(Boolean);
+				if (isClicked) found?.click();
+				return !!found;
+			}, [selector, isClicked]);
+			await until('the message', () => find('.notice .seen-and-noted-notice-actions button', true));
+			await until('the window of the update', () => find('.modal.seen-and-noted-window .checkbox-container', false));
+			await until('its button to close', () => find('.modal.seen-and-noted-window .modal-close-button, .modal.seen-and-noted-window .modal-header-button', true));
+		} finally {
+			await page.evaluate(async ([id, old]) => { const { module } = app.plugins.plugins[id]; Object.assign(module.settings, old); await module.saveSettings(); app.setting.close(); }, [ID, old]);
+		}
+		await until('the window closed', () => page.evaluate(() => !document.querySelector('.modal.seen-and-noted-window')));
+	});
 	// A base in a note that is being edited: Obsidian does not draw it again by itself
 	const embedded = () => page.evaluate(async () => {
 		const leaf = app.workspace.getLeavesOfType('markdown').find(({ view }) => view.file?.path === 'Embed.md') ?? app.workspace.getLeaf('tab');

@@ -54,7 +54,7 @@ export function languageSelect(parent: HTMLElement, plugin: ScreenModule): HTMLS
 	codes.map(code => ({ code, name: capitalized(languageLabel(code)) })).sort((a, b) => a.name.localeCompare(b.name))
 		.forEach(({ code, name }) => select.createEl('option', { value: code, text: name }));
 	select.value = settings.language;
-	select.addEventListener('change', () => { settings.language = select.value; void plugin.saveSettings(); });
+	select.addEventListener('change', () => void plugin.chooseLanguage(select.value));
 	return select;
 }
 

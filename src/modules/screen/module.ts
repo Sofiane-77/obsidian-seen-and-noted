@@ -4,7 +4,7 @@ import { platformNames } from './domain/names';
 import { findBookNote } from './domain/bookNote';
 import { useOwnStatuses } from './domain/media';
 import { NotedTitles } from './services/noted';
-import { defaultLanguage, moodName, nameStatuses, t } from './i18n';
+import { defaultLanguage, languageLabel, moodName, nameStatuses, t } from './i18n';
 import { useOwnWords } from './domain/search';
 import { allMoods, isInMood, moodKey } from './domain/moods';
 import { ElsewhereClient } from './providers/elsewhere';
@@ -295,6 +295,32 @@ export class ScreenModule extends MediaModule {
 	// Titles can be looked for, with or without a key
 	canSearch(): boolean {
 		return this.settings.apiKey !== '' || this.shows('keyless');
+	}
+
+	private languageNotice: Notice | null = null;
+	// The language before the changes that were not followed by an update
+	private languageBefore: string | null = null;
+
+	// The titles already there stay in the other language until they are updated: nothing is asked to TMDB without a yes
+	async chooseLanguage(code: string): Promise<void> {
+		const before = this.languageBefore ?? this.language();
+		this.settings.language = code;
+		this.languageNotice?.hide();
+		this.languageNotice = null;
+		this.languageBefore = this.language() === before ? null : before;
+		await this.saveSettings();
+		// Another one was chosen meanwhile
+		if (this.settings.language !== code) return;
+		const count = this.library.all().filter(({ tmdbId }) => tmdbId !== null).length;
+		if (this.languageBefore === null || count === 0 || !this.settings.apiKey) return;
+		const notice = this.languageNotice = this.keep(new Notice(createFragment(fragment => {
+			fragment.append(t('languageChanged', { language: languageLabel(this.language()), count }));
+			fragment.createDiv({ cls: 'seen-and-noted-notice-actions' }).createEl('button', { text: t('refresh'), attr: { type: 'button' } }).addEventListener('click', () => {
+				notice.hide();
+				this.languageBefore = null;
+				this.navigator.openRefresh();
+			});
+		}), 30_000));
 	}
 
 	// The titles added before there was a key: TMDB has their picture and the rest in the language of the user
