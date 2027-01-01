@@ -1045,7 +1045,8 @@ export class SheetModal extends ModuleModal {
 					parent.querySelector<HTMLElement>(`[data-field="with-${viewing.date}"]`)?.focus();
 				});
 			}
-			iconButton(row, 'x', t('removeDate', { date }), () => void plugin.run(() => plugin.titles.removeViewing(media, viewing.date)));
+			// Beside a date being chosen, it would look like the button that closes
+			if (!isStartOpen) iconButton(row, 'x', t('removeDate', { date }), () => void plugin.run(() => plugin.titles.removeViewing(media, viewing.date)));
 			if (isStartOpen) this.renderStart(row, media, viewing, () => this.renderOpinion(parent, plugin.library.at(media.path) ?? media));
 			if (!isCompanyOn || (!hasCompany && !isOpen)) continue;
 			const inputs = companyInputs(element.createDiv({ cls: 'seen-and-noted-viewing seen-and-noted-company-row' }), plugin, people, place);
@@ -1193,18 +1194,20 @@ export class SheetModal extends ModuleModal {
 		const row = parent.createDiv({ cls: 'seen-and-noted-start-row' });
 		const label = row.createEl('label', { text: t('startedOn') });
 		const input = label.createEl('input', { type: 'date', value: started ?? dayBefore(date), attr: { max: dayBefore(date), 'data-field': `from-${date}` } });
-		const save = (value: string | null) => void plugin.run(() => plugin.titles.setStart(media, date, value)).then(isDone => {
-			if (!isDone) return;
+		const close = () => {
 			this.startsShown.delete(date);
 			redraw();
 			this.contentEl.querySelector<HTMLElement>(`[data-field="day-${date}"]`)?.focus();
-		});
+		};
+		const save = (value: string | null) => void plugin.run(() => plugin.titles.setStart(media, date, value)).then(isDone => { if (isDone) close(); });
 		// A date typed by hand is not whole before the end: a button saves it, once it changed
-		const button = row.createEl('button', { text: t('episodeSaveDate'), attr: { type: 'button' } });
+		const buttons = row.createDiv({ cls: 'seen-and-noted-start-buttons' });
+		const button = buttons.createEl('button', { text: t('episodeSaveDate'), attr: { type: 'button' } });
 		button.addEventListener('click', () => save(input.value));
 		const update = () => button.toggle(input.value !== '' && input.value !== started);
 		input.addEventListener('input', update);
 		update();
+		buttons.createEl('button', { text: t('stopEditing'), attr: { type: 'button' } }).addEventListener('click', close);
 		if (started) row.createEl('button', { cls: 'seen-and-noted-link', text: t('removeStart'), attr: { type: 'button' } }).addEventListener('click', () => save(null));
 	}
 

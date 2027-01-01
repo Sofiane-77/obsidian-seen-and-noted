@@ -101,6 +101,20 @@ async function walk(page, isMobile) {
 		await page.keyboard.press('Escape');
 		await until('the sheet is closed', () => page.evaluate(() => !document.querySelector('.seen-and-noted-sheet')));
 	});
+	await check('the start day of a viewing can be cancelled', async () => {
+		if (!await page.evaluate(() => !!app.workspace.protocolHandler)) return 'skipped: no handlers to call in this version';
+		const before = file(HEAT);
+		const row = '.seen-and-noted-sheet .seen-and-noted-viewing.is-dated';
+		await page.evaluate(id => app.workspace.protocolHandler.handlers.get(id)({ action: id, open: 'movie-949' }), ID);
+		await until('the viewing', () => page.evaluate(row => { const day = document.querySelector(`${row} button.seen-and-noted-viewing-date`); day?.click(); return !!day; }, row));
+		// The cross removes the viewing: it is not there while a day is chosen
+		await until('the day without the cross', () => page.evaluate(row => !!document.querySelector(`${row} .seen-and-noted-start-row input`) && !document.querySelector(`${row} .lucide-x`), row));
+		await page.evaluate(row => Array.from(document.querySelectorAll(`${row} .seen-and-noted-start-row button`)).find(({ innerText }) => ['Cancel', 'Annuler'].includes(innerText)).click(), row);
+		await until('the line as it was', () => page.evaluate(row => !document.querySelector(`${row} .seen-and-noted-start-row`) && !!document.querySelector(`${row} .lucide-x`), row));
+		if (file(HEAT) !== before) throw new Error('The note changed');
+		await page.keyboard.press('Escape');
+		await until('the sheet is closed', () => page.evaluate(() => !document.querySelector('.seen-and-noted-sheet')));
+	});
 	await check('a widget in a note and a base', async () => {
 		const open = path => page.evaluate(async path => { await app.workspace.getLeaf('tab').openFile(app.vault.getFileByPath(path), { state: { mode: 'preview' } }); }, path);
 		await open('Widget.md');

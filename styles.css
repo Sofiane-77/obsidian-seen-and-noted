@@ -1340,7 +1340,7 @@ ul.seen-and-noted-credits > li { margin: 0; }
 
 /* The day a viewing was started, under its line */
 .seen-and-noted-start-row { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: var(--size-4-2) var(--size-4-3); order: -1; }
-.seen-and-noted-start-row > label { display: flex; align-items: center; gap: var(--size-4-2); }
+.seen-and-noted-start-row > :is(label, .seen-and-noted-start-buttons) { display: flex; align-items: center; gap: var(--size-4-2); }
 .seen-and-noted-start-row input[type='date'] { flex: none; width: auto; }
 
 /* Dates that come from the note: said once above the journal, then a mark on each line */
