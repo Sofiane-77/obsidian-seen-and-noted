@@ -64,8 +64,8 @@ export class LibraryTab {
 	private selectButton!: HTMLElement;
 	private readonly grid: HTMLElement;
 	private places: NearbyPlaces | null = null;
-	// What is in the grid and where
-	private arrangement = '';
+	// Rows and posters do not share their places
+	private isList = false;
 	private readonly counter: HTMLElement;
 	private readonly customize: HTMLElement;
 	private readonly unrated: HTMLButtonElement;
@@ -147,10 +147,12 @@ export class LibraryTab {
 	}
 
 	destroy(): void {
+		this.places?.stop();
 		this.resume.destroy();
 	}
 
 	private moveTo(key: string): boolean {
+		this.places?.flush();
 		return moveInGrid(this.grid, key, place => this.places?.draw(place)) !== null;
 	}
 
@@ -636,27 +638,22 @@ export class LibraryTab {
 			else renderCard(place, this.plugin, media, null, date, around);
 			if (this.selection.isOn) this.paintSelected(place);
 		};
-		const arrangement = JSON.stringify([by, isList, isList ? this.plugin.settings.listInfo : this.plugin.settings.cardInfo, groups.map(({ value, items }) => [value, items.map(({ path }) => path)])]);
-		if (this.places && arrangement === this.arrangement) {
-			this.places.redraw(groups.flatMap(group => group.items.map(draw)));
-			return this.returnToTop();
+		const headings = createFragment();
+		const heading = (kind: Exclude<Grouping, ''>, value: Group['value'], count: number) => {
+			const element = headings.createEl('h3', { cls: 'seen-and-noted-group', text: this.groupName(kind, value) });
+			element.createSpan({ cls: 'seen-and-noted-muted', text: String(count) });
+			return element;
+		};
+		const entries = groups.flatMap(({ value, items }) => [...by ? [heading(by, value, items.length)] : [], ...items.map(draw)]);
+		// Read before the grid changes: further down than the top, all of it has to be there at once
+		const isWhole = this.wantedTop > 0 || (this.page?.scrollTop ?? 0) > 0;
+		if (!this.places || isList !== this.isList) {
+			this.clearGrid();
+			this.places = new NearbyPlaces(this.grid);
 		}
-		this.clearGrid();
-		this.arrangement = arrangement;
+		this.isList = isList;
 		this.grid.toggleClass('is-list', isList);
-		const fragment = createFragment();
-		const places = this.places = new NearbyPlaces(this.grid);
-		for (const { value, items } of groups) {
-			if (by) {
-				const heading = fragment.createEl('h3', { cls: 'seen-and-noted-group', text: this.groupName(by, value) });
-				heading.createSpan({ cls: 'seen-and-noted-muted', text: String(items.length) });
-			}
-			for (const media of items) {
-				places.add(fragment, draw(media));
-			}
-		}
-		this.grid.append(fragment);
-		places.start();
+		this.places.lay(entries, isWhole);
 		this.returnToTop();
 	}
 

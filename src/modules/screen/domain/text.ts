@@ -1,5 +1,6 @@
+// A search goes through thousands of names and most have no accent: nothing to take apart in those
 export function normalize(text: string): string {
-	return text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[’‘]/g, "'").toLowerCase();
+	return /[^ -~]/.test(text) ? text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[’‘]/g, "'").toLowerCase() : text.toLowerCase();
 }
 
 // The first ones are enough in a message

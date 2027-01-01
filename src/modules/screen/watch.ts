@@ -22,7 +22,8 @@ export function watchVault(plugin: ScreenModule): void {
 		// Turned off before Obsidian was ready: nothing is plugged in
 		if (plugin.stopped.aborted) return;
 		attempt(() => refreshBases(plugin.app));
-		plugin.library.invalidate();
+		// The notes that changed are read again, not the ones a screen already read
+		plugin.library.invalidate(true);
 		if (plugin.shows('history')) void plugin.history.load();
 		plugin.dailyChecks.watch();
 		plugin.registerEvent(plugin.app.vault.on('create', file => onChange(file.path)));

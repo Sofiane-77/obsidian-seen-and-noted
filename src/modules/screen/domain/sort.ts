@@ -22,11 +22,11 @@ export function sortMedia(items: Media[], sort: Sort, descending: boolean, added
 
 	const field = isFieldKey(sort) ? fieldOf(sort, fields) : undefined;
 	const read = isFieldKey(sort) ? ({ own }: Media) => field ? sortValue(field, own) : null : sort === 'added' ? addedAt : VALUES[sort];
-	return [...items].sort((a, b) => {
-		const [left, right] = [read(a), read(b)];
+	// Read once for each title, not at every comparison: some are costly to get
+	return items.map(media => ({ media, value: read(media) })).sort(({ media: a, value: left }, { media: b, value: right }) => {
 		if (left === null || right === null) {
 			return left === right ? byTitle(a, b) : left === null ? 1 : -1;
 		}
 		return left === right ? byTitle(a, b) : direction * (left < right ? -1 : 1);
-	});
+	}).map(({ media }) => media);
 }
