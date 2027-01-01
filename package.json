@@ -27,7 +27,7 @@
 		"lint": "eslint src",
 		"test": "vitest run",
 		"smoke": "node tests/smoke/smoke.mjs",
-    "smoke:interrupted": "node tests/smoke/interrupted.mjs",
+		"smoke:interrupted": "node tests/smoke/interrupted.mjs",
 		"build": "npm run check && npm run test && node esbuild.config.mjs production"
 	},
 	"license": "MIT",

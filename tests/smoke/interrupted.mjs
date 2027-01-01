@@ -161,8 +161,8 @@ async function trial(how, operation) {
 		await ready(page).catch(() => {});
 		await wait(1500);
 		const cut = changed(before, read(vault));
-		// Turned off, the plugin had the time to keep the rating: it is the last change now, and the operation has its own button
-		const isOlder = how === 'plugin' && ['bulk', 'import'].includes(operation);
+		// Turned off or closed slowly, the plugin had the time to keep the rating: it is the last change now, and the operation has its own button
+		const isOlder = ['plugin', 'quit'].includes(how) && ['bulk', 'import'].includes(operation);
 		await page.evaluate(([id, isOlder]) => { const { undoing } = app.plugins.plugins[id].module; return isOlder ? undoing.undoBulk() : undoing.undo(); }, [ID, isOlder]);
 		await wait(2500);
 		const now = read(vault);
