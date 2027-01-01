@@ -3,7 +3,7 @@ import { changeEpisodeDate, episodeDateProperties, newEpisodeDates, type Watched
 import { countSeen, formatSeen, hasAired, joinEpisodes, parseSeen, readSeen, skippedProperty, showStatus, withEpisodes, type Episode, type SeenEpisodes } from '../domain/episodes';
 import { meaningOf, STOPPED_STATUSES, type Media } from '../domain/media';
 import { toText, type Frontmatter } from '../domain/frontmatter';
-import { type TmdbDetails } from '../domain/properties';
+import { type ShowProgress } from '../domain/properties';
 import { linesOf, onlyNew, parseRun, readRuns } from '../domain/runs';
 import { restartProperties } from '../domain/restart';
 import { episodeKey, episodeNoteProperties, parseEpisodeNotes, type EpisodeNote } from '../domain/episodeNotes';
@@ -33,7 +33,7 @@ export class EpisodeTracking {
 		});
 	}
 
-	async setEpisodes(media: Media, details: TmdbDetails, episodes: Pick<Episode, 'season' | 'number'>[], isSeen: boolean): Promise<void> {
+	async setEpisodes(media: Media, details: ShowProgress, episodes: Pick<Episode, 'season' | 'number'>[], isSeen: boolean): Promise<void> {
 		const today = toLocalDate(new Date());
 		const changes = await this.episodeChanges(details, episodes, isSeen, today);
 		await this.plugin.titles.edit(media, t(isSeen ? 'change.seen' : 'change.unseen', { episodes: this.nameEpisodes(episodes) }), current => ({
@@ -53,7 +53,7 @@ export class EpisodeTracking {
 	}
 
 	// Someone who rates an episode has seen it
-	async noteEpisode(media: Media, details: TmdbDetails, note: EpisodeNote, isSeen: boolean): Promise<void> {
+	async noteEpisode(media: Media, details: ShowProgress, note: EpisodeNote, isSeen: boolean): Promise<void> {
 		const { season, number } = note;
 		const seen = isSeen || number === null || note.rating === null ? () => ({}) : await this.episodeChanges(details, [{ season, number }], true, toLocalDate(new Date()));
 		const name = number === null ? t('season', { number: season }) : episodeCode([{ season, number }]);
@@ -65,7 +65,7 @@ export class EpisodeTracking {
 	}
 
 	// day: when the user ticked them. Only a single episode was surely watched that day: several at once are a catch-up.
-	async episodeChanges(details: TmdbDetails, all: WatchedEpisode[], isSeen: boolean, day: string | null = null): Promise<(current: Frontmatter) => Frontmatter> {
+	async episodeChanges(details: ShowProgress, all: WatchedEpisode[], isSeen: boolean, day: string | null = null): Promise<(current: Frontmatter) => Frontmatter> {
 		const seasons = (details.seasons ?? []).map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 }));
 		const aired = await this.countAired(details);
 		return current => {
@@ -81,7 +81,7 @@ export class EpisodeTracking {
 	}
 
 	// Skipped is not seen: neither counted nor waited for
-	async setSkipped(media: Media, details: TmdbDetails, episodes: Pick<Episode, 'season' | 'number'>[], isSkipped: boolean): Promise<void> {
+	async setSkipped(media: Media, details: ShowProgress, episodes: Pick<Episode, 'season' | 'number'>[], isSkipped: boolean): Promise<void> {
 		const seasons = (details.seasons ?? []).map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 }));
 		const aired = await this.countAired(details);
 		await this.plugin.titles.edit(media, t(isSkipped ? 'change.skipped' : 'change.unskipped', { episodes: this.nameEpisodes(episodes) }), current => {
@@ -95,7 +95,7 @@ export class EpisodeTracking {
 		return this.plugin.shows('skipEpisodes') ? parseSeen(current['skipped_episodes']) : new Map<number, Set<number>>();
 	}
 
-	private progressChanges(current: Frontmatter, details: TmdbDetails, seen: SeenEpisodes, skipped: SeenEpisodes, aired: number, isSeen: boolean, added: WatchedEpisode[] = []): Frontmatter {
+	private progressChanges(current: Frontmatter, details: ShowProgress, seen: SeenEpisodes, skipped: SeenEpisodes, aired: number, isSeen: boolean, added: WatchedEpisode[] = []): Frontmatter {
 		const count = countSeen(seen);
 		// Started again: without any episode yet, it is still not a title to discover
 		const isAgain = count === 0 && readRuns(current).length > 0;
@@ -112,7 +112,7 @@ export class EpisodeTracking {
 	}
 
 	// Episodes are numbered from 1 in every season
-	async airedEpisodes(details: TmdbDetails): Promise<Pick<Episode, 'season' | 'number'>[]> {
+	async airedEpisodes(details: ShowProgress): Promise<Pick<Episode, 'season' | 'number'>[]> {
 		let left = await this.countAired(details);
 		return (details.seasons ?? []).filter(({ season_number }) => season_number > 0).sort((a, b) => a.season_number - b.season_number).flatMap(season => {
 			const count = Math.min(left, season.episode_count ?? 0);
@@ -121,7 +121,7 @@ export class EpisodeTracking {
 		});
 	}
 
-	async countAired(details: TmdbDetails): Promise<number> {
+	async countAired(details: ShowProgress): Promise<number> {
 		const today = toLocalDate(new Date());
 		const seasons = (details.seasons ?? []).filter(season => season.season_number > 0 && season.air_date && season.air_date <= today)
 			.sort((a, b) => a.season_number - b.season_number);

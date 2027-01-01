@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runPool } from '../src/core/pool';
 import { TmdbClient, type HttpResponse } from '../src/modules/screen/providers/tmdb';
 
@@ -66,4 +66,81 @@ it('goes on after a failure', async () => {
 	const { done, failed } = await runPool([1, 2, 3, 4], 2, async item => { if (item === 2) throw new Error('no'); });
 	expect(done).toBe(3);
 	expect(failed.map(({ item }) => item)).toEqual([2]);
+});
+
+describe('what is asked again', () => {
+	const show = (url: string) => ({
+		id: Number(/\/tv\/(\d+)/.exec(url)?.[1]), name: 'Show', overview: 'Long', in_production: true, number_of_episodes: 8, credits: { cast: [] },
+		seasons: [{ season_number: 1, episode_count: 8, air_date: '2020-01-01', overview: 'Long', poster_path: '/s.jpg' }],
+		next_episode_to_air: { season_number: 1, episode_number: 8, air_date: '2027-02-01', overview: 'Long' },
+	});
+	function server() {
+		const urls: string[] = [];
+		const answer = { fail: false };
+		const client = new TmdbClient(async url => {
+			urls.push(url);
+			if (answer.fail) return { status: 404, headers: {}, json: null };
+			return { status: 200, headers: {}, json: url.includes('/season/') ? { episodes: [{ episode_number: 1, name: 'One', crew: [{}] }] } : show(url) };
+		}, () => ({ apiKey: 'secret', language: 'fr-FR' }));
+		return { client, urls, answer };
+	}
+	const followAll = (client: TmdbClient) => Promise.all(Array.from({ length: 500 }, (_, i) => Promise.all([client.progress(i + 1), client.season(i + 1, 1)])));
+	afterEach(() => { vi.useRealTimers(); });
+
+	it('asks each show of a large library once, and again an hour later', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		const { client, urls } = server();
+		await followAll(client);
+		await followAll(client);
+		expect(urls).toHaveLength(1000);
+		vi.setSystemTime(Date.now() + 61 * 60 * 1000);
+		await followAll(client);
+		expect(urls).toHaveLength(2000);
+	});
+
+	it('asks once what several screens want at the same moment', async () => {
+		const { client, urls } = server();
+		await Promise.all([client.progress(1), client.progress(1), client.season(1, 1), client.season(1, 1), client.details('Series', 2), client.details('Series', 2)]);
+		expect(urls).toHaveLength(3);
+	});
+
+	it('follows a show with what its sheet was just given', async () => {
+		const { client, urls } = server();
+		await client.progress(5);
+		await client.details('Series', 6);
+		await client.progress(6);
+		expect(urls).toHaveLength(2);
+		const before = await client.progress(5);
+		await client.details('Series', 5);
+		// Newer than what was read first, and not asked a third time
+		expect(await client.progress(5)).not.toBe(before);
+		expect(urls).toHaveLength(3);
+	});
+
+	it('asks for little to follow a show, and keeps what is followed', async () => {
+		const { client, urls } = server();
+		expect(await client.progress(3)).toEqual({
+			id: 3, in_production: true, number_of_episodes: 8,
+			seasons: [{ season_number: 1, episode_count: 8, air_date: '2020-01-01' }],
+			next_episode_to_air: { season_number: 1, episode_number: 8, air_date: '2027-02-01' },
+		});
+		expect(urls[0]).not.toContain('append_to_response');
+	});
+
+	it('does not let the shows push the sheets out', async () => {
+		const { client, urls } = server();
+		await client.details('Series', 900);
+		await followAll(client);
+		await client.details('Series', 900);
+		expect(urls.filter(url => url.includes('/tv/900?') && url.includes('append_to_response'))).toHaveLength(1);
+	});
+
+	it('asks again after a failure', async () => {
+		const { client, urls, answer } = server();
+		answer.fail = true;
+		await expect(Promise.all([client.progress(1), client.progress(1)])).rejects.toMatchObject({ code: 'not-found' });
+		answer.fail = false;
+		expect(await client.progress(1)).toMatchObject({ id: 1 });
+		expect(urls).toHaveLength(2);
+	});
 });

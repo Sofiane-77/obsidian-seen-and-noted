@@ -5,7 +5,7 @@ import { toLocalDate } from '../domain/dates';
 import { readSeen, type Episode } from '../domain/episodes';
 import { type Media, type MediaType } from '../domain/media';
 import { toText } from '../domain/frontmatter';
-import { showProgress, imdbIdOf, type TmdbDetails } from '../domain/properties';
+import { showProgress, imdbIdOf, type ShowProgress, type TmdbDetails } from '../domain/properties';
 import { t } from '../i18n';
 import { runPool } from '../../../core/pool';
 import { UserError } from '../../../core/userError';
@@ -100,24 +100,41 @@ export class TitleDetails {
 		return answer;
 	}
 
-	// From TMDB, else from the note. isGoneOnly: without a connection, the caller has something better.
-	async showDetails(media: Media, { isFull = false, isGoneOnly = false } = {}): Promise<TmdbDetails> {
-		if (media.tmdbId === null) {
-			const own = await this.unlinkedDetails(media);
-			if (!own) throw new UserError(t('widgetNoEpisodes', { title: media.title }));
-			return own;
-		}
+	// From TMDB, else from the note
+	async showDetails(media: Media, { isFull = false } = {}): Promise<TmdbDetails> {
+		if (media.tmdbId === null) return this.ownDetails(media);
 		try {
 			return await this.plugin.tmdb.details(media.type, media.tmdbId, isFull, true);
 		} catch (error) {
-			const isMissing = error instanceof TmdbError && (!isGoneOnly || error.code === 'not-found');
-			const known = isMissing ? await this.showFromNote(media) : null;
-			if (!known) throw error;
-			return known;
+			return this.fromNote(media, error);
 		}
 	}
 
-	async season(details: TmdbDetails, number: number): Promise<Episode[]> {
+	// Where a show stands, for the lists of what comes next: the note answers only when TMDB no longer has it
+	async followDetails(media: Media): Promise<ShowProgress> {
+		if (media.tmdbId === null) return this.ownDetails(media);
+		try {
+			return await this.plugin.tmdb.progress(media.tmdbId, true);
+		} catch (error) {
+			if (!(error instanceof TmdbError) || error.code !== 'not-found') throw error;
+			return this.fromNote(media, error);
+		}
+	}
+
+	// A show that TMDB does not have
+	private async ownDetails(media: Media): Promise<TmdbDetails> {
+		const own = await this.unlinkedDetails(media);
+		if (!own) throw new UserError(t('widgetNoEpisodes', { title: media.title }));
+		return own;
+	}
+
+	private async fromNote(media: Media, error: unknown): Promise<TmdbDetails> {
+		const known = error instanceof TmdbError ? await this.showFromNote(media) : null;
+		if (!known) throw error;
+		return known;
+	}
+
+	async season(details: ShowProgress, number: number): Promise<Episode[]> {
 		return details.note_episodes ? details.note_episodes.get(number) ?? [] : this.plugin.tmdb.season(details.id, number);
 	}
 

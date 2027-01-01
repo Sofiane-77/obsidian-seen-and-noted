@@ -5,8 +5,7 @@ import type { MediaType } from '../domain/media';
 import type { Episode } from '../domain/episodes';
 import { readGroups, type EpisodeGroup, type RawGroup } from '../domain/episodeOrder';
 import { parseDate } from '../domain/dates';
-import { isWriting } from '../domain/properties';
-import type { RawTitle, TmdbDetails } from '../domain/properties';
+import { isWriting, progressOf, type RawTitle, type ShowProgress, type TmdbDetails } from '../domain/properties';
 import type { Candidate } from '../domain/imports';
 import type { Person } from '../domain/person';
 import type { SearchResult } from '../domain/searchResult';
@@ -18,6 +17,8 @@ import { KeylessSource } from './keyless';
 const BASE_URL = 'https://api.themoviedb.org/3';
 const CACHE_DURATION = 60 * 60 * 1000;
 const CACHE_SIZE = 200;
+// How far each show is, its seasons and release dates are small: a large library has all of them at once
+const SMALL_CACHE_SIZE = 2000;
 const MAX_ATTEMPTS = 3;
 // After a failure, the sheets kept answer at once for a while
 const OFFLINE_PAUSE = 20_000;
@@ -87,10 +88,32 @@ export const isOwnRole = (character: string | undefined): boolean => /^\s*(self|
 // Japanese, Korean, Cyrillic…
 const isNotLatin = (title: string) => /(?!\p{Script=Latin})\p{L}/u.test(title);
 
+// What was read not long ago, the oldest leaving first
+class Answers {
+	private readonly kept = new Map<string, { expires: number; data: unknown }>();
+
+	constructor(private readonly size: number) {}
+
+	get(key: string): { data: unknown } | null {
+		const found = this.kept.get(key);
+		return found && found.expires > Date.now() ? found : null;
+	}
+
+	set(key: string, data: unknown): void {
+		this.kept.delete(key);
+		this.kept.set(key, { expires: Date.now() + CACHE_DURATION, data });
+		const oldest = this.kept.keys().next().value;
+		if (this.kept.size > this.size && oldest !== undefined) this.kept.delete(oldest);
+	}
+}
+
 const wait = (duration: number) => new Promise<void>(resolve => window.setTimeout(resolve, duration));
 
 export class TmdbClient {
-	private cache = new Map<string, { expires: number; data: unknown }>();
+	private readonly cache = new Answers(CACHE_SIZE);
+	private readonly small = new Answers(SMALL_CACHE_SIZE);
+	// Asked and not answered yet: the same question is not asked twice
+	private readonly asking = new Map<string, Promise<unknown>>();
 	// What comes from an earlier day, and when it was read
 	private readonly old = new WeakMap<object, number>();
 	private offlineUntil = 0;
@@ -178,6 +201,9 @@ export class TmdbClient {
 			language,
 			append_to_response: extras.join(','),
 			include_video_language: Array.from(new Set([language.slice(0, 2), 'en'])).join(','),
+		}, {
+			// What a sheet just read is also what is followed: the two never disagree
+			onAnswer: answer => { if (type === 'Series') this.small.set(this.keyed(`tv ${id} ${language}`), progressOf(answer)); },
 		});
 		// Without a translation, TMDB answers with the original title
 		const title = details.title ?? details.name ?? '';
@@ -191,6 +217,13 @@ export class TmdbClient {
 			overview: details.overview || (english.overview ?? ''),
 			...(isUntranslated && name ? (details.title === undefined ? { name } : { title: name }) : {}),
 		};
+	}
+
+	// How far a show is and what comes. Without what only its sheet and its note say, so the answer is light.
+	async progress(id: number, isOldFine = false): Promise<ShowProgress> {
+		const { language } = this.options();
+		return this.keeping<ShowProgress>(this.keyOf(`/tv/${id}`), isOldFine, () => this.remembered(`tv ${id} ${language}`,
+			async () => progressOf(await this.fetch<TmdbDetails>(`/tv/${id}`, { language }, { isKept: false }))), null);
 	}
 
 	// What a note is made of. The place in a saga needs one more answer, shared by all its films.
@@ -208,12 +241,12 @@ export class TmdbClient {
 	async season(id: number, season: number, language = this.options().language): Promise<Episode[]> {
 		// Only the ones of a show whose sheet is kept: an import reads hundreds of them
 		const isKept = await this.keeper?.has(this.keyOf(`/tv/${id}`, language)) ?? false;
-		return this.keeping(this.keyOf(`/tv/${id}/season/${season}`, language), true, () => this.askSeason(id, season, language), isKept ? data => ({ data, isMain: false }) : null);
+		return this.keeping(this.keyOf(`/tv/${id}/season/${season}`, language), true, () => this.remembered(`tv ${id} ${season} ${language}`, () => this.askSeason(id, season, language)), isKept ? data => ({ data, isMain: false }) : null);
 	}
 
 	private async askSeason(id: number, season: number, language: string): Promise<Episode[]> {
 		const data = await this.fetch<{ episodes?: { episode_number: number; name?: string; air_date?: string | null; runtime?: number | null; overview?: string }[] }>(
-			`/tv/${id}/season/${season}`, { language });
+			`/tv/${id}/season/${season}`, { language }, { isKept: false });
 		return (data.episodes ?? []).map(episode => ({
 			season,
 			number: episode.episode_number,
@@ -335,7 +368,7 @@ export class TmdbClient {
 
 	// Included in a subscription, in this country
 	async platforms(type: MediaType, id: number, country: string): Promise<string[]> {
-		const data = await this.fetch<NonNullable<TmdbDetails['watch/providers']>>(`/${typePath(type)}/${id}/watch/providers`, {}, false);
+		const data = await this.fetch<NonNullable<TmdbDetails['watch/providers']>>(`/${typePath(type)}/${id}/watch/providers`, {}, { isFresh: true });
 		return (data.results?.[country]?.flatrate ?? []).map(({ provider_name }) => provider_name);
 	}
 
@@ -351,7 +384,7 @@ export class TmdbClient {
 	}
 
 	async releaseDate(id: number, country: string): Promise<string | null> {
-		const data = await this.fetch<{ results?: Parameters<typeof releaseDateIn>[0] }>(`/movie/${id}/release_dates`, {});
+		const data = await this.remembered(`movie ${id} dates`, () => this.fetch<{ results?: Parameters<typeof releaseDateIn>[0] }>(`/movie/${id}/release_dates`, {}, { isKept: false }));
 		return releaseDateIn(data.results ?? [], country);
 	}
 
@@ -407,23 +440,57 @@ export class TmdbClient {
 	}
 
 	async checkKey(): Promise<void> {
-		await this.fetch('/configuration', {}, false);
+		await this.fetch('/configuration', {}, { isFresh: true });
 	}
 
-	private async fetch<T>(path: string, params: Record<string, string>, useCache = true): Promise<T> {
+	// A key and no key do not answer the same
+	private keyed(path: string): string {
+		return `${this.options().apiKey.trim() ? '' : 'keyless '}${path}`;
+	}
+
+	private async remembered<T>(name: string, load: () => Promise<T>): Promise<T> {
+		const key = this.keyed(name);
+		const known = this.small.get(key);
+		if (known) return known.data as T;
+		return this.once(key, async () => {
+			const data = await load();
+			this.small.set(key, data);
+			return data;
+		});
+	}
+
+	// A failure is not kept: the next one asks again
+	private once<T>(key: string, load: () => Promise<T>): Promise<T> {
+		const asked = this.asking.get(key);
+		if (asked) return asked as Promise<T>;
+		const asking = load().finally(() => this.asking.delete(key));
+		this.asking.set(key, asking);
+		return asking;
+	}
+
+	// isFresh: asked again whatever was read before. isKept: false when a smaller form of the answer is kept instead.
+	private async fetch<T>(path: string, params: Record<string, string>, { isFresh = false, isKept = true, onAnswer }: { isFresh?: boolean; isKept?: boolean; onAnswer?: (data: T) => void } = {}): Promise<T> {
 		const apiKey = this.options().apiKey.trim();
 		const query = new URLSearchParams(params);
-		const cacheKey = `${apiKey ? '' : 'keyless '}${path}?${query}`;
+		const cacheKey = this.keyed(`${path}?${query}`);
 		if (!apiKey && !this.options().isKeyless) throw new TmdbError('missing-key');
+		const ask = async (): Promise<T> => {
+			const data = await this.ask(apiKey, path, query, params) as T;
+			if (isKept && !isFresh) this.cache.set(cacheKey, data);
+			onAnswer?.(data);
+			return data;
+		};
+		if (isFresh) return ask();
 		const cached = this.cache.get(cacheKey);
-		if (useCache && cached && cached.expires > Date.now()) return cached.data as T;
+		return cached ? cached.data as T : this.once(cacheKey, ask);
+	}
 
+	private async ask(apiKey: string, path: string, query: URLSearchParams, params: Record<string, string>): Promise<unknown> {
 		if (!apiKey) {
 			const answer = await this.keyless.answer(path, params);
 			if (answer === undefined) throw new TmdbError('missing-key');
 			if (answer === null) throw new TmdbError('not-found', 404);
-			this.keep(cacheKey, answer);
-			return answer as T;
+			return answer;
 		}
 
 		// v4 tokens are JWTs and go in a header, v3 keys go in the URL
@@ -433,17 +500,7 @@ export class TmdbClient {
 		} else {
 			query.set('api_key', apiKey);
 		}
-
-		const data = await this.request(`${BASE_URL}${path}?${query}`, headers);
-		this.keep(cacheKey, data);
-		return data as T;
-	}
-
-	private keep(key: string, data: unknown): void {
-		this.cache.delete(key);
-		this.cache.set(key, { expires: Date.now() + CACHE_DURATION, data });
-		const oldest = this.cache.keys().next().value;
-		if (this.cache.size > CACHE_SIZE && oldest !== undefined) this.cache.delete(oldest);
+		return this.request(`${BASE_URL}${path}?${query}`, headers);
 	}
 
 	// Errors never carry the URL, it may contain the key

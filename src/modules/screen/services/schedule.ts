@@ -1,7 +1,7 @@
 import { toLocalDate } from '../domain/dates';
 import { countSeen, hasAired, joinEpisodes, nextEpisode, readSeen, type Episode } from '../domain/episodes';
 import type { Media } from '../domain/media';
-import type { TmdbDetails } from '../domain/properties';
+import type { ShowProgress } from '../domain/properties';
 import { groupReleases, isCheckDue, type Release } from '../domain/schedule';
 import type { ScreenModule } from '../module';
 import { runPool } from '../../../core/pool';
@@ -9,7 +9,7 @@ import { TmdbError } from '../providers/tmdb';
 
 export interface Waiting {
 	media: Media;
-	details: TmdbDetails;
+	details: ShowProgress;
 	next: Episode;
 	count: number;
 }
@@ -21,7 +21,7 @@ export interface Schedule {
 }
 
 // What comes next in a show, when it is already out
-export async function nextWaiting(plugin: ScreenModule, media: Media, details: TmdbDetails): Promise<Waiting | null> {
+export async function nextWaiting(plugin: ScreenModule, media: Media, details: ShowProgress): Promise<Waiting | null> {
 	const { library } = plugin;
 	const seasons = usualSeasons(details);
 	const done = joinEpisodes(seenIn(plugin, media, seasons), plugin.episodes.skipped(library.notes.frontmatter(media)));
@@ -31,7 +31,7 @@ export async function nextWaiting(plugin: ScreenModule, media: Media, details: T
 	return next && hasAired(next, toLocalDate(new Date())) ? { media, details, next, count } : null;
 }
 
-const usualSeasons = (details: TmdbDetails) => (details.seasons ?? []).filter(({ season_number }) => season_number > 0).sort((a, b) => a.season_number - b.season_number);
+const usualSeasons = (details: ShowProgress) => (details.seasons ?? []).filter(({ season_number }) => season_number > 0).sort((a, b) => a.season_number - b.season_number);
 const seenIn = (plugin: ScreenModule, media: Media, seasons: ReturnType<typeof usualSeasons>) =>
 	readSeen(plugin.library.notes.frontmatter(media), seasons.map(season => ({ season: season.season_number, episodes: season.episode_count ?? 0 })));
 
@@ -47,7 +47,7 @@ export async function releases(plugin: ScreenModule, isCancelled: () => boolean,
 
 	const addShow = async (media: Media, id: number | null) => {
 		// Another site knows the ones that TMDB does not have
-		const details = id === null ? await plugin.details.showDetails(media) : await tmdb.details('Series', id);
+		const details = id === null ? await plugin.details.showDetails(media) : await tmdb.progress(id);
 		if (isEnded(media)) {
 			if (details.in_production === false && !details.next_episode_to_air) return;
 			if (id !== null) back.push(id);

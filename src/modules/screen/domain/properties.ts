@@ -82,6 +82,17 @@ export interface TmdbDetails extends RawAges {
 	'watch/providers'?: { results?: Record<string, { flatrate?: { provider_name: string }[] }> };
 }
 
+// What is followed of a show: how far it is and what comes. Small enough to keep one for every show of a large library.
+export type ShowProgress = Pick<TmdbDetails, 'id' | 'seasons' | 'next_episode_to_air' | 'in_production' | 'number_of_episodes' | 'note_episodes' | 'found_on'>;
+
+export function progressOf({ id, seasons, next_episode_to_air: next, in_production, number_of_episodes }: TmdbDetails): ShowProgress {
+	return {
+		id, in_production, number_of_episodes,
+		seasons: seasons?.map(({ season_number, episode_count, air_date }) => ({ season_number, episode_count, air_date })),
+		next_episode_to_air: next && { season_number: next.season_number, episode_number: next.episode_number, air_date: next.air_date },
+	};
+}
+
 // Who wrote the script. The story alone counts when TMDB names nobody else, the author of the book never does.
 const SCRIPT = ['Screenplay', 'Writer', 'Teleplay', 'Author'];
 export const isWriting = (job: string | undefined) => job === 'Story' || SCRIPT.includes(job ?? '');
