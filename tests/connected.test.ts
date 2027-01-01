@@ -39,7 +39,12 @@ describe('the search', () => {
 		const values = { rating_details: ['Scénario · 4.5/5'], Writer: ['Ann Scott'], moods: ['laugh'] };
 		expect([finds('scenario:>4', values), finds('scenario:>=5', values), finds('scenario:ann', values), finds('musique:>1', values)]).toEqual([true, false, true, false]);
 		expect([finds('mood:laugh', values), finds('humeur:light', values)]).toEqual([true, false]);
+		expect([finds('envie:laugh', values), finds('envies:laugh', values), finds('envie:light', values)]).toEqual([true, true, false]);
 		expect(finds('genre:drama', { Genre: ['Drama'] })).toBe(true);
+	});
+	it('leaves "envie" to a field of the user with this name', () => {
+		useOwnWords(() => ({ fields: [field('envie', 'text')], criteria: [], moods: () => ['laugh'] }));
+		expect([finds('envie:haute', { envie: 'haute' }), finds('envie:laugh', { envie: 'haute' }), finds('humeur:laugh', {})]).toEqual([true, false, true]);
 	});
 	it('still finds titles with a colon or a dash', () => {
 		expect(finds('Re:Zero', { Title: 'Re:Zero' })).toBe(true);

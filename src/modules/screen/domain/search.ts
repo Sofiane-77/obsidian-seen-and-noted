@@ -74,9 +74,12 @@ function ownMatcher(prefix: string, value: string): Matcher | null {
 	const criterion = comparison && criteria.find(name => bare(name) === wanted);
 	if (criterion) return ({ criteria: rated = [] }) => rated.some(({ name, rating }) => isSameCriterion(name, criterion) && compare(comparison[1], inScale(rating), expected));
 	if (findField(prefix)) return null;
-	if (['mood', 'moods', 'humeur', 'humeurs'].includes(wanted)) return media => moods(media).some(name => normalize(name).includes(needle));
+	const hasMood: Matcher = media => moods(media).some(name => normalize(name).includes(needle));
+	if (['mood', 'moods', 'humeur', 'humeurs'].includes(wanted)) return hasMood;
 	const field = fields.find(({ name, label }) => bare(name) === wanted || (label !== '' && bare(label) === wanted))
 		?? fields.find(({ was = [] }) => was.some(name => bare(name) === wanted));
+	// After the fields: a user can have one with this name
+	if (!field && ['envie', 'envies'].includes(wanted)) return hasMood;
 	if (!field) return null;
 	const { name, kind, options } = field;
 	const isWhole = kind === 'choice' && options.some(option => normalize(option) === needle);

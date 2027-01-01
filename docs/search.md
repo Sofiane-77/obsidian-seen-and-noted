@@ -26,4 +26,4 @@ No need to know them all: type "nol" and the library offers "Directed by Christo
 | `mood:light` | one of [your moods](settings.md#moods) |
 | `is:anime` | Japanese animation. `-is:anime` hides it |
 
-Other fields: `title`, `actor`, `director`, `writer`, `studio`, `saga`, `network` (the channel a show was made for), `on` (platform), `with`, `at`, `quote`, `warning` (your [content warnings](settings.md#content-warnings), once turned on), `lang`, `country`. French names work too (`est:favori`, `année`, `note`, `durée`, `acteur`, `réal`, `sur`, `vu`, `humeur`…). A name with a space goes without it or between quotes. Accents do not matter.
+Other fields: `title`, `actor`, `director`, `writer`, `studio`, `saga`, `network` (the channel a show was made for), `on` (platform), `with`, `at`, `quote`, `warning` (your [content warnings](settings.md#content-warnings), once turned on), `lang`, `country`. French names work too (`est:favori`, `année`, `note`, `durée`, `acteur`, `réal`, `sur`, `vu`, `envie`, `humeur`…). A name with a space goes without it or between quotes. Accents do not matter.

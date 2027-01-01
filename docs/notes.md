@@ -171,7 +171,7 @@ moods:
   - light
 ```
 
-`moods` is there only when you said yourself what the mood of a title is. One of yours is written with its name.
+`moods` is there only when you chose yourself the moods a title is for. One of yours is written with its name.
 
 Your own properties stay as they are. "My fields" can show them on the sheet: see [Make it yours](settings.md#my-fields).
 

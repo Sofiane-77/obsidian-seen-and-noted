@@ -21,7 +21,7 @@ export const PROPERTIES: Property[] = [
 	{ name: 'planned', french: 'Prévu le', isRequired: true },
 	{ name: 'planned_at', french: 'Prévu où', isRequired: true },
 	{ name: 'quotes', french: 'Citations', isRequired: true },
-	{ name: 'moods', french: 'Humeurs', isRequired: true },
+	{ name: 'moods', french: 'Envies', isRequired: true },
 	{ name: 'content_warnings', french: 'Avertissements', isRequired: true },
 	{ name: 'reported_warnings', french: 'Avertissements signalés', isRequired: true },
 	{ name: 'disputed_warnings', french: 'Avertissements discutés', isRequired: true },

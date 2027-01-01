@@ -71,6 +71,12 @@ function fits({ genres, without }: Mood, title: MoodTitle, keyOf: (name: string)
 }
 const lasts = ({ length }: Mood, { runtime }: MoodTitle) => length === 0 || (runtime !== null && runtime > 0 && (length > 0 ? runtime < length : runtime >= -length));
 
+// What ours were called before: a saved search can still have these words
+const FORMER: Partial<Record<UsualMood, readonly string[]>> = {
+	light: ['Léger', 'Light'], laugh: ['Pour rire', 'For a laugh'], intense: ['Intense'], moving: ['Émouvant', 'Moving'], escape: ['S’évader', 'S\'évader'], learn: ['Learn something'], short: ['Court', 'Short'],
+};
+export const formerNames = ({ id, name }: Mood): readonly string[] => !name && isUsualMood(id) ? FORMER[id] ?? [] : [];
+
 // The word written in the notes: it does not change with the language of Obsidian
 export const moodKey = ({ id, name }: Mood) => isUsualMood(id) ? id : name;
 const isSame = (a: string, b: string) => normalize(a).trim() === normalize(b).trim();

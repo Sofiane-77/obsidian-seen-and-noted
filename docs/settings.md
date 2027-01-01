@@ -94,9 +94,9 @@ Rename a choice and the window proposes to change it in your notes too. The [sea
 
 ## Moods
 
-"In the mood for", in "What to watch", keeps the titles that suit: light, a laugh, intense, moving, a trip elsewhere, short. Two moods show the titles of either. "Short" applies on top of the others.
+"In the mood for", in "What to watch", keeps the titles that suit: something light, a laugh, something intense, something moving, a trip elsewhere, something short. Two moods show the titles of either. "Something short" applies on top of the others.
 
-A mood is worked out from the genres and the length, so there is nothing to fill in. "Customize…" at the end of the line changes what each one means, hides it, puts it elsewhere or makes a new one. When the genres are wrong about a title, "Change its mood" in the "…" menu of its sheet has the last word. For several titles, select them in the library then choose "Mood".
+A mood is worked out from the genres and the length, so there is nothing to fill in. "Customize…" at the end of the line changes what each one means, hides it, puts it elsewhere or makes a new one. When the genres are wrong about a title, open the "…" menu of its sheet and choose "Watch when you're in the mood for…": what you pick there has the last word, and "Back to the automatic choice" returns to the genres. For several titles, select them in the library then choose "Moods".
 
 ## Episodes as squares
 

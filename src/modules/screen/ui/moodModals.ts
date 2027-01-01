@@ -188,6 +188,14 @@ class MoodModal extends ModuleModal {
 	}
 }
 
+// The names of the genres come from TMDB: without a connection, the answer takes a while
+async function keyAfterWait(plugin: ScreenModule, contentEl: HTMLElement): Promise<(name: string) => string> {
+	const loading = contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('loading'), attr: { role: 'status' } });
+	const keyOf = await plugin.suggestions.genreKey();
+	loading.remove();
+	return keyOf;
+}
+
 // A title is not always what its genres say
 export class TitleMoodsModal extends ModuleModal {
 	constructor(private readonly plugin: ScreenModule, private readonly media: Media) {
@@ -198,11 +206,11 @@ export class TitleMoodsModal extends ModuleModal {
 		this.modalEl.addClass('seen-and-noted-window');
 		this.setTitle(t('moodsOf', { title: this.media.title }));
 		const { contentEl, plugin, media } = this;
-		const keyOf = await plugin.suggestions.genreKey();
+		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('moodsOfHelp') });
+		const keyOf = await keyAfterWait(plugin, contentEl);
 		const moods = allMoods(plugin.settings.moods).filter(mood => !isOnlyLength(mood));
 		const deduced = () => moods.filter(mood => isInMood({ ...mood, length: 0 }, { ...media, moods: null }, keyOf));
 		let chosen = new Set((media.moods ? moods.filter(mood => hasMood(media.moods ?? [], mood)) : deduced()).map(({ id }) => id));
-		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('moodsOfHelp') });
 		const chips = contentEl.createDiv({ cls: 'seen-and-noted-chips' });
 		const buttons = moods.map(mood => {
 			const chip = chips.createEl('button', { text: moodName(mood), attr: { type: 'button' } });
@@ -249,9 +257,9 @@ export class ManyMoodsModal extends ModuleModal {
 		this.modalEl.addClass('seen-and-noted-window');
 		this.setTitle(t('moodsMany'));
 		const { contentEl, plugin, items, chosen } = this;
-		const keyOf = await plugin.suggestions.genreKey();
+		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: `${t('selected', { count: items.length })}. ${t('moodsManyHelp')}` });
+		const keyOf = await keyAfterWait(plugin, contentEl);
 		const moods = allMoods(plugin.settings.moods).filter(mood => !isOnlyLength(mood));
-		contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('selected', { count: items.length }) });
 		let apply: HTMLButtonElement | null = null;
 		const update = () => {
 			chips.toggle(this.how !== 'usual');

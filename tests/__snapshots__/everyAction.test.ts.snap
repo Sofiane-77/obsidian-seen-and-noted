@@ -1008,7 +1008,7 @@ changed: Films/Ran.md
 `;
 
 exports[`with other choices > moods written 1`] = `
-"said: Ran · mood Undo
+"said: Ran · moods Undo
 changed: Films/Ran.md
 - watched: 
 + watched:
@@ -2211,7 +2211,7 @@ changed: Films/Ran.md
 `;
 
 exports[`with usual names > moods written 1`] = `
-"said: Ran · mood Undo
+"said: Ran · moods Undo
 changed: Films/Ran.md
 - watched: 
 + watched:

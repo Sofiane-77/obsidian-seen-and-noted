@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { criteriaAverage, criteriaOf, criteriaProperty, criterionName, joinCriteria, parseCriteria } from '../src/modules/screen/domain/criteria';
 import { cleanFields, foundFields, guessKind, isFreeName, readField, writeField } from '../src/modules/screen/domain/fields';
 import { mergeProperties } from '../src/modules/screen/domain/merge';
-import { allMoods, cleanMoods, hasMood, isInMood, matchesMoods, newMoodId, USUAL_MOODS, type Mood } from '../src/modules/screen/domain/moods';
+import { allMoods, cleanMoods, formerNames, hasMood, isInMood, matchesMoods, newMoodId, USUAL_MOODS, type Mood } from '../src/modules/screen/domain/moods';
 import { parsePerson, personBody, personProperties } from '../src/modules/screen/domain/personPages';
 import { parseSearch } from '../src/modules/screen/domain/search';
 import { parseWidget } from '../src/modules/screen/domain/widget';
@@ -16,6 +16,10 @@ const usual = (id: string): Mood => {
 };
 
 describe('moods', () => {
+	it('keeps the words of before for the saved searches, unless the user gave another name', () => {
+		expect(formerNames(usual('laugh'))).toEqual(['Pour rire', 'For a laugh']);
+		expect([formerNames({ ...usual('laugh'), name: 'Haha' }), formerNames({ ...usual('laugh'), id: 'own-1', name: 'Calm' })]).toEqual([[], []]);
+	});
 	const title = (genres: string[], runtime: number | null = 120, moods: string[] | null = null) => ({ genres, runtime, moods });
 	it('come from the genres, in both languages', () => {
 		expect(isInMood(usual('laugh'), title(['Comedy']))).toBe(true);
