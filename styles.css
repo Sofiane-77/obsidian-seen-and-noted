@@ -1677,6 +1677,7 @@ button.seen-and-noted-squares-name:hover > span:first-child { color: var(--text-
 .seen-and-noted-direct > summary, .seen-and-noted-sending > summary { cursor: var(--cursor-link); color: var(--link-color); font-size: var(--font-ui-small); }
 .is-mobile .seen-and-noted-direct > summary, .is-mobile .seen-and-noted-sending > summary { padding-block: 10px; }
 .seen-and-noted-direct > div { margin-top: var(--size-4-3); }
+.seen-and-noted-doubt .setting-item-description { white-space: pre-line; }
 .seen-and-noted-sending { margin: var(--size-4-3) 0; }
 .seen-and-noted-sending ul { max-height: 14em; overflow-y: auto; margin: var(--size-4-2) 0 0; padding-inline-start: 1.4em; font-size: var(--font-ui-small); }
 .seen-and-noted-comments { display: grid; gap: var(--size-4-4); }

@@ -1,5 +1,6 @@
 import type { ImportedTitle } from '../domain/importedTitle';
 import type { Outgoing, SiteRules } from '../domain/remote';
+import type { Plays } from '../domain/plays';
 import type { HttpRequest, HttpSend, ReadingOptions } from './jellyfin';
 import { readSession, sessionOf, type NuvioSession } from './nuvio';
 import { ask, isOk, PlayerError, type Pairing } from './pairing';
@@ -22,7 +23,8 @@ export interface AccountStore {
 	keep(token: string): Promise<void>;
 }
 // newest: when something last changed there. Given back the next time, it saves reading it all again.
-export interface AccountReading { titles: ImportedTitle[]; newest: string; isPart: boolean }
+// plays: the day of every viewing, by title, for a site that keeps them
+export interface AccountReading { titles: ImportedTitle[]; newest: string; isPart: boolean; plays?: Record<string, Plays> }
 export interface AccountReadingOptions extends ReadingOptions { since?: string }
 // What the site did not know
 export interface Sent { done: Outgoing[]; unknown: Outgoing[] }

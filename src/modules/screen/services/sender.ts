@@ -3,7 +3,8 @@ import { AnimeAccountClient } from '../providers/animeAccount';
 import { placeParts } from '../domain/anime';
 import { newTitle, type ImportedTitle } from '../domain/importedTitle';
 import { toLocalDate } from '../domain/dates';
-import { afterSending, joinKnown, knownOf, localTitle, remoteKey, settled, whatToSend, type Known, type LocalTitle, type Outgoing } from '../domain/remote';
+import { MOVIE } from '../domain/plays';
+import { afterSending, doubtsOf, joinKnown, knownOf, localTitle, remoteKey, settled, whatToSend, type Known, type LocalTitle, type Outgoing, type SiteRules, type ViewingDoubt } from '../domain/remote';
 import type { ScreenModule } from '../module';
 import type { TitleDetails } from './titleDetails';
 import type { Library } from '../library';
@@ -14,8 +15,19 @@ import type { NoteStore } from './noteStore';
 import type { Progress } from './bulkRunner';
 
 // What each account has, as far as we know. A file of the plugin, next to the one of the daily check.
-interface Memory { stamp: string; date: string; known: Record<string, Known> }
+interface Memory {
+	stamp: string;
+	date: string;
+	known: Record<string, Known>;
+	// Every viewing was read there, with its day
+	hasPlays?: boolean;
+	// The user has sent all that the plugin knows how to send now. Before that, nothing old leaves by itself.
+	isAgreed?: boolean;
+}
 export type State = Partial<Record<AccountId, Memory>>;
+
+// isAlone: nobody is looking. seenAgain: titles whose doubtful viewings are new ones, by their key.
+export interface PlanOptions { isAlone?: boolean; seenAgain?: ReadonlySet<string> }
 
 export interface SendReport { sent: number; unknown: string[] }
 
@@ -60,14 +72,22 @@ export class Sender {
 	private async refresh(service: AccountId, progress: Progress): Promise<Memory | null> {
 		const { plugin } = this;
 		const before = (await this.load())[service];
-		const reading = await plugin[service].library({ since: before?.stamp ?? '', isCancelled: progress.isCancelled });
+		const { keepsEpisodes } = plugin[service].rules as SiteRules;
+		// Kept by an older version, without the viewings of the episodes: everything is read again
+		const since = keepsEpisodes && !before?.hasPlays ? '' : before?.stamp ?? '';
+		const reading = await plugin[service].library({ since, isCancelled: progress.isCancelled });
 		if (!reading) return null;
 		const known: Record<string, Known> = reading.isPart ? { ...before?.known } : {};
 		for (const title of reading.titles) {
 			const key = title.tmdbId !== null && title.type ? remoteKey({ type: title.type, tmdbId: title.tmdbId }) : title.imdbId;
 			if (key) known[key] = joinKnown(before?.known[key], knownOf(await this.placed(title)));
 		}
-		const memory = { stamp: reading.newest, date: toLocalDate(new Date()), known };
+		// Only what is in its history was seen: a title can be rated there without it
+		if (reading.plays) for (const [key, title] of Object.entries(known)) {
+			title.plays = reading.plays[key] ?? {};
+			title.episodes = Object.keys(title.plays).filter(name => name !== MOVIE);
+		}
+		const memory: Memory = { stamp: reading.newest, date: toLocalDate(new Date()), known, ...(reading.plays || (reading.isPart && before?.hasPlays) ? { hasPlays: true } : {}), ...(before?.isAgreed ? { isAgreed: true } : {}) };
 		await this.save(service, memory);
 		return memory;
 	}
@@ -78,31 +98,51 @@ export class Sender {
 		return newTitle({ ...title, parts: [], episodes: placeParts(title.parts, await this.plugin.details.seasonsOf(title.tmdbId)).episodes });
 	}
 
-	private async missing(service: AccountId, { known }: Memory): Promise<{ items: Outgoing[]; same: LocalTitle[] }> {
+	private rulesOf(service: AccountId, { isAgreed }: Memory, isAlone: boolean): SiteRules {
+		const { rules } = this.plugin[service];
+		return isAlone && !isAgreed ? { ...rules, keepsEpisodes: false } : rules;
+	}
+
+	private async missing(service: AccountId, memory: Memory, { isAlone = false, seenAgain }: PlanOptions): Promise<{ items: Outgoing[]; same: LocalTitle[] }> {
 		const { plugin } = this;
 		const { sendParts } = plugin.settings;
 		const client = plugin[service];
+		const { known } = memory, rules = this.rulesOf(service, memory, isAlone);
 		const items: Outgoing[] = [], same: LocalTitle[] = [];
 		for (const media of plugin.library.all()) {
 			const title = localTitle(media, plugin.library.notes.frontmatter(media));
 			if (!title || (client instanceof AnimeAccountClient && (await client.partsOf(title)).length === 0)) continue;
-			const item = whatToSend(title, known[remoteKey(title)] ?? known[title.imdbId], client.rules);
+			const item = whatToSend(title, known[remoteKey(title)] ?? known[title.imdbId], rules, seenAgain?.has(remoteKey(title)));
 			const wanted: Outgoing | null = item && {
-				...item, ...(sendParts.viewings ? {} : { days: [], episodes: [], isUndated: false, isWithoutViewings: true }), rating: sendParts.ratings && item.rating !== null && (!(client instanceof AnimeAccountClient) || await client.takesRating(title)) ? item.rating : null, status: sendParts.statuses ? item.status : '',
+				...item, ...(sendParts.viewings ? {} : { days: [], episodes: [], isUndated: false, isWithoutViewings: true }), rating: sendParts.ratings && item.rating !== null && (!(client instanceof AnimeAccountClient) || await client.takesRating(title)) ? item.rating : null, status: sendParts.statuses ? item.status : '', parts: sendParts.ratings ? item.parts ?? [] : [],
 			};
-			if (wanted && (wanted.days.length + wanted.episodes.length > 0 || wanted.isUndated || wanted.rating !== null || wanted.status)) items.push(wanted);
+			if (wanted && (wanted.days.length + wanted.episodes.length > 0 || wanted.isUndated || wanted.rating !== null || wanted.status || wanted.parts?.length)) items.push(wanted);
 			else same.push(title);
 		}
 		return { items, same };
 	}
 
 	// What the account does not have yet. Nothing is sent. Null: stopped
-	async plan(service: AccountId, progress: Progress): Promise<Outgoing[] | null> {
+	async plan(service: AccountId, progress: Progress, options: PlanOptions = {}): Promise<Outgoing[] | null> {
 		const memory = await this.refresh(service, progress);
 		if (!memory) return null;
-		const { items, same } = await this.missing(service, memory);
+		const { items, same } = await this.missing(service, memory, options);
+		if (!options.isAlone && items.length === 0) memory.isAgreed = true;
 		await this.settle(service, memory, same);
 		return progress.isCancelled() ? null : items;
+	}
+
+	// What the last plan left out, for the user to say
+	async doubts(service: AccountId): Promise<{ title: LocalTitle; doubts: ViewingDoubt[] }[]> {
+		const { library, settings } = this.plugin;
+		const { known = {} } = (await this.load())[service] ?? {};
+		const rules: SiteRules = this.plugin[service].rules;
+		if (!settings.sendParts.viewings || !rules.countsAgain) return [];
+		return library.all().flatMap(media => {
+			const title = localTitle(media, library.notes.frontmatter(media));
+			const doubts = title ? doubtsOf(title, known[remoteKey(title)] ?? known[title.imdbId], rules) : [];
+			return title && doubts.length > 0 ? [{ title, doubts }] : [];
+		});
 	}
 
 	// The account and the note agree, or the user leaves them as they are: only the next change counts
@@ -115,9 +155,11 @@ export class Sender {
 		await this.save(service, memory);
 	}
 
-	async send(service: AccountId, items: Outgoing[], progress: Progress): Promise<SendReport> {
+	async send(service: AccountId, planned: Outgoing[], progress: Progress, isAlone = false): Promise<SendReport> {
 		const memory = (await this.load())[service] ?? { stamp: '', date: '', known: {} };
 		const report: SendReport = { sent: 0, unknown: [] };
+		const items = planned.map(item => this.notYet(item, memory, this.rulesOf(service, memory, isAlone)));
+		if (!isAlone) memory.isAgreed = true;
 		await this.plugin[service].send(items, {
 			isCancelled: progress.isCancelled, onProgress: progress.update,
 			// Written as it goes: stopped halfway, nothing leaves twice
@@ -135,6 +177,15 @@ export class Sender {
 		memory.stamp = await this.plugin[service].activity().catch(() => memory.stamp);
 		await this.save(service, memory);
 		return report;
+	}
+
+	// What left since the list was made does not leave twice
+	private notYet(item: Outgoing, { known }: Memory, rules: SiteRules): Outgoing {
+		const now = whatToSend(item.title, known[remoteKey(item.title)] ?? known[item.title.imdbId], rules, true);
+		return {
+			...item, days: item.days.filter(day => now?.days.includes(day)), isUndated: item.isUndated && now?.isUndated === true,
+			episodes: item.episodes.filter(({ season, number, date }) => now?.episodes.some(other => other.season === season && other.number === number && other.date === date)),
+		};
 	}
 
 	private wanted(): AccountId[] {
@@ -162,16 +213,16 @@ export class Sender {
 				// The first time is always with the user
 				if (!memory) continue;
 				try {
-					const { items, same } = await this.missing(service, memory);
+					const { items, same } = await this.missing(service, memory, { isAlone: true });
 					if (items.length === 0) {
 						await this.settle(service, memory, same);
 						continue;
 					}
 					// Another device of the user may have sent it already
-					const checked = await this.plan(service, progress);
+					const checked = await this.plan(service, progress, { isAlone: true });
 					if (!checked || checked.length === 0) continue;
 					if (checked.length > ALONE) this.plugin.accounts.announceSending(service, checked.length);
-					else await this.send(service, checked, progress);
+					else await this.send(service, checked, progress, true);
 				} catch (error) {
 					this.plugin.accounts.tellLost(error);
 				}

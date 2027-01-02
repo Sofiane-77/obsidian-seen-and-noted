@@ -2,6 +2,7 @@
 // keep what they receive and give it back their own way: what is checked is what reaches the account.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { AnimeList } from '../src/modules/screen/domain/anime';
+import { importChanges } from '../src/modules/screen/domain/imports';
 import type { TmdbDetails } from '../src/modules/screen/domain/properties';
 import type { AccountStore } from '../src/modules/screen/providers/account';
 import type { HttpRequest } from '../src/modules/screen/providers/jellyfin';
@@ -24,7 +25,7 @@ const ids = (tmdb: number, imdb = '') => ({ ids: { ...(tmdb ? { tmdb } : {}), ..
 
 // Trakt: one list of rows for each thing it keeps
 function traktSite() {
-	const rows: Record<string, Row[]> = { 'history/movies': [], 'history/episodes': [], 'ratings/movies': [], 'ratings/shows': [], 'watchlist/movies/rank/asc': [], 'watchlist/shows/rank/asc': [] };
+	const rows: Record<string, Row[]> = { 'history/movies': [], 'history/episodes': [], 'ratings/movies': [], 'ratings/shows': [], 'ratings/seasons': [], 'ratings/episodes': [], 'watchlist/movies/rank/asc': [], 'watchlist/shows/rank/asc': [] };
 	const site = {
 		rows,
 		// What was written there, by path
@@ -34,7 +35,7 @@ function traktSite() {
 		unknown: new Set<number>(),
 		stamp: 1,
 		add(path: string, row: Row): void {
-			const of = (other: Row) => JSON.stringify((other['movie'] ?? other['show']) as Row);
+			const of = (other: Row) => JSON.stringify([other['movie'] ?? other['show'], other['season'], other['episode']]);
 			// One rating for a title
 			if (path.startsWith('ratings')) rows[path] = (rows[path] ?? []).filter(other => of(other) !== of(row));
 			(rows[path] ??= []).push(row);
@@ -60,10 +61,16 @@ function traktSite() {
 			}
 			for (const item of keeps(sent.shows)) {
 				const media = ids(idOf(item));
-				for (const season of (item['seasons'] ?? []) as { number: number; episodes: { number: number; watched_at: string }[] }[]) {
-					for (const { number, watched_at } of season.episodes) site.add('history/episodes', { watched_at, episode: { season: season.number, number }, show: media });
+				for (const season of (item['seasons'] ?? []) as { number: number; rating?: number; episodes?: { number: number; watched_at: string; rating?: number }[] }[]) {
+					if (path === 'ratings' && season.rating) site.add('ratings/seasons', { rating: season.rating, season: { number: season.number }, show: media });
+					for (const { number, watched_at, rating } of season.episodes ?? []) {
+						const episode = { season: season.number, number };
+						if (path === 'history') site.add('history/episodes', { watched_at, episode, show: media });
+						else if (path === 'ratings') site.add('ratings/episodes', { rating, episode, show: media });
+					}
 				}
-				if (path === 'ratings') site.add('ratings/shows', { rating: item['rating'], show: media });
+				// With its seasons, they are rated instead of the show
+				if (path === 'ratings' && !item['seasons']) site.add('ratings/shows', { rating: item['rating'], show: media });
 				if (path === 'watchlist') site.add('watchlist/shows/rank/asc', { show: media });
 			}
 			return answer({ not_found: { movies: (sent.movies ?? []).filter(item => site.unknown.has(idOf(item))), shows: (sent.shows ?? []).filter(item => site.unknown.has(idOf(item))) } }, 201);
@@ -101,8 +108,9 @@ const send = async (plugin: SeenAndNoted) => run(plugin.sender.send('trakt', awa
 // What reached the account, one line for each thing
 const posted = () => trakt.posted.flatMap(([path, body]) => Object.values(body).flatMap(items => (items as Row[]).flatMap(item => {
 	const id = (item['ids'] as { tmdb: number }).tmdb;
-	const seasons = (item['seasons'] ?? []) as { number: number; episodes: { number: number }[] }[];
-	if (seasons.length > 0) return seasons.flatMap(season => season.episodes.map(({ number }) => `${path} ${id} S${season.number}E${number}`));
+	const seasons = (item['seasons'] ?? []) as { number: number; rating?: number; episodes?: { number: number; rating?: number }[] }[];
+	const mark = (rating?: number) => rating ? ` ${rating}/10` : '';
+	if (seasons.length > 0) return seasons.flatMap(season => season.episodes ? season.episodes.map(({ number, rating }) => `${path} ${id} S${season.number}E${number}${mark(rating)}`) : [`${path} ${id} S${season.number}${mark(season.rating)}`]);
 	return [`${path} ${id}${item['watched_at'] ? ` ${toLocalDate(new Date(String(item['watched_at'])))}` : ''}${item['rating'] ? ` ${String(item['rating'])}/10` : ''}`];
 })));
 const rate = async (plugin: SeenAndNoted, path: string, rating: number) => {
@@ -175,6 +183,430 @@ describe('what the account has already', () => {
 	});
 });
 
+// Every viewing of an episode the account has, as it shows them
+const plays = () => (trakt.rows['history/episodes'] ?? []).map(({ watched_at, episode }) => {
+	const { season, number } = episode as { season: number; number: number };
+	return `S${season}E${number} ${watched_at === 'unknown' || String(watched_at).startsWith('1970') ? '?' : toLocalDate(new Date(String(watched_at)))}`;
+}).sort();
+const play = (number: number, day: string) => trakt.add('history/episodes', { watched_at: day === '?' ? '1970-01-01T00:00:00.000Z' : utc(`${day}T20:00`), episode: { season: 1, number }, show: ids(70523) });
+const AGAIN = '\nearlier_runs:\n  - 2024-01-01 → 2024-01-03 · S1E1-3\nepisode_dates:\n  - 2024-01-01 · S1E1-2\n  - 2024-01-03 · S1E3\n  - 2026-05-02 · S1E1';
+const FIRST = ['S1E1 2024-01-01', 'S1E2 2024-01-01', 'S1E3 2024-01-03'];
+
+describe('a show seen again', () => {
+	beforeEach(() => { vault = new FakeVault({ [DARK]: series('Dark', 70523, 'S1E1', AGAIN) }); });
+
+	test('leaves with the days of each time, once', async () => {
+		const plugin = await start();
+		await send(plugin);
+		expect(plays()).toEqual(['S1E1 2024-01-01', 'S1E1 2026-05-02', 'S1E2 2024-01-01', 'S1E3 2024-01-03']);
+		// An episode once in each request
+		for (const [, body] of trakt.posted) for (const show of body['shows'] as { seasons: { episodes: { number: number }[] }[] }[]) for (const { episodes } of show.seasons) expect(new Set(episodes.map(({ number }) => number)).size).toBe(episodes.length);
+		expect(await plan(plugin)).toEqual([]);
+		// Also read from the account, by another device
+		await plugin.sender.forget('trakt');
+		expect(await plan(plugin)).toEqual([]);
+	});
+
+	test('the first time alone is missing there: only it leaves', async () => {
+		play(1, '2026-05-03');
+		await send(await start());
+		expect(plays()).toEqual(['S1E1 2024-01-01', 'S1E1 2026-05-03', ...FIRST.slice(1)]);
+	});
+
+	test('just started again: what was seen before leaves, nothing is made up for now', async () => {
+		vault = new FakeVault({ [DARK]: series('Dark', 70523, 'S1E1', AGAIN).replace('seen_episodes:\n  - S1E1', 'seen_episodes: []').replace('\n  - 2026-05-02 · S1E1', '') });
+		await send(await start());
+		expect(plays()).toEqual(FIRST);
+	});
+
+	test('a time without the day of each episode is not given one', async () => {
+		vault = new FakeVault({ [DARK]: series('Dark', 70523, 'S1E1', '\nearlier_runs:\n  - 2024-01-01 → 2024-01-03 · S1E1-2\nepisode_dates:\n  - 2026-05-02 · S1E1') });
+		const plugin = await start();
+		await send(plugin);
+		expect(plays()).toEqual(['S1E1 2026-05-02', 'S1E2 ?']);
+		expect(await plan(plugin)).toEqual([]);
+	});
+
+	test('never more viewings there than here', async () => {
+		play(1, '?');
+		play(1, '2026-05-02');
+		play(2, '?');
+		play(3, '2019-06-06');
+		expect(await plan(await start())).toEqual([]);
+	});
+
+	test('one without a day there can be the first: the last one leaves', async () => {
+		play(1, '?');
+		await send(await start());
+		expect(plays().filter(line => line.startsWith('S1E1'))).toEqual(['S1E1 2026-05-02', 'S1E1 ?']);
+	});
+
+	test('a day that the user corrects is not another viewing', async () => {
+		const plugin = await start();
+		await send(plugin);
+		const before = plays();
+		vault.write(DARK, vault.text(DARK).replace('2026-05-02 · S1E1', '2026-05-20 · S1E1'));
+		await run(vi.advanceTimersByTimeAsync(1000));
+		expect(await plan(plugin)).toEqual([]);
+		expect(plays()).toEqual(before);
+	});
+
+	test('comes back from the account without a change in the note', async () => {
+		const plugin = await start();
+		await send(plugin);
+		const [title] = (await run(plugin.trakt.library()))?.titles ?? [];
+		const media = plugin.library.at(DARK);
+		expect(title && media && importChanges(plugin.library.notes.frontmatter(media), 'Series', title)).toEqual({});
+	});
+
+	test('cut between two requests: nothing twice at the next try', async () => {
+		const plugin = await start();
+		const { send: answer } = trakt;
+		let posts = 0;
+		plugin.trakt = new TraktClient(async request => request.method === 'POST' && ++posts === 2 ? { status: 503, headers: {}, json: null } : answer(request), store);
+		await expect(send(plugin)).rejects.toThrow();
+		await send(plugin);
+		expect(plays()).toHaveLength(4);
+	});
+
+	test('a list that was already sent adds nothing', async () => {
+		const plugin = await start();
+		const items = await plan(plugin);
+		await run(plugin.sender.send('trakt', items, progress));
+		await run(plugin.sender.send('trakt', items, progress));
+		expect(plays()).toHaveLength(4);
+	});
+});
+
+// The same rules for both: each scenario is played with a movie, then with an episode
+describe.each([
+	{ what: 'a movie', path: HEAT, list: 'history/movies', key: 'Movie-949', noteOf: (days: string[], undated = 0) => movie('Heat', 949, `Status: Watched\nRating: 0${days.length > 0 ? `\nwatched:${days.map(day => `\n  - ${day}`).join('')}` : ''}${undated ? `\nseen_without_date: ${undated}` : ''}`), row: { movie: ids(949) } },
+	{ what: 'an episode', path: DARK, list: 'history/episodes', key: 'Series-70523', noteOf: (days: string[], undated = 0) => series('Dark', 70523, 'S1E1', `${Array.from({ length: days.length + undated - 1 }, (_, i) => i === 0 ? '\nearlier_runs:\n  - S1E1' : '\n  - S1E1').join('')}${days.length > 0 ? `\nepisode_dates:${days.map(day => `\n  - ${day} · S1E1`).join('')}` : ''}`), row: { episode: { season: 1, number: 1 }, show: ids(70523) } },
+])('the day of $what', ({ path, list, key, noteOf, row }) => {
+	const there = () => (trakt.rows[list] ?? []).map(({ watched_at }) => watched_at === 'unknown' || String(watched_at).startsWith('1970') ? '?' : toLocalDate(new Date(String(watched_at)))).sort();
+	const has = (day: string) => trakt.add(list, { watched_at: day === '?' ? '1970-01-01T00:00:00.000Z' : utc(`${day}T20:00`), ...row });
+	const says = async (days: string[], undated = 0) => {
+		vault.write(path, noteOf(days, undated));
+		await run(vi.advanceTimersByTimeAsync(1000));
+	};
+	const begin = (days: string[], undated = 0, settings: object = {}) => {
+		vault = new FakeVault({ [path]: noteOf(days, undated) });
+		return start(settings);
+	};
+	const on = (day: string) => vi.setSystemTime(new Date(`${day}T12:00:00`));
+	const doubts = async (plugin: SeenAndNoted) => (await plugin.sender.doubts('trakt')).flatMap(({ doubts: found }) => found.map(({ day, there: other }) => `${day} ~ ${other || '?'}`));
+
+	test('corrected after it was sent, adds nothing, however often it is sent', async () => {
+		const plugin = await begin(['2026-05-02']);
+		await send(plugin);
+		await says(['2026-04-20']);
+		for (let i = 0; i < 3; i++) await send(plugin);
+		expect(there()).toEqual(['2026-05-02']);
+		expect(await doubts(plugin)).toEqual(['2026-04-20 ~ 2026-05-02']);
+	});
+
+	test('corrected twice, with Obsidian closed in between', async () => {
+		const first = await begin(['2026-05-02']);
+		await send(first);
+		await says(['2026-04-20']);
+		await send(first);
+		stopPlugin(first);
+		on('2026-06-20');
+		const second = await start();
+		await says(['2026-03-01']);
+		await send(second);
+		expect(there()).toEqual(['2026-05-02']);
+	});
+
+	test('taken away, then given again another day', async () => {
+		const plugin = await begin(['2026-05-02', '2026-05-20']);
+		await send(plugin);
+		await says(['2026-05-02']);
+		await send(plugin);
+		await says(['2026-05-02', '2026-05-15']);
+		await send(plugin);
+		expect(there()).toEqual(['2026-05-02', '2026-05-20']);
+	});
+
+	test('seen again: the new one leaves', async () => {
+		const plugin = await begin(['2026-05-02']);
+		await send(plugin);
+		on('2026-07-10');
+		await says(['2026-05-02', '2026-07-09']);
+		await send(plugin);
+		expect(there()).toEqual(['2026-05-02', '2026-07-09']);
+	});
+
+	// Sent the day it was ticked, then moved to a day that had not come yet: still the same viewing
+	test('moved to a later day: the user is asked, by itself or not, on this device or another', async () => {
+		const plugin = await begin(['2026-05-30'], 0, { autoSend: ['trakt'] });
+		await send(plugin);
+		on('2026-06-10');
+		await says(['2026-06-05']);
+		await run(vi.advanceTimersByTimeAsync(20_000));
+		await send(plugin);
+		expect(there()).toEqual(['2026-05-30']);
+		expect(await doubts(plugin)).toEqual(['2026-06-05 ~ 2026-05-30']);
+		await plugin.sender.forget('trakt');
+		await send(plugin);
+		on('2026-07-10');
+		await says(['2026-07-09']);
+		await send(plugin);
+		expect(there()).toEqual(['2026-05-30']);
+		// Then really seen again
+		on('2026-08-10');
+		await says(['2026-07-09', '2026-08-09']);
+		await send(plugin);
+		await send(plugin);
+		expect(there()).toHaveLength(2);
+	});
+
+	// Whatever is changed and whenever it is sent
+	test('without the user, never more viewings there than in the note', async () => {
+		const days = ['2019-06-06', '2026-04-20', '2026-05-02', '2026-06-05', '2026-07-09'];
+		const sets = Array.from({ length: 2 ** days.length - 1 }, (_, i) => days.filter((_day, bit) => (i + 1) & 1 << bit));
+		for (const before of sets) for (const after of [sets[(sets.indexOf(before) * 7 + 3) % sets.length] ?? [], sets[(sets.indexOf(before) * 11 + 5) % sets.length] ?? []]) {
+			on('2026-06-01');
+			trakt = traktSite();
+			const plugin = await begin(before);
+			await send(plugin);
+			on('2026-07-10');
+			await says(after);
+			await send(plugin);
+			await send(plugin);
+			expect(there().length, `${before.join()} then ${after.join()}`).toBe(Math.max(before.length, after.length));
+			stopPlugin(plugin);
+		}
+	});
+
+	test('an older viewing added to the note is one more', async () => {
+		const plugin = await begin(['2026-05-02']);
+		await send(plugin);
+		await says(['2020-01-10', '2026-05-02']);
+		await send(plugin);
+		expect(there()).toEqual(['2020-01-10', '2026-05-02']);
+	});
+
+	test('corrected and seen again at once: only the new one leaves', async () => {
+		const plugin = await begin(['2026-05-02']);
+		await send(plugin);
+		on('2026-07-10');
+		await says(['2026-04-20', '2026-07-09']);
+		await send(plugin);
+		await send(plugin);
+		expect(there()).toEqual(['2026-05-02', '2026-07-09']);
+	});
+
+	test('a day given later to a viewing that had none', async () => {
+		const plugin = await begin([], 1);
+		await send(plugin);
+		expect(there()).toEqual(['?']);
+		await says(['2026-04-20']);
+		await send(plugin);
+		expect(there()).toEqual(['?']);
+		on('2026-07-10');
+		await says(['2026-07-09'], 1);
+		await send(plugin);
+		expect(there()).toEqual(['2026-07-09', '?']);
+	});
+
+	test('the user says that it was seen once more', async () => {
+		has('2019-06-06');
+		const plugin = await begin(['2024-01-01']);
+		await send(plugin);
+		expect(there()).toEqual(['2019-06-06']);
+		expect(await doubts(plugin)).toEqual(['2024-01-01 ~ 2019-06-06']);
+		const items = await run(plugin.sender.plan('trakt', progress, { seenAgain: new Set([key]) })) ?? [];
+		await run(plugin.sender.send('trakt', items, progress));
+		await send(plugin);
+		expect(there()).toEqual(['2019-06-06', '2024-01-01']);
+		expect(await doubts(plugin)).toEqual([]);
+	});
+
+	test('the old one removed there by the user: the right day leaves', async () => {
+		const plugin = await begin(['2026-05-02']);
+		await send(plugin);
+		await says(['2026-04-20']);
+		await send(plugin);
+		trakt.rows[list] = [];
+		trakt.stamp++;
+		await send(plugin);
+		expect(there()).toEqual(['2026-04-20']);
+	});
+
+	test('received by a site whose answer is lost, then corrected or not', async () => {
+		const plugin = await begin(['2026-05-02']);
+		const { send: answer } = trakt;
+		let isCut = true;
+		plugin.trakt = new TraktClient(async request => {
+			const given = await answer(request);
+			return isCut && request.method === 'POST' ? { status: 503, headers: {}, json: null } : given;
+		}, store);
+		await expect(send(plugin)).rejects.toThrow();
+		isCut = false;
+		await send(plugin);
+		expect(there()).toEqual(['2026-05-02']);
+		await says(['2026-04-20']);
+		await send(plugin);
+		expect(there()).toEqual(['2026-05-02']);
+	});
+
+	test('never received: leaves at the next try, with the day of the note', async () => {
+		const plugin = await begin(['2026-05-02']);
+		trakt.refused.add('history');
+		await expect(send(plugin)).rejects.toThrow();
+		trakt.refused.clear();
+		await says(['2026-04-20']);
+		await send(plugin);
+		await send(plugin);
+		expect(there()).toEqual(['2026-04-20']);
+	});
+
+	test('forgotten or read by another device, a correction is still not added', async () => {
+		const plugin = await begin(['2026-05-02']);
+		await send(plugin);
+		await says(['2026-04-20']);
+		await plugin.sender.forget('trakt');
+		await send(plugin);
+		expect(there()).toEqual(['2026-05-02']);
+	});
+
+	test('by itself: a correction stays, a new viewing leaves', async () => {
+		const plugin = await begin(['2026-05-02'], 0, { autoSend: ['trakt'] });
+		await send(plugin);
+		await says(['2026-04-20']);
+		await run(vi.advanceTimersByTimeAsync(20_000));
+		expect(there()).toEqual(['2026-05-02']);
+		on('2026-07-10');
+		await says(['2026-04-20', '2026-07-09']);
+		await run(vi.advanceTimersByTimeAsync(20_000));
+		expect(there()).toEqual(['2026-05-02', '2026-07-09']);
+	});
+
+	test('already there before it was in the library: the user says if it is the same', async () => {
+		has('2019-06-06');
+		const plugin = await begin(['2026-05-02']);
+		await send(plugin);
+		expect(there()).toEqual(['2019-06-06']);
+		expect(await doubts(plugin)).toEqual(['2026-05-02 ~ 2019-06-06']);
+	});
+});
+
+test('a movie only rated there has no viewing yet', async () => {
+	trakt.add('ratings/movies', { rating: 8, movie: ids(949) });
+	await send(await start());
+	expect(posted()).toEqual(['history 949 2026-05-02']);
+});
+
+// With the file of 1.1.1
+test('a day corrected around an update adds nothing', async () => {
+	trakt.add('history/movies', { watched_at: utc('2026-05-02T20:00'), movie: ids(949) });
+	vault = new FakeVault({ [HEAT]: movie('Heat', 949, 'Status: Watched\nRating: 0\nwatched:\n  - 2026-04-20') });
+	const plugin = await start();
+	const { file } = plugin.sender as unknown as { file: { write(value: unknown): Promise<void> } };
+	await file.write({ trakt: { stamp: 'T2', date: '2026-05-10', known: { 'Movie-949': { isSeen: true, days: ['2026-05-02'], episodes: [], rating: null, status: '', said: { rating: null, status: 'Watched' } } } } });
+	await send(plugin);
+	expect(posted()).toEqual([]);
+	vault.write(HEAT, vault.text(HEAT).replace('  - 2026-04-20', '  - 2026-05-28'));
+	await run(vi.advanceTimersByTimeAsync(1000));
+	await send(plugin);
+	expect(posted()).toEqual([]);
+});
+
+describe('the ratings of seasons and episodes', () => {
+	const NOTES = '\nepisode_notes:\n  - S1 · 4/5 · Slow start\n  - S1E2 · 5/5\n  - S1E3 · No rating';
+	const rated = (more = '') => series('Dark', 70523, 'S1E1-3', NOTES + more).replace('Rating: 0', 'Rating: 4.5');
+	const ratings = () => posted().filter(line => line.startsWith('ratings'));
+	beforeEach(() => { vault = new FakeVault({ [DARK]: rated() }); });
+
+	test('leave with the one of the show, each at its place, once', async () => {
+		const plugin = await start();
+		await send(plugin);
+		expect(ratings()).toEqual(['ratings 70523 9/10', 'ratings 70523 S1 8/10', 'ratings 70523 S1E2 10/10']);
+		expect(trakt.rows['ratings/shows']).toHaveLength(1);
+		await plugin.sender.forget('trakt');
+		expect(await plan(plugin)).toEqual([]);
+	});
+
+	test('the ones that are there stay, until the user changes theirs', async () => {
+		trakt.add('ratings/seasons', { rating: 3, season: { number: 1 }, show: ids(70523) });
+		trakt.add('ratings/episodes', { rating: 2, episode: { season: 1, number: 2 }, show: ids(70523) });
+		const plugin = await start();
+		await send(plugin);
+		expect(ratings()).toEqual(['ratings 70523 9/10']);
+		vault.write(DARK, vault.text(DARK).replace('S1E2 · 5/5', 'S1E2 · 1.5/5'));
+		await run(vi.advanceTimersByTimeAsync(1000));
+		await send(plugin);
+		expect(ratings().slice(1)).toEqual(['ratings 70523 S1E2 3/10']);
+		// Taken away here: it stays there
+		vault.write(DARK, vault.text(DARK).replace('S1E2 · 1.5/5', 'S1E2 · A word'));
+		await run(vi.advanceTimersByTimeAsync(1000));
+		expect(await plan(plugin)).toEqual([]);
+	});
+
+	test('an episode rated there and not in its history still has to be sent', async () => {
+		trakt.add('ratings/episodes', { rating: 10, episode: { season: 1, number: 2 }, show: ids(70523) });
+		await send(await start());
+		expect(plays()).toEqual(['S1E1 ?', 'S1E2 ?', 'S1E3 ?']);
+	});
+
+	test('stay here without the ratings', async () => {
+		await send(await start({ sendParts: { viewings: true, ratings: false, statuses: true } }));
+		expect(ratings()).toEqual([]);
+	});
+
+	test('a change that could not leave is tried again', async () => {
+		const plugin = await start();
+		await send(plugin);
+		vault.write(DARK, vault.text(DARK).replace('S1E2 · 5/5', 'S1E2 · 3/5').replace('- S1E1-3', '- S1E1-3\n  - S2E1').replace('Rating: 4.5', 'Rating: 2'));
+		await run(vi.advanceTimersByTimeAsync(1000));
+		trakt.refused.add('ratings');
+		await expect(send(plugin)).rejects.toThrow();
+		trakt.refused.clear();
+		trakt.posted.length = 0;
+		await send(plugin);
+		expect(posted()).toEqual(['ratings 70523 4/10', 'ratings 70523 S1E2 6/10']);
+	});
+});
+
+// The file of 1.1.1 knows the episodes, not their days nor the ratings of the parts
+describe('after an update', () => {
+	const A_WHILE = 20_000;
+	async function older(): Promise<SeenAndNoted> {
+		vault = new FakeVault({ [DARK]: series('Dark', 70523, 'S1E1', `${AGAIN}\nepisode_notes:\n  - S1E2 · 5/5`), [HEAT]: movie('Heat', 949) });
+		play(1, '2026-05-02');
+		const plugin = await start({ autoSend: ['trakt'] });
+		const file = (plugin.sender as unknown as { file: { write(value: unknown): Promise<void> } }).file;
+		await file.write({ trakt: { stamp: `T${trakt.stamp}`, date: '2026-05-30', known: {
+			'Series-70523': { isSeen: true, days: [], episodes: ['1x1'], rating: null, status: '', said: { rating: null, status: 'In Progress' } },
+			'Movie-949': { isSeen: true, days: ['2026-05-02'], episodes: [], rating: 8, status: '', said: { rating: 8, status: 'Watched' } },
+		} } });
+		trakt.add('history/movies', { watched_at: utc('2026-05-02T20:00'), movie: ids(949) });
+		trakt.add('ratings/movies', { rating: 8, movie: ids(949) });
+		return plugin;
+	}
+
+	test('the account is read again, even when nothing moved there', async () => {
+		const plugin = await older();
+		trakt.stamp = Number((await plugin.trakt.activity()).slice(1));
+		await send(plugin);
+		expect(plays()).toEqual(['S1E1 2024-01-01', 'S1E1 2026-05-02', ...FIRST.slice(1)]);
+	});
+
+	test('what is old does not leave by itself before the user has sent it', async () => {
+		const plugin = await older();
+		await rate(plugin, HEAT, 5);
+		await run(vi.advanceTimersByTimeAsync(A_WHILE));
+		expect(posted()).toEqual(['ratings 949 10/10']);
+		await send(plugin);
+		expect(plays()).toHaveLength(4);
+		trakt.posted.length = 0;
+		vault.write(DARK, vault.text(DARK).replace('S1E2 · 5/5', 'S1E2 · 4/5'));
+		await run(vi.advanceTimersByTimeAsync(A_WHILE));
+		expect(posted()).toEqual(['ratings 70523 S1E2 8/10']);
+	});
+});
+
 describe('what was sent', () => {
 	test('is remembered after Obsidian was closed, and the account is not read again', async () => {
 		const first = await start();
@@ -188,8 +620,8 @@ describe('what was sent', () => {
 		expect(trakt.asked).toEqual(['last_activities']);
 	});
 
-	// The account can take a while to give it back
-	test('is not sent twice even if the account does not show it yet', async () => {
+	// The account says what it has
+	test('is sent again when it was removed there', async () => {
 		const plugin = await start();
 		await send(plugin);
 		for (const path of Object.keys(trakt.rows)) trakt.rows[path] = [];

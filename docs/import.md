@@ -93,9 +93,12 @@ Once connected, "Send" in the settings, under "Import and export", compares your
 
 - Seen & Noted adds or updates entries without requesting deletions. What you delete here stays there.
 - A rating that is already there stays the first time. After that, the one you change here replaces it.
-- A movie watched a day apart on both sides is the same viewing.
-- "Send my next changes by themselves" does it a few seconds after each change. It is off until you turn it on. When there is a lot at once, after an import for example, it asks you first.
-- Trakt keeps every viewing of a movie, Simkl the first one. MyAnimeList and AniList only have anime, one title per season. Their number of episodes never goes back. AniList also gets the day you started and the day you finished, when your note says them and it has none.
+- A movie or an episode watched a day apart on both sides is the same viewing.
+- On Trakt, a movie or a show seen again leaves with the days of each time, also the ones from before you started the show again. A viewing without a day is sent only if the account has none of that movie or episode, without making one up.
+- When you correct a day that was already sent, nothing is added on Trakt and the old day stays there. A viewing leaves by itself when your note has more of them than Trakt. When a day there is not in your note any more, the title is under "another day on Trakt" in the window and waits for you: turn on "Seen once more" if it is a new viewing. To have the right day there, remove the old viewing on Trakt: yours leaves the next time.
+- Trakt also gets your ratings of seasons and episodes, with the same rule as the others. The average of a season stays here, only a rating you gave is sent. Comments stay here.
+- "Send my next changes by themselves" does it a few seconds after each change. It is off until you turn it on. When there is a lot at once, after an import for example, it asks you first. If you were already sending to Trakt before these ratings and earlier viewings could go, they wait until you press "Send" once.
+- Trakt keeps every viewing, Simkl the first one. Simkl has no place for the ratings of seasons and episodes. MyAnimeList and AniList only have anime, one title per season. Their number of episodes never goes back. AniList also gets the day you started and the day you finished, when your note says them and it has none.
 
 AniList takes few requests at a time: count about two seconds for each season sent. You can stop and go on later. Only your own list is read there: titles, posters and episodes still come from TMDB.
 

@@ -155,6 +155,40 @@ async function walk(page, isMobile) {
 			throw new Error(`${error.message.split('\n')[0]} ${seen}`);
 		});
 	});
+	// Only the answers of the site are made up
+	await check('what leaves for Trakt', async () => {
+		await page.evaluate(id => {
+			const plugin = app.plugins.plugins[id].module;
+			window.sentToTrakt = [];
+			plugin.trakt.call = async (url, { method, body } = {}) => {
+				if (method === 'POST') window.sentToTrakt.push([url.split('/sync/')[1], JSON.parse(body)]);
+				return { status: 200, headers: {}, json: url.includes('last_activities') ? { all: `T${window.sentToTrakt.length}` } : method === 'POST' ? {} : url.includes('/history/movies?page=1&') ? [{ watched_at: '2025-12-20T12:00:00.000Z', movie: { title: 'Heat', year: 1995, ids: { tmdb: 949 } } }] : [] };
+			};
+			plugin.navigator.openSend('trakt');
+		}, ID);
+		const shown = await until('what is about to leave', () => page.evaluate(() => document.querySelector('.modal .seen-and-noted-pills')?.innerText));
+		// 4 episodes in 2024, 3 of them again in 2026. The ratings of Heat, Dark, a season and an episode.
+		if (!/\b7\b/.test(shown) || !/\b4\b/.test(shown)) throw new Error(`Other numbers: ${shown}`);
+		// Heat has another day there: it only leaves once the user says it was seen once more
+		if (!await page.evaluate(() => { const row = document.querySelector('.modal .seen-and-noted-doubt'); row.parentElement.open = true; return row.innerText.includes('Heat'); })) throw new Error('Nothing is said of Heat');
+		await wait(300);
+		if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/doubt-${isMobile}-${Date.now()}.png` });
+		await page.evaluate(() => document.querySelector('.modal .seen-and-noted-doubt .checkbox-container').click());
+		await until('the viewing of Heat in the list', () => page.evaluate(() => /Heat · 1/.test(document.querySelector('.modal .seen-and-noted-sending:not(.seen-and-noted-doubts)')?.textContent)));
+		await page.evaluate(() => { document.querySelector('.modal details').open = true; });
+		const wide = await page.evaluate(() => { const { scrollWidth, clientWidth } = document.querySelector('.modal .modal-content'); return scrollWidth - clientWidth; });
+		if (wide > 1) throw new Error(`${wide} px too wide`);
+		if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/send-${isMobile}-${Date.now()}.png` });
+		await page.evaluate(() => document.querySelector('.modal .modal-button-container .mod-cta').click());
+		const sent = await until('everything is sent', () => page.evaluate(() => window.sentToTrakt.length >= 6 && window.sentToTrakt), 30_000);
+		const days = sent.filter(([path]) => path === 'history').flatMap(([, { shows }]) => shows.flatMap(({ seasons }) => seasons.flatMap(({ episodes }) => episodes.map(({ number, watched_at }) => `${number} ${watched_at.slice(0, 10)}`)))).sort().join();
+		if (days !== '1 2024-01-01,1 2026-02-01,2 2024-01-01,2 2026-02-01,3 2024-01-01,3 2026-02-01,4 2024-01-01') throw new Error(`Other viewings: ${days}`);
+		const movies = sent.filter(([path]) => path === 'history').flatMap(([, { movies }]) => movies.map(({ ids, watched_at }) => `${ids.tmdb} ${watched_at.slice(0, 10)}`)).join();
+		if (movies !== '949 2026-01-10') throw new Error(`Other movies: ${movies}`);
+		const ratings = sent.filter(([path]) => path === 'ratings').flatMap(([, { shows }]) => shows.map(({ rating, seasons }) => JSON.stringify(rating ?? seasons))).join();
+		if (ratings !== '10,[{"number":1,"rating":8}],[{"number":1,"episodes":[{"number":2,"rating":10}]}]') throw new Error(`Other ratings: ${ratings}`);
+		await page.evaluate(async id => { const plugin = app.plugins.plugins[id].module; await plugin.sender.forget('trakt'); delete plugin.trakt.call; document.querySelectorAll('.notice').forEach(notice => notice.remove()); }, ID);
+	});
 	await check('the side panel', async () => {
 		await run(page, 'open-sidebar');
 		await until('the panel', () => page.evaluate(() => app.workspace.getLeavesOfType('seen-and-noted-side')[0]?.view.contentEl.innerText.trim().length > 0));

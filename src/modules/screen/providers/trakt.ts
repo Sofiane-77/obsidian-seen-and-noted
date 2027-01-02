@@ -1,10 +1,11 @@
 import { AccountClient, chunks, type AccountReading, type AccountReadingOptions, type SendingOptions, type Sent, type Session } from './account';
 import { readImport } from '../domain/imports';
 import { isObject, toObjects, type Json } from '../domain/json';
-import { type TextFile } from '../domain/importedTitle';
+import { toDay, type TextFile } from '../domain/importedTitle';
 import { type MediaType } from '../domain/media';
 import { toNumber, toText } from '../domain/frontmatter';
-import { instantOf, type Outgoing } from '../domain/remote';
+import { instantOf, remoteKey, type Outgoing } from '../domain/remote';
+import { MOVIE, type Plays } from '../domain/plays';
 import { isOk, isPageOf, PlayerError, type Pairing } from './pairing';
 import type { HttpResponse } from './tmdb';
 
@@ -46,12 +47,53 @@ const idsOf = ({ title }: Outgoing) => ({ ids: { tmdb: title.tmdbId, ...(title.i
 
 export function historyBody(items: readonly Outgoing[]): Json {
 	const movies = items.flatMap(item => [...item.days.map(day => ({ ...idsOf(item), watched_at: instantOf(day) })), ...(item.isUndated ? [{ ...idsOf(item), watched_at: 'unknown' }] : [])]);
-	const shows = items.filter(({ episodes }) => episodes.length > 0).map(item => ({
-		...idsOf(item), seasons: Array.from(new Set(item.episodes.map(({ season }) => season)), season => ({
-			number: season, episodes: item.episodes.filter(episode => episode.season === season).map(({ number, date }) => ({ number, watched_at: date ? instantOf(date) : 'unknown' })),
-		})),
+	return { movies, shows: showsOf(items, ({ episodes }) => episodes, ({ number, date }) => ({ number, watched_at: date ? instantOf(date) : 'unknown' })) };
+}
+
+function showsOf<T extends { season: number }>(items: readonly Outgoing[], read: (item: Outgoing) => readonly T[], write: (episode: T) => Json): Json[] {
+	return items.filter(item => read(item).length > 0).map(item => ({
+		...idsOf(item), seasons: Array.from(new Set(read(item).map(({ season }) => season)), season => ({ number: season, episodes: read(item).filter(episode => episode.season === season).map(write) })),
 	}));
-	return { movies, shows };
+}
+
+// An episode once in each request: the first viewings, then the second ones
+export function inTurns(items: readonly Outgoing[]): Outgoing[][] {
+	const turns: Outgoing[][] = [];
+	items.forEach(item => {
+		const byTurn: Outgoing['episodes'][] = [[]];
+		const seen = new Map<string, number>();
+		for (const episode of item.episodes) {
+			const name = `${episode.season}x${episode.number}`, turn = seen.get(name) ?? 0;
+			(byTurn[turn] ??= []).push(episode);
+			seen.set(name, turn + 1);
+		}
+		byTurn.forEach((episodes, i) => (turns[i] ??= []).push(i === 0 ? { ...item, episodes } : { ...item, days: [], isUndated: false, episodes }));
+	});
+	return turns;
+}
+
+// The rating of a show, of a season and of an episode each go alone: a show sent with its seasons is not rated itself
+export const seasonRatings = (items: readonly Outgoing[]): Json => ({
+	shows: items.flatMap(item => {
+		const seasons = (item.parts ?? []).filter(({ number }) => number === null).map(({ season, rating }) => ({ number: season, rating }));
+		return seasons.length > 0 ? [{ ...idsOf(item), seasons }] : [];
+	}),
+});
+export const episodeRatings = (items: readonly Outgoing[]): Json => ({ shows: showsOf(items, ({ parts = [] }) => parts.filter(({ number }) => number !== null), ({ number, rating }) => ({ number, rating })) });
+
+// Two viewings without a day are one episode in a title of an import: they are counted here
+export function playsIn(rows: readonly Json[]): Record<string, Plays> {
+	const plays: Record<string, Plays> = {};
+	for (const { movie, show, episode, watched_at } of rows) {
+		const media = movie ?? show;
+		const ids = isObject(media) && isObject(media['ids']) ? media['ids'] : {};
+		const tmdbId = toNumber(ids['tmdb']);
+		const key = tmdbId === null ? toText(ids['imdb']) : remoteKey({ type: movie ? 'Movie' : 'Series', tmdbId });
+		if (!key || (!movie && !isObject(episode))) continue;
+		const name = !isObject(episode) ? MOVIE : `${toNumber(episode['season'])}x${toNumber(episode['number'])}`;
+		((plays[key] ??= {})[name] ??= []).push(toDay(watched_at) ?? '');
+	}
+	return plays;
 }
 
 const byType = (items: readonly Outgoing[], write: (item: Outgoing) => Json): Json => ({ movies: items.filter(({ title }) => title.type === 'Movie').map(write), shows: items.filter(({ title }) => title.type === 'Series').map(write) });
@@ -66,7 +108,7 @@ export function unknownIn(json: unknown, items: readonly Outgoing[]): Set<Outgoi
 
 export class TraktClient extends AccountClient {
 	readonly name = 'Trakt';
-	readonly rules = { countsAgain: true, statuses: { Movie: ['Watchlist'], Series: ['Watchlist'] } };
+	readonly rules = { countsAgain: true, keepsEpisodes: true, statuses: { Movie: ['Watchlist'], Series: ['Watchlist'] } };
 	private readonly places = new Map<string, string>();
 
 	protected headers(): Record<string, string> {
@@ -118,12 +160,14 @@ export class TraktClient extends AccountClient {
 		const newest = await this.activity();
 		if (since && newest === since) return { titles: [], newest, isPart: true };
 		const files: TextFile[] = [];
+		const history: Json[] = [];
 		let done = 0;
 		for (const [path, name] of PARTS) {
 			for (let page = 1, before = 0; ; page++) {
 				if (isCancelled?.()) return null;
 				const rows = toObjects((await this.call(`${API}/sync/${path}?page=${page}&limit=${PAGE}`)).json);
 				if (rows.length > 0) files.push({ name: `${name}-${page}.json`, text: JSON.stringify(rows) });
+				if (path.startsWith('history')) history.push(...rows);
 				done += rows.length;
 				onProgress?.(done, done);
 				// It can give fewer than asked: only a shorter page than the one before is the last
@@ -131,7 +175,7 @@ export class TraktClient extends AccountClient {
 				before = rows.length;
 			}
 		}
-		return { titles: readImport(files).titles.map(title => ({ ...title, from: this.name })), newest, isPart: false };
+		return { titles: readImport(files).titles.map(title => ({ ...title, from: this.name })), newest, isPart: false, plays: playsIn(history) };
 	}
 
 	// The seen ones first: Trakt takes them out of the watchlist by itself
@@ -147,10 +191,12 @@ export class TraktClient extends AccountClient {
 				unknownIn(answer.json, part).forEach(item => unknown.add(item));
 			};
 			// Trakt adds the same viewing twice when it is sent twice: what is done is written down before the rest
-			await post('history', historyBody(part));
+			for (const turn of inTurns(part)) await post('history', historyBody(turn));
 			const sent = (): Sent => ({ done: part.filter(item => !unknown.has(item)), unknown: Array.from(unknown) });
 			try {
 				await post('ratings', byType(part.filter(({ rating }) => rating !== null), item => ({ ...idsOf(item), rating: item.rating })));
+				await post('ratings', seasonRatings(part));
+				await post('ratings', episodeRatings(part));
 				const wanted = part.filter(({ status }) => status === 'Watchlist');
 				if (full.length === 0) await post('watchlist', byType(wanted, idsOf)).catch((error: unknown) => {
 					if (!(error instanceof PlayerError) || error.code !== 'full') throw error;
@@ -159,7 +205,7 @@ export class TraktClient extends AccountClient {
 				// No more room for them: what was seen still goes
 				if (full.length > 0) wanted.forEach(item => unknown.add(item));
 			} catch (error) {
-				await onSent?.({ done: sent().done.map(item => ({ ...item, rating: null, status: '' })), unknown: [] });
+				await onSent?.({ done: sent().done.map(item => ({ ...item, rating: null, parts: [], status: '', isCut: true })), unknown: [] });
 				throw error;
 			}
 			await onSent?.(sent());

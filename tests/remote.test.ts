@@ -22,6 +22,12 @@ describe('what an account does not have', () => {
 		expect(whatToSend(film({ days: ['2020-01-01', '2024-05-10'] }), undefined, SIMKL)?.days).toEqual(['2020-01-01']);
 		expect(whatToSend(film(), known({ isSeen: true, days: ['2010-01-01'] }), SIMKL)).toBeNull();
 	});
+	it('says the first day of an episode to a site that keeps one', () => {
+		const title = show({ episodes: [{ season: 1, number: 1, date: '2024-01-01' }], history: [{ season: 1, number: 1, dates: ['2020-01-01', '2024-01-01'], times: 2 }, { season: 1, number: 2, dates: ['2020-01-02'], times: 1 }] });
+		const item = whatToSend(title, undefined, SIMKL);
+		expect(item?.episodes).toEqual([{ season: 1, number: 1, date: '2020-01-01' }]);
+		expect(item && whatToSend(title, afterSending(item, undefined), SIMKL)).toBeNull();
+	});
 	it('says a movie seen without a day, once', () => {
 		const item = whatToSend(film({ days: [] }), undefined, TRAKT);
 		expect(item).toMatchObject({ isUndated: true, days: [] });

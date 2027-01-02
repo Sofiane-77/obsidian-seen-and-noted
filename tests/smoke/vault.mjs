@@ -9,7 +9,7 @@ const NOTES = {
 	'Films/Ran.md': title({ 'Title': 'Ran', 'Type': 'Movie', 'TMDB ID': 11645, 'Status': 'Watchlist', 'Rating': 0, 'Director': 'Akira Kurosawa', 'Duration': 160 }),
 	// With a status of the user
 	'Films/Yojimbo.md': title({ 'Title': 'Yojimbo', 'Type': 'Movie', 'TMDB ID': 11878, 'Status': 'This summer', 'Rating': 0, 'Director': 'Akira Kurosawa', 'Duration': 110 }),
-	'Films/Dark.md': title({ 'Title': 'Dark', 'Type': 'Series', 'TMDB ID': 70523, 'Status': 'Watching', 'Rating': 5, 'season_episodes': 'S1 (10), S2 (8), S3 (8)', 'total_episodes': 26, 'episodes_seen': 3, 'seen_episodes': 'S1E1-3', 'in_production': 'No' }),
+	'Films/Dark.md': title({ 'Title': 'Dark', 'Type': 'Series', 'TMDB ID': 70523, 'Status': 'Watching', 'Rating': 5, 'season_episodes': 'S1 (10), S2 (8), S3 (8)', 'total_episodes': 26, 'episodes_seen': 3, 'seen_episodes': 'S1E1-3', 'earlier_runs': '["2024-01-01 → 2024-01-03 · S1E1-4"]', 'episode_dates': '["2024-01-01 · S1E1-4", "2026-02-01 · S1E1-3"]', 'episode_notes': '["S1 · 4/5", "S1E2 · 5/5 · Great"]', 'in_production': 'No' }),
 	'Best.md': '---\nseen-and-noted: list\nranked: true\n---\n1. [[Heat]]\n2. [[Dark]]\n',
 	'Widget.md': 'Before\n\n```seen-and-noted\nstatus: watchlist\n```\n',
 	'Search.md': 'Before\n\n```seen-and-noted\nsearch: type:film statut:à-voir\n```\n',
