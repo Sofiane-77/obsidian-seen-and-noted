@@ -6,6 +6,7 @@ import { countOnly, sensCritiqueFile, simklFile, traktFile, withEstimatedDay, ya
 import { dateReader, toImdbId } from '../src/modules/screen/domain/table';
 import { parseSeen } from '../src/modules/screen/domain/episodes';
 import type { Media } from '../src/modules/screen/domain/media';
+import { plainUtc, utc } from './support/clock';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 
@@ -86,9 +87,9 @@ describe('Sites', () => {
 		expect(one('d.json', JSON.stringify({ exportedAt: 'x', records: [{ statusName: '读过', title: 'Livre', rating: 8 }, { statusName: '看过', title: '乱', originalTitle: 'Ran', info: '1985', rating: 8, markedAt: '2025-06-12' }] })).titles).toMatchObject([{ title: 'Ran', year: 1985, rating: 4 }]);
 	});
 	it('Cinemaniac, MUBI, RatS and Sofa Time', () => {
-		expect(one('c.bak', JSON.stringify({ movies: [{ id_movie: 11, title: 'Star Wars', year: 1977, seen: 1, date: 1577880000000, note: '' }, { id_movie: 12, title: 'Nemo', year: 2003, seen: 0, date: 1 }], ratings: [{ id: 11, r: 9 }] })).titles)
+		expect(one('c.bak', JSON.stringify({ movies: [{ id_movie: 11, title: 'Star Wars', year: 1977, seen: 1, date: Date.parse(utc('2020-01-01T12:00')), note: '' }, { id_movie: 12, title: 'Nemo', year: 2003, seen: 0, date: 1 }], ratings: [{ id: 11, r: 9 }] })).titles)
 			.toMatchObject([{ tmdbId: 11, rating: 4.5, isWatched: true, markedOn: '2020-01-01' }, { tmdbId: 12, isWatched: false }]);
-		expect(one('mubi.json', JSON.stringify([{ film: { title: 'Ran', year: 1985 }, overall: 4, updated_at: '2020-01-02T12:00:00Z', body: 'Rouge' }])).titles).toMatchObject([{ title: 'Ran', rating: 4, comment: 'Rouge' }]);
+		expect(one('mubi.json', JSON.stringify([{ film: { title: 'Ran', year: 1985 }, overall: 4, updated_at: utc('2020-01-02T12:00'), body: 'Rouge' }])).titles).toMatchObject([{ title: 'Ran', rating: 4, comment: 'Rouge' }]);
 		expect(one('r.json', JSON.stringify([{ title: 'Ran', year: 0, site_data: { LISTAL: { id: 'x', url: '', my_rating: 7 }, IMDB: { id: 'tt0089881', url: '' } } }])).titles).toMatchObject([{ title: 'Ran', year: null, rating: 3.5, imdbId: 'tt0089881' }]);
 		expect(one('watchedShow_(1).json', JSON.stringify([{ tmdb: 201, title: 'Show', release_date: '1999-01-01T00:00:00Z', seasons: [{ number: 1, episodes: [{ number: 1, rating: 8 }, { number: 2 }] }] }])).titles)
 			.toMatchObject([{ type: 'Series', tmdbId: 201, year: 1999, episodes: [{ season: 1, number: 1 }, { season: 1, number: 2 }], episodeNotes: [{ number: 1, rating: 4 }] }]);
@@ -96,7 +97,7 @@ describe('Sites', () => {
 	it('the newer export of TV Time', () => {
 		const { titles } = readImport([
 			{ name: 'zip/tvtime-series-episodes-2026.csv', text: 'series_tvdb_id,title,season,episode,tvdb_id,is_watched,watched_at\n346328,Elite,1,1,6671792,true,2019-10-04 03:43:42\n346328,Elite,1,2,6671793,false,' },
-			{ name: 'zip/tvtime-movies-2026.csv', text: `uuid,tvdb_id,imdb_id,title,year,watched_at,is_watched\nu,1435,tt1396484,It,2017,2019-09-10T08:01:29Z,true\n${[1, 2, 3, 4, 5, 6].map(i => `u,${i},-1,F${i},2000,2020-01-01T12:00:00Z,true`).join('\n')}` },
+			{ name: 'zip/tvtime-movies-2026.csv', text: `uuid,tvdb_id,imdb_id,title,year,watched_at,is_watched\nu,1435,tt1396484,It,2017,${utc('2019-09-10T08:01')},true\n${[1, 2, 3, 4, 5, 6].map(i => `u,${i},-1,F${i},2000,${utc('2020-01-01T12:00')},true`).join('\n')}` },
 			{ name: 'zip/tvtime-series-2026.csv', text: 'uuid,tvdb_id,imdb_id,title,status,created_at\nu,346328,,Elite,stopped,x\nu,5,,Later,not_started_yet,x' },
 		]);
 		const find = (name: string) => titles.filter(({ title }) => title === name);
@@ -127,7 +128,7 @@ describe('Netflix and Prime Video', () => {
 		]);
 	});
 	it('keeps one profile and leaves trailers', () => {
-		const text = 'Profile Name,Start Time,Duration,Attributes,Title,Supplemental Video Type,Device Type\nMe,2024-01-01 12:00:00,01:50:00,,Heat,,TV\nMe,2024-01-01 12:00:00,00:00:30,,Short look,,TV\nMe,2024-01-01 12:00:00,00:05:00,,Ran trailer,TRAILER,TV\nYou,2024-01-01 12:00:00,01:50:00,,Alien,,TV';
+		const text = `Profile Name,Start Time,Duration,Attributes,Title,Supplemental Video Type,Device Type\nMe,${plainUtc('2024-01-01T12:00')},01:50:00,,Heat,,TV\nMe,${plainUtc('2024-01-01T12:00')},00:00:30,,Short look,,TV\nMe,${plainUtc('2024-01-01T12:00')},00:05:00,,Ran trailer,TRAILER,TV\nYou,${plainUtc('2024-01-01T12:00')},01:50:00,,Alien,,TV`;
 		expect(one('ViewingActivity.csv', text)).toMatchObject({ profiles: ['Me', 'You'], titles: [{ title: 'Heat' }, { title: 'Alien' }] });
 		expect(one('ViewingActivity.csv', text, { profile: 'Me' }).titles).toMatchObject([{ title: 'Heat', viewings: [{ date: '2024-01-01' }] }]);
 	});
@@ -173,6 +174,8 @@ describe('Exports', () => {
 	it('Yamtrack', () => {
 		const text = yamtrackFile(library);
 		expect(parseCsv(text)).toHaveLength(2 + 1 + 1 + 6 + 1);
+		// Noon for the user, whatever the time zone: noon in London is already tomorrow in Auckland
+		expect(text).toContain(`${plainUtc('2020-01-01T12:00')}+00:00`);
 		expect(shape(text, 'y.csv')).toMatchObject([
 			{ type: 'Movie', tmdbId: 949, rating: 4.5, viewings: [{ date: '2020-01-01' }, { date: '2024-01-01' }] }, { tmdbId: 11, rating: 3 }, { status: 'Watchlist' },
 			{ type: 'Series', tmdbId: 1396, status: 'In Progress', isWatched: false, rating: 5, episodes: [{}, {}, {}] }, { tmdbId: 60 },

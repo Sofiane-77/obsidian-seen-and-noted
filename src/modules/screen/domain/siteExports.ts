@@ -2,6 +2,7 @@ import { type SeenEpisodes } from './episodes';
 import { writeCsv, type ExportedTitle } from './export';
 import { isBetweenSteps, ratingFor, type RatedSite, type Rounding } from './exportRatings';
 import { WATCHED_STATUSES } from './media';
+import { instantOf } from './remote';
 
 // Files that other sites import. Each format comes from the site itself.
 export type TitleToSend = ExportedTitle & { seen: SeenEpisodes };
@@ -77,11 +78,12 @@ export function sensCritiqueFile(titles: TitleToSend[], rounding: Rounding = 'ne
 
 // https://github.com/FuzzyGrim/Yamtrack: a line per viewing, per season and per episode
 const YAMTRACK_STATUS: Record<string, string> = { Watched: 'Completed', Complete: 'Completed', Watchlist: 'Planning', 'In Progress': 'In progress', Paused: 'Paused', Incomplete: 'Dropped' };
+const yamtrackTime = (day: string): string => day && instantOf(day).replace('T', ' ').replace('.000Z', '+00:00');
 export function yamtrackFile(titles: TitleToSend[], rounding: Rounding = 'nearest'): string {
 	return writeCsv(['media_id', 'source', 'media_type', 'title', 'image', 'season_number', 'episode_number', 'score', 'status', 'notes', 'start_date', 'end_date', 'progress'], titles.filter(({ media }) => media.tmdbId !== null && YAMTRACK_STATUS[media.status]).flatMap(({ media, viewings, seen }) => {
 		const status = YAMTRACK_STATUS[media.status] ?? '';
 		const line = (type: string, season: number | null, number: number | null, score: number | null, state: string, notes = '', date = '', started = '') =>
-			[media.tmdbId, 'tmdb', type, media.title, '', season, number, score, state, notes, started ? `${started} 12:00:00+00:00` : '', date ? `${date} 12:00:00+00:00` : '', ''];
+			[media.tmdbId, 'tmdb', type, media.title, '', season, number, score, state, notes, yamtrackTime(started), yamtrackTime(date), ''];
 		const rating = ratingFor('yamtrack', media.rating, rounding);
 		if (media.type === 'Movie') return status === 'Completed' && viewings.length > 0 ? viewings.map(({ date, started, comment }) => line('movie', null, null, rating, status, comment, date, started)) : [line('movie', null, null, rating, status)];
 		return [line('tv', null, null, rating, status), ...Array.from(seen).sort(([a], [b]) => a - b).flatMap(([season, numbers]) => [
