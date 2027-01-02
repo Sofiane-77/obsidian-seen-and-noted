@@ -72,7 +72,7 @@ export class SideView extends ItemView {
 		parent.empty();
 		const plans = plugin.shows('plan') ? plansOf(plugin.library.all()).slice(0, SHOWN) : [];
 		if (plans.length === 0) return;
-		const list = section(parent, t('plannedTitles')).createDiv({ cls: 'seen-and-noted-waiting seen-and-noted-coming' });
+		const list = section(parent, t('plannedTitles')).createDiv({ cls: 'seen-and-noted-waiting seen-and-noted-coming is-planned' });
 		for (const { date, media } of plans) renderWhen(renderPlan(list, plugin, media, date), date);
 	}
 
