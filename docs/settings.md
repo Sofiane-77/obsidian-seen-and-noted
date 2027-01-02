@@ -146,7 +146,7 @@ The goal of movies for the year and the [note template](notes.md#note-template) 
 - **Counts as.** To watch, in progress, paused, dropped or watched. A status that counts as "to watch" can come up for tonight and one that counts as "watched" is in your statistics. It is also what other sites receive when you export.
 - **For.** Movies, shows or both.
 
-The note keeps your own word in `Status`. When you tick an episode, "With Sam" stays as long as you are in the middle of the show, then it becomes "Complete" once you have seen all of a show that has ended.
+The note keeps your own word in `Status`. When you tick an episode, "With Sam" stays as long as you are in the middle of the show, then it becomes "Complete" once you have seen all of a show that has ended. "Complete" is for shows. It is not offered for a movie, unless its note already has it.
 
 Rename one and the notes that have it are updated. Remove one and you choose: go back to the usual status or leave the word in the notes. "Undo the last change" puts the notes back. If your notes already have words of yours in `Status`, the window lists them so you can add them in one click.
 

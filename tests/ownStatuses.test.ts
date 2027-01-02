@@ -44,6 +44,7 @@ describe('statuses added by the user', () => {
 		expect(shownStatuses(['Classics'], undefined, 'Movie')).not.toContain('Classics');
 		expect(shownStatuses(['Classics'], 'Classics', 'Movie')).toContain('Classics');
 		expect(shownStatuses([], 'With Sam', 'Movie')).toContain('With Sam');
+		expect(shownStatuses([], undefined, 'Movie')).toEqual(['Watched', 'Classics', 'Watchlist', 'This summer', 'In Progress', 'Paused', 'Incomplete']);
 	});
 
 	it('stay while episodes are ticked, until they say something else', () => {

@@ -105,3 +105,11 @@ it('keeps a pause on a new note, not over what the user chose', () => {
 	expect(importChanges({ Status: 'Watchlist' }, 'Series', title!)).toEqual({ Status: 'Paused' });
 	expect(importChanges({ Status: 'Complete' }, 'Series', title!)).toEqual({});
 });
+
+it('a movie is watched, not complete, unless its note already says so', () => {
+	expect(shownStatuses([], undefined, 'Movie')).toEqual(['Watched', 'Watchlist', 'In Progress', 'Paused', 'Incomplete']);
+	expect(shownStatuses([], 'Watched', 'Movie')).not.toContain('Complete');
+	expect(shownStatuses([], 'Complete', 'Movie')).toEqual(['Watched', 'Watchlist', 'In Progress', 'Paused', 'Complete', 'Incomplete']);
+	expect(shownStatuses(['Complete'], 'Complete', 'Movie')).toContain('Complete');
+	expect(shownStatuses([], undefined, 'Series')).toContain('Complete');
+});

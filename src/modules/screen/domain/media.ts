@@ -35,15 +35,15 @@ const isSameMeaning = (own: string, status: string) => ownStatus(own) !== undefi
 export const keepOwn = (current: string, next: string): string => isSameMeaning(current, next) ? current : next;
 
 // The ones to choose from. A title keeps its own, even hidden since or typed by hand.
+// A movie is watched: "Complete" says that all of a show was.
 export function shownStatuses(hidden: string[], current?: string, type: MediaType | '' = ''): string[] {
 	const own = (as: string) => ownStatuses().filter(status => status.as === as && (!type || !status.type || status.type === type)).map(({ name }) => name);
-	const shown = STATUSES.flatMap(status => [status, ...own(status)]).filter(status => status === current || NEEDED_STATUSES.includes(status) || !hidden.includes(status));
+	const shown = STATUSES.flatMap(status => [status, ...own(status)]).filter(status => status === current || !(status === 'Complete' && type === 'Movie') && (NEEDED_STATUSES.includes(status) || !hidden.includes(status)));
 	return current === undefined || shown.includes(current) ? shown : [...shown, current];
 }
-// In the quick menu, a film is seen or not: the ones made for shows stay in its sheet
-const SHOW_STATUSES: readonly string[] = ['Paused', 'Complete'];
+// In the quick menu, a film is seen or not: a pause stays in its sheet
 export function menuStatuses(hidden: string[], { type, statusText: current }: Pick<Media, 'type' | 'statusText'>): string[] {
-	return shownStatuses(hidden, current, type).filter(status => type === 'Series' || status === current || !SHOW_STATUSES.includes(status));
+	return shownStatuses(hidden, current, type).filter(status => type === 'Series' || status === current || status !== 'Paused');
 }
 export const DEFAULT_TAG = 'tvtracker';
 
