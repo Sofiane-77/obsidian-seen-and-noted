@@ -6,7 +6,7 @@ import type { ScreenModule } from '../module';
 
 export const REPOSITORY = 'https://github.com/Sofiane-77/obsidian-seen-and-noted';
 const GUIDES = ['import', 'notes', 'settings', 'network'] as const;
-const EXAMPLES = ['words', 'genre', 'without', 'year', 'runtime', 'rating', 'watched', 'both'] as const;
+const EXAMPLES = ['words', 'genre', 'without', 'year', 'runtime', 'rating', 'watched', 'toWatch', 'status', 'both'] as const;
 
 const guideUrl = (name: string) => `${REPOSITORY}/blob/main/docs/${name}.md`;
 
@@ -29,7 +29,7 @@ export class HelpModal extends ModuleModal {
 		const list = contentEl.createDiv({ cls: 'seen-and-noted-help-examples' });
 		const values = { rating: outOf() * 0.8, year: new Date().getFullYear() };
 		for (const name of EXAMPLES) {
-			if (name === 'rating' && !plugin.shows('ratings')) continue;
+			if ((name === 'rating' || name === 'status') && !plugin.shows('ratings')) continue;
 			const query = t(`helpExample.${name}.query`, values);
 			const button = list.createEl('button', { cls: 'seen-and-noted-help-example', attr: { type: 'button' } });
 			button.createEl('code', { text: query });

@@ -5,6 +5,7 @@ import { genreNames, isAnime } from './genres';
 import { type Media } from './media';
 import { toText } from './frontmatter';
 import { inScale } from './rating';
+import { hasStatusText, markTest, statusTest, typeTest } from './searchStatus';
 import { normalize } from './text';
 import { warningWords } from './warnings';
 
@@ -17,6 +18,10 @@ interface Field {
 	names: string[];
 	text?: (media: Media) => string[];
 	number?: (media: Media) => number | null;
+	// Null: this word is not one of its values
+	test?: (value: string) => Matcher | null;
+	// A field of the user with this name comes first: it was there before
+	isLate?: boolean;
 }
 
 const FIELDS: Field[] = [
@@ -40,15 +45,18 @@ const FIELDS: Field[] = [
 	{ names: ['at', 'lieu'], text: media => media.company.map(({ place }) => place) },
 	{ names: ['quote', 'citation'], text: media => media.quotes },
 	{ names: ['warning', 'avertissement'], text: media => [...media.warnings, ...media.reported].flatMap(warningWords) },
-	{ names: ['is', 'est'], text: media => [...(media.isFavorite ? ['favorite', 'favourite', 'favori'] : []), ...(media.isRewatch ? ['rewatch', 'a revoir', 'revoir'] : []), ...(isAnime(media) ? ['animes'] : [])] },
+	{ names: ['is', 'est'], text: media => [...(media.isFavorite ? ['favorite', 'favourite', 'favori'] : []), ...(media.isRewatch ? ['rewatch', 'a revoir', 'revoir'] : []), ...(isAnime(media) ? ['animes'] : [])], test: markTest },
 	{ names: ['watched', 'vu'], text: media => media.watched },
+	{ names: ['status', 'statut'], isLate: true, test: value => statusTest(value, nameOf) },
+	{ names: ['type'], isLate: true, test: typeTest },
 ];
 // The words of the user: their fields, their criteria and the moods
-export interface OwnWords { fields: readonly OwnField[]; criteria: readonly string[]; moods: (media: Media) => string[] }
+export interface OwnWords { fields: readonly OwnField[]; criteria: readonly string[]; moods: (media: Media) => string[]; statusName?: (status: string) => string }
 let ownWords: () => OwnWords = () => ({ fields: [], criteria: [], moods: () => [] });
 export function useOwnWords(read: () => OwnWords): void {
 	ownWords = read;
 }
+const nameOf = (status: string) => ownWords().statusName?.(status) ?? status;
 // "Prêté à" is typed "prete-a:" or "prêtéà:"
 const bare = (name: string) => normalize(name).replace(/[^\p{L}\p{N}]+/gu, '');
 export const searchName = (name: string) => normalize(name).trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
@@ -73,7 +81,8 @@ function ownMatcher(prefix: string, value: string): Matcher | null {
 	const expected = Number(comparison?.[2]?.replace(',', '.'));
 	const criterion = comparison && criteria.find(name => bare(name) === wanted);
 	if (criterion) return ({ criteria: rated = [] }) => rated.some(({ name, rating }) => isSameCriterion(name, criterion) && compare(comparison[1], inScale(rating), expected));
-	if (findField(prefix)) return null;
+	const ours = findField(prefix);
+	if (ours && !ours.isLate) return null;
 	const hasMood: Matcher = media => moods(media).some(name => normalize(name).includes(needle));
 	if (['mood', 'moods', 'humeur', 'humeurs'].includes(wanted)) return hasMood;
 	const field = fields.find(({ name, label }) => bare(name) === wanted || (label !== '' && bare(label) === wanted))
@@ -126,7 +135,10 @@ function findField(prefix: string): Field | undefined {
 function toMatcher(prefix: string | undefined, value: string): Matcher {
 	const own = prefix ? ownMatcher(prefix, value) : null;
 	if (own) return own;
-	const field = prefix ? findField(prefix) : undefined;
+	const known = prefix ? findField(prefix) : undefined;
+	const test = known?.test?.(value) ?? null;
+	// "type:x" and "status:x" that say nothing stay words of a title, like "Re:Zero"
+	const field = known?.isLate ? undefined : known;
 	if (field?.number) {
 		const comparison = COMPARISON.exec(value);
 		if (!comparison) return () => false;
@@ -147,6 +159,9 @@ function toMatcher(prefix: string | undefined, value: string): Matcher {
 	const needle = normalize(prefix && !field ? `${prefix}:${value}` : value);
 	const fields = field ? [field] : DEFAULT_FIELDS;
 	const matchesText: Matcher = media => fields.some(({ text }) => text?.(media).some(item => normalize(item).includes(needle)));
+	// "is:anime" and the others find what they always did
+	if (test) return field ? media => test(media) || matchesText(media) : test;
+	if (known?.names.includes('status')) return media => hasStatusText(media, value, nameOf) || matchesText(media);
 	if (!prefix && /^\d{4}$/.test(value)) {
 		return media => media.year === Number(value) || matchesText(media);
 	}
@@ -183,7 +198,8 @@ export function plainWords(query: string): string {
 	const words: string[] = [];
 	for (const [, pipe, minus, prefix, quoted, word] of query.matchAll(TOKEN)) {
 		const value = (quoted ?? word ?? '').trim();
-		const field = prefix ? findField(prefix) : undefined;
+		const known = prefix ? findField(prefix) : undefined;
+		const field = known?.isLate && !known.test?.(value) ? undefined : known;
 		// Several titles at once
 		if (pipe) return '';
 		if (minus || !value || value === '-' || (field && !field.names.includes('title')) || (value.endsWith(':') && findField(value.slice(0, -1)))) continue;

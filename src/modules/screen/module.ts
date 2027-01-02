@@ -4,7 +4,7 @@ import { platformNames } from './domain/names';
 import { findBookNote } from './domain/bookNote';
 import { useOwnStatuses } from './domain/media';
 import { NotedTitles } from './services/noted';
-import { defaultLanguage, languageLabel, moodName, nameStatuses, t } from './i18n';
+import { defaultLanguage, languageLabel, moodName, nameStatuses, statusLabel, t } from './i18n';
 import { useOwnWords } from './domain/search';
 import { allMoods, formerNames, isInMood, moodKey } from './domain/moods';
 import { ElsewhereClient } from './providers/elsewhere';
@@ -199,7 +199,7 @@ export class ScreenModule extends MediaModule {
 		useScale(() => this.settings.ratingScale);
 		useOwnWords(() => {
 			const moods = allMoods(this.settings.moods);
-			return { fields: this.settings.ownFields, criteria: this.settings.criteria, moods: media => moods.filter(mood => isInMood(mood, media)).flatMap(mood => [moodName(mood), moodKey(mood), ...formerNames(mood)]) };
+			return { statusName: statusLabel, fields: this.settings.ownFields, criteria: this.settings.criteria, moods: media => moods.filter(mood => isInMood(mood, media)).flatMap(mood => [moodName(mood), moodKey(mood), ...formerNames(mood)]) };
 		});
 		this.suggestions = new Suggestions(this);
 		this.daily = new DailyReader(this);

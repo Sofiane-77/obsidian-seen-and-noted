@@ -80,11 +80,11 @@ const openSettings = async page => {
 const file = name => readFileSync(join(vault, name), 'utf8');
 
 async function walk(page, isMobile) {
-	await check('the library shows the three titles', async () => {
+	await check('the library shows the four titles', async () => {
 		await run(page, 'open');
-		await until('three posters', () => page.evaluate(() => {
+		await until('four posters', () => page.evaluate(() => {
 			const text = app.workspace.getLeavesOfType('seen-and-noted-library')[0]?.view.contentEl.innerText ?? '';
-			return ['Heat', 'Ran', 'Dark'].every(title => text.includes(title));
+			return ['Heat', 'Ran', 'Dark', 'Yojimbo'].every(title => text.includes(title));
 		}));
 	});
 	await check('every tab opens', async () => {
@@ -93,6 +93,31 @@ async function walk(page, isMobile) {
 			await until(`something in ${tab}`, () => page.evaluate(() => app.workspace.getLeavesOfType('seen-and-noted-library')[0]?.view.contentEl.innerText.trim().length > 40));
 			await wait(150);
 		}
+	});
+	await check('the search by status, type and rating', async () => {
+		await run(page, 'open-library');
+		const box = () => app.workspace.getLeavesOfType('seen-and-noted-library')[0].view.contentEl.querySelector('input.seen-and-noted-search');
+		const type = text => page.evaluate(([find, text]) => { const input = new Function(`return (${find})()`)(); input.value = text; input.dispatchEvent(new Event('input', { bubbles: true })); }, [box.toString(), text]);
+		await until('the search box', () => page.evaluate(find => !!new Function(`return (${find})()`)(), box.toString()));
+		const TITLES = ['Heat', 'Ran', 'Dark', 'Yojimbo'];
+		for (const [text, wanted] of [['status:watchlist', 'Ran Yojimbo'], ['statut:"this summer"', 'Yojimbo'], ['type:movie is:unrated runtime:<120', 'Yojimbo'], ['type:série|est:vu', 'Heat Dark'], ['-status:watchlist -type:show', 'Heat'], ['kurosawa', 'Ran Yojimbo']]) {
+			await type(text);
+			await until(`${text}: ${wanted}`, () => page.evaluate(([titles, wanted]) => {
+				const shown = app.workspace.getLeavesOfType('seen-and-noted-library')[0].view.contentEl.innerText;
+				return titles.filter(title => shown.includes(title)).join(' ') === wanted;
+			}, [TITLES, wanted]));
+			if (process.env.SHOTS && text.startsWith('status')) await page.screenshot({ path: `${process.env.SHOTS}/search-${isMobile}.png` });
+		}
+		await type('');
+		await until('every title again', () => page.evaluate(() => app.workspace.getLeavesOfType('seen-and-noted-library')[0].view.contentEl.innerText.includes('Heat')));
+		await page.evaluate(async () => { await app.workspace.getLeaf('tab').openFile(app.vault.getFileByPath('Search.md'), { state: { mode: 'preview' } }); });
+		await until('the titles to watch in a note', () => page.evaluate(() => Array.from(document.querySelectorAll('.markdown-preview-view .block-language-seen-and-noted')).some(({ innerText }) => innerText.includes('Ran') && innerText.includes('Yojimbo') && !innerText.includes('Heat'))));
+		if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/note-${isMobile}.png` });
+		await run(page, 'help');
+		await until('the help', () => page.evaluate(() => document.querySelector('.modal')?.innerText.includes(':watchlist') || document.querySelector('.modal')?.innerText.includes('statut:à-voir')));
+		if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/help-${isMobile}.png` });
+		await page.keyboard.press('Escape');
+		await until('the help is closed', () => page.evaluate(() => !document.querySelector('.modal')));
 	});
 	await check('nothing is wider than the screen', async () => {
 		const wide = await page.evaluate(() => { const { scrollWidth, clientWidth } = app.workspace.getLeavesOfType('seen-and-noted-library')[0].view.contentEl; return scrollWidth - clientWidth; });

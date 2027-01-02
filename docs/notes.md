@@ -21,7 +21,7 @@ limit: 6
 - `list`: the name of one of your lists, in its order
 - `figures`: the numbers of `stats`, in your order: `films`, `shows`, `viewings`, `time`, `average`, `left` (what waits in your watchlist)
 - `year`: a year or `this`, for `stats`
-- `search`: same words as in the library
+- `search`: same words as in the library. `status:watchlist` shows what you have to watch
 - `sort`: `watched`, `title`, `rating`, `average`, `release`, `runtime` or the name of [one of your fields](settings.md#my-fields), then `asc` or `desc` if needed
 - `title`: the title of a `card` or the show of `episodes` and `grid`. In the note of a movie, an empty block is about that movie.
 
