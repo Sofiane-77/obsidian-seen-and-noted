@@ -9,6 +9,8 @@ import { MalClient } from '../src/modules/screen/providers/mal';
 import { TraktClient } from '../src/modules/screen/providers/trakt';
 import { startPlugin, stopPlugin, type SeenAndNoted } from './support/plugin';
 import { FakeVault } from './support/vault';
+import { toLocalDate } from '../src/modules/screen/domain/dates';
+import { utc } from './support/clock';
 
 const HEAT = 'Films/Heat.md', DARK = 'Films/Dark.md';
 const note = (values: string) => `---\n${values}\ntags:\n  - tvtracker\n---\n`;
@@ -101,7 +103,7 @@ const posted = () => trakt.posted.flatMap(([path, body]) => Object.values(body).
 	const id = (item['ids'] as { tmdb: number }).tmdb;
 	const seasons = (item['seasons'] ?? []) as { number: number; episodes: { number: number }[] }[];
 	if (seasons.length > 0) return seasons.flatMap(season => season.episodes.map(({ number }) => `${path} ${id} S${season.number}E${number}`));
-	return [`${path} ${id}${item['watched_at'] ? ` ${String(item['watched_at']).slice(0, 10)}` : ''}${item['rating'] ? ` ${String(item['rating'])}/10` : ''}`];
+	return [`${path} ${id}${item['watched_at'] ? ` ${toLocalDate(new Date(String(item['watched_at'])))}` : ''}${item['rating'] ? ` ${String(item['rating'])}/10` : ''}`];
 })));
 const rate = async (plugin: SeenAndNoted, path: string, rating: number) => {
 	const media = plugin.library.at(path);
@@ -110,7 +112,7 @@ const rate = async (plugin: SeenAndNoted, path: string, rating: number) => {
 
 describe('what the account has already', () => {
 	test('is not sent again', async () => {
-		trakt.add('history/movies', { watched_at: '2026-05-02T20:00:00.000Z', movie: ids(949) });
+		trakt.add('history/movies', { watched_at: utc('2026-05-02T20:00'), movie: ids(949) });
 		trakt.add('ratings/movies', { rating: 8, movie: ids(949) });
 		const plugin = await start();
 		expect(await plan(plugin)).toEqual([]);
@@ -119,14 +121,14 @@ describe('what the account has already', () => {
 	});
 
 	test('a day apart is the same viewing', async () => {
-		trakt.add('history/movies', { watched_at: '2026-05-03T01:00:00.000Z', movie: ids(949) });
+		trakt.add('history/movies', { watched_at: utc('2026-05-03T01:00'), movie: ids(949) });
 		trakt.add('ratings/movies', { rating: 8, movie: ids(949) });
 		expect(await plan(await start())).toEqual([]);
 	});
 
 	test('another day is another viewing, and only that one leaves', async () => {
 		vault = new FakeVault({ [HEAT]: movie('Heat', 949, 'Status: Watched\nRating: 4\nwatched:\n  - 2020-01-10\n  - 2026-05-02') });
-		trakt.add('history/movies', { watched_at: '2020-01-10T20:00:00.000Z', movie: ids(949) });
+		trakt.add('history/movies', { watched_at: utc('2020-01-10T20:00'), movie: ids(949) });
 		trakt.add('ratings/movies', { rating: 8, movie: ids(949) });
 		await send(await start());
 		expect(posted()).toEqual(['history 949 2026-05-02']);
@@ -134,14 +136,14 @@ describe('what the account has already', () => {
 
 	test('only the episodes it does not have', async () => {
 		vault = new FakeVault({ [DARK]: series('Dark', 70523, 'S1E1-3') });
-		trakt.add('history/episodes', { watched_at: '2024-01-01T20:00:00.000Z', episode: { season: 1, number: 2 }, show: ids(70523) });
+		trakt.add('history/episodes', { watched_at: utc('2024-01-01T20:00'), episode: { season: 1, number: 2 }, show: ids(70523) });
 		await send(await start());
 		expect(posted()).toEqual(['history 70523 S1E1', 'history 70523 S1E3']);
 	});
 
 	// The first time, what is there stays. Later, what the user has just changed is the newest.
 	test('its rating stays until the user rates again', async () => {
-		trakt.add('history/movies', { watched_at: '2026-05-02T20:00:00.000Z', movie: ids(949) });
+		trakt.add('history/movies', { watched_at: utc('2026-05-02T20:00'), movie: ids(949) });
 		trakt.add('ratings/movies', { rating: 3, movie: ids(949) });
 		const plugin = await start();
 		await send(plugin);
@@ -153,7 +155,7 @@ describe('what the account has already', () => {
 
 	test('a title seen there is not put back in its watchlist', async () => {
 		vault = new FakeVault({ [HEAT]: movie('Heat', 949, 'Status: Watchlist\nRating: 0') });
-		trakt.add('history/movies', { watched_at: '2024-05-02T20:00:00.000Z', movie: ids(949) });
+		trakt.add('history/movies', { watched_at: utc('2024-05-02T20:00'), movie: ids(949) });
 		await send(await start());
 		expect(posted()).toEqual([]);
 	});
@@ -168,7 +170,7 @@ describe('what the account has already', () => {
 
 	test('a title it only knows by its IMDb number is recognised', async () => {
 		vault = new FakeVault({ [HEAT]: movie('Heat', 949, 'imdb_id: tt0113277\nStatus: Watched\nRating: 0\nwatched:\n  - 2026-05-02') });
-		trakt.add('history/movies', { watched_at: '2026-05-02T20:00:00.000Z', movie: ids(0, 'tt0113277') });
+		trakt.add('history/movies', { watched_at: utc('2026-05-02T20:00'), movie: ids(0, 'tt0113277') });
 		expect(await plan(await start())).toEqual([]);
 	});
 });

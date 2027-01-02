@@ -8,6 +8,7 @@ import type { HttpRequest } from '../src/modules/screen/providers/jellyfin';
 import { SimklClient, simklHistory } from '../src/modules/screen/providers/simkl';
 import { historyBody, readComments, TraktClient } from '../src/modules/screen/providers/trakt';
 import type { HttpResponse } from '../src/modules/screen/providers/tmdb';
+import { utc } from './support/clock';
 
 // Obsidian's window, without its pauses
 beforeAll(() => vi.stubGlobal('window', { setTimeout: (run: () => void) => setTimeout(run, 0) }));
@@ -37,8 +38,8 @@ describe('Trakt', () => {
 		const { send, asked } = site(({ url }) => {
 			if (url.includes('last_activities')) return { json: { all: 'T2' } };
 			if (url.includes('page=2')) return { json: [] };
-			if (url.includes('history/movies')) return { json: [{ watched_at: '2024-05-10T20:00:00.000Z', movie: { title: 'Heat', year: 1995, ids: { tmdb: 949 } } }] };
-			if (url.includes('history/episodes')) return { json: [{ watched_at: '2024-01-02T20:00:00.000Z', episode: { season: 1, number: 3 }, show: { title: 'Dark', year: 2017, ids: { tmdb: 70523 } } }] };
+			if (url.includes('history/movies')) return { json: [{ watched_at: utc('2024-05-10T20:00'), movie: { title: 'Heat', year: 1995, ids: { tmdb: 949 } } }] };
+			if (url.includes('history/episodes')) return { json: [{ watched_at: utc('2024-01-02T20:00'), episode: { season: 1, number: 3 }, show: { title: 'Dark', year: 2017, ids: { tmdb: 70523 } } }] };
 			if (url.includes('ratings/movies')) return { json: [{ rating: 9, rated_at: '2024-05-11T00:00:00.000Z', movie: { title: 'Heat', year: 1995, ids: { tmdb: 949 } } }] };
 			if (url.includes('watchlist/shows')) return { json: [{ rank: 1, listed_at: '2024-01-01T00:00:00.000Z', show: { title: 'Lost', year: 2004, ids: { tmdb: 4607 } } }] };
 			return { json: [] };
@@ -118,7 +119,7 @@ describe('Trakt', () => {
 
 describe('Simkl', () => {
 	it('uses the numbers of TMDB and says who is asking', async () => {
-		const { send, asked } = site(({ url }) => url.includes('activities') ? { json: { all: 'S1' } } : url.includes('/anime') ? { json: { anime: [{ status: 'watching', watched_episodes_count: 1, show: { title: 'Attack on Titan', year: 2017, ids: { tmdb: '1429' } }, seasons: [{ number: 1, episodes: [{ number: 1, watched_at: '2024-02-01T10:00:00Z', tmdb: { season: 2, episode: 1 } }] }] }] } } : { json: null });
+		const { send, asked } = site(({ url }) => url.includes('activities') ? { json: { all: 'S1' } } : url.includes('/anime') ? { json: { anime: [{ status: 'watching', watched_episodes_count: 1, show: { title: 'Attack on Titan', year: 2017, ids: { tmdb: '1429' } }, seasons: [{ number: 1, episodes: [{ number: 1, watched_at: utc('2024-02-01T10:00'), tmdb: { season: 2, episode: 1 } }] }] }] } } : { json: null });
 		const reading = await new SimklClient(send, store(), '1.0').library();
 		expect(knownOf(reading!.titles[0]!)).toMatchObject({ episodes: ['2x1'], status: 'In Progress' });
 		expect(asked.map(({ url }) => /all-items\/(\w+)/.exec(url)?.[1])).toEqual([undefined, 'shows', 'movies', 'anime']);

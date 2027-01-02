@@ -41,12 +41,15 @@ let vault: FakeVault;
 let plugin: SeenAndNoted;
 const trail: Record<string, Record<string, string>> = {};
 
+// Noon on the clock of whoever runs the tests. The journal writes it in universal time: it is put back to noon.
+const NOON = new Date('2027-01-15T12:00:00').getTime();
+const fromNoon = (time: string) => new Date(Date.parse(time) - NOON + Date.parse('2027-01-15T12:00:00Z')).toISOString();
 // The dates of the files are not what is compared
 function record(step: string): void {
 	// Snapshots forget the Windows line ends: they are made visible
 	const files: Record<string, string> = Object.fromEntries(vault.paths.sort().map(path => [path, vault.text(path).replace(/\r/g, '␍')]));
 	const undo = vault.file(`${FOLDER}/undo.json`);
-	if (undo) files['undo.json'] = JSON.stringify(JSON.parse(undo, (name, value: unknown) => name === 'mtime' ? 0 : value));
+	if (undo) files['undo.json'] = JSON.stringify(JSON.parse(undo, (name, value: unknown) => name === 'mtime' ? 0 : name === 'date' ? fromNoon(String(value)) : value));
 	trail[step] = files;
 }
 const titles = () => plugin.library.all();
@@ -60,7 +63,7 @@ const settle = () => vi.advanceTimersByTimeAsync(500);
 
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
-	vi.setSystemTime(new Date('2027-01-15T12:00:00Z'));
+	vi.setSystemTime(NOON);
 });
 afterEach(() => { vi.useRealTimers(); });
 

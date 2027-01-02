@@ -189,7 +189,7 @@ async function finish(action: Action): Promise<string> {
 
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
-	vi.setSystemTime(new Date('2027-01-15T12:00:00Z'));
+	vi.setSystemTime(new Date('2027-01-15T12:00:00'));
 	vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });

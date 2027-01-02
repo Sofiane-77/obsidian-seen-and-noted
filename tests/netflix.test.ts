@@ -4,8 +4,12 @@ import { type ImportedTitle } from '../src/modules/screen/domain/importedTitle';
 import { episodeKeys, toCount } from '../src/modules/screen/domain/netflix';
 import { addMatch, matchTitles, type Match } from '../src/modules/screen/services/importer';
 import type { ScreenModule } from '../src/modules/screen/module';
+import { plainUtc, utc } from './support/clock';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
+
+// The older file writes "3/20/13 12:17", in universal time
+const start = (local: string) => utc(local).replace(/^..(\d\d)-0?(\d+)-0?(\d+)T(\d\d:\d\d).*$/, '$2/$3/$1 $4');
 
 const history = (...titles: string[]) => readImport([{ name: 'NetflixViewingHistory.csv', text: `Title,Date\n${titles.map(title => `"${title}","7/4/26"`).join('\n')}` }]).titles;
 
@@ -32,7 +36,7 @@ describe('history', () => {
 		expect(history('Fargo', 'Fargo: Season 1: Episode 2')).toMatchObject([{ type: 'Movie', viewings: [{ date: '2026-07-04' }] }, { type: 'Series' }]);
 	});
 	it('reads the older file, with numbers and short dates', () => {
-		const { titles } = readImport([{ name: 'ViewingActivity.csv', text: 'Profile Name,Start Time,Duration,Attributes,Title,Supplemental Video Type\nCharlie,3/20/13 12:17,0:44:05,,Star Trek: Deep Space Nine: Season 5: Empok Nor (Episode 24),\nCharlie,3/19/13 12:20,0:48:14,,The Invisible War,\nCharlie,3/15/13 12:01,0:28:35,,The Office (U.S.): Season 3: Women"s Appreciation (Episode 21),' }]);
+		const { titles } = readImport([{ name: 'ViewingActivity.csv', text: `Profile Name,Start Time,Duration,Attributes,Title,Supplemental Video Type\nCharlie,${start('2013-03-20T12:17')},0:44:05,,Star Trek: Deep Space Nine: Season 5: Empok Nor (Episode 24),\nCharlie,${start('2013-03-19T12:20')},0:48:14,,The Invisible War,\nCharlie,${start('2013-03-15T12:01')},0:28:35,,The Office (U.S.): Season 3: Women"s Appreciation (Episode 21),` }]);
 		expect(titles).toMatchObject([
 			{ title: 'Star Trek: Deep Space Nine', episodes: [{ season: 5, number: 24 }], markedOn: '2013-03-20' },
 			{ type: 'Movie', viewings: [{ date: '2013-03-19' }] }, { title: 'The Office (U.S.)', episodes: [{ season: 3, number: 21 }] },
@@ -50,7 +54,7 @@ describe('history', () => {
 
 describe('ratings', () => {
 	const ratings = { name: 'zip/CONTENT_INTERACTION/Ratings.csv', text: 'Profile Name,Title Name,Rating Type,Star Value,Thumbs Value\nMe,Heat,thumb,,2\nMe,Boots,thumb,,1\nMe,Ran,star,4,\nMe,Cleared,thumb,,0\nMe,Odd,star,-2,\nYou,Alien,thumb,,3' };
-	const activity = { name: 'zip/CONTENT_INTERACTION/ViewingActivity.csv', text: 'Profile Name,Start Time,Duration,Attributes,Title,Supplemental Video Type\nMe,2024-01-01 12:00:00,01:50:00,,Heat,\nMe,2024-01-02 12:00:00,00:50:00,,Boots: Bullseye,' };
+	const activity = { name: 'zip/CONTENT_INTERACTION/ViewingActivity.csv', text: `Profile Name,Start Time,Duration,Attributes,Title,Supplemental Video Type\nMe,${plainUtc('2024-01-01T12:00')},01:50:00,,Heat,\nMe,${plainUtc('2024-01-02T12:00')},00:50:00,,Boots: Bullseye,` };
 	it('stars are ratings, thumbs are what the user says', () => {
 		const { titles, thumbs, profiles } = readImport([activity, ratings], { profile: 'Me' });
 		expect(profiles).toEqual(['Me', 'You']);

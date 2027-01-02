@@ -9,6 +9,7 @@ import { readWatchLog } from '../src/modules/screen/domain/pluginImports';
 import { mergeProperties } from '../src/modules/screen/domain/merge';
 import { readRatings } from '../src/modules/screen/providers/omdb';
 import { DEFAULT_SETTINGS } from '../src/modules/screen/settings';
+import { utc } from './support/clock';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 
@@ -64,7 +65,7 @@ describe('the number of times', () => {
 });
 
 describe('the day a title was added', () => {
-	const film = { id: 'a', title: 'Heat', type: 'Movie', status: 'Completed', watchedEpisodes: [1], dateAdded: '2023-05-04T10:00:00Z', dateFinished: '2024-01-01' };
+	const film = { id: 'a', title: 'Heat', type: 'Movie', status: 'Completed', watchedEpisodes: [1], dateAdded: utc('2023-05-04T10:00'), dateFinished: '2024-01-01' };
 	it('comes from WatchLog', () => {
 		const [title] = readWatchLog({ titles: [film] })?.read(5) ?? [];
 		expect(title?.addedOn).toBe('2023-05-04');

@@ -5,6 +5,7 @@ import { newTitle } from '../src/modules/screen/domain/importedTitle';
 import { conflictsOf, isPublic, keptOf, leftovers, nameInBlock, ownText, putBlock, readBlocks, withoutBlocks, writeBlock, type Kept } from '../src/modules/screen/domain/kept';
 import type { Frontmatter } from '../src/modules/screen/domain/frontmatter';
 import { readMediaVault, readNotes, readWatchLog } from '../src/modules/screen/domain/pluginImports';
+import { utc } from './support/clock';
 
 const one = (properties: Frontmatter, text = '') => { const [source] = readNotes([{ path: 'a.md', properties, text }]); return source!.read(source!.scale)[0]!; };
 const names = (extras: { name: string }[]) => extras.map(({ name }) => name);
@@ -209,7 +210,7 @@ describe('each source gives all it has', () => {
 		expect(one({ schema_version: 1, tmdb_id: 949, type: 'movie', title: 'Heat', status: 'completed', date_completed: '2024-01-01' }, '## Notes\nMine\n\n## Other\nMore').text).toBe('## Other\n\nMore');
 	});
 	it('WatchLog: every field and what is below its note', () => {
-		const item = { id: 'a', title: 'Heat', type: 'Movie', status: 'Completed', priority: 'High', review: 'Good', notes: 'Home', dateAdded: '2024-01-01T12:00:00Z', dateModified: 'x', totalEpisodes: 1, episodeDuration: 170, watchedEpisodes: [1], seasons: [], pinned: true, posterUrl: 'x', communityRating: 8, manualCast: ['Bob'], director: ['Mann'], malId: 3 };
+		const item = { id: 'a', title: 'Heat', type: 'Movie', status: 'Completed', priority: 'High', review: 'Good', notes: 'Home', dateAdded: utc('2024-01-01T12:00'), dateModified: 'x', totalEpisodes: 1, episodeDuration: 170, watchedEpisodes: [1], seasons: [], pinned: true, posterUrl: 'x', communityRating: 8, manualCast: ['Bob'], director: ['Mann'], malId: 3 };
 		const [film] = readWatchLog({ titles: [item] }, [{ path: 'x.md', properties: { title: 'Heat', dateAdded: item.dateAdded, episodeDuration: 170, priority: 'High' }, text: '---\na: 1\n---\n## Notes\n\nHome\n\n## Mine\n\nTicket' }])!.read(5);
 		expect(film?.extras).toEqual([{ name: 'priority', value: 'High' }, { name: 'Pinned', value: '✓' }, { name: 'Manual cast', value: 'Bob' }]);
 		expect(film?.addedOn).toBe('2024-01-01');

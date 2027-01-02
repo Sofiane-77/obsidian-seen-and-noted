@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseCsv } from '../src/modules/screen/domain/csv';
 import { importChanges, pickMatch, readImport, withMarkedDate } from '../src/modules/screen/domain/imports';
 import { readZip } from '../src/modules/screen/services/zip';
+import { utc } from './support/clock';
 
 const LB = 'Date,Name,Year,Letterboxd URI';
 
@@ -52,15 +53,15 @@ it('reads Trakt', () => {
 	const show = { title: 'Fargo', year: 2014, ids: { tmdb: 60622 } };
 	const { titles, ignored } = readImport([
 		{ name: 'watched/watched-history-1.json', text: JSON.stringify([
-			{ watched_at: '2024-02-01T12:00:00.000Z', type: 'movie', movie }, { watched_at: '1970-01-01T00:00:00.000Z', type: 'movie', movie },
-			{ watched_at: '2024-02-01T12:00:00.000Z', type: 'episode', show, episode: { season: 1, number: 2 } },
+			{ watched_at: utc('2024-02-01T12:00'), type: 'movie', movie }, { watched_at: '1970-01-01T00:00:00.000Z', type: 'movie', movie },
+			{ watched_at: utc('2024-02-01T12:00'), type: 'episode', show, episode: { season: 1, number: 2 } },
 		]) },
-		{ name: 'watched-shows.json', text: JSON.stringify([{ last_watched_at: '2024-02-01T12:00:00.000Z', show, seasons: [{ number: 1, episodes: [{ number: 1 }, { number: 2 }] }] }]) },
-		{ name: 'ratings-movies.json', text: JSON.stringify([{ rated_at: '2024-02-01T12:00:00.000Z', rating: 7, movie }]) },
+		{ name: 'watched-shows.json', text: JSON.stringify([{ last_watched_at: utc('2024-02-01T12:00'), show, seasons: [{ number: 1, episodes: [{ number: 1 }, { number: 2 }] }] }]) },
+		{ name: 'ratings-movies.json', text: JSON.stringify([{ rated_at: utc('2024-02-01T12:00'), rating: 7, movie }]) },
 		{ name: 'ratings-episodes.json', text: JSON.stringify([{ rating: 2, show, episode: { season: 1, number: 1 } }]) },
-		{ name: 'lists-watchlist.json', text: JSON.stringify([{ listed_at: '2024-02-01T12:00:00.000Z', movie: { title: 'Ran', year: 1985, ids: { tmdb: 11645 } } }]) },
-		{ name: 'lists-list-12-best.json', text: JSON.stringify([{ listed_at: '2024-02-01T12:00:00.000Z', movie: { title: 'Other', year: 1985, ids: { tmdb: 5 } } }]) },
-		{ name: 'collection-movies.json', text: JSON.stringify([{ collected_at: '2024-02-01T12:00:00.000Z', movie: { title: 'Owned', year: 1985, ids: { tmdb: 6 } } }]) },
+		{ name: 'lists-watchlist.json', text: JSON.stringify([{ listed_at: utc('2024-02-01T12:00'), movie: { title: 'Ran', year: 1985, ids: { tmdb: 11645 } } }]) },
+		{ name: 'lists-list-12-best.json', text: JSON.stringify([{ listed_at: utc('2024-02-01T12:00'), movie: { title: 'Other', year: 1985, ids: { tmdb: 5 } } }]) },
+		{ name: 'collection-movies.json', text: JSON.stringify([{ collected_at: utc('2024-02-01T12:00'), movie: { title: 'Owned', year: 1985, ids: { tmdb: 6 } } }]) },
 		{ name: 'broken.json', text: '{' },
 	]);
 	expect(titles).toHaveLength(5);

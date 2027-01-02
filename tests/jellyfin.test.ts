@@ -7,6 +7,7 @@ import { USUAL_ORDER, PROPERTIES, noteMap } from '../src/modules/screen/domain/n
 import { parseSearch } from '../src/modules/screen/domain/search';
 import { JellyfinClient, type HttpRequest } from '../src/modules/screen/providers/jellyfin';
 import { media } from './helpers';
+import { utc } from './support/clock';
 
 const film = (...marks: [string, string, number][]) => ({ id: 1, title: 'X', release_dates: { results: marks.map(([iso_3166_1, certification, type]) => ({ iso_3166_1, release_dates: [{ certification, type }] })) } });
 
@@ -61,10 +62,10 @@ describe('order of the properties', () => {
 	});
 });
 
-const heat: JellyfinItem = { Id: 'h', Name: 'Heat', Type: 'Movie', ProductionYear: 1995, ProviderIds: { Tmdb: '949', Imdb: 'tt0113277' }, UserData: { Played: true, LastPlayedDate: '2026-03-04T12:00:00.0000000Z', IsFavorite: true } };
+const heat: JellyfinItem = { Id: 'h', Name: 'Heat', Type: 'Movie', ProductionYear: 1995, ProviderIds: { Tmdb: '949', Imdb: 'tt0113277' }, UserData: { Played: true, LastPlayedDate: utc('2026-03-04T12:00'), IsFavorite: true } };
 const ran: JellyfinItem = { Id: 'r', Name: 'Ran', Type: 'Movie', ProviderIds: {}, UserData: { Played: false } };
 const fargo: JellyfinItem = { Id: 'f', Name: 'Fargo', Type: 'Series', ProviderIds: { Tvdb: '269613' }, UserData: { Played: true } };
-const episode = (number: number, time: string, more: JellyfinItem = {}): JellyfinItem => ({ Type: 'Episode', SeriesId: 'f', ParentIndexNumber: 1, IndexNumber: number, UserData: { Played: true, LastPlayedDate: `2026-05-0${number}T${time}Z` }, ...more });
+const episode = (number: number, time: string, more: JellyfinItem = {}): JellyfinItem => ({ Type: 'Episode', SeriesId: 'f', ParentIndexNumber: 1, IndexNumber: number, UserData: { Played: true, LastPlayedDate: utc(`2026-05-0${number}T${time}`) }, ...more });
 const choices = { withUnseen: false, favorites: '', language: 'fr-FR' };
 
 describe('Jellyfin', () => {
@@ -85,7 +86,7 @@ describe('Jellyfin', () => {
 		expect(titles[0]?.lists).toEqual([{ name: 'Fav', position: 0 }]);
 	});
 	it('does not date what was ticked in one go', () => {
-		const ticked = (time: string): JellyfinItem => ({ ...heat, UserData: { Played: true, LastPlayedDate: `2026-03-04T12:${time}Z` } });
+		const ticked = (time: string): JellyfinItem => ({ ...heat, UserData: { Played: true, LastPlayedDate: utc(`2026-03-04T12:${time}`) } });
 		const titles = readJellyfin({ titles: [ticked('00:00'), ticked('00:09'), ticked('50:00')], episodes: [] }, choices);
 		expect(titles.map(({ viewings, markedOn }) => [viewings.length, markedOn])).toEqual([[0, '2026-03-04'], [0, '2026-03-04'], [1, '2026-03-04']]);
 	});

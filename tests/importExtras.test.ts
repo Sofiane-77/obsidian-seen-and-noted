@@ -7,6 +7,7 @@ import type { Frontmatter } from '../src/modules/screen/domain/frontmatter';
 import { readNotes, readPluginFile, readWatchLog } from '../src/modules/screen/domain/pluginImports';
 import { withoutListed, writeMatches, type Match } from '../src/modules/screen/services/importer';
 import type { ScreenModule } from '../src/modules/screen/module';
+import { utc } from './support/clock';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en', Notice: class {}, Modal: class {}, normalizePath: (path: string) => path }));
 
@@ -57,8 +58,8 @@ describe('what the sites also know', () => {
 		const movie = { title: 'Heat', year: 1995, ids: { tmdb: 949 } };
 		const show = { title: 'Fargo', year: 2014, ids: { tmdb: 60622 } };
 		const all: TextFile[] = [
-			{ name: 'zip/collection-movies.json', text: JSON.stringify([{ collected_at: '2024-01-02T12:00:00.000Z', movie, metadata: { media_type: 'bluray', resolution: 'uhd_4k' } }]) },
-			{ name: 'zip/collection-shows.json', text: JSON.stringify([{ last_collected_at: '2024-01-03T12:00:00.000Z', show, seasons: [{ number: 1, episodes: [{ number: 1, collected_at: '2024-01-03T12:00:00.000Z' }] }] }]) },
+			{ name: 'zip/collection-movies.json', text: JSON.stringify([{ collected_at: utc('2024-01-02T12:00'), movie, metadata: { media_type: 'bluray', resolution: 'uhd_4k' } }]) },
+			{ name: 'zip/collection-shows.json', text: JSON.stringify([{ last_collected_at: utc('2024-01-03T12:00'), show, seasons: [{ number: 1, episodes: [{ number: 1, collected_at: utc('2024-01-03T12:00') }] }] }]) },
 		];
 		const { titles, owned } = readImport(all);
 		expect(owned).toBe(2);
@@ -68,7 +69,7 @@ describe('what the sites also know', () => {
 	});
 	it('Trakt: shows given up', () => {
 		const show = (tmdb: number) => ({ show: { title: `Show ${tmdb}`, year: 2014, ids: { tmdb } } });
-		const seen = (tmdb: number) => ({ ...show(tmdb), type: 'episode', watched_at: '2024-01-02T12:00:00.000Z', episode: { season: 1, number: 1 } });
+		const seen = (tmdb: number) => ({ ...show(tmdb), type: 'episode', watched_at: utc('2024-01-02T12:00'), episode: { season: 1, number: 1 } });
 		const titles = files(
 			['watched-history-1.json', JSON.stringify([seen(1), seen(2), seen(3), seen(4)])],
 			['hidden-dropped.json', JSON.stringify([show(1), show(9)])], ['hidden-calendar.json', JSON.stringify([show(2), show(3)])], ['hidden-progress-watched.json', JSON.stringify([show(2)])],

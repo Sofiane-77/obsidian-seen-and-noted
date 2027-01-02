@@ -3,6 +3,7 @@ import { episodesUpTo, showStatus } from '../src/modules/screen/domain/episodes'
 import { importChanges, readImport } from '../src/modules/screen/domain/imports';
 import { shownStatuses } from '../src/modules/screen/domain/media';
 import { nameStatuses, statusLabel } from '../src/modules/screen/i18n';
+import { utc } from './support/clock';
 
 vi.mock('obsidian', () => ({ getLanguage: () => 'en' }));
 
@@ -38,7 +39,7 @@ const V2 = 'season_number,key,episode_number,s_id,created_at,series_name,updated
 it('reads TV Time', () => {
 	const { titles, ignored } = readImport([
 		{ name: 'gdpr/tracking-prod-records.csv', text: [V1,
-			'towatch,,2024-01-01 10:00:00,Heat,movie,1995-12-15 00:00:00,,,,', 'watch,,2024-02-01 12:00:00,Heat,movie,1995-12-15 00:00:00,,,,', 'rewatch,,2024-03-01 12:00:00,Heat,movie,1995-12-15 00:00:00,,,1.7159472e+09,',
+			'towatch,,2024-01-01 10:00:00,Heat,movie,1995-12-15 00:00:00,,,,', 'watch,,2024-02-01 12:00:00,Heat,movie,1995-12-15 00:00:00,,,,', `rewatch,,2024-03-01 12:00:00,Heat,movie,1995-12-15 00:00:00,,,${Date.parse(utc('2024-05-17T12:00')) / 1000},`,
 			'towatch,,2024-01-01 10:00:00,Ran,movie,1985-06-01 00:00:00,,,,',
 			...[1, 2, 3, 4, 5, 6].map(i => `watch,,2020-05-05 12:00:0${i},Film ${i},movie,2001-01-01,,,,`),
 			'last-episode-watched,Fringe,2021-03-28,,episode,,13,5,1.6e+09,82066'].join('\n') },
@@ -85,10 +86,10 @@ it('reads the json of Simkl', () => {
 			{ status: 'completed', is_rewatch: true, watched_episodes_count: 0, show: show('Partial', '2') },
 		],
 		anime: [
-			{ status: 'completed', watched_episodes_count: 25, last_watched_at: '2024-02-01T12:00:00Z', anime_type: 'tv', show: show('Titan', '3') },
+			{ status: 'completed', watched_episodes_count: 25, last_watched_at: utc('2024-02-01T12:00'), anime_type: 'tv', show: show('Titan', '3') },
 			{ status: 'plantowatch', watched_episodes_count: 0, anime_type: 'tv', show: show('Titan 2', '3') }, { status: 'completed', anime_type: 'movie', show: show('Akira', '149') },
 		],
-		movies: [{ status: 'completed', user_rating: 10, last_watched_at: '2024-02-01T12:00:00Z', movie: show('Heat', '949'), memo: { text: 'Yes' } }],
+		movies: [{ status: 'completed', user_rating: 10, last_watched_at: utc('2024-02-01T12:00'), movie: show('Heat', '949'), memo: { text: 'Yes' } }],
 	}) }]);
 	const of = (name: string) => titles.find(({ title }) => title === name);
 	expect(of('Heat')).toMatchObject({ type: 'Movie', rating: 5, viewings: [{ date: '2024-02-01', comment: 'Yes' }] });
