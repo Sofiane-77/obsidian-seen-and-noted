@@ -14,6 +14,7 @@ import type { ScreenModule } from '../module';
 import { hasTaste, type Idea } from '../services/suggestions';
 import { AlikeBar } from './alikeBar';
 import { iconButton, quickAddButton, renderPoster, renderWarned, renderWarningsCount, section } from './components';
+import { renderKeyForm } from './keyForm';
 import { MomentLists } from './momentLists';
 import { findTogether, type SharedIdea, type TogetherIdeas } from '../services/together';
 import { MoodsModal } from './moodModals';
@@ -24,6 +25,8 @@ import { TimeModal } from './timeModal';
 
 export type Source = 'watchlist' | 'rewatch' | 'discover' | 'alike' | 'moment';
 const SOURCES = { watchlist: 'fromWatchlist', rewatch: 'toRewatch', discover: 'discover', alike: 'alike', moment: 'moment' } as const satisfies Record<Source, Key>;
+// Lists that only TMDB can give. The others are made from the library.
+const FROM_TMDB: readonly Source[] = ['discover', 'alike', 'moment'];
 const SHOWN = 12;
 const AGES = [0, 6, 8, 10, 12, 14, 16];
 
@@ -55,6 +58,8 @@ export class TonightTab {
 	private filterButton: HTMLButtonElement | null = null;
 	private isPanelOpen = false;
 	private readonly list: HTMLElement;
+	// The list whose key is asked for, on the screen
+	private keyAskedFor: Source | null = null;
 	private readonly moment: MomentLists;
 
 	constructor(private readonly plugin: ScreenModule, parent: HTMLElement) {
@@ -94,9 +99,14 @@ export class TonightTab {
 	}
 
 	private usualSource(): Source {
-		if (this.watchlist().length > 0) return 'watchlist';
+		// Without a key, it is the one that works
+		if (this.watchlist().length > 0 || !this.plugin.settings.apiKey) return 'watchlist';
 		// New ideas come from the ratings: without any, there is nothing to show there
 		return this.plugin.shows('moment') && !hasTaste(this.plugin) ? 'moment' : 'discover';
+	}
+
+	private missesKey(source: Source): boolean {
+		return !this.plugin.settings.apiKey && FROM_TMDB.includes(source);
 	}
 
 	private show(source: Source): void {
@@ -123,6 +133,10 @@ export class TonightTab {
 			if (source === 'rewatch' && this.rewatch().length === 0) continue;
 			const button = tabs.createEl('button', { text: t(SOURCES[source]), attr: { type: 'button', 'aria-pressed': String(this.source === source) } });
 			button.toggleClass('is-active', this.source === source);
+			if (this.missesKey(source)) {
+				setIcon(button.createSpan(), 'key-round');
+				button.setAttribute('aria-label', t('withKey', { name: t(SOURCES[source]) }));
+			}
 			// A second click goes back to the first screen
 			button.addEventListener('click', () => this.show(this.source === source ? this.usualSource() : source));
 		}
@@ -132,8 +146,11 @@ export class TonightTab {
 		this.filterButton = null;
 		this.renderFilters();
 		this.pickButton = null;
-		if (this.source === 'alike') this.alikeBar.render();
+		const isMissing = this.missesKey(this.source);
+		if (this.source === 'alike' && !isMissing) this.alikeBar.render();
 		else this.alikeBar.hide();
+		// Nothing to sort out before there are titles
+		if (isMissing) return;
 		// Lists of TMDB: the length and the platforms are not in them
 		if (this.source === 'moment') {
 			if (library.all().length === 0) return;
@@ -199,7 +216,9 @@ export class TonightTab {
 		const mine = this.plugin.myPlatforms();
 		mine.forEach(name => counts.set(name, counts.get(name) ?? 0));
 		const hasHome = this.plugin.accounts.usesJellyfin();
-		this.platforms.createSpan({ cls: 'seen-and-noted-muted', text: t('myPlatforms') });
+		// The platforms of a title come from TMDB
+		const canChoose = this.plugin.settings.apiKey !== '';
+		if (canChoose || hasHome || counts.size > 0) this.platforms.createSpan({ cls: 'seen-and-noted-muted', text: t('myPlatforms') });
 		for (const name of Array.from(counts.keys()).sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0)).slice(0, 12)) {
 			const isOn = mine.includes(name);
 			const chip = this.platforms.createEl('button', { text: name, attr: { type: 'button', 'aria-pressed': String(isOn) } });
@@ -207,8 +226,8 @@ export class TonightTab {
 			chip.addEventListener('click', () => this.togglePlatform(name));
 		}
 		// The ones no title of the library is on yet
-		const others = this.platforms.createEl('button', { cls: 'seen-and-noted-link', text: t(counts.size > 0 ? 'otherPlatforms' : 'choosePlatforms'), attr: { type: 'button' } });
-		others.addEventListener('click', () => this.plugin.navigator.choosePlatforms(() => this.refresh()));
+		if (canChoose) this.platforms.createEl('button', { cls: 'seen-and-noted-link', text: t(counts.size > 0 ? 'otherPlatforms' : 'choosePlatforms'), attr: { type: 'button' } })
+			.addEventListener('click', () => this.plugin.navigator.choosePlatforms(() => this.refresh()));
 		this.renderFilters();
 		if (!hasHome) return;
 		const isOn = settings.jellyfinTonight;
@@ -219,7 +238,7 @@ export class TonightTab {
 
 	private async renderPeople(): Promise<void> {
 		const { plugin, people } = this;
-		const isShown = plugin.shows('together') && this.source !== 'moment';
+		const isShown = plugin.shows('together') && this.source !== 'moment' && !this.missesKey(this.source);
 		const friends = isShown ? await plugin.friends.all() : [];
 		const focused = people.contains(people.doc.activeElement) ? (people.doc.activeElement as HTMLElement).dataset['path'] : undefined;
 		people.empty();
@@ -247,7 +266,7 @@ export class TonightTab {
 
 	private renderMoods(): void {
 		const { plugin, moodLine: line } = this;
-		const isUsed = plugin.shows('moods') && this.source !== 'alike' && this.source !== 'moment' && plugin.library.all().length > 0;
+		const isUsed = plugin.shows('moods') && this.source !== 'alike' && this.source !== 'moment' && !this.missesKey(this.source) && plugin.library.all().length > 0;
 		const shown = isUsed ? allMoods(plugin.settings.moods).filter(({ isShown }) => isShown) : [];
 		const focused = line.contains(line.doc.activeElement) ? (line.doc.activeElement as HTMLElement).dataset['mood'] : undefined;
 		const scrolled = line.scrollLeft;
@@ -342,9 +361,24 @@ export class TonightTab {
 		if (this.pickButton) this.pickButton.disabled = titles.length === 0;
 	}
 
+	// What the list would bring, and the key right there. Nothing is broken: the rest works without it.
+	private renderKeyNeeded(source: Source): void {
+		this.moment.stop();
+		// A key being typed stays
+		if (this.keyAskedFor === source || source === 'watchlist' || source === 'rewatch') return;
+		this.keyAskedFor = source;
+		this.list.empty();
+		const box = this.list.createDiv({ cls: 'seen-and-noted-key-needed' });
+		box.createEl('p', { text: t(`keyFor.${source}`) });
+		box.createEl('p', { cls: 'seen-and-noted-muted', text: t('keyForHelp') });
+		renderKeyForm(box, this.plugin, true);
+	}
+
 	private async renderIdeas(): Promise<void> {
 		const request = ++this.request;
 		this.setShown([]);
+		if (this.missesKey(this.source)) return this.renderKeyNeeded(this.source);
+		this.keyAskedFor = null;
 		if (this.source === 'moment') return this.moment.refresh();
 		this.moment.stop();
 		const mine = this.plugin.myPlatforms();
@@ -461,7 +495,10 @@ export class TonightTab {
 			});
 			if (lacksAges && this.plugin.settings.apiKey) empty.createEl('button', { text: t('refresh'), attr: { type: 'button' } }).addEventListener('click', () => new RefreshModal(this.plugin).open());
 			if (this.source === 'watchlist' && ideas.length === 0) {
-				empty.createEl('button', { text: t('seeNewIdeas'), attr: { type: 'button' } }).addEventListener('click', () => this.show('discover'));
+				const chips = empty.createDiv({ cls: 'seen-and-noted-chips' });
+				chips.createEl('button', { text: t('add'), attr: { type: 'button' } }).addEventListener('click', () => this.plugin.navigator.openAdd());
+				// Without a key, they would only ask for one
+				if (!this.missesKey('discover')) chips.createEl('button', { text: t('seeNewIdeas'), attr: { type: 'button' } }).addEventListener('click', () => this.show('discover'));
 			}
 			if (this.source === 'discover' && ideas.length === 0 && this.plugin.shows('moment')) {
 				empty.createEl('button', { text: t('seeMoment'), attr: { type: 'button' } }).addEventListener('click', () => this.show('moment'));

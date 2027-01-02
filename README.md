@@ -218,7 +218,7 @@ Download the zip whose name starts with `seen-and-noted` from the [latest releas
 <details>
 <summary><b>What to watch and what comes next</b></summary>
 
-- Get ideas for tonight from your watchlist or from what you like, with the reason, by length and platform.
+- Get ideas for tonight from your watchlist or from what you like, with the reason, by length and platform. Your watchlist needs no key. New ideas, "Something like…" and "Right now" come from TMDB, with your free key.
 - Choose by mood: light, a laugh, intense, moving, short… Change what each one means or make your own.
 - Three titles of your watchlist for tonight, different every day.
 - Choose [with the people beside you](docs/settings.md#watch-together): what you all want to watch, then what could suit you all. You send your lists to each other, without a server.

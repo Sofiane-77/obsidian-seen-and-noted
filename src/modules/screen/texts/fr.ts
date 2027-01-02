@@ -2197,6 +2197,12 @@ export const fr: Record<keyof typeof en, string> = {
 	wheelWithThese: 'La roue avec ces titres',
 	moment: 'Du moment',
 	seeMoment: 'Voir ce qui est populaire en ce moment',
+	// Dans les listes que TMDB prépare
+	withKey: '{name} (avec une clé TMDB)',
+	'keyFor.discover': 'De nouveaux titres choisis pour toi, proches de ceux que tu aimes.',
+	'keyFor.alike': 'Des titres proches de ceux que tu choisis, avec tes critères.',
+	'keyFor.moment': 'Ce qui est populaire cette semaine, au cinéma et bientôt en salle.',
+	keyForHelp: 'C’est TMDB qui prépare cette liste et il demande une clé personnelle. Elle est gratuite, il faut juste un compte chez eux. Ta bibliothèque et ta liste à voir n’en ont pas besoin.',
 	'moment.films': 'Films populaires cette semaine',
 	'moment.shows': 'Séries populaires cette semaine',
 	'moment.cinema': 'Au cinéma',

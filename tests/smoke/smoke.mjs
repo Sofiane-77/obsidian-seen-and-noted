@@ -1,5 +1,5 @@
 // Opens the built plugin in a real Obsidian, on a vault made for it: npm run smoke
-// By hand only, it needs Obsidian. OBSIDIAN: another program. OBSIDIAN_ASAR: another version, an obsidian-x.y.z.asar file.
+// By hand only, it needs Obsidian. OBSIDIAN: another program. OBSIDIAN_ASAR: another version, an obsidian-x.y.z.asar file. SMOKE_LANGUAGE: only en or fr.
 import { spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -118,6 +118,22 @@ async function walk(page, isMobile) {
 		if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/help-${isMobile}.png` });
 		await page.keyboard.press('Escape');
 		await until('the help is closed', () => page.evaluate(() => !document.querySelector('.modal')));
+	});
+	await check('the first steps and the lists that need a key', async () => {
+		const shown = selector => page.evaluate(selector => app.workspace.getLeavesOfType('seen-and-noted-library')[0].view.contentEl.querySelectorAll(selector).length, selector);
+		const isOpen = () => page.evaluate(() => app.workspace.getLeavesOfType('seen-and-noted-library')[0].view.contentEl.hasClass('is-welcome'));
+		await run(page, 'first-steps');
+		await until('the steps', async () => await isOpen() && await shown('.seen-and-noted-welcome [data-preset]') === 2);
+		if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/steps-${isMobile}.png` });
+		await run(page, 'open-tonight');
+		await until('the steps are closed', async () => !await isOpen());
+		const lists = '.seen-and-noted-segments button:has(> span)';
+		await until('the lists with a key', async () => await shown(lists) > 0);
+		if (await shown('.seen-and-noted-key-needed') > 0) throw new Error('The watchlist asks for a key');
+		await page.evaluate(selector => app.workspace.getLeavesOfType('seen-and-noted-library')[0].view.contentEl.querySelector(selector).click(), lists);
+		await until('the place for a key', async () => await shown('.seen-and-noted-key-needed input') === 1);
+		if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/key-${isMobile}.png` });
+		await run(page, 'open-library');
 	});
 	await check('nothing is wider than the screen', async () => {
 		const wide = await page.evaluate(() => { const { scrollWidth, clientWidth } = app.workspace.getLeavesOfType('seen-and-noted-library')[0].view.contentEl; return scrollWidth - clientWidth; });
@@ -448,7 +464,7 @@ try {
 	browser = await until('Obsidian answers', () => chromium.connectOverCDP(`http://127.0.0.1:${port}`), 30_000);
 	console.log(`main.js: ${statSync(join(ROOT, 'main.js')).size} bytes`);
 
-	for (const language of ['en', 'fr']) {
+	for (const language of process.env.SMOKE_LANGUAGE ? [process.env.SMOKE_LANGUAGE] : ['en', 'fr']) {
 		let page = await pageOf();
 		await page.evaluate(language => { localStorage.setItem('language', language); setTimeout(() => location.reload(), 50); }, language);
 		await wait(1500);

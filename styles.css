@@ -200,6 +200,10 @@ button.seen-and-noted-until { height: 24px; padding: 0 var(--size-4-2); }
 .seen-and-noted-segments { gap: 2px; padding: 2px; border-radius: var(--button-radius); background: color-mix(in srgb, var(--text-normal) 12%, var(--background-primary)); }
 .seen-and-noted-segments button:not(.is-active) { background: transparent; box-shadow: none; color: var(--text-muted); }
 .seen-and-noted-segments button:not(.is-active):hover { color: var(--text-normal); }
+.seen-and-noted-segments button > span { --icon-size: 12px; display: inline-flex; margin-inline-start: var(--size-4-1); opacity: 0.8; }
+/* In the margin of the name: no list is pushed to another line */
+.is-phone .seen-and-noted-segments button { position: relative; }
+.is-phone .seen-and-noted-segments button > span { --icon-size: 10px; position: absolute; inset-inline-end: 2px; top: 50%; margin: 0; transform: translateY(-50%); }
 .seen-and-noted-chips button.is-active { background: var(--interactive-accent, var(--background-modifier-border-hover)); color: var(--text-on-accent); }
 .seen-and-noted-segments button.is-active { background: var(--interactive-accent, var(--background-primary)); color: var(--text-on-accent); }
 /* Import */
@@ -1515,7 +1519,13 @@ button.seen-and-noted-warnings-button { display: inline-flex; align-items: cente
 .seen-and-noted-search-ideas button { gap: var(--size-4-2); max-width: 100%; }
 .seen-and-noted-search-ideas button > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 
-/* Titles of another plugin: one line, in the library only */
+/* A list that needs a TMDB key */
+.seen-and-noted-key-needed { max-width: 480px; margin: var(--size-4-8) auto; }
+.seen-and-noted-key-needed p { margin: 0 0 var(--size-4-2); }
+.seen-and-noted-key-needed .seen-and-noted-account { margin-top: var(--size-4-3); }
+.seen-and-noted-key-needed p.seen-and-noted-welcome-error { color: var(--text-error); }
+
+/* Titles of another plugin or a step that is left: one line, in the library only */
 .seen-and-noted-offer { display: flex; align-items: center; gap: var(--size-4-1) var(--size-4-3); margin-bottom: var(--size-4-3); color: var(--text-muted); font-size: var(--font-ui-small); }
 .seen-and-noted-offer > .clickable-icon { margin-inline-start: auto; }
 .seen-and-noted-offer > button { flex: none; }

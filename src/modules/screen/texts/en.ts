@@ -2196,6 +2196,12 @@ export const en = {
 	wheelWithThese: 'Wheel with these titles',
 	moment: 'Right now',
 	seeMoment: 'See what is popular right now',
+	// On the lists that TMDB makes
+	withKey: '{name} (with a TMDB key)',
+	'keyFor.discover': 'New titles picked for you, close to the ones you like.',
+	'keyFor.alike': 'Titles close to the ones you choose, with your own filters.',
+	'keyFor.moment': 'What is popular this week, in theaters and coming soon.',
+	keyForHelp: 'TMDB makes this list and asks for a personal key. It is free, you only need an account there. Your library and your watchlist do not need it.',
 	'moment.films': 'Popular movies this week',
 	'moment.shows': 'Popular shows this week',
 	'moment.cinema': 'In theaters',
