@@ -73,6 +73,7 @@ export class Commands {
 		this.obsidian.addCommand({ id: 'rate-seen', name: t('rateSeen'), checkCallback: isCheck => this.ifShown('rateQueue', isCheck, () => this.plugin.navigator.openRating()) });
 		this.obsidian.addCommand({ id: 'undo', name: t('undo'), callback: () => void this.plugin.undoing.undo() });
 		this.obsidian.addCommand({ id: 'help', name: t('helpCommand'), callback: () => new HelpModal(this.plugin).open() });
+		this.obsidian.addCommand({ id: 'first-steps', name: t('welcomeAgain'), callback: () => void this.plugin.navigator.openSteps() });
 		this.obsidian.addCommand({ id: 'history', name: t('history'), checkCallback: isCheck => this.ifShown('history', isCheck, () => new HistoryModal(this.plugin).open()) });
 
 		this.obsidian.addCommand({ id: 'import', name: t('importLibrary'), callback: () => new ImportModal(this.plugin).open() });

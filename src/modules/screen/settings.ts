@@ -284,6 +284,8 @@ export interface SeenAndNotedSettings extends PropertyOptions, PluginSettings {
 	ended: { checkedOn: string; back: number[] };
 	// The first steps were put away before a first title
 	hidesWelcome: boolean;
+	// A line above the library leads back to the steps that are left. Only after a first installation.
+	offersSteps: boolean;
 	// Other plugins whose titles were offered once: imported or refused
 	answeredPlugins: string[];
 	// The language for which the update of the library was offered once: 'en', 'fr' or nothing yet
@@ -442,6 +444,7 @@ export const DEFAULT_SETTINGS: SeenAndNotedSettings = {
 	theme: 'obsidian',
 	customTheme: null,
 	hidesWelcome: false,
+	offersSteps: false,
 	answeredPlugins: [],
 	answeredLanguage: '',
 	propertyOrder: [],

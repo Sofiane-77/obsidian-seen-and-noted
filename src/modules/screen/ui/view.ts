@@ -32,6 +32,7 @@ export class LibraryView extends ItemView {
 	private bar: HTMLElement | null = null;
 	private row: HTMLElement | null = null;
 	private more: HTMLElement | null = null;
+	private welcome: Welcome | null = null;
 
 	constructor(leaf: WorkspaceLeaf, private readonly plugin: ScreenModule) {
 		super(leaf);
@@ -53,7 +54,7 @@ export class LibraryView extends ItemView {
 			button.addEventListener('click', () => this.show(name));
 			this.tabs.set(name, { button, panel: this.contentEl.createDiv({ attr: { role: 'tabpanel', 'aria-labelledby': `seen-and-noted-tab-${name}` } }), content: null });
 		}
-		const welcome = new Welcome(this.plugin, first, createDiv());
+		const welcome = this.welcome = new Welcome(this.plugin, first, createDiv());
 		const daily = new DailyOffer(this.plugin, createDiv());
 		const language = new LanguageOffer(this.plugin, createDiv());
 		this.tabs.get('library')?.panel.append(welcome.offer, language.element, daily.element);
@@ -158,6 +159,12 @@ export class LibraryView extends ItemView {
 		this.show(this.isHidden(name) ? 'library' : name);
 	}
 
+	openSteps(): void {
+		this.show('library');
+		this.welcome?.open();
+		this.contentEl.scrollTop = 0;
+	}
+
 	openTonight(source: Source | null): void {
 		this.openTab('tonight');
 		const content = this.tabs.get('tonight')?.content;
@@ -188,6 +195,7 @@ export class LibraryView extends ItemView {
 	}
 
 	private show(name: TabName): void {
+		this.welcome?.leave();
 		const isOther = name !== this.current;
 		if (isOther) this.tops.set(this.current, this.contentEl.scrollTop);
 		this.current = name;

@@ -116,8 +116,12 @@ The rating scale, the order of the tabs, of the sheet and of the statistics, the
 ## Get started
 
 1. **Install it.** Open [Seen & Noted in the Obsidian directory](https://community.obsidian.md/plugins/seen-and-noted), click "Add to Obsidian", then install it and turn it on. To install it by hand, see below.
-2. **Add a first movie** or [import your history](docs/import.md), from the page that opens. It also asks what you like: only the essentials, a bit more (a diary, lists, games…) or everything.
+2. **Add a first movie** or [import your history](docs/import.md), from the page that opens. It also asks what you like: only the essentials, a bit more (a diary, lists, games…) or everything. This can wait: after your first title, a line above the library leads back to it until you close it.
 3. **Get a free TMDB key** when you want overviews in your language, sagas, actors and platforms: it is in the [settings of your TMDB account](https://www.themoviedb.org/settings/api). Paste it in that same page or in the settings. Titles you already have can be completed then.
+
+<p align="center"><img src="docs/images/first-steps.webp" alt="The first page: add a movie, connect TMDB if you want and choose what you see" width="620"></p>
+
+The command "Show the first steps" opens that page again whenever you want.
 
 Libraries made with [Movie and TV show tracker](https://github.com/Shreshth-mehra/Obsidian-TV-Tracker) open as they are: the property names are the same. That first page can copy your key and folders.
 

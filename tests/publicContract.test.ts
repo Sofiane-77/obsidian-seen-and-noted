@@ -20,7 +20,7 @@ const COMMANDS = [
 	'open', 'open-sidebar', 'add', 'add-by-hand', 'read-daily-notes', 'fill-dates', 'refresh', 'download-posters', 'download-banners', 'check-library',
 	'year-in-review', 'month-in-review', 'fill-episode-dates', 'check-platforms', 'check-services', 'template', 'journal',
 	'open-library', 'open-tonight', 'open-upcoming', 'open-lists', 'open-games', 'open-statistics',
-	'rate-seen', 'undo', 'help', 'history', 'import', 'export', 'calendar', 'duel', 'together', 'paste-list', 'add-many',
+	'rate-seen', 'undo', 'help', 'first-steps', 'history', 'import', 'export', 'calendar', 'duel', 'together', 'paste-list', 'add-many',
 	'insert-episode', 'insert-quote', 'open-note-sheet', 'refresh-note', 'create-base', 'insert-widget',
 ];
 const PROPERTY_NAMES = [

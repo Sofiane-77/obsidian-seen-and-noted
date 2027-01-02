@@ -3,20 +3,21 @@ import { NOT_ESSENTIAL, presetOf } from '../domain/features';
 import { languageLabel, t } from '../i18n';
 import type { ScreenModule } from '../module';
 import type { SeenAndNotedSettings } from '../settings';
-import { TmdbError } from '../providers/tmdb';
 import type { PluginSource } from '../domain/pluginImports';
 import { findPluginSources } from '../services/pluginSources';
 import { ImportModal } from './importModal';
 import { iconButton } from './components';
 import { renderInterests } from './interests';
-
-export const KEY_PAGE = 'https://www.themoviedb.org/settings/api';
+import { renderKeyForm } from './keyForm';
 
 // The first steps, in the library itself while it is empty. With titles already there, only the key is asked for
-// and the titles of another plugin are offered until the user answers.
+// and the titles of another plugin are offered until the user answers. After a first title, one line leads back to
+// the steps that are left, until it is closed.
 export class Welcome {
 	private drawn = '';
 	private isChangingKey = false;
+	// Asked for by the user, with titles or not
+	private isAsked = false;
 	private tracker: Partial<SeenAndNotedSettings> | null = null;
 	// Titles kept in this vault by other plugins
 	private sources: Pick<PluginSource, 'name' | 'count'>[] = [];
@@ -29,42 +30,91 @@ export class Welcome {
 		});
 	}
 
+	open(): void {
+		this.isAsked = true;
+		this.refresh();
+	}
+
+	// Another page was asked for
+	leave(): void {
+		if (!this.isAsked) return;
+		this.isAsked = false;
+		this.refresh();
+	}
+
 	// Drawn again only when something changed: a key being typed must stay
 	refresh(): void {
 		const { plugin, parent } = this;
 		const { settings } = plugin;
-		const isShown = plugin.needsWelcome();
+		const isShown = plugin.needsWelcome() || this.isAsked;
 		const isEmpty = plugin.library.all().length === 0;
-		parent.parentElement?.toggleClass('is-welcome', isShown && isEmpty);
+		parent.parentElement?.toggleClass('is-welcome', isShown && (isEmpty || this.isAsked));
 		const place = isShown ? isEmpty ? 'welcome' : '' : settings.apiKey ? 'library' : '';
 		if (place !== this.lookedFor) this.look(place);
 		const offered = place === 'library' ? this.sources.filter(({ name }) => !settings.answeredPlugins.includes(name)) : [];
 		parent.toggleClass('is-hidden', !isShown);
-		const state = isShown ? JSON.stringify([isEmpty, settings.apiKey !== '', this.isChangingKey, settings.hiddenFeatures, settings.folder, this.tracker !== null, this.sources]) : JSON.stringify(offered);
+		const left = isEmpty ? null : this.stepLeft();
+		const state = isShown ? JSON.stringify([this.isAsked, isEmpty, settings.apiKey !== '', this.isChangingKey, settings.hiddenFeatures, settings.folder, this.tracker !== null, this.sources]) : JSON.stringify([offered, left]);
 		if (state === this.drawn) return;
 		this.drawn = state;
 		parent.empty();
 		this.offer.empty();
-		if (!isShown) return this.renderOffer(offered);
+		if (!isShown) {
+			// One line at a time
+			if (offered.length > 0) this.renderOffer(offered);
+			else if (left) this.renderLeft(left);
+			return;
+		}
 		const hasKey = settings.apiKey !== '';
 		const isReady = plugin.canSearch();
-		parent.createEl('h2', { text: t(isEmpty ? 'welcome' : 'welcomeKeyMissing') });
-		parent.createEl('p', { cls: 'seen-and-noted-muted', text: isEmpty ? t(isReady ? 'welcomeHelpReady' : 'welcomeHelp', { folder: settings.folder }) : t('welcomeKeyMissingHelp') });
+		// Without any way to search, the key comes first
+		const isLeft = !isEmpty && isReady;
+		parent.createEl('h2', { text: t(isEmpty ? 'welcome' : isLeft ? 'stepsLeft' : 'welcomeKeyMissing') });
+		parent.createEl('p', { cls: 'seen-and-noted-muted', text: isEmpty ? t(isReady ? 'welcomeHelpReady' : 'welcomeHelp', { folder: settings.folder }) : t(isLeft ? 'stepsLeftHelp' : 'welcomeKeyMissingHelp') });
 		const steps = parent.createEl('ol');
 		// What can be done now comes first, on a phone above all
 		const start = () => this.renderStart(this.addStep(steps, t('welcomeStart'), false), isReady);
 		if (isEmpty && isReady) start();
 		// Titles of another plugin are already there: once the key is given, this page is gone
-		if (!isEmpty && plugin.isNew) this.renderPresets(this.addStep(steps, t('welcomeFeatures'), false));
+		if (!isEmpty && (plugin.isNew || this.isAsked)) this.renderPresets(this.addStep(steps, t('welcomeFeatures'), false));
 		this.renderKey(this.addStep(steps, t(isReady && !hasKey ? 'welcomeKeyOptional' : 'welcomeKey'), hasKey), hasKey);
 		if (isEmpty) {
 			this.renderPresets(this.addStep(steps, t('welcomeFeatures'), false));
 			if (!isReady) start();
 		}
+		if (isLeft) {
+			// What is chosen is already saved
+			parent.createEl('button', { cls: 'mod-cta', text: t('stepsDone'), attr: { type: 'button' } }).addEventListener('click', () => this.putAway());
+			return;
+		}
 		parent.createEl('button', { cls: 'seen-and-noted-link', text: t('welcomeHide'), attr: { type: 'button' } }).addEventListener('click', () => {
 			settings.hidesWelcome = true;
+			settings.offersSteps = false;
+			this.isAsked = false;
 			void plugin.answerPlugins(this.sources.map(({ name }) => name));
 		});
+	}
+
+	// What a new user has not chosen yet. Someone who had the plugin before is never asked.
+	private stepLeft(): 'stepFeatures' | 'stepKey' | null {
+		const { settings } = this.plugin;
+		if (!settings.offersSteps) return null;
+		return presetOf(settings.hiddenFeatures) === 'essential' ? 'stepFeatures' : settings.apiKey ? null : 'stepKey';
+	}
+
+	private renderLeft(step: 'stepFeatures' | 'stepKey'): void {
+		const line = this.offer.createDiv({ cls: 'seen-and-noted-offer' });
+		line.createSpan({ text: t(step) });
+		line.createEl('button', { cls: 'seen-and-noted-link', text: t(`${step}Open`), attr: { type: 'button' } }).addEventListener('click', () => this.open());
+		iconButton(line, 'x', t('stepsRefuse'), () => this.putAway());
+	}
+
+	// For good. The command and the settings still lead there.
+	private putAway(): void {
+		this.isAsked = false;
+		this.plugin.settings.offersSteps = false;
+		void this.plugin.saveSettings();
+		this.refresh();
 	}
 
 	private look(place: Welcome['lookedFor']): void {
@@ -121,31 +171,7 @@ export class Welcome {
 			});
 		}
 		parent.createEl('p', { text: t(plugin.canSearch() ? 'welcomeKeyOptionalHelp' : 'welcomeKeyHelp') });
-		parent.createEl('a', { text: t('welcomeKeyLink'), href: KEY_PAGE });
-		const form = parent.createEl('form', { cls: 'seen-and-noted-account' });
-		const input = form.createEl('input', { type: 'password', attr: { placeholder: t('apiKey'), 'aria-label': t('apiKey'), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' } });
-		const button = form.createEl('button', { cls: tracker ? '' : 'mod-cta', text: t('welcomeKeySave'), attr: { type: 'submit' } });
-		const status = parent.createEl('p', { cls: 'seen-and-noted-muted', text: t(settings.secretKeys ? 'keyInDevice' : 'keyInVault'), attr: { role: 'status' } });
-		form.addEventListener('submit', event => {
-			event.preventDefault();
-			const typed = input.value.trim();
-			if (!typed || button.disabled) return input.focus();
-			button.disabled = true;
-			status.setText(t('welcomeKeyChecking'));
-			const before = settings.apiKey;
-			settings.apiKey = typed;
-			void plugin.tmdb.checkKey().then(async () => {
-				this.isChangingKey = false;
-				await plugin.saveSettings();
-				plugin.offerCompletion();
-			}).catch((error: unknown) => {
-				// A key that does not work is not kept
-				if (settings.apiKey === typed) settings.apiKey = before;
-				status.setText(error instanceof TmdbError && error.code === 'invalid-key' ? t('welcomeKeyWrong') : plugin.describeError(error));
-				status.addClass('seen-and-noted-welcome-error');
-				input.focus();
-			}).finally(() => { button.disabled = false; });
-		});
+		renderKeyForm(parent, plugin, !tracker, () => { this.isChangingKey = false; });
 	}
 
 	private renderPresets(parent: HTMLElement): void {

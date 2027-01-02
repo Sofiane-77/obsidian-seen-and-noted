@@ -27,7 +27,7 @@ import { SendModal } from './sendModal';
 import { OPENED_MINUTES } from '../domain/player';
 import { MovePicturesModal, pictureFoldersOf, pictureMoves, type PictureFolders } from './movePicturesModal';
 import { HelpModal } from './helpModal';
-import { KEY_PAGE } from './welcome';
+import { KEY_PAGE } from './keyForm';
 import { StatusModal } from './statusModal';
 import { WarningSettingsModal } from './warningModals';
 import { TemplateModal } from './templateModal';

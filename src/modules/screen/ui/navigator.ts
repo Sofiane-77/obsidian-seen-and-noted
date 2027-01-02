@@ -83,6 +83,13 @@ export class Navigator {
 		if (view instanceof LibraryView) view.openTonight(source);
 	}
 
+	// What a new user can choose, asked for again
+	async openSteps(): Promise<void> {
+		await this.openLibrary();
+		const view = this.plugin.app.workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
+		if (view instanceof LibraryView) view.openSteps();
+	}
+
 	openHealth(): void {
 		new HealthModal(this.plugin).open();
 	}

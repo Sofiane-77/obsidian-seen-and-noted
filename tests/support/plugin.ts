@@ -12,6 +12,7 @@ vi.stubGlobal('window', globalThis);
 vi.stubGlobal('document', { body, querySelector: () => null, addEventListener: () => undefined, removeEventListener: () => undefined });
 vi.stubGlobal('activeDocument', document);
 vi.stubGlobal('createSpan', () => new FakeElement().createEl('span'));
+vi.stubGlobal('createDiv', () => new FakeElement());
 vi.stubGlobal('createEl', (tag: string, options?: object) => new FakeElement().createEl(tag, options));
 vi.stubGlobal('createFragment', (fill?: (fragment: FakeElement) => void) => {
 	const fragment = new FakeElement();

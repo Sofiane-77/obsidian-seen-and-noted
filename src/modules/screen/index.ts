@@ -15,7 +15,7 @@ export const screen = {
 	views: [VIEW_TYPE, SIDE_VIEW],
 	defaults: DEFAULT_SETTINGS,
 	// Everything at once is a lot for a first day. The first page asks what to add.
-	firstSettings: { hiddenFeatures: [...NOT_ESSENTIAL] },
+	firstSettings: { hiddenFeatures: [...NOT_ESSENTIAL], offersSteps: true },
 	secretIds: SECRET_IDS,
 	create: (host, context) => new ScreenModule(host, { ...context, settings: context.settings as SettingsStore<SeenAndNotedSettings> }),
 } satisfies ModuleEntry;

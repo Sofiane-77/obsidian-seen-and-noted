@@ -8,9 +8,9 @@ Everything below is in Settings → Seen & Noted, unless said otherwise.
 
 ## Features
 
-"Features" turns off what you do not use: tabs, parts of the sheet, statistics, games and more.
+"Features" shows or hides each part of the plugin: tabs, parts of the sheet, statistics, games and more. A new library starts with the essentials.
 
-- "Essentials" keeps a small tracker. The first page of a new library offers this choice too.
+- "Essentials" keeps a small tracker. The first page of a new library offers this choice too. The command "Show the first steps" opens it again.
 - "Everything" turns it all on.
 - Below, short names add what you like to the essentials: a diary, shows episode by episode, lists, games… Choose several, each one turns on what goes with it.
 - "My way" brings back what you chose one by one.

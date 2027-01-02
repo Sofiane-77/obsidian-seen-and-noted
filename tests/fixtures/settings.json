@@ -188,6 +188,7 @@
 	"theme": "obsidian",
 	"customTheme": null,
 	"hidesWelcome": false,
+	"offersSteps": false,
 	"answeredPlugins": [],
 	"answeredLanguage": "",
 	"propertyOrder": [],
