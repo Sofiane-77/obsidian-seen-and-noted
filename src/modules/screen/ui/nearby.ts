@@ -61,7 +61,7 @@ export class NearbyPlaces {
 			if (near[0]) this.keepHeight(near[0].getBoundingClientRect().height);
 		}
 		// The window of the page: it can be another one than the main one
-		const { IntersectionObserver } = this.grid.win as Window & typeof globalThis;
+		const { IntersectionObserver } = this.grid.win as typeof window;
 		this.observer = new IntersectionObserver(entries => {
 			for (const { target, isIntersecting, boundingClientRect } of entries) {
 				if (isIntersecting) this.fill(target);

@@ -19,10 +19,8 @@ describe('what differs between two versions', () => {
 		expect(marked('joy, always', 'sad, never')).toBe('joy, always');
 		expect(marked('same text', 'same  text')).toBe('same text');
 	});
-	it('stays quick with long texts', () => {
+	it('does not compare the order in long texts, which would take too long', () => {
 		const long = Array.from({ length: 6000 }, (_, i) => `w${i * 7 % 1000}`).join(' ');
-		const start = performance.now();
-		piecesOf(`${long} a`, `b ${long.split(' ').reverse().join(' ')}`);
-		expect(performance.now() - start).toBeLessThan(500);
+		expect(marked(`${long} a`, `b ${long.split(' ').reverse().join(' ')}`)).toBe(`${long} [a]`);
 	});
 });

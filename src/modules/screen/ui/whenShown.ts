@@ -13,7 +13,7 @@ export function drawWhenShown(view: View, draw: () => void): () => void {
 	view.registerEvent(workspace.on('active-leaf-change', catchUp));
 	view.registerEvent(workspace.on('layout-change', catchUp));
 	view.registerEvent(workspace.on('resize', catchUp));
-	const { IntersectionObserver } = view.containerEl.win as Window & typeof globalThis;
+	const { IntersectionObserver } = view.containerEl.win as typeof window;
 	const observer = new IntersectionObserver(catchUp);
 	observer.observe(view.containerEl);
 	view.register(() => observer.disconnect());

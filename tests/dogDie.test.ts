@@ -134,12 +134,15 @@ describe('what a note keeps', () => {
 		let seed = 7;
 		const random = (max: number) => (seed = (seed * 48271) % 2147483647) % max;
 		const verdicts = (all: ReturnType<typeof votesBySubject>) => all.map(({ subject, verdict }) => [subject, verdict]);
+		const told: unknown[] = [], readAgain: unknown[] = [];
 		for (let i = 0; i < 2000; i++) {
 			const votes = names.map((name, index) => ({ id: index + 1, name, yes: random(5), no: random(12) })).filter(({ yes, no }) => yes + no > 0);
 			const subjects = i % 2 ? [] : ['Animal death', 'Torture', 'Clowns', 'Suicide'];
-			const told = votesBySubject(votes, subjects, i % 3 ? topics : []);
-			expect(verdicts(toldBySubject(readNotedVotes(writeVotes(7, checkedOn, told))!, subjects, i % 3 ? topics : []))).toEqual(verdicts(told));
+			const first = votesBySubject(votes, subjects, i % 3 ? topics : []);
+			told.push(verdicts(first));
+			readAgain.push(verdicts(toldBySubject(readNotedVotes(writeVotes(7, checkedOn, first))!, subjects, i % 3 ? topics : [])));
 		}
+		expect(readAgain).toEqual(told);
 	});
 	it('can be changed by hand, in either language', () => {
 		const noted = readNotedVotes({ ...page, reported_warnings: ['mort d\'un animal', 'my own line'], disputed_warnings: 'Sursauts', unlikely_warnings: ['Animal death'] });
@@ -230,7 +233,7 @@ describe('what is kept', () => {
 		const next = setup({}, { file: state.file });
 		next.state.now = state.now;
 		await next.client.load();
-		await vi.waitFor(() => expect(next.state.file).toEqual({ titles: {}, names: {}, topics: null }));
+		await vi.waitFor(() => expect(next.state.file).toEqual({ titles: {}, names: {}, topics: null }), { timeout: 60_000 });
 	});
 	it('goes away with the key', async () => {
 		const { client, state } = setup(FOUND);

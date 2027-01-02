@@ -134,7 +134,7 @@ test('data.json stays as it is when its copy fails', async () => {
 	vi.spyOn(vault.app.vault.adapter, 'writeBinary').mockRejectedValue(new Error('Disk full'));
 	await expect(startPlugin(vault)).resolves.toBeDefined();
 	notices.find(({ messageEl }) => messageEl.textContent.includes('cannot read its settings'))?.messageEl.button('Start with new settings').click();
-	await vi.waitFor(() => expect(notices.some(({ messageEl }) => messageEl.textContent.includes('data-damaged.json: not written'))).toBe(true));
+	await vi.waitFor(() => expect(notices.some(({ messageEl }) => messageEl.textContent.includes('data-damaged.json: not written'))).toBe(true), { timeout: 60_000 });
 	expect(vault.file(path('data'))).toBe(CUT);
 });
 

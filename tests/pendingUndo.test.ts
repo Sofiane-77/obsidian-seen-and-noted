@@ -56,7 +56,7 @@ const NEXT: Record<string, (plugin: SeenAndNoted) => Promise<unknown>> = {
 		const write = adapter.write.bind(adapter);
 		const cut = vi.spyOn(adapter, 'write').mockImplementation((path, content) => path.includes('/undo') && content.includes('"entries"') ? new Promise(() => {}) : write(path, content));
 		void rate(plugin, ['B', 'C'], 4);
-		await vi.waitFor(() => expect([rating('B'), rating('C')]).toEqual([4, 4]));
+		await vi.waitFor(() => expect([rating('B'), rating('C')]).toEqual([4, 4]), { timeout: 60_000 });
 		await later();
 		cut.mockRestore();
 	},

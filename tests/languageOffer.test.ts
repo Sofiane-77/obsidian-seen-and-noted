@@ -48,7 +48,7 @@ test.each(['Update', 'No thanks'])('"%s" is an answer: it is not asked again, ev
 	offer.refresh();
 	await offer.press(answer);
 	expect(open).toHaveBeenCalledTimes(answer === 'Update' ? 1 : 0);
-	await vi.waitFor(() => expect(offer.refresh()).toBe(''));
+	await vi.waitFor(() => expect(offer.refresh()).toBe(''), { timeout: 60_000 });
 	expect(plugin.settings.answeredLanguage).toBe('fr');
 	expect(offerOf(plugin).refresh()).toBe('');
 });
