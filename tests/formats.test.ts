@@ -2,9 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { parseCsv } from '../src/modules/screen/domain/csv';
 import { fullExport } from '../src/modules/screen/domain/export';
 import { readImport, withMarkedDate } from '../src/modules/screen/domain/imports';
-import { countOnly, sensCritiqueFile, simklFile, traktFile, withEstimatedDay, yamtrackFile, type TitleToSend } from '../src/modules/screen/domain/siteExports';
+import { countOnly, leftOut, sensCritiqueFile, simklFile, traktFile, withEstimatedDay, withSiteStatus, yamtrackFile, type TitleToSend } from '../src/modules/screen/domain/siteExports';
 import { dateReader, toImdbId } from '../src/modules/screen/domain/table';
 import { parseSeen } from '../src/modules/screen/domain/episodes';
+import { parseEpisodeDates } from '../src/modules/screen/domain/episodeDates';
+import { parseEpisodeNotes } from '../src/modules/screen/domain/episodeNotes';
+import { hash, onlyNew } from '../src/modules/screen/domain/exportDiff';
 import type { Media } from '../src/modules/screen/domain/media';
 import { plainUtc, utc } from './support/clock';
 
@@ -152,7 +155,7 @@ describe('Exports', () => {
 	it('Trakt', () => {
 		const text = traktFile(library, '2026-12-27');
 		expect(parseCsv(text)).toHaveLength(9 - 1);
-		expect(parseCsv(text)[0]).toEqual({ media_type: 'movie', tmdb_id: '949', title: 'Heat', year: '1995', season: '', episode: '', watched_at: '2020-01-01', watchlisted_at: '', rating: '' });
+		expect(parseCsv(text)[0]).toEqual({ media_type: 'movie', tmdb_id: '949', title: 'Heat', year: '1995', season: '', episode: '', watched_at: utc('2020-01-01T12:00'), watchlisted_at: '', rating: '', imdb_id: '' });
 		// Read again, nothing is lost
 		expect(shape(text, 'trakt.csv')).toMatchObject([
 			{ type: 'Movie', tmdbId: 949, rating: 4.5, viewings: [{ date: '2020-01-01' }, { date: '2024-01-01' }] }, { tmdbId: 11, rating: 3, isWatched: true, viewings: [] }, { tmdbId: 12, isWatched: false },
@@ -180,6 +183,49 @@ describe('Exports', () => {
 			{ type: 'Movie', tmdbId: 949, rating: 4.5, viewings: [{ date: '2020-01-01' }, { date: '2024-01-01' }] }, { tmdbId: 11, rating: 3 }, { status: 'Watchlist' },
 			{ type: 'Series', tmdbId: 1396, status: 'In Progress', isWatched: false, rating: 5, episodes: [{}, {}, {}] }, { tmdbId: 60 },
 		]);
+	});
+	it('the days of the episodes, each time they were seen', () => {
+		const show: TitleToSend = { ...library[3]!, episodeDates: parseEpisodeDates(['2026-05-01 · S1E1-2', '2026-07-03 · S1E1']) };
+		const trakt = traktFile([show], '2026-12-27'), yamtrack = yamtrackFile([show]);
+		expect(parseCsv(trakt).slice(1).map(row => [`${row['season']}x${row['episode']}`, row['watched_at']])).toEqual([['1x1', utc('2026-05-01T12:00')], ['1x1', utc('2026-07-03T12:00')], ['1x2', utc('2026-05-01T12:00')], ['2x1', 'unknown']]);
+		expect(parseCsv(yamtrack).filter(row => row['media_type'] === 'episode').map(row => row['end_date'])).toEqual([`${plainUtc('2026-05-01T12:00')}+00:00`, `${plainUtc('2026-07-03T12:00')}+00:00`, `${plainUtc('2026-05-01T12:00')}+00:00`, '']);
+		for (const [name, text] of [['trakt.csv', trakt], ['y.csv', yamtrack]] as const) {
+			const days = shape(text, name)[0]!.episodes.flatMap(({ season, number, dates }) => (dates ?? []).map(date => `${season}x${number} ${date}`));
+			expect(days.sort()).toEqual(['1x1 2026-05-01', '1x1 2026-07-03', '1x2 2026-05-01']);
+		}
+	});
+	it('ratings of seasons, times without a day', () => {
+		const show: TitleToSend = { ...library[3]!, episodeNotes: parseEpisodeNotes(['S1 · 4/5 · Slow', 'S1E2 · 4.5/5', 'S9E9 · 1/5']) };
+		expect(parseCsv(yamtrackFile([show])).find(row => row['media_type'] === 'season')).toMatchObject({ season_number: '1', score: '8', notes: 'Slow' });
+		const film: TitleToSend = { ...library[0]!, undated: 2 };
+		expect(parseCsv(traktFile([film], '')).map(row => row['watched_at'])).toEqual([utc('2020-01-01T12:00'), utc('2024-01-01T12:00'), 'unknown', 'unknown']);
+		expect(parseCsv(yamtrackFile([film])).map(row => row['end_date'] !== '')).toEqual([true, true, false, false]);
+	});
+	it('titles without a TMDB number: by another way or named', () => {
+		const without = (title: TitleToSend, values: Partial<Media>): TitleToSend => ({ ...title, media: { ...title.media, tmdbId: null, ...values } });
+		const show = { ...without(library[3]!, { title: 'By IMDb', imdbId: 'tt0903747' }), episodeDates: parseEpisodeDates(['2026-05-01 · S1E1', '2026-07-03 · S2E1']) };
+		const titles = [show, without(library[0]!, { title: 'By name' }), without(library[3]!, { title: 'Lost' }), library[0]!];
+		const text = traktFile(titles, '');
+		expect(shape(text, 'trakt.csv')).toMatchObject([{ type: 'Series', title: 'By IMDb', tmdbId: null, imdbId: 'tt0903747', episodes: [{}, {}, {}] }, { type: 'Movie', title: 'By name', tmdbId: null, viewings: [{}, {}] }, { tmdbId: 949, imdbId: '' }]);
+		expect([leftOut('trakt', titles), leftOut('yamtrack', titles)].map(all => all.map(({ media }) => media.title))).toEqual([['Lost'], ['By IMDb', 'By name', 'Lost']]);
+		expect(parseCsv(simklFile([show]))[0]).toMatchObject({ LastEpWatched: 's2e1', WatchedDate: '2026-07-03', TMDB: '', IMDB: 'tt0903747' });
+	});
+	it('a status that means nothing leaves no seen title behind', () => {
+		const as = (title: TitleToSend, status: string) => withSiteStatus({ ...title, media: { ...title.media, status } }).media.status;
+		expect([as(library[3]!, 'Watching'), as(library[0]!, ''), as(library[3]!, 'Paused')]).toEqual(['In Progress', 'Watched', 'Paused']);
+		// Nothing was seen: nothing is made up
+		expect([as(library[1]!, 'Maybe'), as(library[4]!, 'Maybe')]).toEqual(['Maybe', 'Maybe']);
+	});
+	it('what 1.1.1 sent is not new', () => {
+		// The keys it kept: each line as it was written
+		const keysThen = (text: string) => parseCsv(text).map(row => hash(JSON.stringify(Object.entries(row))));
+		const trakt = keysThen(['media_type,tmdb_id,title,year,season,episode,watched_at,watchlisted_at,rating', 'movie,949,Heat,1995,,,2020-01-01,,', 'movie,949,Heat,1995,,,2024-01-01,,9', 'show,1396,Show,2000,,,,,10', 'episode,1396,Show,2000,1,1,unknown,,', 'episode,1396,Show,2000,1,2,unknown,,', 'episode,1396,Show,2000,2,1,unknown,,'].join('\n'));
+		const titles = (...lines: string[]): TitleToSend[] => [library[0]!, { ...library[3]!, episodeDates: parseEpisodeDates(lines) }];
+		expect(onlyNew(traktFile(titles('2026-05-01 · S1E1-2'), ''), trakt)).toBeNull();
+		// Seen again since
+		expect(parseCsv(onlyNew(traktFile(titles('2026-05-01 · S1E1-2', '2026-07-03 · S1E1'), ''), trakt) ?? '').map(row => row['watched_at'])).toEqual([utc('2026-07-03T12:00')]);
+		const yamtrack = keysThen(yamtrackFile(titles()).split(plainUtc('2020-01-01T12:00')).join('2020-01-01 12:00:00').split(plainUtc('2024-01-01T12:00')).join('2024-01-01 12:00:00'));
+		expect(onlyNew(yamtrackFile(titles('2026-05-01 · S1E1-2')), yamtrack)).toBeNull();
 	});
 	it('reads its own spreadsheet again', () => {
 		expect(shape(fullExport(library), 'seen-and-noted.csv')).toMatchObject([

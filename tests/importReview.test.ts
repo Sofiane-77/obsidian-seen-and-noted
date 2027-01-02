@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { lineKeys, onlyNew, splitLines } from '../src/modules/screen/domain/exportDiff';
+import { lineKeys, onlyNew, splitBytes, splitLines } from '../src/modules/screen/domain/exportDiff';
 import { hasQuote, previewImport, quoteBlock } from '../src/modules/screen/domain/importPreview';
 import { newTitle } from '../src/modules/screen/domain/importedTitle';
 import { parseCsv } from '../src/modules/screen/domain/csv';
@@ -46,6 +46,14 @@ describe('Only what is new', () => {
 		expect(parseCsv(onlyNew(csv('1,Heat,,2020-01-01', '1,Heat,5,2024-01-01', '2,Ran,3,'), sent) ?? '')).toEqual([{ tmdbID: '1', Title: 'Heat', Rating: '5', WatchedDate: '2024-01-01' }]);
 	});
 	it('sends a rating that changed', () => expect(parseCsv(onlyNew(csv('2,Ran,4,'), sent) ?? '')).toHaveLength(1));
+	it('cuts heavy files, accents counted for what they weigh', () => {
+		const text = csv(...Array.from({ length: 40 }, (_, i) => `${i},"Été, ""${i}""",4,2024-01-01`));
+		const files = splitBytes(text, 300);
+		expect(files.length).toBeGreaterThan(3);
+		for (const file of files) expect([file.startsWith('tmdbID,Title,Rating,WatchedDate'), new TextEncoder().encode(file).length <= 300]).toEqual([true, true]);
+		expect(files.flatMap(file => parseCsv(file))).toEqual(parseCsv(text));
+		expect(splitBytes(text, 1e6)).toEqual([text]);
+	});
 	it('cuts long files', () => expect(splitLines(csv('1,a,,', '2,b,,', '3,c,,'), 2).map(text => parseCsv(text).length)).toEqual([2, 1]));
 });
 

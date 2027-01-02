@@ -1,14 +1,17 @@
 import { ModuleModal } from '../../../core/modal';
 import { normalizePath, Platform, Setting } from 'obsidian';
 import { toLocalDate } from '../domain/dates';
+import { parseEpisodeDates } from '../domain/episodeDates';
+import { parseEpisodeNotes } from '../domain/episodeNotes';
 import { everSeen } from '../domain/runs';
-import { fullExport, letterboxdFilms, letterboxdWatchlist } from '../domain/export';
-import { lineKeys, onlyNew, splitLines, type SentLines } from '../domain/exportDiff';
+import { fullExport, LETTERBOXD_BYTES, letterboxdFilms, letterboxdWatchlist } from '../domain/export';
+import { lineKeys, onlyNew, splitBytes, splitLines, type SentLines } from '../domain/exportDiff';
 import { ratingFor, RATING_RULES, ROUNDINGS, type RatedSite } from '../domain/exportRatings';
 import { ratingOf } from '../domain/media';
 import type { TitleList } from '../services/lists';
 import { inScale, outOf } from '../domain/rating';
-import { countOnly, sensCritiqueFile, simklFile, toRound, TRAKT_LINES, traktFile, withEstimatedDay, yamtrackFile, type TitleToSend } from '../domain/siteExports';
+import { countOnly, leftOut, sensCritiqueFile, simklFile, toRound, TRAKT_LINES, traktFile, withEstimatedDay, withSiteStatus, yamtrackFile, type TitleToSend } from '../domain/siteExports';
+import { undatedTimes } from '../domain/timesSeen';
 import { parseViewings } from '../domain/viewings';
 import { formatDate, formatNumber, t } from '../i18n';
 import type { ScreenModule } from '../module';
@@ -23,6 +26,7 @@ const FILES: Record<Target, string> = { letterboxd: 'letterboxd', trakt: 'trakt'
 const WITH_DATES: readonly Target[] = ['letterboxd', 'trakt', 'simkl', 'yamtrack'];
 
 const EXAMPLES = 3;
+const NAMES = 10;
 type LibraryTitle = TitleToSend & { lists: string[] };
 
 export class ExportModal extends ModuleModal {
@@ -46,7 +50,7 @@ export class ExportModal extends ModuleModal {
 		const titles: LibraryTitle[] = plugin.library.all().map(media => {
 			const current = plugin.library.notes.frontmatter(media);
 			// With the ratings, even hidden: they are still in the notes
-			return { media: { ...media, rating: ratingOf(current) }, viewings: parseViewings(current), seen: media.type === 'Series' ? everSeen(current) : new Map(), lists: listsOf.get(media.path) ?? [], raw: current };
+			return { media: { ...media, rating: ratingOf(current) }, viewings: parseViewings(current), seen: media.type === 'Series' ? everSeen(current) : new Map(), episodeDates: parseEpisodeDates(current['episode_dates']), episodeNotes: parseEpisodeNotes(current['episode_notes']), undated: undatedTimes(current), lists: listsOf.get(media.path) ?? [], raw: current };
 		});
 		const estimated = titles.filter(({ media }) => media.type === 'Movie' && media.isDateEstimated).length;
 		const chosen = new Set<Target>();
@@ -84,21 +88,21 @@ export class ExportModal extends ModuleModal {
 				const known = sent[target];
 				const wanted = isOnlyNew && known && target !== 'all' ? onlyNew(text, known.keys) : text;
 				if (wanted === null) return [];
-				// Trakt has a limit
-				const parts = target === 'trakt' ? splitLines(wanted, TRAKT_LINES) : [wanted];
+				// Two sites have a limit
+				const parts = target === 'trakt' ? splitLines(wanted, TRAKT_LINES) : target === 'letterboxd' ? splitBytes(wanted, LETTERBOXD_BYTES) : [wanted];
 				return parts.map((part, i): [string, string] => [i === 0 ? name : `${name}-${i + 1}`, part.split(TODAY).join(today)]);
 			});
 			if (files.length === 0) throw new UserError(t('exportNoNews'));
 			const paths = await this.write(files);
 			await this.saveSent(sent, targets.filter(target => target !== 'all'), all, today);
-			this.renderDone(paths, targets.filter(target => files.some(([name]) => name.startsWith(FILES[target]))), countOnly(titles));
+			this.renderDone(paths, targets.filter(target => files.some(([name]) => name.startsWith(FILES[target]))), countOnly(titles), titles);
 		})));
 	}
 
 	// Only asked when a chosen site cannot take a rating as it is
 	private renderRounding(parent: HTMLElement, titles: TitleToSend[], sites: RatedSite[]): void {
 		const { settings } = this.plugin;
-		const found = toRound(titles, sites);
+		const found = toRound(titles.map(withSiteStatus), sites);
 		parent.empty();
 		parent.toggleClass('seen-and-noted-rounding-part', found.length > 0);
 		if (found.length === 0) return;
@@ -131,8 +135,9 @@ export class ExportModal extends ModuleModal {
 		this.contentEl.empty();
 	}
 
-	private filesFor(target: Target, titles: LibraryTitle[], useEstimated: boolean): [string, string][] {
+	private filesFor(target: Target, library: LibraryTitle[], useEstimated: boolean): [string, string][] {
 		const rounding = this.plugin.settings.exportRounding;
+		const titles = library.map(withSiteStatus);
 		const dated = useEstimated ? titles.map(withEstimatedDay) : titles;
 		switch (target) {
 			case 'letterboxd': return [
@@ -143,7 +148,7 @@ export class ExportModal extends ModuleModal {
 			case 'simkl': return [['simkl-tmdb', simklFile(dated, rounding)]];
 			case 'senscritique': return [['senscritique', sensCritiqueFile(titles, rounding)]];
 			case 'yamtrack': return [['yamtrack', yamtrackFile(dated, rounding)]];
-			case 'all': return [['seen-and-noted', fullExport(titles, this.plugin.settings.ownFields.map(({ name }) => name))]];
+			case 'all': return [['seen-and-noted', fullExport(library, this.plugin.settings.ownFields.map(({ name }) => name))]];
 		}
 	}
 
@@ -173,7 +178,7 @@ export class ExportModal extends ModuleModal {
 		return paths;
 	}
 
-	private renderDone(paths: string[], targets: Target[], withoutDetail: number): void {
+	private renderDone(paths: string[], targets: Target[], withoutDetail: number, titles: LibraryTitle[]): void {
 		this.contentEl.empty();
 		this.contentEl.createEl('p', { text: t('exportDone') });
 		const list = this.contentEl.createEl('ul');
@@ -185,6 +190,10 @@ export class ExportModal extends ModuleModal {
 			sites.forEach(target => steps.createEl('li', { text: t(`exportTo.${target}.next`) }));
 		}
 		if (withoutDetail > 0 && targets.some(target => ['trakt', 'simkl', 'yamtrack'].includes(target))) this.contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('exportCountOnly', { count: withoutDetail }) });
+		for (const [site, numbers] of [['trakt', 'TMDB / IMDb'], ['yamtrack', 'TMDB']] as const) {
+			const missing = targets.includes(site) ? leftOut(site, titles.map(withSiteStatus)).map(({ media }) => media.title) : [];
+			if (missing.length > 0) this.contentEl.createEl('p', { cls: 'seen-and-noted-muted', text: t('exportLeftOut', { site: t(`exportTo.${site}`), count: missing.length, numbers, titles: missing.slice(0, NAMES).join(', ') + (missing.length > NAMES ? '…' : '') }) });
+		}
 		// Obsidian does not list .csv files. Not in the public API, so only when it is there.
 		const { app } = this.plugin as unknown as { app: { showInFolder?(path: string): void } };
 		const setting = buttonLine(this.contentEl);

@@ -9,7 +9,7 @@ import { isFreeName } from './fields';
 import { meaningOf, ownStatus, type MediaType } from './media';
 import { toNumber } from './frontmatter';
 import { normalize } from './search';
-import { isStartOf } from './viewings';
+import { isStartOf, parseViewings } from './viewings';
 import { readWarnings } from './warnings';
 
 // Most sites give a table with the same facts under other names. The first names win.
@@ -168,7 +168,9 @@ const FILM_WORDS = /film|movie|serie|show|cinema|watch|anime|(^|[^a-z])tv([^a-z]
 const FILM_COLUMNS = ['director', 'directors', 'directedby', 'realisateur', 'realisateurs', 'realisation', 'runtime', 'actors', 'cast', 'acteurs', 'seasons', 'saisons'];
 
 // Always a list in our notes
-const LINES = Object.values(RAW_COLUMNS).filter(name => name !== 'stopped_at');
+const LINES = ['quotes', ...Object.values(RAW_COLUMNS).filter(name => !['stopped_at', 'seen_without_date'].includes(name))];
+// Read with the viewings and the day it was added
+const READ_APART = ['watch_notes', 'added'];
 function rawValue(name: string, text: string): unknown {
 	if (!text) return null;
 	const lines = text.split(/\r?\n/);
@@ -222,7 +224,7 @@ export function readTable(name: string, rows: Row[], scale: number | null = null
 	// Our own export: everything has its place
 	const isOwn = OWN_COLUMNS.every(column => names.includes(column));
 	const own = (row: Row, column: string) => isOwn ? (row[column] ?? '').trim() : '';
-	const rawColumns = isOwn ? names.flatMap((column): [string, string][] => RAW_COLUMNS[column] ? [[column, RAW_COLUMNS[column]]] : [...USUAL_COLUMNS, OWN_STATUS, WARNINGS].includes(column) || !isFreeName(column) ? [] : [[column, column]]) : [];
+	const rawColumns = isOwn ? names.flatMap((column): [string, string][] => RAW_COLUMNS[column] ? READ_APART.includes(RAW_COLUMNS[column]) ? [] : [[column, RAW_COLUMNS[column]]] : column === 'Quotes' ? [[column, 'quotes']] : [...USUAL_COLUMNS, OWN_STATUS, WARNINGS].includes(column) || !isFreeName(column) ? [] : [[column, column]]) : [];
 	const isWishFile = WATCHLIST_FILE.test(fileName) || (has('movieid', 'averagerating') && !header.has('rating'));
 	const isWatchedFile = !isWishFile && WATCHED_FILE.test(file);
 	// These columns only exist for films
@@ -322,17 +324,19 @@ export function readTable(name: string, rows: Row[], scale: number | null = null
 		const ratings = commentsByDay(own(row, 'Ratings by date'));
 		const seen = Array.from(parseSeen(own(row, 'Episodes list'))).flatMap(([season, numbers]) => Array.from(numbers, number => ({ season, number })));
 		const [day0] = dates.length === 1 ? dates : [];
-		// With several dates, nothing says which one it was
+		// Who was there and where, for each viewing. Older files only had it for the whole title: with several dates, nothing says which one it was.
+		const details = new Map(parseViewings({ watched: dates, watch_notes: own(row, 'Viewings in detail').split(/\r?\n/) }).map(({ date, people, place }) => [date, { ...(people ? { people } : {}), ...(place ? { place } : {}) }]));
+		const hasDetails = own(row, 'Viewings in detail') !== '';
 		const company = isOwn && day0 ? { ...(own(row, 'With') ? { people: own(row, 'With').split(', ') } : {}), ...(own(row, 'Where') ? { place: own(row, 'Where') } : {}) } : {};
-		const kept = isOwn ? ['Quotes', ...(named ? [] : [OWN_STATUS]), ...(day0 ? [] : ['With', 'Where'])] : described.filter(({ isKept }) => isKept).map(({ name }) => name);
+		const kept = isOwn ? [...(named ? [] : [OWN_STATUS]), ...(day0 || hasDetails ? [] : ['With', 'Where'])] : described.filter(({ isKept }) => isKept).map(({ name }) => name);
 		return [newTitle({
 			...base, status: base.type === 'Movie' && status === 'Complete' ? 'Watched' : status, isWatched, ...(named ? { ownStatus: named.name } : {}), ...(own(row, WARNINGS) ? { warnings: readWarnings(own(row, WARNINGS)) } : {}),
 			// The rating of a dated line belongs to that viewing
 			rating: dates.length === 1 && isWatched && !isOwn ? null : rating,
-			viewings: isWatched ? dates.map(date => ({ date, ...startOf(date), ...company, rating: isOwn ? toNumber(ratings?.get(date)) : dates.length === 1 ? rating : null, comment: comments ? comments.get(date) ?? '' : dates.length === 1 ? comment : '' })) : [],
+			viewings: isWatched ? dates.map(date => ({ date, ...startOf(date), ...(hasDetails ? details.get(date) : company), rating: isOwn ? toNumber(ratings?.get(date)) : dates.length === 1 ? rating : null, comment: comments ? comments.get(date) ?? '' : dates.length === 1 ? comment : '' })) : [],
 			markedOn: isWatched && dates.length === 0 ? toDate(read(row, 'markedOn')) ?? days.get(row['movie_id'] ?? '') ?? null : null,
 			comment: isWatched && isSaid && dates.length > 0 ? '' : comment,
-			started: status === 'In Progress' ? startedOn : null,
+			started: status === 'In Progress' ? startedOn : null, ...(isValidDate(own(row, 'Added on')) ? { addedOn: own(row, 'Added on') } : {}),
 			text: pages.length > 0 && columns.title ? notionText(pages, row[columns.title] ?? '', row, [comment]) : '',
 			isFavorite: isYes(read(row, 'favorite')),
 			extras: joinExtras([{ name: 'tags', value: read(row, 'tags') }, ...kept.map(name => ({ name, value: (row[name] ?? '').trim() }))]),

@@ -116,17 +116,17 @@ Settings → "Tell me what is new on my services", off by default. Once a day, S
 "Export the library" writes `.csv` files in an `Export` folder next to your notes. Choose where they go:
 
 - Letterboxd: movies only, with a line per viewing and another file for the watchlist.
-- Trakt: movies, shows and each episode seen.
-- Simkl or TMDB: movies and shows. The format only has room for the last episode seen of each show.
+- Trakt: movies, shows and each episode seen, with its days. Without a TMDB number, a title goes by its IMDb number.
+- Simkl or TMDB: movies and shows. The format only has room for the last episode seen of each show, with its day.
 - SensCritique: movies and shows with their ratings. It does not take dates.
-- Yamtrack: movies, shows and each episode seen.
+- Yamtrack: movies, shows and each episode seen, with its days and the ratings of the seasons. It needs a TMDB number.
 - Everything, for a spreadsheet: favorites, titles to rewatch, plans, lists, episodes seen, moods, ratings by criterion and your own fields included. Seen & Noted can read this one again.
 
 When a site does not take a rating as precise as yours (8.7 on Trakt for example), the window says how many titles are concerned and shows what they become: to the nearest, always up or always down. Your notes keep the exact rating, so does the spreadsheet.
 
 From the second export on, you can send only what is new since the last one. What you removed from your library stays on the site.
 
-An older export is never replaced.
+When a title cannot go to a site, the window gives its name. An older export is never replaced.
 
 ## Add from a phone
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseSeen } from '../src/modules/screen/domain/episodes';
 import { fullExport } from '../src/modules/screen/domain/export';
-import { readImport } from '../src/modules/screen/domain/imports';
+import { importChanges, readImport } from '../src/modules/screen/domain/imports';
 import { parseMedia } from '../src/modules/screen/domain/media';
 import { type Frontmatter } from '../src/modules/screen/domain/frontmatter';
 import { parseViewings } from '../src/modules/screen/domain/viewings';
@@ -23,6 +23,16 @@ describe('our own spreadsheet', () => {
 		expect(titles[0]).toMatchObject({ rating: 4.5, isFavorite: true, isRewatch: true, viewings: [{ date: '2024-02-01', rating: 3, comment: 'Good, really' }, { date: '2025-02-01', rating: 5 }], lists: [{ name: 'Noir, and more' }, { name: 'Best' }], extras: [] });
 		expect(titles[1]).toMatchObject({ status: 'Watchlist', planned: { date: '2027-01-05' }, isFavorite: false });
 		expect(titles[2]).toMatchObject({ status: 'In Progress', started: '2026-12-01', viewings: [] });
+	});
+	it('loses nothing of a movie seen several times', () => {
+		const note = {
+			watched: ['2024-01-01', '2026-02-02'], watch_notes: ['2024-01-01 · 4/5 · with: Ana · at: Cinema · First', '2026-02-02 · 5/5 · from: 2026-02-01 · with: Paul · at: Home · Second'],
+			quotes: ['One', 'Two, three'], seen_without_date: 2, added: '2023-01-01', favorite: true, stopped_at: 72, moods: ['light'],
+		};
+		const [film] = back({ ...make(note), raw: note } as never).titles;
+		// A new note has the day of today
+		expect(importChanges({ added: '2026-12-31' }, 'Movie', film!)).toMatchObject(note);
+		expect(film?.extras).toEqual([]);
 	});
 	it('knows which episodes were seen, not only how many', () => {
 		const [show] = back(make({ Type: 'Series', Title: 'Fargo', 'TMDB ID': 60622, Status: 'In Progress', seen_episodes: ['S1E1-3', 'S2E5'] })).titles;

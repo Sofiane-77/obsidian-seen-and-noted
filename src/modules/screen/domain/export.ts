@@ -17,6 +17,8 @@ export function writeCsv(header: string[], rows: Cell[][]): string {
 }
 
 // https://letterboxd.com/about/importing-data/ Films only: Letterboxd does not track shows.
+// It refuses a file over 1 MB
+export const LETTERBOXD_BYTES = 1_000_000;
 const LETTERBOXD = ['tmdbID', 'Title', 'Year', 'Directors', 'Rating', 'WatchedDate', 'Rewatch', 'Review'];
 const isFilm = ({ media }: ExportedTitle) => media.type === 'Movie';
 
@@ -43,7 +45,7 @@ export const OWN_STATUS = 'Own status';
 export const WARNINGS = 'Content warnings';
 // The lines of a note, as they are: Seen & Noted reads them again
 export const RAW_COLUMNS: Record<string, string> = {
-	'Stopped at (minutes)': 'stopped_at', Moods: 'moods', 'Ratings by criterion': 'rating_details', 'Ratings of episodes': 'episode_notes', 'Days of episodes': 'episode_dates', 'Skipped episodes': 'skipped_episodes', 'Earlier runs': 'earlier_runs',
+	'Stopped at (minutes)': 'stopped_at', Moods: 'moods', 'Ratings by criterion': 'rating_details', 'Ratings of episodes': 'episode_notes', 'Days of episodes': 'episode_dates', 'Skipped episodes': 'skipped_episodes', 'Earlier runs': 'earlier_runs', 'Viewings in detail': 'watch_notes', 'Times seen without a date': 'seen_without_date', 'Added on': 'added',
 };
 const rawText = (value: unknown): string => Array.isArray(value) ? value.map(toText).filter(Boolean).join('\n') : typeof value === 'boolean' ? String(value) : toText(value);
 
