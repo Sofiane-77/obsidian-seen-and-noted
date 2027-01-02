@@ -72,6 +72,11 @@ const pageOf = () => until('Obsidian is open', async () => {
 }, 40_000);
 const loaded = page => until('the plugin is loaded', () => page.evaluate(id => app.plugins.plugins[id]?._loaded && app.commands.findCommand(`${id}:insert-widget`) !== undefined, ID));
 const run = (page, command) => page.evaluate(id => app.commands.executeCommandById(id), `${ID}:${command}`);
+// They can have a window of their own. Closed within 60 ms, its title bar fails in Obsidian 1.13.7, with no plugin too.
+const openSettings = async page => {
+	await page.evaluate(id => { app.setting.open(); app.setting.openTabById(id); }, ID);
+	await wait(300);
+};
 const file = name => readFileSync(join(vault, name), 'utf8');
 
 async function walk(page, isMobile) {
@@ -130,7 +135,7 @@ async function walk(page, isMobile) {
 		await until('the panel', () => page.evaluate(() => app.workspace.getLeavesOfType('seen-and-noted-side')[0]?.view.contentEl.innerText.trim().length > 0));
 	});
 	await check('the settings', async () => {
-		await page.evaluate(id => { app.setting.open(); app.setting.openTabById(id); }, ID);
+		await openSettings(page);
 		await until('its page', () => page.evaluate(() => app.setting.activeTab?.id === 'seen-and-noted' && app.setting.activeTab.containerEl.innerText.length > 200));
 		await page.evaluate(() => app.setting.close());
 	});
@@ -138,7 +143,7 @@ async function walk(page, isMobile) {
 		// The window opens without asking anything to TMDB: a key that does not work is enough
 		const old = await page.evaluate(id => { const { settings } = app.plugins.plugins[id].module, old = { apiKey: settings.apiKey, language: settings.language }; settings.apiKey = 'smoke'; return old; }, ID);
 		try {
-			await page.evaluate(id => { app.setting.open(); app.setting.openTabById(id); }, ID);
+			await openSettings(page);
 			await until('the list of languages', () => page.evaluate(() => !!app.setting.activeTab?.containerEl.querySelector('select.seen-and-noted-language')));
 			await page.evaluate(() => { const select = app.setting.activeTab.containerEl.querySelector('select.seen-and-noted-language'); select.value = 'it-IT'; select.dispatchEvent(new Event('change')); });
 			// On a computer the settings can have a window of their own, where the message and the update open too
@@ -190,7 +195,7 @@ async function walk(page, isMobile) {
 		const openTab = async () => {
 			await page.evaluate(() => app.setting.close());
 			await wait(300);
-			await page.evaluate(id => { app.setting.open(); app.setting.openTabById(id); }, ID);
+			await openSettings(page);
 			await until('the settings of the plugin', () => page.evaluate(() => (app.setting.activeTab?.containerEl.querySelectorAll('.setting-item').length ?? 0) > 1));
 		};
 		const press = async () => {
