@@ -10,9 +10,10 @@ You need Node.js 22. Clone the repository into `.obsidian/plugins/seen-and-noted
 |---|---|
 | `npm run dev` | Rebuilds on change |
 | `npm run check` | Types only |
-| `npm run test` | Unit tests |
+| `npm run test` | All the unit tests |
 | `npm run lint` | ESLint |
-| `npm run build` | Types then tests then `main.js` |
+| `npm run build` | Types then the quick tests then `main.js`. Leaves out `tests/interrupted.test.ts`, which alone takes most of the time. It is what the Obsidian directory runs |
+| `npm run build:full` | The same with all the tests. Run it before a commit: GitHub runs it on each change and for each release |
 | `npm run smoke` | Opens the built plugin in a real Obsidian on a demo vault. Desktop and simulated mobile, English and French |
 | `npm run smoke:interrupted` | Closes a real Obsidian in the middle of an operation on notes (closed the usual way, process killed, window loaded again, plugin turned off and on, simulated phone) then checks that "Undo" brings everything back. Needs `npm run build` |
 

@@ -26,9 +26,11 @@
 		"check": "tsc -p tsconfig.src.json && tsc -p tsconfig.tests.json",
 		"lint": "eslint src",
 		"test": "vitest run",
+		"test:quick": "vitest run --exclude tests/interrupted.test.ts",
 		"smoke": "node tests/smoke/smoke.mjs",
 		"smoke:interrupted": "node tests/smoke/interrupted.mjs",
-		"build": "npm run check && npm run test && node esbuild.config.mjs production"
+		"build": "npm run check && npm run test:quick && node esbuild.config.mjs production",
+		"build:full": "npm run check && npm run test && node esbuild.config.mjs production"
 	},
 	"license": "MIT",
 	"devDependencies": {

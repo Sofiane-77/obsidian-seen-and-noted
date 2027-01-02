@@ -21,7 +21,7 @@ jobs:
           cache: npm
       - run: test "$(node -p "require('./manifest.json').version")" = "$GITHUB_REF_NAME"
       - run: npm ci
-      - run: npm run build
+      - run: npm run build:full
       # Obsidian downloads the three files, the zip is for those who install by hand
       - run: |
           mkdir seen-and-noted
